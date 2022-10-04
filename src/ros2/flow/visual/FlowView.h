@@ -1,0 +1,54 @@
+#pragma once
+
+#include <external_imgui.h>
+
+#include <memory>
+#include <vector>
+#include <functional>
+#include <memory>
+
+#include <ros2/flow/Context.h>
+#include <ros2/flow/visual/NodeTask.h>
+
+
+namespace ros2::flow::visual {
+
+namespace ed = ax::NodeEditor;
+
+class FlowView;
+
+class GuiItem {
+public:
+
+    virtual void draw(FlowView *) = 0;
+
+};
+
+class FlowView {
+public:
+
+    FlowView(Context * fc);
+
+    virtual ~FlowView();
+
+    void frame();
+
+    Context * m_context;
+    ax::NodeEditor::EditorContext* m_Editor;
+    std::vector<std::unique_ptr<GuiItem>> m_gui_items;
+
+    float m_leftPaneWidth_1, m_rightPaneWidth_1;
+    float m_leftPaneWidth_2, m_rightPaneWidth_2;
+
+    ed::NodeId m_contextNodeId      = 0;
+    ed::LinkId m_contextLinkId      = 0;
+    ed::PinId  m_contextPinId       = 0;
+//    bool m_createNewNode  = false;
+//    Pin* m_newNodeLinkPin = nullptr;
+    flow::BaseDataLink * m_startLinkPin     = nullptr;
+    flow::BaseDataLink * m_endLinkPin     = nullptr;
+
+};
+
+}
+
