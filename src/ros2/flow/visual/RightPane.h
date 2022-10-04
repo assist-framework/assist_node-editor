@@ -24,7 +24,6 @@ public:
     void draw(FlowView * fw) override {
         if (ed::GetSelectedObjectCount() == 0) return;
 
-        std::cout << ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2 << std::endl;
         ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - 624 + 12.0,0));
 
         Splitter(true, 4.0f, &fw->m_leftPaneWidth_2, &fw->m_rightPaneWidth_2, 50.0f, 50.0f);
@@ -45,8 +44,18 @@ public:
         for (unsigned i = 0; i < selectedNodes.size(); ++i) {
             flow::Node * node = (flow::Node *) selectedNodes[i].Get();
 
-            ImGui::Text("Node (%s)", node->getName());
+            ImGui::Text("Node (%s)", node->getName().c_str());
 
+            ImGui::Indent();
+
+            for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+                flow::BaseParameter * params = *it;
+                std::cout << params->getName() << std::endl;
+                ImGui::Text("Data (%s)", params->getName().c_str());
+            }
+
+            ImGui::Unindent();
+            ImGui::Separator();
         }
 
         ImGui::EndChild();
