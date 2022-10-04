@@ -20,8 +20,18 @@ void NedMainWindow::imgui_frame() {
     m_view->frame();
 }
 
-NedMainWindow::NedMainWindow(Context * fc) {
-    m_view = new FlowView(fc);
+NedMainWindow::NedMainWindow(Context * ctx)
+: m_context(ctx) {}
+
+bool NedMainWindow::init() {
+    if (! ImGuiMainWindow::init()) {
+        std::cerr << "Cannot init imgui window" << std::endl;
+        return false;
+    }
+
+    m_view = new FlowView(m_context);
+
+    return true;
 }
 
 NedMainWindow::~NedMainWindow() {

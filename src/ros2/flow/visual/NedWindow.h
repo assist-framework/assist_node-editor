@@ -14,11 +14,13 @@ public:
 
     virtual ~NedMainWindow();
 
-    void imgui_frame();
+    virtual void imgui_frame() override;
+
+    virtual bool init() override;
 
 private:
     FlowView * m_view;
-
+    Context * m_context;
 };
 
 }
