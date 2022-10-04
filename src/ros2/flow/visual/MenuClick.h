@@ -1,7 +1,5 @@
 #pragma once
 
-#include <external_imgui.h>
-
 #include <memory>
 #include <ros2/flow/Context.h>
 #include <ros2/flow/visual/FlowView.h>

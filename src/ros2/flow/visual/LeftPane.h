@@ -1,7 +1,5 @@
 #pragma once
 
-#include <external_imgui.h>
-
 #include <memory>
 
 #include <string>
@@ -64,10 +62,10 @@ public:
 
         static ImGuiColorEditFlags edit_mode = ImGuiColorEditFlags_RGB;
         ImGui::BeginHorizontal("Color Mode", ImVec2(paneWidth, 0), 1.0f);
-        ImGui::TextUnformatted("Filter Colors");
-        ImGui::RadioButton("RGB", &edit_mode, ImGuiColorEditFlags_RGB);
-        ImGui::RadioButton("HSV", &edit_mode, ImGuiColorEditFlags_HSV);
-        ImGui::RadioButton("HEX", &edit_mode, ImGuiColorEditFlags_HEX);
+//        ImGui::TextUnformatted("Filter Colors");
+//        ImGui::RadioButton("RGB", &edit_mode, ImGuiColorEditFlags_RGB);
+//        ImGui::RadioButton("HSV", &edit_mode, ImGuiColorEditFlags_HSV);
+//        ImGui::RadioButton("HEX", &edit_mode, ImGuiColorEditFlags_HEX);
         ImGui::EndHorizontal();
 
         static ImGuiTextFilter filter;

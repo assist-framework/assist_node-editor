@@ -1,7 +1,5 @@
 #pragma once
 
-#include <external_imgui.h>
-
 #include <memory>
 #include <vector>
 #include <functional>

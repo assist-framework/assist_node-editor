@@ -1,7 +1,5 @@
 #pragma once
 
-#include <external_imgui.h>
-
 #include <memory>
 #include <ros2/flow/visual/FlowView.h>
 
@@ -15,7 +13,7 @@ public:
         using namespace ImGui;
         ImGuiContext& g = *GImGui;
         ImGuiWindow* window = g.CurrentWindow;
-        ImGuiID id = window->GetID("##Splitter1");
+        ImGuiID id = window->GetID("##SplitterR");
         ImRect bb;
         bb.Min = window->DC.CursorPos + (split_vertically ? ImVec2(*size1, 0.0f) : ImVec2(0.0f, *size1));
         bb.Max = bb.Min + CalcItemSize(split_vertically ? ImVec2(thickness, splitter_long_axis_size) : ImVec2(splitter_long_axis_size, thickness), 0.0f, 0.0f);
@@ -24,26 +22,45 @@ public:
 
 
     void draw(FlowView * fw) override {
-//        fw->m_leftPaneWidth_2 = ImGui::GetWindowWidth() - fw->m_leftPaneWidth_1 - 200;
         if (ed::GetSelectedObjectCount() == 0) return;
 
-        ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1 + fw->m_rightPaneWidth_1 + 24.0,0));
+        std::cout << ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2 << std::endl;
+        ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - 624 + 12.0,0));
 
         Splitter(true, 4.0f, &fw->m_leftPaneWidth_2, &fw->m_rightPaneWidth_2, 50.0f, 50.0f);
 
 
-        ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1 + fw->m_rightPaneWidth_1 + fw->m_leftPaneWidth_2 + 32.0,0));
+        ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2-12,0));
+
+        std::vector<ed::NodeId> selectedNodes;
+        selectedNodes.resize(ed::GetSelectedObjectCount());
+        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+        selectedNodes.resize(nodeCount);
+
+        ImGui::BeginChild("Selected Components", ImVec2(fw->m_rightPaneWidth_2+12.0,0), true,
+            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+            ImGuiWindowFlags_NoScrollbar |
+            ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+        for (unsigned i = 0; i < selectedNodes.size(); ++i) {
+            flow::Node * node = (flow::Node *) selectedNodes[i].Get();
+
+            ImGui::Text("Node (%s)", node->getName());
+
+        }
+
+        ImGui::EndChild();
 
 //        ImGui::SameLine(0.0f, 12.0f);
 //        ImGui::BeginChild("Right pane");
 //            ImGui::Text("Changed ");
 //        ImGui::EndChild();
-        ImGui::BeginHorizontal("Style Editor2");
-        ImGui::Spring(0.0f, 0.0f);
-        if (ImGui::Button("Zoom to Content"))
-            ed::NavigateToContent();
+//        ImGui::BeginHorizontal("Style Editor2");
+//        ImGui::Spring(0.0f, 0.0f);
+//        if (ImGui::Button("Zoom to Content"))
+//            ed::NavigateToContent();
 
-        ImGui::Spring(0.0f);
+//        ImGui::Spring(0.0f);
 
 //        if (ImGui::Button("Show Flow"))
 //        {
@@ -51,11 +68,11 @@ public:
 //                ed::Flow(link.ID);
 //        }
 
-        ImGui::Spring();
+//        ImGui::Spring();
 //        if (ImGui::Button("Edit Style"))
 //            showStyleEditor = true;
 
-        ImGui::EndHorizontal();
+//        ImGui::EndHorizontal();
 
 
     }
