@@ -137,7 +137,7 @@ public:
         ImGui::PopStyleVar();
         ed::EndPin();
 
-        ImGui::BeginVertical("Vertical Data", ImVec2(0, 28));
+//        ImGui::BeginVertical("Vertical Data", ImVec2(0, 28));
 
         auto textWidth = ImGui::CalcTextSize(m_data->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth * 0.5f - 20.0);
@@ -145,7 +145,7 @@ public:
         ImGui::TextUnformatted("Data");
         ImGui::TextUnformatted(m_data->getName().c_str());
 
-        ImGui::EndVertical();
+//        ImGui::EndVertical();
 
         ed::BeginPin(ID_output, ed::PinKind::Output);
         ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));

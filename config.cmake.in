@@ -5,4 +5,5 @@
 
 
 find_package(ros2_flow REQUIRED)
+find_package(ros2_glfw REQUIRED)
 find_package(ros2_imgui REQUIRED)

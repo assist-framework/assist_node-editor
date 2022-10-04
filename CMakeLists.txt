@@ -18,9 +18,9 @@ file(GLOB_RECURSE SOURCE_FILES
 )
 
 include_directories(imgui-node-editor/)
-include_directories(imgui-node-editor/examples/application/source/)
+#include_directories(imgui-node-editor/examples/application/source/)
 include_directories(imgui-node-editor/examples/blueprints-example/)
-include_directories(imgui-node-editor/external/gl3w/Include/)
+#include_directories(imgui-node-editor/external/gl3w/Include/)
 
 list(APPEND NODE_EDITOR_HEADER_FILES
     imgui-node-editor/imgui_bezier_math.h
@@ -46,12 +46,14 @@ list(APPEND NODE_EDITOR_SOURCE_FILES
 )
 
 find_package(ros2_flow REQUIRED)
+find_package(ros2_glfw REQUIRED)
 find_package(ros2_imgui REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${NODE_EDITOR_HEADER_FILES} ${NODE_EDITOR_SOURCE_FILES})
            
 target_link_libraries(${PROJECT_NAME} 
                       ros2_flow
+                      ros2_glfw
                       ros2_imgui
                       )
 
