@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <ros2/flow/visual/FlowView.h>
+#include <ros2/flow/visual/WidgetFactory.h>
 
 namespace ros2::flow::visual {
 
@@ -51,7 +52,18 @@ public:
             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
                 flow::BaseParameter * params = *it;
                 std::cout << params->getName() << std::endl;
+
                 ImGui::Text("Data (%s)", params->getName().c_str());
+
+                ImGui::Indent();
+                auto data = params->getInternalData<WidgetData>();
+                if (data) data->draw();
+                else {
+                    auto new_data = WidgetFactory::getFactory()->create(params);
+                    params->setInternalData<WidgetData>(new_data);
+                    new_data->draw();
+                }
+                ImGui::Unindent();
             }
 
             ImGui::Unindent();

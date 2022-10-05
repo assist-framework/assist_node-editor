@@ -137,6 +137,8 @@ public:
         ImGui::PopStyleVar();
         ed::EndPin();
 
+        ImGui::Spacing(); ImGui::SameLine();
+
 //        ImGui::BeginVertical("Vertical Data", ImVec2(0, 28));
 
         auto textWidth = ImGui::CalcTextSize(m_data->getName().c_str()).x;
@@ -146,6 +148,8 @@ public:
         ImGui::TextUnformatted(m_data->getName().c_str());
 
 //        ImGui::EndVertical();
+
+        ImGui::Spacing(); ImGui::SameLine();
 
         ed::BeginPin(ID_output, ed::PinKind::Output);
         ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
@@ -265,37 +269,34 @@ public:
     ImVec2 Size;
 };
 
-
-#define IMGUI_MAGIC_KEY 1321654643
-
 NodeGuiData * NodeGuiData::getGuiData(flow::Node * node) {
-    flow::InternalDataContainer::InternalData * data = node->getInternalData(IMGUI_MAGIC_KEY);
+    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
+        auto data = node->getInternalData<NodeTaskGui>();
+        if (data) return data.get();
 
-    if (data == NULL) {
-        if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-            NodeTaskGui * nt = new NodeTaskGui(tn);
-            node->setInternalData(IMGUI_MAGIC_KEY,std::shared_ptr<ros2::flow::Node::InternalData>(nt));
-            return nt;
-        } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-            NodeDataGui * nt = new NodeDataGui(dn);
-            node->setInternalData(IMGUI_MAGIC_KEY,std::shared_ptr<ros2::flow::Node::InternalData>(nt));
-            return nt;
-        }
+        std::shared_ptr<NodeTaskGui> res(new NodeTaskGui(tn));
+        node->setInternalData<NodeTaskGui>(res);
+        return res.get();
+    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+        auto data = node->getInternalData<NodeDataGui>();
+        if (data) return data.get();
+
+        std::shared_ptr<NodeDataGui> res(new NodeDataGui(dn));
+        node->setInternalData<NodeDataGui>(res);
+        return res.get();
     }
 
-    return dynamic_cast<NodeGuiData*>(data);
+    return NULL;
 }
 
 PinGuiData * PinGuiData::getGuiData(flow::BaseDataLink * datalink) {
-    flow::InternalDataContainer::InternalData * data = datalink->getInternalData(IMGUI_MAGIC_KEY);
+    auto data = datalink->getInternalData<PinGuiData>();
+    if (data) return data.get();
 
-    if (data == NULL) {
-        DataLinkGui * nt = new DataLinkGui(datalink);
-        datalink->setInternalData(IMGUI_MAGIC_KEY,std::shared_ptr<ros2::flow::Node::InternalData>(nt));
-        return nt;
-    }
 
-    return dynamic_cast<PinGuiData*>(data);
+    std::shared_ptr<DataLinkGui> res(new DataLinkGui(datalink));
+    datalink->setInternalData<DataLinkGui>(res);
+    return res.get();
 }
 
 
