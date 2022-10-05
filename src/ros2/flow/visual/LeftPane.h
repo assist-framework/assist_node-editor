@@ -157,11 +157,12 @@ public:
         ImGui::Spacing(); ImGui::SameLine();
         ImGui::TextUnformatted("Selection");
 
-        ImGui::BeginHorizontal("Selection Stats", ImVec2(paneWidth, 0));
+//        ImGui::BeginHorizontal("Selection Stats", ImVec2(paneWidth, 0));
 //        ImGui::Text("Changed %d time%s", changeCount, changeCount > 1 ? "s" : "");
         if (ImGui::Button("Deselect All"))
             ed::ClearSelection();
-        ImGui::EndHorizontal();
+
+//        ImGui::EndHorizontal();
         ImGui::Indent();
         for (int i = 0; i < nodeCount; ++i) ImGui::Text("Node (%p)", selectedNodes[i].AsPointer());
         for (int i = 0; i < linkCount; ++i) ImGui::Text("Link (%p)", selectedLinks[i].AsPointer());

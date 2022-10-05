@@ -51,8 +51,6 @@ public:
 
             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
                 flow::BaseParameter * params = *it;
-                std::cout << params->getName() << std::endl;
-
                 ImGui::Text("Data (%s)", params->getName().c_str());
 
                 ImGui::Indent();
