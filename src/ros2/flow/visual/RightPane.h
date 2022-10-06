@@ -4,6 +4,8 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/WidgetFactory.h>
 
+#include <ros2/flow/DataNode.h>
+
 namespace ros2::flow::visual {
 
 class RightPane : public GuiItem {
@@ -47,13 +49,26 @@ public:
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
+            if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+                ImGui::Text("DanaNode Value:");
+                auto data = dn->getInternalData<WidgetData>();
+                if (data) data->draw();
+                else {
+                    auto new_data = WidgetFactory::getFactory()->create(dn);
+                    dn->setInternalData<WidgetData>(new_data);
+                    new_data->draw();
+                }
+                ImGui::Separator();
+            }
+
             ImGui::Indent();
 
             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
                 flow::BaseParameter * params = *it;
-                ImGui::Text("Data (%s)", params->getName().c_str());
+                ImGui::Text("Params (%s)", params->getName().c_str());
 
                 ImGui::Indent();
+
                 auto data = params->getInternalData<WidgetData>();
                 if (data) data->draw();
                 else {
