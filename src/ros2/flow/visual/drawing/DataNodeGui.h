@@ -29,29 +29,32 @@ public:
 
         auto alpha = ImGui::GetStyle().Alpha;
 
+//        float beginY = ImGui::GetCursorPosY() + 10;
+
+//        ImGui::SetCursorPosY(beginY);
+
         ed::BeginPin(ID_input, ed::PinKind::Input);
-        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-        ed::PinPivotSize(ImVec2(0, 0));
+//        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
+//        ed::PinPivotSize(ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         DrawPinIcon(m_data->isInputConnected(), 255);
 
-        ImGui::PopStyleVar();
+//        ImGui::PopStyleVar();
         ed::EndPin();
 
-        ImGui::Spacing(); ImGui::SameLine();
+        ImGui::SameLine();
 
 //        ImGui::BeginVertical("Vertical Data", ImVec2(0, 28));
 
-        auto textWidth = ImGui::CalcTextSize(m_data->getName().c_str()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth * 0.5f - 20.0);
+//        auto textWidth = ImGui::CalcTextSize(m_data->getName().c_str()).x;
+//        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth * 0.5f - 20.0);
 
-        ImGui::TextUnformatted("Data");
-        ImGui::TextUnformatted(m_data->getName().c_str());
+        ImGui::TextUnformatted((std::string("<Data>\n") + m_data->getName()).c_str());
 
 //        ImGui::EndVertical();
 
-        ImGui::Spacing(); ImGui::SameLine();
+        ImGui::SameLine();
 
         ed::BeginPin(ID_output, ed::PinKind::Output);
         ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));

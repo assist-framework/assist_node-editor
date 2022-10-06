@@ -25,6 +25,8 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
         DrawPinIcon((int)(alpha * 255));
 
+        ImGui::SameLine(0);
+
         if (!m_link->getName().empty()) {
             ImGui::TextUnformatted(m_link->getName().c_str());
         }
@@ -36,17 +38,21 @@ public:
     void draw_pin_out(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) {
         auto alpha = ImGui::GetStyle().Alpha;
 
-        builder.Output(ID);
+
+
+//        builder.Output(ID);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         if (!m_link->getName().empty()) {
             ImGui::TextUnformatted(m_link->getName().c_str());
         }
 
+        ImGui::SameLine(0);
+
         DrawPinIcon((int)(alpha * 255));
 
         ImGui::PopStyleVar();
-        builder.EndOutput();
+//        builder.EndOutput();
     }
 
     void DrawPinIcon(int alpha) {
