@@ -40,7 +40,7 @@ public:
 
 
 
-//        builder.Output(ID);
+        builder.Output(ID);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         if (!m_link->getName().empty()) {
@@ -52,7 +52,7 @@ public:
         DrawPinIcon((int)(alpha * 255));
 
         ImGui::PopStyleVar();
-//        builder.EndOutput();
+        builder.EndOutput();
     }
 
     void DrawPinIcon(int alpha) {
