@@ -1,10 +1,10 @@
 #include <GL/glew.h>
 
-#include <ros2/flow/visual/NedWindow.h>
+#include <ros2/flow/visual/NodeEdMainWindow.h>
 
 namespace ros2::flow::visual {
 
-void NedMainWindow::imgui_frame() {
+void NodeEdMainWindow::imgui_frame() {
     ImGuiIO& io = ImGui::GetIO();
 
     ImGui::SetNextWindowPos(ImVec2(0, 0));
@@ -20,10 +20,10 @@ void NedMainWindow::imgui_frame() {
     m_view->frame();
 }
 
-NedMainWindow::NedMainWindow(Context * ctx)
+NodeEdMainWindow::NodeEdMainWindow(Context * ctx)
 : m_context(ctx) {}
 
-bool NedMainWindow::init() {
+bool NodeEdMainWindow::init() {
     if (! ImGuiMainWindow::init()) {
         std::cerr << "Cannot init imgui window" << std::endl;
         return false;
@@ -34,7 +34,7 @@ bool NedMainWindow::init() {
     return true;
 }
 
-NedMainWindow::~NedMainWindow() {
+NodeEdMainWindow::~NodeEdMainWindow() {
     delete m_view;
 }
 

@@ -7,12 +7,12 @@
 
 namespace ros2::flow::visual {
 
-class NedMainWindow : public ImGuiMainWindow {
+class NodeEdMainWindow : public ImGuiMainWindow {
 public:
 
-    NedMainWindow(Context * fc);
+    NodeEdMainWindow(Context * fc);
 
-    virtual ~NedMainWindow();
+    virtual ~NodeEdMainWindow();
 
     virtual void imgui_frame() override;
 
