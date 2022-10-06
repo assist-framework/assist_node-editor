@@ -5,21 +5,20 @@
 #include <ros2/flow/Node.h>
 #include <ros2/flow/visual/FlowView.h>
 
-#include <ros2/flow/TaskNode.h>
-#include <ros2/flow/DataNode.h>
+#include <ros2/flow/Links.h>
 
 namespace ros2::flow::visual {
 
-class DataLinkGui : public PinGuiData {
+class PinGui : public flow::InternalDataContainer::InternalData {
 public:
 
-    DataLinkGui(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
+    PinGui(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
     : m_link(link)
     , ID(ed::PinId(link))
     , Color(color)
     {}
 
-    void draw_pin_in(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+    void draw_pin_in(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) {
         auto alpha = ImGui::GetStyle().Alpha;
 
         builder.Input(ID);
@@ -34,7 +33,7 @@ public:
         builder.EndInput();
     }
 
-    void draw_pin_out(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+    void draw_pin_out(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) {
         auto alpha = ImGui::GetStyle().Alpha;
 
         builder.Output(ID);
@@ -75,6 +74,9 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
     }
 
+    static PinGui * getGuiData(flow::BaseDataLink * node);
+
+private:
     flow::BaseDataLink * m_link;
     ed::PinId ID;
     ImColor Color;

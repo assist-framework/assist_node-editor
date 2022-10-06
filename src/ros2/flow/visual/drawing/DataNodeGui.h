@@ -9,9 +9,9 @@
 
 namespace ros2::flow::visual {
 
-class NodeDataGui : public BaseNodeGui {
+class DataNodeGui : public BaseNodeGui {
 public:
-    NodeDataGui(flow::BaseDataNode * node, ImColor color = ImColor(255, 0, 0))
+    DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(255, 0, 0))
     : m_data(node)
     , ID(ed::NodeId(node))
     , ID_input(node->getInputLink())

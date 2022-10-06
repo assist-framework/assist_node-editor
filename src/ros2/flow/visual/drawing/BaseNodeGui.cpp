@@ -6,7 +6,7 @@
 
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/visual/drawing/NodeGuiData.h>
+#include <ros2/flow/visual/drawing/DataNodeGui.h>
 
 namespace ros2::flow::visual {
 
@@ -19,11 +19,11 @@ BaseNodeGui * BaseNodeGui::getGuiData(flow::Node * node) {
         node->setInternalData<NodeTaskGui>(res);
         return res.get();
     } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-        auto data = node->getInternalData<NodeDataGui>();
+        auto data = node->getInternalData<DataNodeGui>();
         if (data) return data.get();
 
-        std::shared_ptr<NodeDataGui> res(new NodeDataGui(dn));
-        node->setInternalData<NodeDataGui>(res);
+        std::shared_ptr<DataNodeGui> res(new DataNodeGui(dn));
+        node->setInternalData<DataNodeGui>(res);
         return res.get();
     }
 

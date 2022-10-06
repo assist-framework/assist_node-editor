@@ -2,7 +2,7 @@
 
 #include <ros2/flow/TaskNode.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/drawing/PinGuiData.h>
+#include <ros2/flow/visual/drawing/PinGui.h>
 
 namespace ros2::flow::visual {
 
@@ -30,14 +30,14 @@ public:
             for (auto it=m_node->getInput().cbegin();it!=m_node->getInput().cend();it++) {
                 BaseDataLink * datalink = *it;
 
-                PinGuiData * gui = PinGuiData::getGuiData(datalink);
+                PinGui * gui = PinGui::getGuiData(datalink);
                 if (gui) gui->draw_pin_in(builder);
             }
 
             for (auto it=m_node->getOutput().cbegin();it!=m_node->getOutput().cend();it++) {
                 BaseDataLink * datalink = *it;
 
-                PinGuiData * gui = PinGuiData::getGuiData(datalink);
+                PinGui * gui = PinGui::getGuiData(datalink);
                 if (gui) gui->draw_pin_out(builder);
             }
         builder.End();
