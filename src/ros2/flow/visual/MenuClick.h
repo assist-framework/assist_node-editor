@@ -5,6 +5,8 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/ObjectFactory.h>
 
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+
 namespace ros2::flow::visual {
 
 class MenuClick : public GuiItem {
@@ -485,7 +487,7 @@ public:
                             arg.templateName = info.templateName;
                             flow::Node * node = flow::ObjectFactory::getInstance()->createObject(fw->m_context,&arg);
 
-                            NodeGuiData * gui = NodeGuiData::getGuiData(node);
+                            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                             if (! gui) std::cerr << "Cannot create guidata" << std::endl;
                             else ed::SetNodePosition(gui->getId(), newNodePostion);
                         }

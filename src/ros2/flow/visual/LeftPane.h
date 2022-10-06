@@ -11,6 +11,8 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/Node.h>
 
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+
 namespace ros2::flow::visual {
 
 class LeftPane : public GuiItem {
@@ -138,7 +140,7 @@ public:
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             ros2::flow::Node * node = *it;
 
-            NodeGuiData * gui = NodeGuiData::getGuiData(node);
+            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
             if (gui) {
                 bool isSelected = std::find(selectedNodes.begin(), selectedNodes.end(), gui->getId()) != selectedNodes.end();
                 gui->draw_menu(isSelected);

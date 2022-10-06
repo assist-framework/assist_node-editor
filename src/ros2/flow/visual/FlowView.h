@@ -6,7 +6,8 @@
 #include <memory>
 
 #include <ros2/flow/Context.h>
-#include <ros2/flow/visual/NodeTask.h>
+#include <ros2/flow/Links.h>
+#include <external_imgui-node-editor.h>
 
 
 namespace ros2::flow::visual {

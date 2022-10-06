@@ -1,0 +1,104 @@
+#pragma once
+
+#include <ros2/flow/Node.h>
+#include <ros2/flow/visual/FlowView.h>
+
+#include <ros2/flow/DataNode.h>
+
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+
+namespace ros2::flow::visual {
+
+class NodeDataGui : public BaseNodeGui {
+public:
+    NodeDataGui(flow::BaseDataNode * node, ImColor color = ImColor(255, 0, 0))
+    : m_data(node)
+    , ID(ed::NodeId(node))
+    , ID_input(node->getInputLink())
+    , ID_output(node->getOutputLink())
+    , Color(color)
+    {}
+
+    ed::NodeId getId() override { return ID; }
+
+    std::string getName() override { return m_data->getName(); }
+
+    void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+        builder.Begin(ID);
+        builder.Header(Color);
+
+        auto alpha = ImGui::GetStyle().Alpha;
+
+        ed::BeginPin(ID_input, ed::PinKind::Input);
+        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
+        ed::PinPivotSize(ImVec2(0, 0));
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        DrawPinIcon(m_data->isInputConnected(), 255);
+
+        ImGui::PopStyleVar();
+        ed::EndPin();
+
+        ImGui::Spacing(); ImGui::SameLine();
+
+//        ImGui::BeginVertical("Vertical Data", ImVec2(0, 28));
+
+        auto textWidth = ImGui::CalcTextSize(m_data->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth * 0.5f - 20.0);
+
+        ImGui::TextUnformatted("Data");
+        ImGui::TextUnformatted(m_data->getName().c_str());
+
+//        ImGui::EndVertical();
+
+        ImGui::Spacing(); ImGui::SameLine();
+
+        ed::BeginPin(ID_output, ed::PinKind::Output);
+        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
+        ed::PinPivotSize(ImVec2(0, 0));
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        DrawPinIcon(m_data->isOutputConnected(), 255);
+
+        ImGui::PopStyleVar();
+        ed::EndPin();
+
+
+        builder.EndHeader();
+        builder.End();
+    }
+
+    void DrawPinIcon(bool connected, int alpha) {
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+//        ImColor  color = GetIconColor(pin.Type);
+//        color.Value.w = alpha / 255.0f;
+//        switch (pin.Type)
+//        {
+//            case PinType::Flow:     iconType = IconType::Flow;   break;
+//            case PinType::Bool:     iconType = IconType::Circle; break;
+//            case PinType::Int:      iconType = IconType::Circle; break;
+//            case PinType::Float:    iconType = IconType::Circle; break;
+//            case PinType::String:   iconType = IconType::Circle; break;
+//            case PinType::Object:   iconType = IconType::Circle; break;
+//            case PinType::Function: iconType = IconType::Circle; break;
+//            case PinType::Delegate: iconType = IconType::Square; break;
+//            default:
+//                return;
+//        }
+
+
+//        bool connected = m_data->isConnected();
+        static const int s_PinIconSize = 24;
+        ImColor color(255, 0, 0);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+    }
+
+    flow::BaseDataNode * m_data;
+    ed::NodeId ID;
+    ed::PinId ID_input,ID_output;
+    ImColor Color;
+    ImVec2 Size;
+};
+
+}
+

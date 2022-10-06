@@ -7,6 +7,8 @@
 #include <map>
 #include <algorithm>
 
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+
 namespace ros2::flow::visual {
 
 class NodeView : public GuiItem {
@@ -28,7 +30,7 @@ public:
             for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
                 ros2::flow::Node * node = *it;
 
-                NodeGuiData * gui = NodeGuiData::getGuiData(node);
+                BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                 if (gui) gui->draw_node(builder);
             }
         }
