@@ -20,7 +20,11 @@ public:
 
     Connection(const BaseInputLink * in,const BaseOutputLink * out)
     : m_in(in)
-    , m_out(out) {}
+    , m_out(out)
+    , m_ID(this)
+    , m_StartPinID(m_in)
+    , m_EndPinID(m_out)
+    , m_color(255, 255, 255) {}
 
     bool equal(const BaseInputLink * in,const BaseOutputLink * out) {
         return in == m_in && out == m_out;
@@ -30,9 +34,23 @@ public:
 
     const BaseOutputLink * getOutput() { return m_out; }
 
+    ed::LinkId getID() { return m_ID; }
+
+    ed::PinId getStartPinID() { return m_StartPinID; }
+
+    ed::PinId getEndPinID() { return m_EndPinID; }
+
+    ImColor getColor() { return m_color; }
+
 private:
     const BaseInputLink * m_in;
     const BaseOutputLink * m_out;
+    ed::LinkId m_ID;
+
+    ed::PinId m_StartPinID;
+    ed::PinId m_EndPinID;
+
+    ImColor m_color;
 };
 
 class NodeView : public GuiItem {
@@ -60,6 +78,14 @@ public:
                 BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                 if (gui) gui->draw_node(builder);
             }
+        }
+
+        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+            typename Connection::SPtr link = *it;
+            ed::Link(link->getID(),
+                     link->getStartPinID(),
+                     link->getEndPinID(),
+                     link->getColor(), 2.0f);
         }
     }
 
