@@ -82,11 +82,6 @@ void FlowView::frame() {
 
     ed::SetCurrentEditor(m_Editor);
 
-//    //make sure all the node have gui data (internal data)
-//    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
-//        BaseNodeGui::getGuiData(*it); //build if necessary
-//    }
-
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
 

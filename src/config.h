@@ -47,6 +47,4 @@ void Spring(float weight = 1.0f, float spacing = -1.0f);
 
 }
 
-
-
 #endif
