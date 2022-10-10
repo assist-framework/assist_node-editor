@@ -2,10 +2,10 @@
 
 #include <external_imgui-node-editor.h>
 
-#include <ros2/flow/Node.h>
+#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/Links.h>
 #include <ros2/flow/visual/FlowView.h>
 
-#include <ros2/flow/Links.h>
 
 namespace ros2::flow::visual {
 

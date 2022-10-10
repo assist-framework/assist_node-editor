@@ -1,21 +1,64 @@
 #pragma once
 
-#include <ros2/flow/Node.h>
+#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/DataNode.h>
+
 #include <ros2/flow/visual/FlowView.h>
-
-#include <ros2/flow/DataNode.h>
-
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 
 namespace ros2::flow::visual {
+
+class DataNodeLinkIn : public BaseDataLink {
+public:
+
+    DataNodeLinkIn(flow::BaseDataNode * owner)
+    : BaseDataLink(BaseDataLink::InitLink(this,"out","out link", owner))
+    , m_ID(this)
+    , m_dataNode(owner) {}
+
+    bool isConnected() override {}
+
+    bool canConnect(BaseData * l) override {}
+
+    void connect(BaseData * l) override {}
+
+    inline ed::PinId getId() { return m_ID; }
+
+private:
+    ed::PinId m_ID;
+    flow::BaseDataNode * m_dataNode;
+};
+
+class DataNodeLinkOut : public BaseDataLink {
+public:
+
+    DataNodeLinkOut(flow::BaseDataNode * owner)
+    : BaseDataLink(BaseDataLink::InitLink(this,"out","out link", owner))
+    , m_ID(this)
+    , m_dataNode(owner) {}
+
+    bool isConnected() override {
+        return m_dataNode->isConnected();
+    }
+
+    bool canConnect(BaseData * l) override {}
+
+    void connect(BaseData * l) override {}
+
+    inline ed::PinId getId() { return m_ID; }
+
+private:
+    ed::PinId m_ID;
+    flow::BaseDataNode * m_dataNode;
+};
 
 class DataNodeGui : public BaseNodeGui {
 public:
     DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(255, 0, 0))
     : m_data(node)
+    , m_input(node)
+    , m_output(node)
     , ID(ed::NodeId(node))
-    , ID_input(node->getInputLink())
-    , ID_output(node->getOutputLink())
     , Color(color)
     {}
 
@@ -33,12 +76,12 @@ public:
 
 //        ImGui::SetCursorPosY(beginY);
 
-        ed::BeginPin(ID_input, ed::PinKind::Input);
+        ed::BeginPin(m_input.getId(), ed::PinKind::Input);
 //        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
 //        ed::PinPivotSize(ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        DrawPinIcon(m_data->isInputConnected(), 255);
+        DrawPinIcon(m_input.isConnected(), 255);
 
 //        ImGui::PopStyleVar();
         ed::EndPin();
@@ -56,12 +99,12 @@ public:
 
         ImGui::SameLine();
 
-        ed::BeginPin(ID_output, ed::PinKind::Output);
+        ed::BeginPin(m_output.getId(), ed::PinKind::Output);
         ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
         ed::PinPivotSize(ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        DrawPinIcon(m_data->isOutputConnected(), 255);
+        DrawPinIcon(m_output.isConnected(), 255);
 
         ImGui::PopStyleVar();
         ed::EndPin();
@@ -96,9 +139,12 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
     }
 
+
     flow::BaseDataNode * m_data;
+    DataNodeLinkIn m_input;
+    DataNodeLinkOut m_output;
+
     ed::NodeId ID;
-    ed::PinId ID_input,ID_output;
     ImColor Color;
     ImVec2 Size;
 };

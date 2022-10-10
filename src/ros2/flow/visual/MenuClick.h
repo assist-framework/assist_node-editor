@@ -83,6 +83,7 @@ public:
                     flow::BaseDataLink * startPin = (flow::BaseDataLink *) (startPinId.Get());
                     flow::BaseDataLink * endPin   = (flow::BaseDataLink *) (endPinId.Get()); //cast pointer address to basedata
 
+                    /*
                     if (startPin && endPin) {
                         if (startPin!=endPin && startPin->canConnect(endPin)) {
                             showLabel("+ Create Link", ImColor(32, 45, 32, 180));
@@ -96,13 +97,14 @@ public:
                             fw->m_endLinkPin = nullptr;
                         }
                     }
+                    */
                 } else {
                     fw->m_startLinkPin = nullptr;
                     fw->m_endLinkPin = nullptr;
                 }
             } else {
                 if (fw->m_startLinkPin && fw->m_endLinkPin) {
-                    fw->m_startLinkPin->connect(fw->m_endLinkPin);
+//                    fw->m_startLinkPin->connect(fw->m_endLinkPin);
                 }
                 fw->m_startLinkPin = nullptr;
                 fw->m_endLinkPin = nullptr;
@@ -243,7 +245,7 @@ public:
                             ros2::flow::BaseObjectDescription arg;
                             arg.className = info.className;
                             arg.templateName = info.templateName;
-                            flow::Node * node = flow::ObjectFactory::getInstance()->createObject(fw->m_context,&arg);
+                            flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(fw->m_context,&arg);
 
                             BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                             if (! gui) std::cerr << "Cannot create guidata" << std::endl;

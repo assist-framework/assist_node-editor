@@ -6,7 +6,7 @@
 #include <memory>
 
 #include <ros2/flow/Context.h>
-#include <ros2/flow/Links.h>
+#include <ros2/flow/model/Links.h>
 #include <external_imgui-node-editor.h>
 
 

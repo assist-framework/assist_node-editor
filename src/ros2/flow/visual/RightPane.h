@@ -4,7 +4,7 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/WidgetFactory.h>
 
-#include <ros2/flow/DataNode.h>
+#include <ros2/flow/model/DataNode.h>
 
 namespace ros2::flow::visual {
 
@@ -45,17 +45,17 @@ public:
             ImGuiWindowFlags_NoBringToFrontOnFocus);
 
         for (unsigned i = 0; i < selectedNodes.size(); ++i) {
-            flow::Node * node = (flow::Node *) selectedNodes[i].Get();
+            flow::BaseNode * node = (flow::BaseNode *) selectedNodes[i].Get();
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
             if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
                 ImGui::Text("DanaNode Value:");
-                auto data = dn->getInternalData<WidgetData>();
+                auto data = dn->internalData().get<WidgetData>();
                 if (data) data->draw();
                 else {
                     auto new_data = WidgetFactory::getFactory()->create(dn);
-                    dn->setInternalData<WidgetData>(new_data);
+                    dn->internalData().set<WidgetData>(new_data);
                     new_data->draw();
                 }
                 ImGui::Separator();
@@ -69,11 +69,11 @@ public:
 
                 ImGui::Indent();
 
-                auto data = params->getInternalData<WidgetData>();
+                auto data = params->internalData().get<WidgetData>();
                 if (data) data->draw();
                 else {
                     auto new_data = WidgetFactory::getFactory()->create(params);
-                    params->setInternalData<WidgetData>(new_data);
+                    params->internalData().set<WidgetData>(new_data);
                     new_data->draw();
                 }
                 ImGui::Unindent();

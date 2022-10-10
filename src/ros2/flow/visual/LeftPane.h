@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/Node.h>
+#include <ros2/flow/model/BaseNode.h>
 
+#include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 
 namespace ros2::flow::visual {
@@ -138,7 +138,7 @@ public:
 
         auto nodes = fw->m_context->getObjects();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            ros2::flow::Node * node = *it;
+            ros2::flow::BaseNode * node = *it;
 
             BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
             if (gui) {

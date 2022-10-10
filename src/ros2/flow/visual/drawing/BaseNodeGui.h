@@ -1,10 +1,10 @@
 #pragma once
 
 
-#include <ros2/flow/Node.h>
+#include <ros2/flow/model/Base.h>
+#include <ros2/flow/model/BaseNode.h>
 #include <ros2/flow/visual/FlowView.h>
 
-#include <ros2/flow/Base.h>
 
 namespace ros2::flow::visual {
 
@@ -52,7 +52,7 @@ public:
         ImGui::PopID();
     }
 
-    static BaseNodeGui * getGuiData(flow::Node * node);
+    static BaseNodeGui * getGuiData(flow::BaseNode * node);
 
 };
 

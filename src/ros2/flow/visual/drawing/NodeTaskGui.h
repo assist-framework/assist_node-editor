@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ros2/flow/TaskNode.h>
+#include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
 
@@ -31,20 +31,24 @@ public:
 
             builder.EndHeader();
 
-            for (auto it=m_node->getInput().cbegin();it!=m_node->getInput().cend();it++) {
-                BaseDataLink * datalink = *it;
+            for (auto it=m_node->getLinks().cbegin();it!=m_node->getLinks().cend();it++) {
+                BaseDataLink * link = *it;
 
-                PinGui * gui = PinGui::getGuiData(datalink);
-                if (gui) gui->draw_pin_in(builder);
+                if (link->isInput()) {
+                    PinGui * gui = PinGui::getGuiData(link);
+                    if (gui) gui->draw_pin_in(builder);
+                }
             }
 
-            for (auto it=m_node->getOutput().cbegin();it!=m_node->getOutput().cend();it++) {
-                BaseDataLink * datalink = *it;
+            for (auto it=m_node->getLinks().cbegin();it!=m_node->getLinks().cend();it++) {
+                BaseDataLink * link = *it;
 
-                PinGui * gui = PinGui::getGuiData(datalink);
-                if (gui) {
-                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
-                    gui->draw_pin_out(builder);
+                if (link->isOutput()) {
+                    PinGui * gui = PinGui::getGuiData(link);
+                    if (gui) {
+                        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
+                        gui->draw_pin_out(builder);
+                    }
                 }
             }
         builder.End();
