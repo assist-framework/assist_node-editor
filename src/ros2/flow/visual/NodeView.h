@@ -18,12 +18,7 @@ public:
 
 
     void draw(FlowView * fw) override {
-        updateConnections(fw);
-
-//        fw->m_rightPaneWidth_1 = ImGui::GetWindowWidth() - fw->m_leftPaneWidth_1;
-
         ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1+12.0f,0));
-//        ImGui::SameLine(0.0f, 12.0f);
 
         unsigned width=ImGui::GetWindowWidth()-fw->m_leftPaneWidth_1-fw->m_rightPaneWidth_2-24;
         if (ed::GetSelectedObjectCount() == 0) width = 0;
@@ -40,6 +35,7 @@ public:
             }
         }
 
+        updateConnections(fw);
         for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
             typename Connection::SPtr link = *it;
             ed::Link(link->getID(),

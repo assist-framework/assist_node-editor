@@ -90,7 +90,7 @@ public:
     }
 
     void draw_node_menu(ed::NodeId id, bool isSelected) {
-        ros2::flow::BaseNode * node = id.AsPointer<ros2::flow::BaseNode>();
+        BaseNodeGui * node = id.AsPointer<BaseNodeGui>();
 
         ImGui::PushID(node);
 //            auto start = ImGui::GetCursorScreenPos();

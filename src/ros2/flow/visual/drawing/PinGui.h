@@ -9,6 +9,9 @@ namespace ros2::flow::visual {
 class GuiPinData : public flow::InternalDataContainer::InternalData {
 public:
 
+    GuiPinData()
+    : m_ID(this) {}
+
     virtual bool canConnect(GuiPinData * p) = 0;
 
     virtual void connect(GuiPinData * p) = 0;
@@ -42,6 +45,8 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
     }
 
+protected:
+    ed::PinId m_ID;
 };
 
 class Connection {
@@ -51,10 +56,10 @@ public:
     Connection(const GuiPinData * in,const GuiPinData * out)
     : m_in(in)
     , m_out(out)
-    , m_ID(this)
     , m_StartPinID(m_in)
     , m_EndPinID(m_out)
-    , m_color(255, 255, 255) {}
+    , m_color(255, 255, 255)
+    , m_ID(this) {}
 
     bool equal(const GuiPinData * in,const GuiPinData * out) {
         return in == m_in && out == m_out;
@@ -87,10 +92,9 @@ class DataNodeLinkIn : public GuiPinData {
 public:
 
     DataNodeLinkIn(flow::BaseDataNode * owner)
-    : m_ID(this)
-    , m_dataNode(owner) {}
+    : m_dataNode(owner) {}
 
-    bool canConnect(GuiPinData * p) { return false; }
+    bool canConnect(GuiPinData * p);
 
     void connect(GuiPinData * p) {}
 
@@ -111,7 +115,6 @@ public:
     }
 
 private:
-    ed::PinId m_ID;
     flow::BaseDataNode * m_dataNode;
 };
 
@@ -119,10 +122,9 @@ class DataNodeLinkOut : public GuiPinData {
 public:
 
     DataNodeLinkOut(flow::BaseDataNode * owner)
-    : m_ID(this)
-    , m_dataNode(owner) {}
+    : m_dataNode(owner) {}
 
-    bool canConnect(GuiPinData * p) { return false; }
+    bool canConnect(GuiPinData * p);
 
     void connect(GuiPinData * p) {}
 
@@ -143,7 +145,6 @@ public:
     }
 
 private:
-    ed::PinId m_ID;
     flow::BaseDataNode * m_dataNode;
 };
 
@@ -151,10 +152,9 @@ class TaskPinGuiInput : public GuiPinData {
 public:
 
     TaskPinGuiInput(flow::BaseDataLink * link)
-    : m_link(link)
-    , ID(ed::PinId(link)) {}
+    : m_link(link) {}
 
-    bool canConnect(GuiPinData * p) { return false; }
+    bool canConnect(GuiPinData * p);
 
     void connect(GuiPinData * p) {}
 
@@ -165,7 +165,7 @@ public:
 
         auto alpha = ImGui::GetStyle().Alpha;
 
-        builder.Output(ID);
+        builder.Output(m_ID);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         if (!m_link->getName().empty()) {
@@ -182,7 +182,6 @@ public:
 
 protected:
     flow::BaseDataLink * m_link;
-    ed::PinId ID;
 };
 
 
@@ -190,10 +189,9 @@ class TaskPinGuiOutput : public GuiPinData {
 public:
 
     TaskPinGuiOutput(flow::BaseDataLink * link)
-    : m_link(link)
-    , ID(ed::PinId(link)) {}
+    : m_link(link) {}
 
-    bool canConnect(GuiPinData * p) { return false; }
+    bool canConnect(GuiPinData * p);
 
     void connect(GuiPinData * p) {}
 
@@ -204,7 +202,7 @@ public:
 
         auto alpha = ImGui::GetStyle().Alpha;
 
-        builder.Output(ID);
+        builder.Output(m_ID);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         if (!m_link->getName().empty()) {
@@ -221,7 +219,6 @@ public:
 
 protected:
     flow::BaseDataLink * m_link;
-    ed::PinId ID;
 };
 
 

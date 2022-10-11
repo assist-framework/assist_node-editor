@@ -15,16 +15,13 @@ public:
     : m_data(node)
     , m_input(node)
     , m_output(node)
-    , ID(ed::NodeId(node))
     , Color(color)
     {}
-
-    ed::NodeId getId() override { return ID; }
 
     std::string getName() override { return m_data->getName(); }
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
-        builder.Begin(ID);
+        builder.Begin(m_ID);
         builder.Header(Color);
 
         m_input.draw(builder,0);
@@ -45,7 +42,6 @@ public:
     DataNodeLinkIn m_input;
     DataNodeLinkOut m_output;
 
-    ed::NodeId ID;
     ImColor Color;
     ImVec2 Size;
 };

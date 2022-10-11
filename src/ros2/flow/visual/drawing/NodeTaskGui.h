@@ -10,16 +10,13 @@ public:
 
     NodeTaskGui(flow::TaskNode * node, ImColor color = ImColor(255, 255, 255))
     : m_node(node)
-    , ID(ed::NodeId(node))
     , Color(color)
     {}
-
-    ed::NodeId getId() override { return ID; }
 
     std::string getName() override { return m_node->getName(); }
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
-        builder.Begin(ID);
+        builder.Begin(m_ID);
             builder.Header(Color);
 
                 auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
@@ -59,7 +56,6 @@ public:
     }
 
     flow::TaskNode * m_node;
-    ed::NodeId ID;
     ImColor Color;
     ImVec2 Size;
 };

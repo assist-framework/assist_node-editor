@@ -13,14 +13,17 @@ namespace ros2::flow::visual {
 class BaseNodeGui : public flow::InternalDataContainer::InternalData {
 public:
 
-    virtual void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) = 0;
+    BaseNodeGui()
+    : m_ID(this) {}
 
-    virtual ed::NodeId getId() = 0;
+    virtual void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) = 0;
 
     virtual std::string getName() = 0;
 
     static BaseNodeGui * getGuiData(flow::BaseNode * node);
 
+protected:
+    ed::NodeId m_ID;
 };
 
 }

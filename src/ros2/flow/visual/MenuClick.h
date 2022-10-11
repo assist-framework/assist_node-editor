@@ -247,7 +247,7 @@ public:
 
                             BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                             if (! gui) std::cerr << "Cannot create guidata" << std::endl;
-                            else ed::SetNodePosition(gui->getId(), newNodePostion);
+                            else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
                         }
                     }
                     ImGui::EndMenu();
