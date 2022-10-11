@@ -22,6 +22,8 @@ public:
 
     static BaseNodeGui * getGuiData(flow::BaseNode * node);
 
+    virtual flow::BaseNode * getNode() = 0;
+
 protected:
     ed::NodeId m_ID;
 };

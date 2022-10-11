@@ -5,6 +5,7 @@
 #include <ros2/flow/visual/WidgetFactory.h>
 
 #include <ros2/flow/model/DataNode.h>
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
 
 namespace ros2::flow::visual {
 
@@ -45,7 +46,7 @@ public:
             ImGuiWindowFlags_NoBringToFrontOnFocus);
 
         for (unsigned i = 0; i < selectedNodes.size(); ++i) {
-            flow::BaseNode * node = (flow::BaseNode *) selectedNodes[i].Get();
+            BaseNodeGui * node = selectedNodes[i].AsPointer<BaseNodeGui>();
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
@@ -63,19 +64,22 @@ public:
 
             ImGui::Indent();
 
-            for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+            for (auto it=node->getNode()->getParams().cbegin();it!=node->getNode()->getParams().cend();it++) {
                 flow::BaseParameter * params = *it;
                 ImGui::Text("Params (%s)", params->getName().c_str());
 
                 ImGui::Indent();
 
                 auto data = params->internalData().get<WidgetData>();
-                if (data) data->draw();
-                else {
+
+                if (data == NULL) {
                     auto new_data = WidgetFactory::getFactory()->create(params);
                     params->internalData().set<WidgetData>(new_data);
-                    new_data->draw();
+                    data = new_data;
                 }
+
+                data->draw();
+
                 ImGui::Unindent();
             }
 

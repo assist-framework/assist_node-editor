@@ -114,6 +114,8 @@ public:
         ed::EndPin();
     }
 
+    flow::BaseDataNode * getData() { return m_dataNode; }
+
 private:
     flow::BaseDataNode * m_dataNode;
 };
@@ -143,6 +145,8 @@ public:
         ImGui::PopStyleVar();
         ed::EndPin();
     }
+
+    flow::BaseDataNode * getData() { return m_dataNode; }
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -180,6 +184,8 @@ public:
         builder.EndOutput();
     }
 
+    flow::BaseDataLink * getLink() { return m_link; }
+
 protected:
     flow::BaseDataLink * m_link;
 };
@@ -216,6 +222,8 @@ public:
         ImGui::PopStyleVar();
         builder.EndOutput();
     }
+
+    flow::BaseDataLink * getLink() { return m_link; }
 
 protected:
     flow::BaseDataLink * m_link;

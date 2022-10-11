@@ -15,9 +15,7 @@ BaseNodeGui * BaseNodeGui::getGuiData(flow::BaseNode * node) {
     if (data) return data;
 
     if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-        NodeTaskGui * res = new NodeTaskGui(tn);
-        node->internalData().set<BaseNodeGui>(res);
-        return res;
+        return node->internalData().create<BaseNodeGui,NodeTaskGui>(tn);
     } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
         DataNodeGui * res = new DataNodeGui(dn);
         node->internalData().set<BaseNodeGui>(res);

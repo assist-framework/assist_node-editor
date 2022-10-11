@@ -31,11 +31,8 @@ public:
                 BaseDataLink * link = *it;
                 auto data = link->internalData().get<GuiPinData>();
 
-                if (data == NULL) {
-                    TaskPinGuiInput * new_data = new TaskPinGuiInput(link);
-                    link->internalData().set<GuiPinData>(new_data);
-                    data = new_data;
-                }
+                if (data == NULL)
+                    data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
 
                 data->draw(builder,0);
             }
@@ -44,16 +41,15 @@ public:
                 BaseDataLink * link = *it;
                 auto data = link->internalData().get<GuiPinData>();
 
-                if (data == NULL) {
-                    TaskPinGuiOutput * new_data = new TaskPinGuiOutput(link);
-                    link->internalData().set<GuiPinData>(new_data);
-                    data = new_data;
-                }
+                if (data == NULL)
+                    data = link->internalData().create<GuiPinData,TaskPinGuiOutput>(link);
 
                 data->draw(builder,textWidth);
             }
         builder.End();
     }
+
+    flow::BaseNode * getNode() override { return m_node; }
 
     flow::TaskNode * m_node;
     ImColor Color;

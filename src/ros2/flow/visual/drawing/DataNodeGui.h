@@ -38,6 +38,8 @@ public:
         builder.End();
     }
 
+    flow::BaseNode * getNode() override { return m_data; }
+
     flow::BaseDataNode * m_data;
     DataNodeLinkIn m_input;
     DataNodeLinkOut m_output;
