@@ -23,6 +23,17 @@ public:
 
 };
 
+class GuiPinData : public flow::InternalDataContainer::InternalData {
+public:
+
+    virtual bool canConnect(GuiPinData * p) = 0;
+
+    virtual void connect(GuiPinData * p) = 0;
+
+    virtual void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) = 0;
+
+};
+
 class FlowView {
 public:
 
@@ -44,8 +55,8 @@ public:
     ed::PinId  m_contextPinId       = 0;
 //    bool m_createNewNode  = false;
 //    Pin* m_newNodeLinkPin = nullptr;
-    flow::BaseDataLink * m_startLinkPin     = nullptr;
-    flow::BaseDataLink * m_endLinkPin     = nullptr;
+    GuiPinData * m_startLinkPin     = nullptr;
+    GuiPinData * m_endLinkPin     = nullptr;
 
 };
 

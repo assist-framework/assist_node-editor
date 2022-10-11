@@ -5,51 +5,13 @@
 
 namespace ros2::flow::visual {
 
-class PinGui : public flow::InternalDataContainer::InternalData {
+class BaseTaskPinGui : public GuiPinData {
 public:
-
-    PinGui(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
+    BaseTaskPinGui(flow::BaseDataLink * link, ImColor color)
     : m_link(link)
     , ID(ed::PinId(link))
     , Color(color)
     {}
-
-    void draw_pin_in(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        builder.Input(ID);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-        DrawPinIcon((int)(alpha * 255));
-
-        ImGui::SameLine(0);
-
-        if (!m_link->getName().empty()) {
-            ImGui::TextUnformatted(m_link->getName().c_str());
-        }
-
-        ImGui::PopStyleVar();
-        builder.EndInput();
-    }
-
-    void draw_pin_out(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-
-
-        builder.Output(ID);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        if (!m_link->getName().empty()) {
-            ImGui::TextUnformatted(m_link->getName().c_str());
-        }
-
-        ImGui::SameLine(0);
-
-        DrawPinIcon((int)(alpha * 255));
-
-        ImGui::PopStyleVar();
-        builder.EndOutput();
-    }
 
     void DrawPinIcon(int alpha) {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -76,22 +38,75 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
     }
 
-    static PinGui * getGuiData(flow::BaseDataLink * datalink) {
-        auto data = datalink->internalData().get<PinGui>();
-        if (data) return data.get();
+    bool canConnect(GuiPinData * p) { return false; }
 
+    void connect(GuiPinData * p) { }
 
-        std::shared_ptr<PinGui> res(new PinGui(datalink));
-        datalink->internalData().set<PinGui>(res);
-        return res.get();
-    }
-
-private:
+protected:
     flow::BaseDataLink * m_link;
     ed::PinId ID;
     ImColor Color;
     ImVec2 Size;
 };
+
+class TaskPinGuiInput : public BaseTaskPinGui {
+public:
+
+    TaskPinGuiInput(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
+    : BaseTaskPinGui(link,color){}
+
+    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
+
+        auto alpha = ImGui::GetStyle().Alpha;
+
+        builder.Output(ID);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        if (!m_link->getName().empty()) {
+            ImGui::TextUnformatted(m_link->getName().c_str());
+        }
+
+        ImGui::SameLine(0);
+
+        DrawPinIcon((int)(alpha * 255));
+
+        ImGui::PopStyleVar();
+        builder.EndOutput();
+    }
+};
+
+
+class TaskPinGuiOutput : public BaseTaskPinGui {
+public:
+
+    TaskPinGuiOutput(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
+    : BaseTaskPinGui(link,color) {}
+
+    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
+
+        auto alpha = ImGui::GetStyle().Alpha;
+
+
+
+        builder.Output(ID);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        if (!m_link->getName().empty()) {
+            ImGui::TextUnformatted(m_link->getName().c_str());
+        }
+
+        ImGui::SameLine(0);
+
+        DrawPinIcon((int)(alpha * 255));
+
+        ImGui::PopStyleVar();
+        builder.EndOutput();
+    }
+
+};
+
 
 class NodeTaskGui : public BaseNodeGui {
 public:
@@ -118,25 +133,30 @@ public:
 
             builder.EndHeader();
 
-            for (auto it=m_node->getLinks().cbegin();it!=m_node->getLinks().cend();it++) {
+            for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
                 BaseDataLink * link = *it;
+                auto data = link->internalData().get<GuiPinData>();
 
-                if (link->isInput()) {
-                    PinGui * gui = PinGui::getGuiData(link);
-                    if (gui) gui->draw_pin_in(builder);
+                if (data == NULL) {
+                    TaskPinGuiInput * new_data = new TaskPinGuiInput(link);
+                    link->internalData().set<GuiPinData>(new_data);
+                    data = new_data;
                 }
+
+                data->draw(builder,0);
             }
 
-            for (auto it=m_node->getLinks().cbegin();it!=m_node->getLinks().cend();it++) {
+            for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
                 BaseDataLink * link = *it;
+                auto data = link->internalData().get<GuiPinData>();
 
-                if (link->isOutput()) {
-                    PinGui * gui = PinGui::getGuiData(link);
-                    if (gui) {
-                        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
-                        gui->draw_pin_out(builder);
-                    }
+                if (data == NULL) {
+                    TaskPinGuiOutput * new_data = new TaskPinGuiOutput(link);
+                    link->internalData().set<GuiPinData>(new_data);
+                    data = new_data;
                 }
+
+                data->draw(builder,textWidth);
             }
         builder.End();
     }

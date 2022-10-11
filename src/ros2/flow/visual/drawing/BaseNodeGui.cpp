@@ -12,16 +12,16 @@ namespace ros2::flow::visual {
 
 BaseNodeGui * BaseNodeGui::getGuiData(flow::BaseNode * node) {
     auto data = node->internalData().get<BaseNodeGui>();
-    if (data) return data.get();
+    if (data) return data;
 
     if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-        std::shared_ptr<NodeTaskGui> res(new NodeTaskGui(tn));
+        NodeTaskGui * res = new NodeTaskGui(tn);
         node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+        return res;
     } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-        std::shared_ptr<DataNodeGui> res(new DataNodeGui(dn));
+        DataNodeGui * res = new DataNodeGui(dn);
         node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+        return res;
     }
 
     return NULL;

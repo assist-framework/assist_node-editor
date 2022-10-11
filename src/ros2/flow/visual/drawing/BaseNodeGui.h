@@ -8,6 +8,8 @@
 
 namespace ros2::flow::visual {
 
+
+
 /// Base class to draw a node
 ///
 class BaseNodeGui : public flow::InternalDataContainer::InternalData {

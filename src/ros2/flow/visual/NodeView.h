@@ -17,7 +17,7 @@ class Connection {
 public:
     typedef std::shared_ptr<Connection> SPtr;
 
-    Connection(const BaseDataLink * in,const BaseDataLink * out)
+    Connection(const GuiPinData * in,const GuiPinData * out)
     : m_in(in)
     , m_out(out)
     , m_ID(this)
@@ -25,13 +25,13 @@ public:
     , m_EndPinID(m_out)
     , m_color(255, 255, 255) {}
 
-    bool equal(const BaseDataLink * in,const BaseDataLink * out) {
+    bool equal(const GuiPinData * in,const GuiPinData * out) {
         return in == m_in && out == m_out;
     }
 
-    const BaseDataLink * getInput() { return m_in; }
+    const GuiPinData * getInput() { return m_in; }
 
-    const BaseDataLink * getOutput() { return m_out; }
+    const GuiPinData * getOutput() { return m_out; }
 
     ed::LinkId getID() { return m_ID; }
 
@@ -42,8 +42,8 @@ public:
     ImColor getColor() { return m_color; }
 
 private:
-    const BaseDataLink * m_in;
-    const BaseDataLink * m_out;
+    const GuiPinData * m_in;
+    const GuiPinData * m_out;
     ed::LinkId m_ID;
 
     ed::PinId m_StartPinID;
@@ -88,52 +88,48 @@ public:
         }
     }
 
-    void updateConnections(FlowView * fw) {
-        /*
-        //remove deleted connections
-        for (auto it=m_connections.cbegin(), next_it=it;it!=m_connections.cend();it = next_it) {
-            ++next_it;
-            typename Connection::SPtr c = *it;
-
-            if (! c->getInput()->isConnectedTo(c->getOutput())) m_connections.erase(it);
+    typename Connection::SPtr getConnection(const GuiPinData * in,const GuiPinData * out, std::set<typename Connection::SPtr> & c) {
+        for (auto it=c.cbegin();it!=c.cend();it++) {
+            if ((*it)->equal(in,out)) return *it;
         }
+
+        return typename Connection::SPtr(new Connection(in,out));
+    }
+
+    void updateConnections(FlowView * fw) {
+        std::set<typename Connection::SPtr> copy = m_connections;
+        m_connections.clear(); //we clear so that it delete all connections that are not in the model anymore
 
         //Check for new connections
         for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
             ros2::flow::BaseNode * node = *it;
+//            node->internalData()->get<BaseNodeGui>();
 
-            if (ros2::flow::BaseDataNode * dn = dynamic_cast<ros2::flow::BaseDataNode*>(node)) {
-                {
-                    auto in  = dn->getInputLink();
-                    if (in) {
-                        auto out = in->getConnectedOutput();
-                        if (out) addConnection(in,out);
-//                        std::cout << "IN : " << in->getName() << " <-> " << out->getName() << std::endl;
-                    }
-                }
+//            if (ros2::flow::BaseDataNode * dn = dynamic_cast<ros2::flow::BaseDataNode*>(node)) {
+//                {
 
-                {
-                    auto out = dn->getOutputLink();
-                    if (out) {
-                        for (auto it=out->getConnectedInputs().cbegin();it!=out->getConnectedInputs().cend();it++) {
-                            auto in = *it;
-                            addConnection(in,out);
-//                            std::cout << "OUT : " << out->getName() << " <-> " << in->getName() << std::endl;
-                        }
-                    }
-                }
-            }
-        }*/
-    }
-/*
-    void addConnection(const BaseInputLink * in,const BaseOutputLink * out) {
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-            if ((*it)->equal(in,out)) return;
+//                    auto in  = dn->getInputLink();
+//                    if (in) {
+//                        auto out = in->getConnectedOutput();
+//                        if (out) addConnection(in,out);
+////                        std::cout << "IN : " << in->getName() << " <-> " << out->getName() << std::endl;
+//                    }
+//                }
+
+//                {
+//                    auto out = dn->getOutputLink();
+//                    if (out) {
+//                        for (auto it=out->getConnectedInputs().cbegin();it!=out->getConnectedInputs().cend();it++) {
+//                            auto in = *it;
+//                            addConnection(in,out);
+////                            std::cout << "OUT : " << out->getName() << " <-> " << in->getName() << std::endl;
+//                        }
+//                    }
+//                }
+//            }
         }
-
-        m_connections.insert(typename Connection::SPtr(new Connection(in,out)));
     }
-*/
+
 private:
     std::set<typename Connection::SPtr> m_connections;
 

@@ -80,10 +80,9 @@ public:
 
                 ed::PinId startPinId = 0, endPinId = 0;
                 if (ed::QueryNewLink(&startPinId, &endPinId)) {
-                    flow::BaseDataLink * startPin = startPinId.AsPointer<flow::BaseDataLink>();
-                    flow::BaseDataLink * endPin   = endPinId.AsPointer<flow::BaseDataLink>(); //cast pointer address to basedata
+                    GuiPinData * startPin = startPinId.AsPointer<GuiPinData>();
+                    GuiPinData * endPin   = endPinId.AsPointer<GuiPinData>(); //cast pointer address to basedata
 
-                    /*
                     if (startPin && endPin) {
                         if (startPin!=endPin && startPin->canConnect(endPin)) {
                             showLabel("+ Create Link", ImColor(32, 45, 32, 180));
@@ -97,14 +96,13 @@ public:
                             fw->m_endLinkPin = nullptr;
                         }
                     }
-                    */
                 } else {
                     fw->m_startLinkPin = nullptr;
                     fw->m_endLinkPin = nullptr;
                 }
             } else {
                 if (fw->m_startLinkPin && fw->m_endLinkPin) {
-//                    fw->m_startLinkPin->connect(fw->m_endLinkPin);
+                    fw->m_startLinkPin->connect(fw->m_endLinkPin);
                 }
                 fw->m_startLinkPin = nullptr;
                 fw->m_endLinkPin = nullptr;
