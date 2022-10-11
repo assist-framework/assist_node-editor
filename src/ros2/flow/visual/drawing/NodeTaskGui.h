@@ -13,7 +13,7 @@ public:
     , Color(color)
     {}
 
-    virtual ~NodeTaskGui() { std::cout << "DELETE NodeTaskGui" << std::endl; }
+    virtual ~NodeTaskGui() { }
 
     std::string getName() override { return m_node->getName(); }
 

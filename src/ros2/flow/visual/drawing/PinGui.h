@@ -12,7 +12,7 @@ public:
     GuiPinData()
     : m_ID(this) {}
 
-    virtual ~GuiPinData() { std::cout << "DELETE GuiPinData" << std::endl; }
+    virtual ~GuiPinData() { }
 
     virtual bool canConnect(GuiPinData * p) = 0;
 
@@ -63,7 +63,7 @@ public:
     , m_color(255, 255, 255)
     , m_ID(this) {}
 
-    virtual ~Connection() { std::cout << "DELETE Connection" << std::endl; }
+    virtual ~Connection() { }
 
     bool equal(const GuiPinData * in,const GuiPinData * out) {
         return in == m_in && out == m_out;
@@ -95,7 +95,7 @@ private:
 class DataNodeLinkIn : public GuiPinData {
 public:
 
-    virtual ~DataNodeLinkIn() { std::cout << "DELETE DataNodeLinkIn" << std::endl; }
+    virtual ~DataNodeLinkIn() { }
 
     DataNodeLinkIn(flow::BaseDataNode * owner)
     : m_dataNode(owner) {}
@@ -129,7 +129,7 @@ private:
 class DataNodeLinkOut : public GuiPinData {
 public:
 
-    virtual ~DataNodeLinkOut() { std::cout << "DELETE DataNodeLinkOut" << std::endl; }
+    virtual ~DataNodeLinkOut() { }
 
     DataNodeLinkOut(flow::BaseDataNode * owner)
     : m_dataNode(owner) {}
@@ -163,7 +163,7 @@ private:
 class TaskPinGuiInput : public GuiPinData {
 public:
 
-    virtual ~TaskPinGuiInput() { std::cout << "DELETE TaskPinGuiInput" << std::endl; }
+    virtual ~TaskPinGuiInput() { }
 
     TaskPinGuiInput(flow::BaseDataLink * link)
     : m_link(link) {}
@@ -207,7 +207,7 @@ public:
     TaskPinGuiOutput(flow::BaseDataLink * link)
     : m_link(link) {}
 
-    virtual ~TaskPinGuiOutput() { std::cout << "DELETE TaskPinGuiOutput" << std::endl; }
+    virtual ~TaskPinGuiOutput() { }
 
     bool canConnect(GuiPinData * p);
 
