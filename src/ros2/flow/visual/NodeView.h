@@ -13,45 +13,6 @@
 
 namespace ros2::flow::visual {
 
-class Connection {
-public:
-    typedef std::shared_ptr<Connection> SPtr;
-
-    Connection(const GuiPinData * in,const GuiPinData * out)
-    : m_in(in)
-    , m_out(out)
-    , m_ID(this)
-    , m_StartPinID(m_in)
-    , m_EndPinID(m_out)
-    , m_color(255, 255, 255) {}
-
-    bool equal(const GuiPinData * in,const GuiPinData * out) {
-        return in == m_in && out == m_out;
-    }
-
-    const GuiPinData * getInput() { return m_in; }
-
-    const GuiPinData * getOutput() { return m_out; }
-
-    ed::LinkId getID() { return m_ID; }
-
-    ed::PinId getStartPinID() { return m_StartPinID; }
-
-    ed::PinId getEndPinID() { return m_EndPinID; }
-
-    ImColor getColor() { return m_color; }
-
-private:
-    const GuiPinData * m_in;
-    const GuiPinData * m_out;
-    ed::LinkId m_ID;
-
-    ed::PinId m_StartPinID;
-    ed::PinId m_EndPinID;
-
-    ImColor m_color;
-};
-
 class NodeView : public GuiItem {
 public:
 

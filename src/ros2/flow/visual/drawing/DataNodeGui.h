@@ -5,72 +5,9 @@
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
+#include <ros2/flow/visual/drawing/PinGui.h>
 
 namespace ros2::flow::visual {
-
-class DataNodeLinkIn : public GuiPinData {
-public:
-
-    DataNodeLinkIn(flow::BaseDataNode * owner)
-    : m_ID(this)
-    , m_dataNode(owner) {}
-
-    bool canConnect(GuiPinData * p) { return false; }
-
-    void connect(GuiPinData * p) {}
-
-    bool isConnected() { return false; }
-
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-//        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-//        ed::PinPivotSize(ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        DrawPinIcon(255);
-
-//        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
-
-private:
-    ed::PinId m_ID;
-    flow::BaseDataNode * m_dataNode;
-};
-
-class DataNodeLinkOut : public GuiPinData {
-public:
-
-    DataNodeLinkOut(flow::BaseDataNode * owner)
-    : m_ID(this)
-    , m_dataNode(owner) {}
-
-    bool canConnect(GuiPinData * p) { return false; }
-
-    void connect(GuiPinData * p) {}
-
-    bool isConnected() { return false; }
-
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-        ed::PinPivotSize(ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        DrawPinIcon(255);
-
-        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
-
-private:
-    ed::PinId m_ID;
-    flow::BaseDataNode * m_dataNode;
-};
 
 class DataNodeGui : public BaseNodeGui {
 public:
