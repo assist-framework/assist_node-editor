@@ -28,7 +28,11 @@ public:
 
         ImGui::SameLine();
 
-        ImGui::TextUnformatted((std::string("<Data>\n") + m_data->getName()).c_str());
+        std::string className = m_data->getClassName();
+        if (! m_data->getTemplateName().empty()) className += "\n<" + m_data->getTemplateName() + ">";
+        className+="\n" + m_data->getName();
+
+        ImGui::TextUnformatted(className.c_str());
 
         ImGui::SameLine();
 
