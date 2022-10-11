@@ -48,7 +48,7 @@ FlowView::FlowView(Context * fc)
 
 
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
-//    m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
+    m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuClick()));
 

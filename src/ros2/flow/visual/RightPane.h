@@ -50,7 +50,7 @@ public:
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
-            if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+            if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node->getNode())) {
                 ImGui::Text("DanaNode Value:");
                 auto data = dn->internalData().get<WidgetData>();
                 if (data) data->draw();

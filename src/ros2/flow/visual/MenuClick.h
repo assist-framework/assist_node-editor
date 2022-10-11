@@ -12,12 +12,6 @@ namespace ros2::flow::visual {
 class MenuClick : public GuiItem {
 public:
 
-    struct ClassInfo {
-        std::string className;
-        std::string templateName;
-        std::string namespaceName;
-    };
-
     std::string toLower(const std::string & str) {
         std::locale loc;
         std::string res = str;
@@ -28,26 +22,22 @@ public:
         return res;
     }
 
-    std::map<std::string,std::vector<ClassInfo> > getFactoryMap(const std::string & buffer) {
+    std::map<std::string,std::map<std::string,std::map<std::string,ros2::flow::ClassEntry> > > getFactoryMap(const std::string & buffer) {
         std::string filter = toLower(buffer);
 
-        const std::map<std::string, ObjectFactory::ClassEntry::SPtr> & entries = flow::ObjectFactory::getInstance()->getEntries();
-        std::map<std::string,std::vector<ClassInfo> > mapfactory;
+        auto & entries = flow::ObjectFactory::getInstance()->getEntries();
+        std::map<std::string,std::map<std::string,std::map<std::string,ros2::flow::ClassEntry> > > mapfactory;
 
         for (auto it=entries.cbegin();it!=entries.cend();it++) {
-            flow::ObjectFactory::ClassEntry::SPtr entry = it->second;
+            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+                const flow::ClassEntry & entry = it2->second;
 
-            for (auto it=entry->creatorMap.cbegin();it!=entry->creatorMap.cend();it++) {
                 if (! filter.empty()) {
-                    std::string lowerclass = toLower(it->second->getClass()->className);
+                    std::string lowerclass = toLower(entry._classname);
                     if (lowerclass.find(filter) == std::string::npos) continue;
                 }
 
-                ClassInfo info;
-                info.namespaceName = it->second->getClass()->namespaceName;
-                info.className = it->second->getClass()->className;
-                info.templateName = it->second->getClass()->templateName;
-                mapfactory[info.namespaceName].push_back(info);
+                mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
             }
         }
         return mapfactory;
@@ -229,32 +219,50 @@ public:
         if (ImGui::BeginPopup("Create New Node")) {
             auto newNodePostion = openPopupPosition;
 
-            char buffer[128] = "";
+
             ImGui::InputText("##edit", buffer, 127);
-            std::map<std::string,std::vector<ClassInfo> > mapfactory = getFactoryMap(std::string(buffer));
+            std::map<std::string,//namespace
+                    std::map<std::string,//class name
+                            std::map<std::string,//templatename
+                                    ros2::flow::ClassEntry> > >  mapfactory = getFactoryMap(std::string(buffer));
 
             for (auto it = mapfactory.cbegin();it!=mapfactory.cend();it++) {
                 if (it->second.empty()) continue;
 
                 if (ImGui::BeginMenu(it->first.c_str())) {
-                    for (unsigned i=0;i<it->second.size();i++) {
-                        if (ImGui::MenuItem(it->second[i].className.c_str())) {
-                            const ClassInfo & info = it->second[i];
-                            ros2::flow::BaseObjectDescription arg;
-                            arg.className = info.className;
-                            arg.templateName = info.templateName;
-                            flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(fw->m_context,&arg);
 
-                            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-                            if (! gui) std::cerr << "Cannot create guidata" << std::endl;
-                            else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                    for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+
+                        if (it2->second.size()==1) {
+                            flow::ClassEntry entry = it2->second.cbegin()->second;
+
+                            if (ImGui::MenuItem(entry._classname.c_str())) {
+                                flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
+                                BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+                                if (! gui) std::cerr << "Cannot create guidata" << std::endl;
+                                else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                            }
+                        } else {
+                            if (ImGui::BeginMenu(it2->first.c_str())) {
+                                for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
+                                    flow::ClassEntry entry = it3->second;
+
+                                    if (ImGui::MenuItem(entry._templateName.c_str())) {
+                                        flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
+                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
+                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                                    }
+                                }
+                                ImGui::EndMenu();
+                            }
                         }
                     }
                     ImGui::EndMenu();
                 }
             }
             ImGui::EndPopup();
-        }
+        } else strcpy(buffer,"");
 
         ImGui::PopStyleVar();
 
@@ -266,6 +274,8 @@ public:
         contextMenu(fw);
     }
 
+private:
+    char buffer[128];
 };
 
 }
