@@ -48,7 +48,7 @@ FlowView::FlowView(Context * fc)
 
 
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
-    m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
+//    m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuClick()));
 
@@ -64,10 +64,9 @@ FlowView::FlowView(Context * fc)
     m_contextLinkId      = 0;
     m_contextPinId       = 0;
 //    m_createNewNode  = false;
-#if 0
-    m_newNodeLinkPin = nullptr;
-    m_newLinkPin     = nullptr;
-#endif
+
+    m_startLinkPin = NULL;
+    m_endLinkPin = NULL;
 }
 
 FlowView::~FlowView() {

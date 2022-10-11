@@ -47,6 +47,7 @@ public:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
 
+    std::set<typename Connection::SPtr> m_connections;
 };
 
 }

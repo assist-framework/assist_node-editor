@@ -123,16 +123,16 @@ public:
 //                    }
 //                }
 
-//                ed::NodeId nodeId = 0;
-//                while (ed::QueryDeletedNode(&nodeId))
-//                {
-//                    if (ed::AcceptDeletedItem())
-//                    {
-//                        auto id = std::find_if(s_Nodes.begin(), s_Nodes.end(), [nodeId](auto& node) { return node.ID == nodeId; });
-//                        if (id != s_Nodes.end())
-//                            s_Nodes.erase(id);
-//                    }
-//                }
+                ed::NodeId nodeId = 0;
+                while (ed::QueryDeletedNode(&nodeId))
+                {
+                    if (ed::AcceptDeletedItem())
+                    {
+                        BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
+                        if (node_gui)
+                            fw->m_context->delObject(node_gui->getNode());
+                    }
+                }
             }
             ed::EndDelete();
 //        }

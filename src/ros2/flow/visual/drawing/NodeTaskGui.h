@@ -13,6 +13,8 @@ public:
     , Color(color)
     {}
 
+    virtual ~NodeTaskGui() { std::cout << "DELETE NodeTaskGui" << std::endl; }
+
     std::string getName() override { return m_node->getName(); }
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {

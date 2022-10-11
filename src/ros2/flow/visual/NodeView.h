@@ -36,7 +36,7 @@ public:
         }
 
         updateConnections(fw);
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+        for (auto it=fw->m_connections.cbegin();it!=fw->m_connections.cend();it++) {
             typename Connection::SPtr link = *it;
             ed::Link(link->getID(),
                      link->getStartPinID(),
@@ -54,8 +54,8 @@ public:
     }
 
     void updateConnections(FlowView * fw) {
-        std::set<typename Connection::SPtr> copy = m_connections;
-        m_connections.clear(); //we clear so that it delete all connections that are not in the model anymore
+        std::set<typename Connection::SPtr> copy = fw->m_connections;
+        fw->m_connections.clear(); //we clear so that it delete all connections that are not in the model anymore
 
         //Check for new connections
         for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
@@ -87,8 +87,7 @@ public:
         }
     }
 
-private:
-    std::set<typename Connection::SPtr> m_connections;
+
 
 };
 

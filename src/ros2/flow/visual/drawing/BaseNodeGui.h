@@ -16,6 +16,8 @@ public:
     BaseNodeGui()
     : m_ID(this) {}
 
+    virtual ~BaseNodeGui() { std::cout << "DELETE NODE GUI" << std::endl; }
+
     virtual void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) = 0;
 
     virtual std::string getName() = 0;
