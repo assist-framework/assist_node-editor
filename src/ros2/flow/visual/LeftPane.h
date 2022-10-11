@@ -89,6 +89,41 @@ public:
         ImGui::End();
     }
 
+    void draw_node_menu(ed::NodeId id, bool isSelected) {
+        ros2::flow::BaseNode * node = id.AsPointer<ros2::flow::BaseNode>();
+
+        ImGui::PushID(node);
+//            auto start = ImGui::GetCursorScreenPos();
+
+//            if (const auto progress = GetTouchProgress(node.ID))
+//            {
+//                ImGui::GetWindowDrawList()->AddLine(
+//                    start + ImVec2(-8, 0),
+//                    start + ImVec2(-8, ImGui::GetTextLineHeight()),
+//                    IM_COL32(255, 0, 0, 255 - (int)(255 * progress)), 4.0f);
+//            }
+
+
+        if (ImGui::Selectable(node->getName().c_str(), &isSelected))
+        {
+            if (ImGui::GetIO().KeyCtrl)
+            {
+                if (isSelected)
+                    ed::SelectNode(id, true);
+                else
+                    ed::DeselectNode(id);
+            }
+            else
+                ed::SelectNode(id, false);
+
+            ed::NavigateToSelection();
+        }
+//            if (ImGui::IsItemHovered() && !node.State.empty())
+//                ImGui::SetTooltip("State: %s", node.State.c_str());
+
+        ImGui::PopID();
+    }
+
     void ShowLeftPane(FlowView * fw, float paneWidth) {
 //        auto& io = ImGui::GetIO();
 
@@ -140,11 +175,13 @@ public:
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             ros2::flow::BaseNode * node = *it;
 
-            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-            if (gui) {
-                bool isSelected = std::find(selectedNodes.begin(), selectedNodes.end(), gui->getId()) != selectedNodes.end();
-                gui->draw_menu(isSelected);
-            }
+//            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+//            if (gui) {
+            ed::NodeId id(node);
+
+            draw_node_menu(id,
+                           std::find(selectedNodes.begin(), selectedNodes.end(), id) != selectedNodes.end());
+//            }
         }
 
         ImGui::Unindent();

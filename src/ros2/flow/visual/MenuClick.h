@@ -80,8 +80,8 @@ public:
 
                 ed::PinId startPinId = 0, endPinId = 0;
                 if (ed::QueryNewLink(&startPinId, &endPinId)) {
-                    flow::BaseDataLink * startPin = (flow::BaseDataLink *) (startPinId.Get());
-                    flow::BaseDataLink * endPin   = (flow::BaseDataLink *) (endPinId.Get()); //cast pointer address to basedata
+                    flow::BaseDataLink * startPin = startPinId.AsPointer<flow::BaseDataLink>();
+                    flow::BaseDataLink * endPin   = endPinId.AsPointer<flow::BaseDataLink>(); //cast pointer address to basedata
 
                     /*
                     if (startPin && endPin) {
