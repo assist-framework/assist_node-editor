@@ -8,19 +8,18 @@
 
 namespace ros2::flow::visual {
 
-class DataNodeLinkIn : public BaseDataLink {
+class DataNodeLinkIn {
 public:
 
     DataNodeLinkIn(flow::BaseDataNode * owner)
-    : BaseDataLink(BaseDataLink::InitLink(this,"out","out link", owner))
-    , m_ID(this)
+    : m_ID(this)
     , m_dataNode(owner) {}
 
-    bool isConnected() override {}
+    bool isConnected() { return false; }
 
-    bool canConnect(BaseData * l) override {}
+    bool canConnect(BaseData * l) { return false; }
 
-    void connect(BaseData * l) override {}
+    void connect(BaseData * l) {}
 
     inline ed::PinId getId() { return m_ID; }
 
@@ -29,21 +28,18 @@ private:
     flow::BaseDataNode * m_dataNode;
 };
 
-class DataNodeLinkOut : public BaseDataLink {
+class DataNodeLinkOut  {
 public:
 
     DataNodeLinkOut(flow::BaseDataNode * owner)
-    : BaseDataLink(BaseDataLink::InitLink(this,"out","out link", owner))
-    , m_ID(this)
+    : m_ID(this)
     , m_dataNode(owner) {}
 
-    bool isConnected() override {
-        return m_dataNode->isConnected();
-    }
+    bool isConnected() { return false; }
 
-    bool canConnect(BaseData * l) override {}
+    bool canConnect(BaseData * l) { return false; }
 
-    void connect(BaseData * l) override {}
+    void connect(BaseData * l) { }
 
     inline ed::PinId getId() { return m_ID; }
 
