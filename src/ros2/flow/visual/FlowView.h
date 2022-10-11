@@ -30,7 +30,34 @@ public:
 
     virtual void connect(GuiPinData * p) = 0;
 
+    virtual bool isConnected() = 0;
+
     virtual void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) = 0;
+
+    void DrawPinIcon(int alpha) {
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+//        ImColor  color = GetIconColor(pin.Type);
+//        color.Value.w = alpha / 255.0f;
+//        switch (pin.Type)
+//        {
+//            case PinType::Flow:     iconType = IconType::Flow;   break;
+//            case PinType::Bool:     iconType = IconType::Circle; break;
+//            case PinType::Int:      iconType = IconType::Circle; break;
+//            case PinType::Float:    iconType = IconType::Circle; break;
+//            case PinType::String:   iconType = IconType::Circle; break;
+//            case PinType::Object:   iconType = IconType::Circle; break;
+//            case PinType::Function: iconType = IconType::Circle; break;
+//            case PinType::Delegate: iconType = IconType::Square; break;
+//            default:
+//                return;
+//        }
+
+
+//        bool connected = m_data->isConnected();
+        static const int s_PinIconSize = 24;
+        ImColor color(255, 0, 0);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
+    }
 
 };
 

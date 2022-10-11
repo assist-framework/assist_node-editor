@@ -5,83 +5,57 @@
 
 namespace ros2::flow::visual {
 
-class BaseTaskPinGui : public GuiPinData {
+class TaskPinGuiInput : public GuiPinData {
 public:
-    BaseTaskPinGui(flow::BaseDataLink * link, ImColor color)
+
+    TaskPinGuiInput(flow::BaseDataLink * link)
     : m_link(link)
-    , ID(ed::PinId(link))
-    , Color(color)
-    {}
-
-    void DrawPinIcon(int alpha) {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
-//        ImColor  color = GetIconColor(pin.Type);
-//        color.Value.w = alpha / 255.0f;
-//        switch (pin.Type)
-//        {
-//            case PinType::Flow:     iconType = IconType::Flow;   break;
-//            case PinType::Bool:     iconType = IconType::Circle; break;
-//            case PinType::Int:      iconType = IconType::Circle; break;
-//            case PinType::Float:    iconType = IconType::Circle; break;
-//            case PinType::String:   iconType = IconType::Circle; break;
-//            case PinType::Object:   iconType = IconType::Circle; break;
-//            case PinType::Function: iconType = IconType::Circle; break;
-//            case PinType::Delegate: iconType = IconType::Square; break;
-//            default:
-//                return;
-//        }
-
-
-        bool connected = m_link->isConnected();
-        static const int s_PinIconSize = 24;
-        ImColor color(255, 0, 0);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
-    }
+    , ID(ed::PinId(link)) {}
 
     bool canConnect(GuiPinData * p) { return false; }
 
-    void connect(GuiPinData * p) { }
+    void connect(GuiPinData * p) {}
+
+    bool isConnected() { return false; }
+
+    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
+
+        auto alpha = ImGui::GetStyle().Alpha;
+
+        builder.Output(ID);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        if (!m_link->getName().empty()) {
+            ImGui::TextUnformatted(m_link->getName().c_str());
+        }
+
+        ImGui::SameLine(0);
+
+        DrawPinIcon((int)(alpha * 255));
+
+        ImGui::PopStyleVar();
+        builder.EndOutput();
+    }
 
 protected:
     flow::BaseDataLink * m_link;
     ed::PinId ID;
-    ImColor Color;
-    ImVec2 Size;
-};
-
-class TaskPinGuiInput : public BaseTaskPinGui {
-public:
-
-    TaskPinGuiInput(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
-    : BaseTaskPinGui(link,color){}
-
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
-
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        builder.Output(ID);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        if (!m_link->getName().empty()) {
-            ImGui::TextUnformatted(m_link->getName().c_str());
-        }
-
-        ImGui::SameLine(0);
-
-        DrawPinIcon((int)(alpha * 255));
-
-        ImGui::PopStyleVar();
-        builder.EndOutput();
-    }
 };
 
 
-class TaskPinGuiOutput : public BaseTaskPinGui {
+class TaskPinGuiOutput : public GuiPinData {
 public:
 
-    TaskPinGuiOutput(flow::BaseDataLink * link, ImColor color = ImColor(255, 255, 255))
-    : BaseTaskPinGui(link,color) {}
+    TaskPinGuiOutput(flow::BaseDataLink * link)
+    : m_link(link)
+    , ID(ed::PinId(link)) {}
+
+    bool canConnect(GuiPinData * p) { return false; }
+
+    void connect(GuiPinData * p) {}
+
+    bool isConnected() { return false; }
 
     void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
@@ -105,6 +79,9 @@ public:
         builder.EndOutput();
     }
 
+protected:
+    flow::BaseDataLink * m_link;
+    ed::PinId ID;
 };
 
 
