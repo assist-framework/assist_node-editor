@@ -12,7 +12,7 @@ namespace ros2::flow::visual {
 
 class DataNodeGui : public BaseNodeGui {
 public:
-    DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(255, 0, 0))
+    DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
     : m_data(node)
     , m_input(node)
     , m_output(node)
@@ -22,6 +22,8 @@ public:
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
         auto size = ed::GetNodeSize(m_ID);
+
+        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
 
         builder.Begin(m_ID);
         builder.Header(Color);
@@ -43,7 +45,9 @@ public:
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-            Color, ImGui::GetTextLineHeight() * 0.25f);
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        ImGui::Spacing();
 
         builder.EndHeader();
 
@@ -57,6 +61,8 @@ public:
         widget->draw();
 
         builder.End();
+
+        ed::PopStyleColor();
     }
 
     flow::BaseNode * getNode() override { return m_data; }

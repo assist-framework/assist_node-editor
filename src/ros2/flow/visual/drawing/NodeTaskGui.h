@@ -8,7 +8,7 @@ namespace ros2::flow::visual {
 class NodeTaskGui : public BaseNodeGui {
 public:
 
-    NodeTaskGui(flow::TaskNode * node, ImColor color = ImColor(255, 255, 255))
+    NodeTaskGui(flow::TaskNode * node, ImColor color = ImColor(40, 40, 40))
     : m_node(node)
     , Color(color)
     {
@@ -22,6 +22,8 @@ public:
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
         auto size = ed::GetNodeSize(m_ID);
 
+        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
+
         builder.Begin(m_ID);
             builder.Header(Color);
 
@@ -34,7 +36,9 @@ public:
                 ImGui::GetWindowDrawList()->AddRectFilled(
                     ImGui::GetCursorScreenPos(),
                     ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-                    Color, ImGui::GetTextLineHeight() * 0.25f);
+                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+            ImGui::Spacing();
 
             builder.EndHeader();
 
@@ -58,6 +62,8 @@ public:
                 data->draw(builder,textWidth);
             }
         builder.End();
+
+        ed::PopStyleColor();
 
         if (m_show_temrinal)
             show_terminal();

@@ -90,11 +90,25 @@ public:
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("File")) {
                 if (ImGui::MenuItem("Open")) {
+                    char filename[1024];
+                    FILE *f = popen("zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow'", "r");
 
+                    fgets(filename, 1024, f);
+                    int ret=pclose(f);
+                    if(ret<0) perror("file_name_dialog()");
+
+                    std::cout << "FILE NAME" << filename << std::endl;
                 }
 
-                if (ImGui::MenuItem("Save")) {
+                if (ImGui::MenuItem("Save as")) {
+                    char filename[1024];
+                    FILE *f = popen("zenity --title='Save flow File' --file-selection --save", "r");
 
+                    fgets(filename, 1024, f);
+                    int ret=pclose(f);
+                    if(ret<0) perror("file_name_dialog()");
+
+                    std::cout << "FILE NAME" << filename << std::endl;
                 }
 
                 ImGui::EndMenu();

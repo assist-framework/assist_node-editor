@@ -35,6 +35,10 @@ public:
                     gui->validateConnections(m_connections); //we validate all active connections
                 }
             }
+
+            for (auto it=fw->m_comments.cbegin();it!=fw->m_comments.cend();it++) {
+                (*it)->draw_node(builder);
+            }
         }
 
         //first we invalidate all connections

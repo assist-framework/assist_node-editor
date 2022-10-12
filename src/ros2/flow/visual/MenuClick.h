@@ -6,6 +6,8 @@
 #include <ros2/flow/ObjectFactory.h>
 
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
+#include <ros2/flow/visual/drawing/CommentGui.h>
+
 
 namespace ros2::flow::visual {
 
@@ -180,6 +182,13 @@ public:
                     ImGui::EndMenu();
                 }
             }
+
+            if (ImGui::MenuItem("Comment")) {
+                CommentGui * comment = new CommentGui();
+                fw->m_comments.insert(comment);
+                ed::SetNodePosition(comment->getId(), newNodePostion);
+            }
+
             ImGui::EndPopup();
         } else strcpy(buffer,"");
 
@@ -196,6 +205,7 @@ public:
 
 private:
     char buffer[128];
+
 };
 
 }

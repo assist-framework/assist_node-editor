@@ -9,6 +9,7 @@
 #include <ros2/flow/model/Links.h>
 #include <external_imgui-node-editor.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
+#include <ros2/flow/visual/drawing/CommentGui.h>
 
 namespace ros2::flow::visual {
 
@@ -50,6 +51,8 @@ public:
 
     std::vector<ed::NodeId> m_selectedNodes;
     std::vector<ed::LinkId> m_selectedLinks;
+
+    std::set<CommentGui*> m_comments;
 };
 
 }

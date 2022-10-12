@@ -3,7 +3,7 @@
 # define HAVE_GLFW3 1
 # define HAVE_OPENGL 1
 
-#ifdef IMGUI_USER_CONFIG
+//#ifdef IMGUI_USER_CONFIG
 
 #define ImGuiKey_ ImGuiKey
 
@@ -47,4 +47,4 @@ void Spring(float weight = 1.0f, float spacing = -1.0f);
 
 }
 
-#endif
+//#endif

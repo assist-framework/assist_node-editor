@@ -50,6 +50,7 @@ public:
 
         for (unsigned i = 0; i < fw->m_selectedNodes.size(); ++i) {
             BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
+            if (node->getNode() == NULL) continue;
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
