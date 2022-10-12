@@ -12,86 +12,12 @@
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
+#include <ros2/flow/visual/WidgetFactory.h>
 
 namespace ros2::flow::visual {
 
 class LeftPane : public GuiItem {
 public:
-
-    LeftPane() {
-        showStyleEditor = false;
-    }
-
-    void ShowStyleEditor(bool* show = nullptr) {
-        if (!ImGui::Begin("Style", show))
-        {
-            ImGui::End();
-            return;
-        }
-
-        auto paneWidth = ImGui::GetContentRegionAvailWidth();
-
-        auto& editorStyle = ed::GetStyle();
-        ImGui::BeginHorizontal("Style buttons", ImVec2(paneWidth, 0), 1.0f);
-        ImGui::TextUnformatted("Values");
-
-        if (ImGui::Button("Reset to defaults"))
-            editorStyle = ed::Style();
-
-        ImGui::EndHorizontal();
-        ImGui::Spacing();
-        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
-        //ImVec2  SourceDirection;
-        //ImVec2  TargetDirection;
-        ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
-        ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
-        ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
-        ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
-        //ImVec2  PivotAlignment;
-        //ImVec2  PivotSize;
-        //ImVec2  PivotScale;
-        //float   PinCorners;
-        //float   PinRadius;
-        //float   PinArrowSize;
-        //float   PinArrowWidth;
-        ImGui::DragFloat("Group Rounding", &editorStyle.GroupRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Group Border Width", &editorStyle.GroupBorderWidth, 0.1f, 0.0f, 15.0f);
-
-        ImGui::Separator();
-
-        static ImGuiColorEditFlags edit_mode = ImGuiColorEditFlags_RGB;
-        ImGui::BeginHorizontal("Color Mode", ImVec2(paneWidth, 0), 1.0f);
-//        ImGui::TextUnformatted("Filter Colors");
-//        ImGui::RadioButton("RGB", &edit_mode, ImGuiColorEditFlags_RGB);
-//        ImGui::RadioButton("HSV", &edit_mode, ImGuiColorEditFlags_HSV);
-//        ImGui::RadioButton("HEX", &edit_mode, ImGuiColorEditFlags_HEX);
-        ImGui::EndHorizontal();
-
-        static ImGuiTextFilter filter;
-        filter.Draw("", paneWidth);
-
-        ImGui::Spacing();
-
-        ImGui::PushItemWidth(-160);
-        for (int i = 0; i < ed::StyleColor_Count; ++i)
-        {
-            auto name = ed::GetStyleColorName((ed::StyleColor)i);
-            if (!filter.PassFilter(name))
-                continue;
-
-            ImGui::ColorEdit4(name, &editorStyle.Colors[i].x, edit_mode);
-        }
-        ImGui::PopItemWidth();
-
-        ImGui::End();
-    }
 
     void draw_node_menu(BaseNodeGui * gui, bool isSelected) {
         ImGui::PushID(gui);
@@ -120,37 +46,14 @@ public:
 
             ed::NavigateToSelection();
         }
-//            if (ImGui::IsItemHovered() && !node.State.empty())
-//                ImGui::SetTooltip("State: %s", node.State.c_str());
 
         ImGui::PopID();
     }
 
     void ShowLeftPane(FlowView * fw, float paneWidth) {
-        ImGui::BeginChild("Selection", ImVec2(paneWidth, 0));
+        ImGui::BeginChild("Selection", ImVec2(paneWidth, 0),true );
 
         paneWidth = ImGui::GetContentRegionAvailWidth();
-
-        ImGui::BeginHorizontal("Style Editor", ImVec2(paneWidth, 0));
-        if (ImGui::Button("Zoom to Content"))
-            ed::NavigateToContent();
-
-        ImGui::SameLine();
-//        if (ImGui::Button("Show Flow"))
-//        {
-//            for (auto& link : s_Links)
-//                ed::Flow(link.ID);
-//        }
-
-        if (ImGui::Button("Edit Style"))
-            showStyleEditor = true;
-
-        ImGui::EndHorizontal();
-
-        if (showStyleEditor)
-            ShowStyleEditor(&showStyleEditor);
-
-
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
@@ -174,33 +77,82 @@ public:
 
         ImGui::Unindent();
 
-//        static int changeCount = 0;
 
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
-            ImColor(ImGui::GetStyle().Colors[ImGuiCol_HeaderActive]), ImGui::GetTextLineHeight() * 0.25f);
+//        ImGui::Separator();
 
-        ImGui::Spacing(); ImGui::SameLine();
-        ImGui::TextUnformatted("Selection");
+//        ImGui::GetWindowDrawList()->AddRectFilled(
+//            ImGui::GetCursorScreenPos(),
+//            ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
+//            ImColor(ImGui::GetStyle().Colors[ImGuiCol_HeaderActive]), ImGui::GetTextLineHeight() * 0.25f);
 
-//        ImGui::BeginHorizontal("Selection Stats", ImVec2(paneWidth, 0));
-//        ImGui::Text("Changed %d time%s", changeCount, changeCount > 1 ? "s" : "");
-        if (ImGui::Button("Deselect All"))
-            ed::ClearSelection();
+////        ImGui::Spacing();
 
-//        ImGui::EndHorizontal();
-        ImGui::Indent();
-        for (int i = 0; i < fw->m_selectedNodes.size(); ++i) ImGui::Text("Node (%p)", fw->m_selectedNodes[i].AsPointer());
-        for (int i = 0; i < fw->m_selectedLinks.size(); ++i) ImGui::Text("Link (%p)", fw->m_selectedLinks[i].AsPointer());
-        ImGui::Unindent();
+//        ImGui::SameLine();
+//        ImGui::Text("Selection");
 
-//        if (ImGui::IsKeyPressed(ImGui::GetKeyIndex(ImGuiKey_Z)))
-//            for (auto& link : s_Links)
-//                ed::Flow(link.ID);
+////        ImGui::Spacing();
+//        ImGui::SameLine();
+//        ImGui::SetCursorPosX(ImGui::GetColumnWidth() - 20);
+//        if (ImGui::Button("Deselect All"))
+//            ed::ClearSelection();
 
-//        if (ed::HasSelectionChanged())
-//            ++changeCount;
+//        ImGui::Separator();
+
+////        ImGui::BeginHorizontal("Selection Stats", ImVec2(paneWidth, 0));
+////        ImGui::Text("Changed %d time%s", changeCount, changeCount > 1 ? "s" : "");
+
+
+////        ImGui::EndHorizontal();
+////        ImGui::Indent();
+////        for (int i = 0; i < fw->m_selectedNodes.size(); ++i) ImGui::Text("Node (%p)", fw->m_selectedNodes[i].AsPointer());
+////        for (int i = 0; i < fw->m_selectedLinks.size(); ++i) ImGui::Text("Link (%p)", fw->m_selectedLinks[i].AsPointer());
+////        ImGui::Unindent();
+
+////        if (ImGui::IsKeyPressed(ImGui::GetKeyIndex(ImGuiKey_Z)))
+////            for (auto& link : s_Links)
+////                ed::Flow(link.ID);
+
+//        for (unsigned i = 0; i < fw->m_selectedNodes.size(); ++i) {
+//            BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
+
+//            ImGui::Text("Node (%s)", node->getName().c_str());
+
+//            if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node->getNode())) {
+//                ImGui::Text("DanaNode Value:");
+//                auto data = dn->internalData().get<WidgetData>();
+//                if (data) data->draw();
+//                else {
+//                    auto new_data = WidgetFactory::getFactory()->create(dn);
+//                    dn->internalData().set<WidgetData>(new_data);
+//                    new_data->draw();
+//                }
+//                ImGui::Separator();
+//            }
+
+//            ImGui::Indent();
+
+//            for (auto it=node->getNode()->getParams().cbegin();it!=node->getNode()->getParams().cend();it++) {
+//                flow::BaseParameter * params = *it;
+//                ImGui::Text("Params (%s)", params->getName().c_str());
+
+//                ImGui::Indent();
+
+//                auto data = params->internalData().get<WidgetData>();
+
+//                if (data == NULL) {
+//                    auto new_data = WidgetFactory::getFactory()->create(params);
+//                    params->internalData().set<WidgetData>(new_data);
+//                    data = new_data;
+//                }
+
+//                data->draw();
+
+//                ImGui::Unindent();
+//            }
+
+//            ImGui::Unindent();
+//            ImGui::Separator();
+//        }
 
         ImGui::EndChild();
     }
@@ -222,8 +174,7 @@ public:
         ShowLeftPane(fw, fw->m_leftPaneWidth_1 - 4.0f);
     }
 
-private:
-    bool showStyleEditor;
+
 };
 
 }

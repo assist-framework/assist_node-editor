@@ -11,7 +11,9 @@ public:
     NodeTaskGui(flow::TaskNode * node, ImColor color = ImColor(255, 255, 255))
     : m_node(node)
     , Color(color)
-    {}
+    {
+        m_show_temrinal = false;
+    }
 
     virtual ~NodeTaskGui() { }
 
@@ -49,6 +51,19 @@ public:
                 data->draw(builder,textWidth);
             }
         builder.End();
+
+        if (m_show_temrinal)
+            show_terminal();
+
+    }
+
+    void show_terminal() {
+        if (!ImGui::Begin("Terminal", &m_show_temrinal)) {
+            ImGui::End();
+            return;
+        }
+
+        ImGui::End();
     }
 
     //nothing to do
@@ -72,6 +87,7 @@ private:
     flow::TaskNode * m_node;
     ImColor Color;
     ImVec2 Size;
+    bool m_show_temrinal;
 };
 
 }

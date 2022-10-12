@@ -41,9 +41,12 @@ public:
         ImGui::SetCursorPosX(ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2-12);
 
         ImGui::BeginChild("Selected Components", ImVec2(fw->m_rightPaneWidth_2+12.0,0), true,
-            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-            ImGuiWindowFlags_NoScrollbar |
-            ImGuiWindowFlags_NoBringToFrontOnFocus);
+            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus);
+
+        ImGui::SetCursorPosX(ImGui::GetColumnWidth() - 80);
+        if (ImGui::Button("Deselect All"))
+            ed::ClearSelection();
+        ImGui::Separator();
 
         for (unsigned i = 0; i < fw->m_selectedNodes.size(); ++i) {
             BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
