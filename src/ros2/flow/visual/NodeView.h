@@ -24,20 +24,18 @@ public:
 
         ed::Begin("Node editor", ImVec2(fw->m_center_width, 0));
         {
-            ax::NodeEditor::Utilities::BlueprintNodeBuilder builder(nullptr, 0, 0);
-
             for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
                 ros2::flow::BaseNode * node = *it;
 
                 BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                 if (gui) {
-                    gui->draw_node(builder);
+                    gui->draw_node();
                     gui->validateConnections(m_connections); //we validate all active connections
                 }
             }
 
             for (auto it=fw->m_comments.cbegin();it!=fw->m_comments.cend();it++) {
-                (*it)->draw_node(builder);
+                (*it)->draw_node();
             }
         }
 

@@ -18,7 +18,7 @@ public:
 
     virtual ~BaseNodeGui() { }
 
-    virtual void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) = 0;
+    virtual void draw_node() = 0;
 
     virtual std::string getName() = 0;
 
@@ -29,6 +29,21 @@ public:
     virtual void validateConnections(ConnectionsList & c) = 0;
 
     inline ed::NodeId getId() { return m_ID; }
+
+    static inline ImRect ImGui_GetItemRect()
+    {
+        return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    }
+
+    static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y)
+    {
+        auto result = rect;
+        result.Min.x -= x;
+        result.Min.y -= y;
+        result.Max.x += x;
+        result.Max.y += y;
+        return result;
+    }
 
 protected:
     ed::NodeId m_ID;

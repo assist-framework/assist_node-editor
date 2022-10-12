@@ -19,51 +19,51 @@ public:
 
     std::string getName() override { return m_node->getName(); }
 
-    void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+    void draw_node() override {
         auto size = ed::GetNodeSize(m_ID);
 
+        auto alpha = ImGui::GetStyle().Alpha;
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        builder.Begin(m_ID);
-            builder.Header(Color);
+        ed::BeginNode(m_ID);
 
-                auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize("<Task>").x * 0.5 - 10);
-                ImGui::TextUnformatted("<Task>");
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - textWidth * 0.5 - 10);
-                ImGui::TextUnformatted(m_node->getName().c_str());
+        auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize("<Task>").x * 0.5 - 10);
+        ImGui::TextUnformatted("<Task>");
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - textWidth * 0.5 - 10);
+        ImGui::TextUnformatted(m_node->getName().c_str());
 
-                ImGui::GetWindowDrawList()->AddRectFilled(
-                    ImGui::GetCursorScreenPos(),
-                    ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-            ImGui::Spacing();
+        ImGui::Spacing();
 
-            builder.EndHeader();
+        for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
+            BaseDataLink * link = *it;
+            auto data = link->internalData().get<GuiPinData>();
 
-            for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-                BaseDataLink * link = *it;
-                auto data = link->internalData().get<GuiPinData>();
+            if (data == NULL)
+                data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
 
-                if (data == NULL)
-                    data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+            data->draw(0);
+        }
 
-                data->draw(builder,0);
-            }
+        for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
+            BaseDataLink * link = *it;
+            auto data = link->internalData().get<GuiPinData>();
 
-            for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-                BaseDataLink * link = *it;
-                auto data = link->internalData().get<GuiPinData>();
+            if (data == NULL)
+                data = link->internalData().create<GuiPinData,TaskPinGuiOutput>(link);
 
-                if (data == NULL)
-                    data = link->internalData().create<GuiPinData,TaskPinGuiOutput>(link);
-
-                data->draw(builder,textWidth);
-            }
-        builder.End();
+            data->draw(textWidth);
+        }
+        ed::EndNode();
 
         ed::PopStyleColor();
+        ImGui::PopStyleVar();
 
         if (m_show_temrinal)
             show_terminal();

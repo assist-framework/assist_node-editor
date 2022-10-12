@@ -20,15 +20,17 @@ public:
 
     std::string getName() override { return m_data->getName(); }
 
-    void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+    void draw_node() override {
         auto size = ed::GetNodeSize(m_ID);
 
+
+        auto alpha = ImGui::GetStyle().Alpha;
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        builder.Begin(m_ID);
-        builder.Header(Color);
+        ed::BeginNode(m_ID);
 
-        m_input.draw(builder,0);
+        m_input.draw(0);
 
         ImGui::SameLine();
 
@@ -40,7 +42,7 @@ public:
 
         ImGui::SameLine();
 
-        m_output.draw(builder,0);
+        m_output.draw(0);
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
@@ -48,8 +50,6 @@ public:
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         ImGui::Spacing();
-
-        builder.EndHeader();
 
         auto widget = m_data->internalData().get<WidgetData>();
 
@@ -60,9 +60,11 @@ public:
 
         widget->draw();
 
-        builder.End();
+        ed::EndNode();
 
         ed::PopStyleColor();
+
+        ImGui::PopStyleVar();
     }
 
     flow::BaseNode * getNode() override { return m_data; }

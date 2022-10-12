@@ -26,7 +26,7 @@ public:
 
     virtual bool isConnected() = 0;
 
-    virtual void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) = 0;
+    virtual void draw(double w) = 0;
 
     void DrawPinIcon(const std::type_info & type_info, int alpha = 255) {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -169,7 +169,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
+    void draw(double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
 
         ed::BeginPin(m_ID, ed::PinKind::Input);
@@ -207,7 +207,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
+    void draw(double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
 
         ed::BeginPin(m_ID, ed::PinKind::Output);
@@ -245,24 +245,24 @@ public:
 
     bool isConnected() override;
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+    void draw(double w) override {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
 
         auto alpha = ImGui::GetStyle().Alpha;
 
-        builder.Output(m_ID);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
         if (!m_link->getName().empty()) {
             ImGui::TextUnformatted(m_link->getName().c_str());
         }
+
+        ed::BeginPin(m_ID, ed::PinKind::Input);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         ImGui::SameLine(0);
 
         DrawPinIcon(m_link->getTypeInfo(), (int)(alpha * 255));
 
         ImGui::PopStyleVar();
-        builder.EndOutput();
+        ed::EndPin();
     }
 
     flow::BaseDataLink * getLink() { return m_link; }
@@ -290,13 +290,10 @@ public:
 
     bool isConnected() override;
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+    void draw(double w) override {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
 
         auto alpha = ImGui::GetStyle().Alpha;
-
-        builder.Output(m_ID);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         if (!m_link->getName().empty()) {
             ImGui::TextUnformatted(m_link->getName().c_str());
@@ -304,10 +301,13 @@ public:
 
         ImGui::SameLine(0);
 
+        ed::BeginPin(m_ID, ed::PinKind::Output);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
         DrawPinIcon(m_link->getTypeInfo());
 
         ImGui::PopStyleVar();
-        builder.EndOutput();
+        ed::EndPin();
     }
 
     flow::BaseDataLink * getLink() { return m_link; }
