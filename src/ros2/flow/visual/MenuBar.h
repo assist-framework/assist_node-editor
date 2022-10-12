@@ -11,6 +11,7 @@
 #include <ros2/flow/model/BaseNode.h>
 
 #include <ros2/flow/visual/FlowView.h>
+#include <ros2/flow/helper/PluginRepository.h>
 
 namespace ros2::flow::visual {
 
@@ -91,10 +92,10 @@ public:
                     FILE *f = popen("zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow'", "r");
 
                     auto res = fgets(filename, 1024, f);
-                    if (res == NULL) {
-                        std::cerr << "Error fgets" << std::endl;
-                        return;
-                    }
+//                    if (res) {
+//                        std::cerr << "Error fgets" << std::endl;
+//                        return;
+//                    }
                     int ret=pclose(f);
                     if(ret<0) perror("file_name_dialog()");
 
@@ -106,10 +107,10 @@ public:
                     FILE *f = popen("zenity --title='Save flow File' --file-selection --save", "r");
 
                     auto res = fgets(filename, 1024, f);
-                    if (res == NULL) {
-                        std::cerr << "Error fgets" << std::endl;
-                        return;
-                    }
+//                    if (res) {
+//                        std::cerr << "Error fgets" << std::endl;
+//                        return;
+//                    }
 
                     int ret=pclose(f);
                     if(ret<0) perror("file_name_dialog()");
@@ -133,6 +134,21 @@ public:
             }
 
 
+            if (ImGui::BeginMenu("Plugins")) {
+                if (ImGui::MenuItem("load...")) {
+
+                }
+
+                std::set<std::string> plugins;
+                flow::helper::PluginRepository::getLoadedPlugins(plugins);
+                for (auto it=plugins.cbegin();it!=plugins.cend();it++) {
+                    if (ImGui::MenuItem((*it).c_str())) {
+
+                    }
+                }
+
+                ImGui::EndMenu();
+            }
 
 
             ImGui::EndMainMenuBar();

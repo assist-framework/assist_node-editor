@@ -64,7 +64,6 @@ public:
 
         ed::PopStyleColor();
         ImGui::PopStyleVar();
-
     }
 
     flow::BaseNode * getNode() override { return m_data; }

@@ -2,7 +2,6 @@
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/RightPane.h>
-#include <ros2/flow/visual/MenuClick.h>
 #include <ros2/flow/visual/MenuBar.h>
 
 namespace ros2::flow::visual {
@@ -37,7 +36,7 @@ FlowView::FlowView(Context * fc)
 //        return true;
 //    };
 
-    m_Editor = ed::CreateEditor(&config);
+    m_Editor = ed::CreateEditor(NULL);
     ed::SetCurrentEditor(m_Editor);
 
 //    s_HeaderBackground = Application_LoadTexture("Data/BlueprintBackground.png");
@@ -52,7 +51,7 @@ FlowView::FlowView(Context * fc)
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
-    m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuClick()));
+//    m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuClick()));
 
 
     float w = 800;
@@ -97,7 +96,7 @@ void FlowView::frame() {
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
 
-    ed::End();
+
 }
 
 }
