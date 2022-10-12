@@ -8,22 +8,17 @@ void NodeEdMainWindow::imgui_frame() {
     m_view->frame();
 }
 
-NodeEdMainWindow::NodeEdMainWindow(Context * ctx)
-: m_context(ctx) {}
-
-bool NodeEdMainWindow::init() {
-    if (! ImGuiMainWindow::init()) {
-        std::cerr << "Cannot init imgui window" << std::endl;
-        return false;
-    }
-
-    m_view = new FlowView(m_context);
-
-    return true;
+NodeEdMainWindow::NodeEdMainWindow(Context * ctx) {
+    m_view = new FlowView(ctx);
 }
 
+NodeEdMainWindow::NodeEdMainWindow(FlowView * v) {
+    m_view = v;
+}
+
+
 NodeEdMainWindow::~NodeEdMainWindow() {
-    delete m_view;
+//    delete m_view;
 }
 
 

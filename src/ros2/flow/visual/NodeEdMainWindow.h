@@ -12,15 +12,15 @@ public:
 
     NodeEdMainWindow(Context * fc);
 
+    NodeEdMainWindow(FlowView * fc);
+
     virtual ~NodeEdMainWindow();
 
     virtual void imgui_frame() override;
 
-    virtual bool init() override;
-
 private:
     FlowView * m_view;
-    Context * m_context;
+
 };
 
 }

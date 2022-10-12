@@ -8,34 +8,6 @@ namespace ros2::flow::visual {
 
 FlowView::FlowView(Context * fc)
 : m_context(fc) {
-    ed::Config config;
-
-//    config.SettingsFile = "Blueprints.json";
-
-//    config.LoadNodeSettings = [](ed::NodeId nodeId, char* data, void* userPointer) -> size_t
-//    {
-//        auto node = FindNode(nodeId);
-//        if (!node)
-//            return 0;
-
-//        if (data != nullptr)
-//            memcpy(data, node->State.data(), node->State.size());
-//        return node->State.size();
-//    };
-
-//    config.SaveNodeSettings = [](ed::NodeId nodeId, const char* data, size_t size, ed::SaveReasonFlags reason, void* userPointer) -> bool
-//    {
-//        auto node = FindNode(nodeId);
-//        if (!node)
-//            return false;
-
-//        node->State.assign(data, size);
-
-//        TouchNode(nodeId);
-
-//        return true;
-//    };
-
     m_Editor = ed::CreateEditor(NULL);
     ed::SetCurrentEditor(m_Editor);
 
@@ -95,8 +67,6 @@ void FlowView::frame() {
 
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
-
-
 }
 
 }

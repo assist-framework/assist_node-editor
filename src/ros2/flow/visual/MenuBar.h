@@ -12,6 +12,7 @@
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/helper/PluginRepository.h>
+#include <ros2/flow/visual/NodeEdMainWindow.h>
 
 namespace ros2::flow::visual {
 
