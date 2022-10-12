@@ -41,9 +41,9 @@ public:
 
     float m_center_width;
 
-    ed::NodeId m_contextNodeId;
-    ed::LinkId m_contextLinkId;
-    ed::PinId  m_contextPinId;
+//    ed::NodeId m_contextNodeId;
+//    ed::LinkId m_contextLinkId;
+//    ed::PinId  m_contextPinId;
 
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;

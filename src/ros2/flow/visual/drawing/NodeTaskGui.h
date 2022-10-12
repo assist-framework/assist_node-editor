@@ -20,14 +20,21 @@ public:
     std::string getName() override { return m_node->getName(); }
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+        auto size = ed::GetNodeSize(m_ID);
+
         builder.Begin(m_ID);
             builder.Header(Color);
 
                 auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth * 0.5f - 20.0);
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize("<Task>").x * 0.5 - 10);
                 ImGui::TextUnformatted("<Task>");
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - textWidth * 0.5 - 10);
                 ImGui::TextUnformatted(m_node->getName().c_str());
-                ImGui::Dummy(ImVec2(0, 28));
+
+                ImGui::GetWindowDrawList()->AddRectFilled(
+                    ImGui::GetCursorScreenPos(),
+                    ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+                    Color, ImGui::GetTextLineHeight() * 0.25f);
 
             builder.EndHeader();
 

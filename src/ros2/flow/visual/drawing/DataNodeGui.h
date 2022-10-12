@@ -21,6 +21,8 @@ public:
     std::string getName() override { return m_data->getName(); }
 
     void draw_node(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder) override {
+        auto size = ed::GetNodeSize(m_ID);
+
         builder.Begin(m_ID);
         builder.Header(Color);
 
@@ -37,6 +39,11 @@ public:
         ImGui::SameLine();
 
         m_output.draw(builder,0);
+
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+            Color, ImGui::GetTextLineHeight() * 0.25f);
 
         builder.EndHeader();
 
