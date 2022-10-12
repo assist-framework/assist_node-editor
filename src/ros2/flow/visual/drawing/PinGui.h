@@ -108,7 +108,10 @@ public:
         }
     }
 
-    void validate(GuiPinData * src, GuiPinData * dst) {
+    void validate(const GuiPinData * src, const GuiPinData * dst) {
+        if (src == NULL) return;
+        if (dst == NULL) return;
+
         for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
             Connection::SPtr c = *it;
 
@@ -156,11 +159,11 @@ public:
 
     bool canConnect(GuiPinData * p);
 
-    void connect(GuiPinData * p) {}
+    void connect(GuiPinData * p);
 
     bool isConnected() { return false; }
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
 
         ed::BeginPin(m_ID, ed::PinKind::Input);
@@ -176,9 +179,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) const override {
-
-    }
+    void validateConnections(ConnectionsList & c) const override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -194,11 +195,11 @@ public:
 
     bool canConnect(GuiPinData * p);
 
-    void connect(GuiPinData * p) {}
+    void connect(GuiPinData * p);
 
     bool isConnected() { return false; }
 
-    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
+    void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
 
         ed::BeginPin(m_ID, ed::PinKind::Output);
@@ -214,9 +215,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) const override {
-
-    }
+    void validateConnections(ConnectionsList & c) const override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -232,7 +231,7 @@ public:
 
     bool canConnect(GuiPinData * p);
 
-    void connect(GuiPinData * p) {}
+    void connect(GuiPinData * p);
 
     bool isConnected() { return false; }
 
@@ -258,9 +257,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) const override {
-
-    }
+    void validateConnections(ConnectionsList & c) const override;
 
 protected:
     flow::BaseDataLink * m_link;
@@ -277,7 +274,7 @@ public:
 
     bool canConnect(GuiPinData * p);
 
-    void connect(GuiPinData * p) {}
+    void connect(GuiPinData * p);
 
     bool isConnected() { return false; }
 
@@ -303,9 +300,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) const override {
-
-    }
+    void validateConnections(ConnectionsList & c) const override;
 
 protected:
     flow::BaseDataLink * m_link;

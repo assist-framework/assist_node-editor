@@ -15,8 +15,7 @@ public:
     : m_data(node)
     , m_input(node)
     , m_output(node)
-    , Color(color)
-    {}
+    , Color(color) {}
 
     std::string getName() override { return m_data->getName(); }
 
@@ -48,6 +47,10 @@ public:
         m_input.validateConnections(c);
         m_output.validateConnections(c);
     }
+
+    GuiPinData * getInputPin() { return &m_input; }
+
+    GuiPinData * getOutputPin() { return &m_output; }
 
 private:
     flow::BaseDataNode * m_data;
