@@ -3,6 +3,7 @@
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/RightPane.h>
 #include <ros2/flow/visual/MenuClick.h>
+#include <ros2/flow/visual/MenuBar.h>
 
 namespace ros2::flow::visual {
 
@@ -47,6 +48,7 @@ FlowView::FlowView(Context * fc)
 //    //auto& io = ImGui::GetIO();
 
 
+    m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuBar()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
@@ -80,7 +82,6 @@ FlowView::~FlowView() {
 }
 
 void FlowView::frame() {
-
     ed::SetCurrentEditor(m_Editor);
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());

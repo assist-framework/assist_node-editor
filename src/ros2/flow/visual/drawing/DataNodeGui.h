@@ -6,6 +6,7 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
+#include <ros2/flow/visual/WidgetFactory.h>
 
 namespace ros2::flow::visual {
 
@@ -38,6 +39,16 @@ public:
         m_output.draw(builder,0);
 
         builder.EndHeader();
+
+        auto widget = m_data->internalData().get<WidgetData>();
+
+        if (widget==NULL) {
+            widget = WidgetFactory::getFactory()->create(m_data);
+            m_data->internalData().set<WidgetData>(widget);
+        }
+
+        widget->draw();
+
         builder.End();
     }
 

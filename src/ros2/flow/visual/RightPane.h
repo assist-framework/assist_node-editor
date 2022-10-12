@@ -33,14 +33,12 @@ public:
 
         fw->m_center_width = ImGui::GetWindowWidth()-fw->m_leftPaneWidth_1-fw->m_rightPaneWidth_2-24;
 
-        ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - 624 + 12.0,0));
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 624 + 12.0);
 
         Splitter(true, 4.0f, &fw->m_leftPaneWidth_2, &fw->m_rightPaneWidth_2, 50.0f, 50.0f);
 
-
-        ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2-12,0));
-
-
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2-12);
 
         ImGui::BeginChild("Selected Components", ImVec2(fw->m_rightPaneWidth_2+12.0,0), true,
             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |

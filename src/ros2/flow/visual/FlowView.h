@@ -44,8 +44,7 @@ public:
     ed::NodeId m_contextNodeId;
     ed::LinkId m_contextLinkId;
     ed::PinId  m_contextPinId;
-//    bool m_createNewNode  = false;
-//    Pin* m_newNodeLinkPin = nullptr;
+
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
 

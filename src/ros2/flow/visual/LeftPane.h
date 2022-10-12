@@ -18,6 +18,10 @@ namespace ros2::flow::visual {
 class LeftPane : public GuiItem {
 public:
 
+    LeftPane() {
+        showStyleEditor = false;
+    }
+
     void ShowStyleEditor(bool* show = nullptr) {
         if (!ImGui::Begin("Style", show))
         {
@@ -123,18 +127,15 @@ public:
     }
 
     void ShowLeftPane(FlowView * fw, float paneWidth) {
-//        auto& io = ImGui::GetIO();
-
-
         ImGui::BeginChild("Selection", ImVec2(paneWidth, 0));
 
         paneWidth = ImGui::GetContentRegionAvailWidth();
 
-        static bool showStyleEditor = false;
         ImGui::BeginHorizontal("Style Editor", ImVec2(paneWidth, 0));
         if (ImGui::Button("Zoom to Content"))
             ed::NavigateToContent();
 
+        ImGui::SameLine();
 //        if (ImGui::Button("Show Flow"))
 //        {
 //            for (auto& link : s_Links)
@@ -221,6 +222,8 @@ public:
         ShowLeftPane(fw, fw->m_leftPaneWidth_1 - 4.0f);
     }
 
+private:
+    bool showStyleEditor;
 };
 
 }
