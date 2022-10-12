@@ -65,6 +65,8 @@ FlowView::FlowView(Context * fc)
     m_contextPinId       = 0;
 //    m_createNewNode  = false;
 
+    m_center_width = 0;
+
     m_startLinkPin = NULL;
     m_endLinkPin = NULL;
 }

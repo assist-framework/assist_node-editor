@@ -19,13 +19,10 @@ public:
     void draw(FlowView * fw) override {
         ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1+12.0f,0));
 
-        unsigned width=ImGui::GetWindowWidth()-fw->m_leftPaneWidth_1-fw->m_rightPaneWidth_2-24;
-        if (ed::GetSelectedObjectCount() == 0) width = 0;
-
         //first we invalidate all connections
         m_connections.beginStep();
 
-        ed::Begin("Node editor", ImVec2(width, 0));
+        ed::Begin("Node editor", ImVec2(fw->m_center_width, 0));
         {
             ax::NodeEditor::Utilities::BlueprintNodeBuilder builder(nullptr, 0, 0);
 

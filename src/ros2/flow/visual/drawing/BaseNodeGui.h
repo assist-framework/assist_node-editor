@@ -28,6 +28,8 @@ public:
 
     virtual void validateConnections(ConnectionsList & c) = 0;
 
+    inline ed::NodeId getId() { return m_ID; }
+
 protected:
     ed::NodeId m_ID;
 };

@@ -89,10 +89,8 @@ public:
         ImGui::End();
     }
 
-    void draw_node_menu(ed::NodeId id, bool isSelected) {
-        BaseNodeGui * node = id.AsPointer<BaseNodeGui>();
-
-        ImGui::PushID(node);
+    void draw_node_menu(BaseNodeGui * gui, bool isSelected) {
+        ImGui::PushID(gui);
 //            auto start = ImGui::GetCursorScreenPos();
 
 //            if (const auto progress = GetTouchProgress(node.ID))
@@ -104,17 +102,17 @@ public:
 //            }
 
 
-        if (ImGui::Selectable(node->getName().c_str(), &isSelected))
+        if (ImGui::Selectable(gui->getName().c_str(), &isSelected))
         {
             if (ImGui::GetIO().KeyCtrl)
             {
                 if (isSelected)
-                    ed::SelectNode(id, true);
+                    ed::SelectNode(gui->getId(), true);
                 else
-                    ed::DeselectNode(id);
+                    ed::DeselectNode(gui->getId());
+            } else {
+                ed::SelectNode(gui->getId(), false);
             }
-            else
-                ed::SelectNode(id, false);
 
             ed::NavigateToSelection();
         }
@@ -175,13 +173,11 @@ public:
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             ros2::flow::BaseNode * node = *it;
 
-//            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-//            if (gui) {
-            ed::NodeId id(node);
-
-            draw_node_menu(id,
-                           std::find(selectedNodes.begin(), selectedNodes.end(), id) != selectedNodes.end());
-//            }
+            BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+            if (gui) {
+                draw_node_menu(gui,
+                               std::find(selectedNodes.begin(), selectedNodes.end(), gui->getId()) != selectedNodes.end());
+            }
         }
 
         ImGui::Unindent();

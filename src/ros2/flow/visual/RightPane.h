@@ -26,7 +26,18 @@ public:
 
 
     void draw(FlowView * fw) override {
-        if (ed::GetSelectedObjectCount() == 0) return;
+        std::vector<ed::NodeId> selectedNodes;
+        selectedNodes.resize(ed::GetSelectedObjectCount());
+        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+
+        if (nodeCount == 0) {
+            fw->m_center_width = 0;
+            return;
+        }
+
+        selectedNodes.resize(nodeCount);
+
+        fw->m_center_width = ImGui::GetWindowWidth()-fw->m_leftPaneWidth_1-fw->m_rightPaneWidth_2-24;
 
         ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - 624 + 12.0,0));
 
@@ -35,10 +46,7 @@ public:
 
         ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()-fw->m_rightPaneWidth_2-12,0));
 
-        std::vector<ed::NodeId> selectedNodes;
-        selectedNodes.resize(ed::GetSelectedObjectCount());
-        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-        selectedNodes.resize(nodeCount);
+
 
         ImGui::BeginChild("Selected Components", ImVec2(fw->m_rightPaneWidth_2+12.0,0), true,
             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |

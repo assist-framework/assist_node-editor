@@ -83,32 +83,21 @@ void DataNodeLinkOut::validateConnections(ConnectionsList & /*c*/) const {
 
 
 void TaskPinGuiInput::validateConnections(ConnectionsList & c) const {
-    std::cout << "VALIDATE IN" << std::endl;
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 
-    std::cout << "VALIDATE DST OK" << std::endl;
-
     auto data_dst = (DataNodeGui*) dst->internalData().get<BaseNodeGui>();
     if (data_dst == NULL) return;
-
-    std::cout << "VALIDATE DATA OK" << std::endl;
 
     c.validate(this,data_dst->getOutputPin());
 }
 
 void TaskPinGuiOutput::validateConnections(ConnectionsList & c) const {
-    std::cout << "VALIDATE OUT" << m_link->getName() << std::endl;
-
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 
-    std::cout << "VALIDATE DST OK " << dst->getName() << std::endl;
-
     auto data_dst = (DataNodeGui*) dst->internalData().get<BaseNodeGui>();
     if (data_dst == NULL) return;
-
-    std::cout << "VALIDATE DATA OK" << std::endl;
 
     c.validate(this,data_dst->getInputPin());
 }

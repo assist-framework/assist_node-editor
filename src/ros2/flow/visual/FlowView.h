@@ -39,6 +39,8 @@ public:
     float m_leftPaneWidth_1, m_rightPaneWidth_1;
     float m_leftPaneWidth_2, m_rightPaneWidth_2;
 
+    float m_center_width;
+
     ed::NodeId m_contextNodeId;
     ed::LinkId m_contextLinkId;
     ed::PinId  m_contextPinId;
