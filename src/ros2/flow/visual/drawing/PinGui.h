@@ -22,6 +22,8 @@ public:
 
     virtual void connect(GuiPinData * p) = 0;
 
+    virtual void disconnect(GuiPinData * p) = 0;
+
     virtual bool isConnected() = 0;
 
     virtual void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) = 0;
@@ -54,7 +56,7 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
     }
 
-    virtual void validateConnections(ConnectionsList & c) const = 0;
+    virtual void validateConnections(ConnectionsList & c) = 0;
 
 protected:
     ed::PinId m_ID;
@@ -66,7 +68,7 @@ public:
     public:
         typedef std::shared_ptr<Connection> SPtr;
 
-        Connection(const GuiPinData * in,const GuiPinData * out)
+        Connection(GuiPinData * in,GuiPinData * out)
         : m_in(in)
         , m_out(out)
         , m_ID(this)
@@ -94,9 +96,11 @@ public:
 
         void validate() { m_valid = true; }
 
+        void disconnect() { m_in->disconnect(m_out); }
+
     private:
-        const GuiPinData * m_in;
-        const GuiPinData * m_out;
+        GuiPinData * m_in;
+        GuiPinData * m_out;
         ed::LinkId m_ID;
 
         bool m_valid;
@@ -108,7 +112,7 @@ public:
         }
     }
 
-    void validate(const GuiPinData * src, const GuiPinData * dst) {
+    void validate(GuiPinData * src, GuiPinData * dst) {
         if (src == NULL) return;
         if (dst == NULL) return;
 
@@ -157,11 +161,13 @@ public:
     DataNodeLinkIn(flow::BaseDataNode * owner)
     : m_dataNode(owner) {}
 
-    bool canConnect(GuiPinData * p);
+    bool canConnect(GuiPinData * p) override;
 
-    void connect(GuiPinData * p);
+    void connect(GuiPinData * p) override;
 
-    bool isConnected() { return false; }
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
 
     void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
@@ -179,7 +185,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) const override;
+    void validateConnections(ConnectionsList & c) override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -193,11 +199,13 @@ public:
     DataNodeLinkOut(flow::BaseDataNode * owner)
     : m_dataNode(owner) {}
 
-    bool canConnect(GuiPinData * p);
+    bool canConnect(GuiPinData * p) override;
 
-    void connect(GuiPinData * p);
+    void connect(GuiPinData * p) override;
 
-    bool isConnected() { return false; }
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
 
     void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & /*builder*/,double /*w*/) override {
         auto alpha = ImGui::GetStyle().Alpha;
@@ -215,7 +223,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) const override;
+    void validateConnections(ConnectionsList & c) override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -229,11 +237,13 @@ public:
     TaskPinGuiInput(flow::BaseDataLink * link)
     : m_link(link) {}
 
-    bool canConnect(GuiPinData * p);
+    bool canConnect(GuiPinData * p) override;
 
-    void connect(GuiPinData * p);
+    void connect(GuiPinData * p) override;
 
-    bool isConnected() { return false; }
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
 
     void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
@@ -257,7 +267,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) const override;
+    void validateConnections(ConnectionsList & c) override;
 
 protected:
     flow::BaseDataLink * m_link;
@@ -272,11 +282,13 @@ public:
 
     virtual ~TaskPinGuiOutput() { }
 
-    bool canConnect(GuiPinData * p);
+    bool canConnect(GuiPinData * p) override;
 
-    void connect(GuiPinData * p);
+    void connect(GuiPinData * p) override;
 
-    bool isConnected() { return false; }
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
 
     void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) override {
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
@@ -300,7 +312,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) const override;
+    void validateConnections(ConnectionsList & c) override;
 
 protected:
     flow::BaseDataLink * m_link;

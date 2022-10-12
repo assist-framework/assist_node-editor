@@ -149,16 +149,7 @@ public:
         if (showStyleEditor)
             ShowStyleEditor(&showStyleEditor);
 
-        std::vector<ed::NodeId> selectedNodes;
-        std::vector<ed::LinkId> selectedLinks;
-        selectedNodes.resize(ed::GetSelectedObjectCount());
-        selectedLinks.resize(ed::GetSelectedObjectCount());
 
-        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-        int linkCount = ed::GetSelectedLinks(selectedLinks.data(), static_cast<int>(selectedLinks.size()));
-
-        selectedNodes.resize(nodeCount);
-        selectedLinks.resize(linkCount);
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
@@ -176,7 +167,7 @@ public:
             BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
             if (gui) {
                 draw_node_menu(gui,
-                               std::find(selectedNodes.begin(), selectedNodes.end(), gui->getId()) != selectedNodes.end());
+                               std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), gui->getId()) != fw->m_selectedNodes.end());
             }
         }
 
@@ -199,8 +190,8 @@ public:
 
 //        ImGui::EndHorizontal();
         ImGui::Indent();
-        for (int i = 0; i < nodeCount; ++i) ImGui::Text("Node (%p)", selectedNodes[i].AsPointer());
-        for (int i = 0; i < linkCount; ++i) ImGui::Text("Link (%p)", selectedLinks[i].AsPointer());
+        for (int i = 0; i < fw->m_selectedNodes.size(); ++i) ImGui::Text("Node (%p)", fw->m_selectedNodes[i].AsPointer());
+        for (int i = 0; i < fw->m_selectedLinks.size(); ++i) ImGui::Text("Link (%p)", fw->m_selectedLinks[i].AsPointer());
         ImGui::Unindent();
 
 //        if (ImGui::IsKeyPressed(ImGui::GetKeyIndex(ImGuiKey_Z)))

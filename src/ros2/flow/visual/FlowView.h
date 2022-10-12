@@ -48,6 +48,9 @@ public:
 //    Pin* m_newNodeLinkPin = nullptr;
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
+
+    std::vector<ed::NodeId> m_selectedNodes;
+    std::vector<ed::LinkId> m_selectedLinks;
 };
 
 }

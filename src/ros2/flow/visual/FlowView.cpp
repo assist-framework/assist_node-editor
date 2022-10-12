@@ -83,6 +83,15 @@ void FlowView::frame() {
 
     ed::SetCurrentEditor(m_Editor);
 
+    m_selectedNodes.resize(ed::GetSelectedObjectCount());
+    m_selectedLinks.resize(ed::GetSelectedObjectCount());
+
+    int nodeCount = ed::GetSelectedNodes(m_selectedNodes.data(), static_cast<int>(m_selectedNodes.size()));
+    int linkCount = ed::GetSelectedLinks(m_selectedLinks.data(), static_cast<int>(m_selectedLinks.size()));
+
+    m_selectedNodes.resize(nodeCount);
+    m_selectedLinks.resize(linkCount);
+
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
 

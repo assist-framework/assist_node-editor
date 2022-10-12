@@ -74,15 +74,69 @@ void TaskPinGuiOutput::connect(GuiPinData * p) {
 
 
 
-void DataNodeLinkIn::validateConnections(ConnectionsList & /*c*/) const {
+
+void DataNodeLinkIn::disconnect(GuiPinData * p) {
+//    TaskPinGuiOutput* out = dynamic_cast<TaskPinGuiOutput*>(p);
+//    if (out == NULL) return;
+
+//    return out->getLink()->connect(m_dataNode);
 }
 
-void DataNodeLinkOut::validateConnections(ConnectionsList & /*c*/) const {
+void DataNodeLinkOut::disconnect(GuiPinData * p) {
+//    TaskPinGuiInput* in = dynamic_cast<TaskPinGuiInput*>(p);
+//    if (in==NULL) return;
+
+//    return in->getLink()->connect(m_dataNode);
+}
+
+void TaskPinGuiInput::disconnect(GuiPinData * p) {
+//    DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
+//    if (out == NULL) return;
+
+//    return m_link->connect(out->getData());
+}
+
+void TaskPinGuiOutput::disconnect(GuiPinData * p) {
+//    DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
+//    if (in == NULL) return;
+
+//    return m_link->connect(in->getData());
 }
 
 
 
-void TaskPinGuiInput::validateConnections(ConnectionsList & c) const {
+
+
+bool DataNodeLinkIn::isConnected() {
+    return false;
+}
+
+bool DataNodeLinkOut::isConnected() {
+    return false;
+}
+
+bool TaskPinGuiInput::isConnected() {
+    return m_link->isConnected();
+}
+
+bool TaskPinGuiOutput::isConnected() {
+    return m_link->isConnected();
+}
+
+
+
+
+
+
+
+
+void DataNodeLinkIn::validateConnections(ConnectionsList & /*c*/) {}
+
+void DataNodeLinkOut::validateConnections(ConnectionsList & /*c*/) {}
+
+
+
+void TaskPinGuiInput::validateConnections(ConnectionsList & c) {
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 
@@ -92,7 +146,7 @@ void TaskPinGuiInput::validateConnections(ConnectionsList & c) const {
     c.validate(this,data_dst->getOutputPin());
 }
 
-void TaskPinGuiOutput::validateConnections(ConnectionsList & c) const {
+void TaskPinGuiOutput::validateConnections(ConnectionsList & c) {
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 

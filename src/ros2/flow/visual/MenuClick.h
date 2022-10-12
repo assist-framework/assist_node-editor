@@ -102,16 +102,14 @@ public:
 
             if (ed::BeginDelete())
             {
-//                ed::LinkId linkId = 0;
-//                while (ed::QueryDeletedLink(&linkId))
-//                {
-//                    if (ed::AcceptDeletedItem())
-//                    {
-//                        auto id = std::find_if(s_Links.begin(), s_Links.end(), [linkId](auto& link) { return link.ID == linkId; });
-//                        if (id != s_Links.end())
-//                            s_Links.erase(id);
-//                    }
-//                }
+                ed::LinkId linkId = 0;
+                while (ed::QueryDeletedLink(&linkId))
+                {
+                    if (ed::AcceptDeletedItem()) {
+                        ConnectionsList::Connection * c = linkId.AsPointer<ConnectionsList::Connection>();
+                        c->disconnect();
+                    }
+                }
 
                 ed::NodeId nodeId = 0;
                 while (ed::QueryDeletedNode(&nodeId))

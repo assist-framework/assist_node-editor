@@ -26,16 +26,10 @@ public:
 
 
     void draw(FlowView * fw) override {
-        std::vector<ed::NodeId> selectedNodes;
-        selectedNodes.resize(ed::GetSelectedObjectCount());
-        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-
-        if (nodeCount == 0) {
+        if (fw->m_selectedNodes.size() == 0) {
             fw->m_center_width = 0;
             return;
         }
-
-        selectedNodes.resize(nodeCount);
 
         fw->m_center_width = ImGui::GetWindowWidth()-fw->m_leftPaneWidth_1-fw->m_rightPaneWidth_2-24;
 
@@ -53,8 +47,8 @@ public:
             ImGuiWindowFlags_NoScrollbar |
             ImGuiWindowFlags_NoBringToFrontOnFocus);
 
-        for (unsigned i = 0; i < selectedNodes.size(); ++i) {
-            BaseNodeGui * node = selectedNodes[i].AsPointer<BaseNodeGui>();
+        for (unsigned i = 0; i < fw->m_selectedNodes.size(); ++i) {
+            BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
 
             ImGui::Text("Node (%s)", node->getName().c_str());
 
