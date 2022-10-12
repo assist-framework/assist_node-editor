@@ -29,20 +29,20 @@ public:
 
                 BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
                 if (gui) {
-                    gui->draw_node();
+                    gui->draw(fw);
                     gui->validateConnections(m_connections); //we validate all active connections
                 }
             }
 
             for (auto it=fw->m_comments.cbegin();it!=fw->m_comments.cend();it++) {
-                (*it)->draw_node();
+                (*it)->draw(fw);
             }
         }
 
         //first we invalidate all connections
         m_connections.endStep();
 
-        m_connections.draw();
+        m_connections.draw(fw);
     }
 
 private:

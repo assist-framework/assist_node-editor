@@ -20,17 +20,16 @@ public:
 
     std::string getName() override { return m_data->getName(); }
 
-    void draw_node() override {
+    void draw(FlowView * fw) override {
         auto size = ed::GetNodeSize(m_ID);
 
-
-        auto alpha = ImGui::GetStyle().Alpha;
+        auto alpha = fw->Alpha;
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
         ed::BeginNode(m_ID);
 
-        m_input.draw(0);
+        m_input.draw(fw);
 
         ImGui::SameLine();
 
@@ -42,11 +41,11 @@ public:
 
         ImGui::SameLine();
 
-        m_output.draw(0);
+        m_output.draw(fw);
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(size.x - ed::GetStyle().NodePadding.x - ed::GetStyle().NodePadding.z, 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         ImGui::Spacing();
@@ -58,13 +57,14 @@ public:
             m_data->internalData().set<WidgetData>(widget);
         }
 
+
         widget->draw();
 
         ed::EndNode();
 
         ed::PopStyleColor();
-
         ImGui::PopStyleVar();
+
     }
 
     flow::BaseNode * getNode() override { return m_data; }

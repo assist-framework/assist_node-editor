@@ -42,6 +42,8 @@ public:
 
     float m_center_width;
 
+    float Alpha;
+
 //    ed::NodeId m_contextNodeId;
 //    ed::LinkId m_contextLinkId;
 //    ed::PinId  m_contextPinId;

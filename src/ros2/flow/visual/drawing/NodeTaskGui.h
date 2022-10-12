@@ -19,10 +19,10 @@ public:
 
     std::string getName() override { return m_node->getName(); }
 
-    void draw_node() override {
+    void draw(FlowView * fw) override {
         auto size = ed::GetNodeSize(m_ID);
 
-        auto alpha = ImGui::GetStyle().Alpha;
+        auto alpha = fw->Alpha;
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
@@ -36,7 +36,7 @@ public:
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(size.x - ed::GetStyle().NodePadding.x - ed::GetStyle().NodePadding.z, 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         ImGui::Spacing();
@@ -48,7 +48,7 @@ public:
             if (data == NULL)
                 data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
 
-            data->draw(0);
+            data->draw(fw);
         }
 
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
@@ -58,7 +58,8 @@ public:
             if (data == NULL)
                 data = link->internalData().create<GuiPinData,TaskPinGuiOutput>(link);
 
-            data->draw(textWidth);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
+            data->draw(fw);
         }
         ed::EndNode();
 

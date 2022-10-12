@@ -31,7 +31,7 @@ list(APPEND NODE_EDITOR_HEADER_FILES
     imgui-node-editor/crude_json.h
     imgui-node-editor/examples/blueprints-example/utilities/widgets.h
     imgui-node-editor/examples/blueprints-example/utilities/drawing.h
-    imgui-node-editor/examples/blueprints-example/utilities/builders.h
+#    imgui-node-editor/examples/blueprints-example/utilities/builders.h
 )
 
 
@@ -40,7 +40,7 @@ list(APPEND NODE_EDITOR_SOURCE_FILES
     imgui-node-editor/imgui_node_editor_api.cpp
     imgui-node-editor/imgui_node_editor.cpp
     imgui-node-editor/crude_json.cpp
-    imgui-node-editor/examples/blueprints-example/utilities/builders.cpp
+#    imgui-node-editor/examples/blueprints-example/utilities/builders.cpp
     imgui-node-editor/examples/blueprints-example/utilities/drawing.cpp
     imgui-node-editor/examples/blueprints-example/utilities/widgets.cpp
 )

@@ -156,5 +156,87 @@ void TaskPinGuiOutput::validateConnections(ConnectionsList & c) {
     c.validate(this,data_dst->getInputPin());
 }
 
+
+
+
+
+void ConnectionsList::draw(FlowView * /*fw*/) {
+    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+        auto link = *it;
+
+        ImColor color_link(255,255,255);
+
+        ed::Link(link->getID(),
+                 link->getStartPinID(),
+                 link->getEndPinID(),
+                 color_link, 2.0f);
+    }
+}
+
+
+void DataNodeLinkIn::draw(FlowView * fw) {
+    auto alpha = fw->Alpha;
+
+    ed::BeginPin(m_ID, ed::PinKind::Input);
+//        ed::PinPivotAlignment(ImVec2(0.0f, 0.5f));
+//        ed::PinPivotSize(ImVec2(10, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+    DrawPinIcon(m_dataNode->getTypeInfo());
+
+    ImGui::PopStyleVar();
+    ed::EndPin();
+}
+
+
+void DataNodeLinkOut::draw(FlowView * fw) {
+    auto alpha = fw->Alpha;
+
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
+    ed::PinPivotSize(ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+    DrawPinIcon(m_dataNode->getTypeInfo());
+
+    ImGui::PopStyleVar();
+    ed::EndPin();
+}
+
+void TaskPinGuiInput::draw(FlowView * fw) {
+    auto alpha = fw->Alpha;
+
+    if (!m_link->getName().empty()) {
+        ImGui::TextUnformatted(m_link->getName().c_str());
+    }
+    ImGui::SameLine(0);
+
+    ed::BeginPin(m_ID, ed::PinKind::Input);
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+    DrawPinIcon(m_link->getTypeInfo(), (int)(alpha * 255));
+
+    ImGui::PopStyleVar();
+    ed::EndPin();
+}
+
+void TaskPinGuiOutput::draw(FlowView * fw) {
+    auto alpha = fw->Alpha;
+
+    if (!m_link->getName().empty()) {
+        ImGui::TextUnformatted(m_link->getName().c_str());
+    }
+
+    ImGui::SameLine(0);
+
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+    DrawPinIcon(m_link->getTypeInfo());
+
+    ImGui::PopStyleVar();
+    ed::EndPin();
+}
+
 }
 

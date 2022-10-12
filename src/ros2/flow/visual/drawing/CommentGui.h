@@ -17,9 +17,7 @@ public:
 
     std::string getName() override { return "Copmment" ; }
 
-
-
-    void draw_node() override {
+    void draw(FlowView * /*fw*/) override {
         const float commentAlpha = 0.75f;
 
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, commentAlpha);

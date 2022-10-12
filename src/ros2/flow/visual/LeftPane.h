@@ -53,8 +53,6 @@ public:
     void ShowLeftPane(FlowView * fw, float paneWidth) {
         ImGui::BeginChild("Selection", ImVec2(paneWidth, 0),true );
 
-        paneWidth = ImGui::GetContentRegionAvailWidth();
-
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),

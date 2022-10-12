@@ -61,6 +61,7 @@ FlowView::FlowView(Context * fc)
     m_leftPaneWidth_2 = w*0.5;
     m_rightPaneWidth_2 = w*0.25;
 
+    Alpha = 0.95;
 
 //    m_contextNodeId      = 0;
 //    m_contextLinkId      = 0;

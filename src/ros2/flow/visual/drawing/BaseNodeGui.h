@@ -8,6 +8,8 @@
 
 namespace ros2::flow::visual {
 
+class FlowView;
+
 /// Base class to draw a node
 ///
 class BaseNodeGui : public flow::InternalDataContainer::InternalData {
@@ -18,7 +20,7 @@ public:
 
     virtual ~BaseNodeGui() { }
 
-    virtual void draw_node() = 0;
+    virtual void draw(FlowView * fw) = 0;
 
     virtual std::string getName() = 0;
 

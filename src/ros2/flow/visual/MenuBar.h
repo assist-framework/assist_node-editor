@@ -21,14 +21,12 @@ public:
         showStyleEditor = false;
     }
 
-    void ShowStyleEditor(bool* show = nullptr) {
+    void ShowStyleEditor(FlowView * fw, bool* show = nullptr) {
         if (!ImGui::Begin("Style", show))
         {
             ImGui::End();
             return;
         }
-
-        auto paneWidth = ImGui::GetContentRegionAvailWidth();
 
         auto& editorStyle = ed::GetStyle();
         ImGui::TextUnformatted("Values");
@@ -37,6 +35,7 @@ public:
             editorStyle = ed::Style();
 
         ImGui::Spacing();
+        ImGui::DragFloat("Alpha", &fw->Alpha, 0.01f, 0.0f, 1.0f);
         ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
@@ -63,10 +62,8 @@ public:
 
         ImGui::Separator();
 
-        static ImGuiColorEditFlags edit_mode = ImGuiColorEditFlags_RGB;
-
-        static ImGuiTextFilter filter;
-        filter.Draw("", paneWidth);
+//        static ImGuiTextFilter filter;
+//        filter.Draw("", 0);
 
         ImGui::Spacing();
 
@@ -74,10 +71,10 @@ public:
         for (int i = 0; i < ed::StyleColor_Count; ++i)
         {
             auto name = ed::GetStyleColorName((ed::StyleColor)i);
-            if (!filter.PassFilter(name))
-                continue;
+//            if (!filter.PassFilter(name))
+//                continue;
 
-            ImGui::ColorEdit4(name, &editorStyle.Colors[i].x, edit_mode);
+            ImGui::ColorEdit4(name, &editorStyle.Colors[i].x);
         }
         ImGui::PopItemWidth();
 
@@ -85,7 +82,7 @@ public:
     }
 
     void draw(FlowView * fw) override {
-        ImGuiIO& io = ImGui::GetIO();
+//        ImGuiIO& io = ImGui::GetIO();
 
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("File")) {
@@ -93,7 +90,11 @@ public:
                     char filename[1024];
                     FILE *f = popen("zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow'", "r");
 
-                    fgets(filename, 1024, f);
+                    auto res = fgets(filename, 1024, f);
+                    if (res == NULL) {
+                        std::cerr << "Error fgets" << std::endl;
+                        return;
+                    }
                     int ret=pclose(f);
                     if(ret<0) perror("file_name_dialog()");
 
@@ -104,7 +105,12 @@ public:
                     char filename[1024];
                     FILE *f = popen("zenity --title='Save flow File' --file-selection --save", "r");
 
-                    fgets(filename, 1024, f);
+                    auto res = fgets(filename, 1024, f);
+                    if (res == NULL) {
+                        std::cerr << "Error fgets" << std::endl;
+                        return;
+                    }
+
                     int ret=pclose(f);
                     if(ret<0) perror("file_name_dialog()");
 
@@ -133,7 +139,7 @@ public:
         }
 
         if (showStyleEditor)
-            ShowStyleEditor(&showStyleEditor);
+            ShowStyleEditor(fw,&showStyleEditor);
 
         ImGui::SetCursorPosY(20);
 

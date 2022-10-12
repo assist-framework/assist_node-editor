@@ -7,6 +7,7 @@
 namespace ros2::flow::visual {
 
 class ConnectionsList;
+class FlowView;
 
 class GuiPinData : public flow::InternalDataContainer::InternalData {
 public:
@@ -26,7 +27,7 @@ public:
 
     virtual bool isConnected() = 0;
 
-    virtual void draw(double w) = 0;
+    virtual void draw(FlowView * fw) = 0;
 
     void DrawPinIcon(const std::type_info & type_info, int alpha = 255) {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -136,18 +137,7 @@ public:
         }
     }
 
-    void draw() {
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-            auto link = *it;
-
-            ImColor color_link(255,255,255);
-
-            ed::Link(link->getID(),
-                     link->getStartPinID(),
-                     link->getEndPinID(),
-                     color_link, 2.0f);
-        }
-    }
+    void draw(FlowView * fw);
 
 private:
     std::set<Connection::SPtr> m_connections;
@@ -169,19 +159,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(double /*w*/) override {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-//        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-//        ed::PinPivotSize(ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        DrawPinIcon(m_dataNode->getTypeInfo());
-
-//        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
+    void draw(FlowView * fw) override;
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
@@ -207,19 +185,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(double /*w*/) override {
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-        ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-        ed::PinPivotSize(ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        DrawPinIcon(m_dataNode->getTypeInfo());
-
-        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
+    void draw(FlowView * fw) override;
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
@@ -245,25 +211,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(double w) override {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
-
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        if (!m_link->getName().empty()) {
-            ImGui::TextUnformatted(m_link->getName().c_str());
-        }
-
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        ImGui::SameLine(0);
-
-        DrawPinIcon(m_link->getTypeInfo(), (int)(alpha * 255));
-
-        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
+    void draw(FlowView * fw) override;
 
     flow::BaseDataLink * getLink() { return m_link; }
 
@@ -290,25 +238,7 @@ public:
 
     bool isConnected() override;
 
-    void draw(double w) override {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w);
-
-        auto alpha = ImGui::GetStyle().Alpha;
-
-        if (!m_link->getName().empty()) {
-            ImGui::TextUnformatted(m_link->getName().c_str());
-        }
-
-        ImGui::SameLine(0);
-
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-        DrawPinIcon(m_link->getTypeInfo());
-
-        ImGui::PopStyleVar();
-        ed::EndPin();
-    }
+    void draw(FlowView * fw) override;
 
     flow::BaseDataLink * getLink() { return m_link; }
 
