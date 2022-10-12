@@ -51,6 +51,22 @@ public:
         builder.End();
     }
 
+    //nothing to do
+    void validateConnections(ConnectionsList & c) {
+        for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
+            BaseDataLink * link = *it;
+            auto data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+            data->validateConnections(c);
+        }
+
+        for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
+            BaseDataLink * link = *it;
+            auto data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+            data->validateConnections(c);
+        }
+    }
+
+private:
     flow::BaseNode * getNode() override { return m_node; }
 
     flow::TaskNode * m_node;

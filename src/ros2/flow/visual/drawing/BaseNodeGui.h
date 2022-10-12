@@ -26,6 +26,8 @@ public:
 
     virtual flow::BaseNode * getNode() = 0;
 
+    virtual void validateConnections(ConnectionsList & c) = 0;
+
 protected:
     ed::NodeId m_ID;
 };

@@ -44,6 +44,12 @@ public:
 
     flow::BaseNode * getNode() override { return m_data; }
 
+    void validateConnections(ConnectionsList & c) {
+        m_input.validateConnections(c);
+        m_output.validateConnections(c);
+    }
+
+private:
     flow::BaseDataNode * m_data;
     DataNodeLinkIn m_input;
     DataNodeLinkOut m_output;

@@ -6,6 +6,8 @@
 
 namespace ros2::flow::visual {
 
+class ConnectionsList;
+
 class GuiPinData : public flow::InternalDataContainer::InternalData {
 public:
 
@@ -13,6 +15,8 @@ public:
     : m_ID(this) {}
 
     virtual ~GuiPinData() { }
+
+    inline ed::PinId getId() const { return m_ID; }
 
     virtual bool canConnect(GuiPinData * p) = 0;
 
@@ -22,7 +26,7 @@ public:
 
     virtual void draw(ax::NodeEditor::Utilities::BlueprintNodeBuilder & builder,double w) = 0;
 
-    void DrawPinIcon(int alpha) {
+    void DrawPinIcon(const std::type_info & type_info, int alpha = 255) {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 //        ImColor  color = GetIconColor(pin.Type);
 //        color.Value.w = alpha / 255.0f;
@@ -40,56 +44,106 @@ public:
 //                return;
 //        }
 
+        int type = type_info.hash_code();
+        unsigned char R = (type & 0xff);
+        unsigned char G = (type & 0xff00) >> 8;
+        unsigned char B = (type & 0xff0000) >> 16;
 
-//        bool connected = m_data->isConnected();
-        static const int s_PinIconSize = 24;
-        ImColor color(255, 0, 0);
+        const int s_PinIconSize = 24;
+        ImColor color(R, G, B);
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
     }
+
+    virtual void validateConnections(ConnectionsList & c) const = 0;
 
 protected:
     ed::PinId m_ID;
 };
 
-class Connection {
+class ConnectionsList {
 public:
-    typedef std::shared_ptr<Connection> SPtr;
+    class Connection {
+    public:
+        typedef std::shared_ptr<Connection> SPtr;
 
-    Connection(const GuiPinData * in,const GuiPinData * out)
-    : m_in(in)
-    , m_out(out)
-    , m_StartPinID(m_in)
-    , m_EndPinID(m_out)
-    , m_color(255, 255, 255)
-    , m_ID(this) {}
+        Connection(const GuiPinData * in,const GuiPinData * out)
+        : m_in(in)
+        , m_out(out)
+        , m_ID(this)
+        , m_valid(true) {}
 
-    virtual ~Connection() { }
+        virtual ~Connection() { }
 
-    bool equal(const GuiPinData * in,const GuiPinData * out) {
-        return in == m_in && out == m_out;
+        bool equal(const GuiPinData * in,const GuiPinData * out) {
+            return in == m_in && out == m_out;
+        }
+
+        const GuiPinData * getInput() { return m_in; }
+
+        const GuiPinData * getOutput() { return m_out; }
+
+        ed::LinkId getID() { return m_ID; }
+
+        ed::PinId getStartPinID() { return m_in->getId(); }
+
+        ed::PinId getEndPinID() { return m_out->getId(); }
+
+        bool isValid() { return m_valid; }
+
+        void invalidate() { m_valid = false; }
+
+        void validate() { m_valid = true; }
+
+    private:
+        const GuiPinData * m_in;
+        const GuiPinData * m_out;
+        ed::LinkId m_ID;
+
+        bool m_valid;
+    };
+
+    void beginStep() {
+        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+            (*it)->invalidate();
+        }
     }
 
-    const GuiPinData * getInput() { return m_in; }
+    void validate(GuiPinData * src, GuiPinData * dst) {
+        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+            Connection::SPtr c = *it;
 
-    const GuiPinData * getOutput() { return m_out; }
+            if ((c->getInput() == src && c->getOutput() == dst) ||
+                (c->getInput() == dst && c->getOutput() == src)) {
+                c->validate();
+                return;
+            }
+        }
 
-    ed::LinkId getID() { return m_ID; }
+        m_connections.insert(Connection::SPtr(new Connection(src,dst)));
+    }
 
-    ed::PinId getStartPinID() { return m_StartPinID; }
+    void endStep() {
+        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+            if (! (*it)->isValid())
+                m_connections.erase(it++);
+        }
+    }
 
-    ed::PinId getEndPinID() { return m_EndPinID; }
+    void draw() {
+        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+            auto link = *it;
 
-    ImColor getColor() { return m_color; }
+            ImColor color_link(255,255,255);
+
+            ed::Link(link->getID(),
+                     link->getStartPinID(),
+                     link->getEndPinID(),
+                     color_link, 2.0f);
+        }
+    }
 
 private:
-    const GuiPinData * m_in;
-    const GuiPinData * m_out;
-    ed::LinkId m_ID;
-
-    ed::PinId m_StartPinID;
-    ed::PinId m_EndPinID;
-
-    ImColor m_color;
+    std::set<Connection::SPtr> m_connections;
 };
 
 class DataNodeLinkIn : public GuiPinData {
@@ -114,13 +168,17 @@ public:
 //        ed::PinPivotSize(ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        DrawPinIcon(255);
+        DrawPinIcon(m_dataNode->getTypeInfo());
 
 //        ImGui::PopStyleVar();
         ed::EndPin();
     }
 
     flow::BaseDataNode * getData() { return m_dataNode; }
+
+    void validateConnections(ConnectionsList & c) const override {
+
+    }
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -148,13 +206,17 @@ public:
         ed::PinPivotSize(ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        DrawPinIcon(255);
+        DrawPinIcon(m_dataNode->getTypeInfo());
 
         ImGui::PopStyleVar();
         ed::EndPin();
     }
 
     flow::BaseDataNode * getData() { return m_dataNode; }
+
+    void validateConnections(ConnectionsList & c) const override {
+
+    }
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -188,13 +250,17 @@ public:
 
         ImGui::SameLine(0);
 
-        DrawPinIcon((int)(alpha * 255));
+        DrawPinIcon(m_link->getTypeInfo(), (int)(alpha * 255));
 
         ImGui::PopStyleVar();
         builder.EndOutput();
     }
 
     flow::BaseDataLink * getLink() { return m_link; }
+
+    void validateConnections(ConnectionsList & c) const override {
+
+    }
 
 protected:
     flow::BaseDataLink * m_link;
@@ -229,13 +295,17 @@ public:
 
         ImGui::SameLine(0);
 
-        DrawPinIcon((int)(alpha * 255));
+        DrawPinIcon(m_link->getTypeInfo());
 
         ImGui::PopStyleVar();
         builder.EndOutput();
     }
 
     flow::BaseDataLink * getLink() { return m_link; }
+
+    void validateConnections(ConnectionsList & c) const override {
+
+    }
 
 protected:
     flow::BaseDataLink * m_link;
