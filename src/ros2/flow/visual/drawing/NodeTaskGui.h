@@ -46,7 +46,7 @@ public:
             auto data = link->internalData().get<GuiPinData>();
 
             if (data == NULL)
-                data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+                data = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
 
             data->draw(fw);
         }
@@ -56,7 +56,7 @@ public:
             auto data = link->internalData().get<GuiPinData>();
 
             if (data == NULL)
-                data = link->internalData().create<GuiPinData,TaskPinGuiOutput>(link);
+                data = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
 
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
             data->draw(fw);
@@ -84,13 +84,13 @@ public:
     void validateConnections(ConnectionsList & c) {
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLink * link = *it;
-            auto data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+            auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
             data->validateConnections(c);
         }
 
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLink * link = *it;
-            auto data = link->internalData().create<GuiPinData,TaskPinGuiInput>(link);
+            auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
             data->validateConnections(c);
         }
     }
