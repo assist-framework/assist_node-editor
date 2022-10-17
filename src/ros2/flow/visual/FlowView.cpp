@@ -69,4 +69,26 @@ void FlowView::frame() {
         m_gui_items[i]->draw(this);
 }
 
+
+BaseNodeGui * FlowView::getGuiNode(ros2::flow::BaseNode * node) {
+    auto it = m_gui_nodes.find(node);
+    if (it != m_gui_nodes.cend()) return it->second;
+
+
+        auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
+//        BaseNodeGui * gui = data->get_graphics(this);
+
+    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
+        NodeTaskGui * n_gui = new NodeTaskGui(tn);
+//            node->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(tn);
+        m_gui_nodes[node] = n_gui;
+        return n_gui;
+    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+        DataNodeGui * n_gui = new DataNodeGui(dn);
+//            node->internalData().set<BaseNodeGui>(res);
+        m_gui_nodes[node] = n_gui;
+        return n_gui;
+    }
+}
+
 }

@@ -55,6 +55,12 @@ public:
     std::vector<ed::LinkId> m_selectedLinks;
 
     std::set<CommentGui*> m_comments;
+
+
+    BaseNodeGui * getGuiNode(ros2::flow::BaseNode * node);
+
+private:
+    std::map<ros2::flow::BaseNode *, BaseNodeGui *> m_gui_nodes;
 };
 
 }

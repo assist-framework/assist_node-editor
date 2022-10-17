@@ -24,8 +24,6 @@ public:
 
     virtual std::string getName() = 0;
 
-    static BaseNodeGui * getGuiData(flow::BaseNode * node);
-
     virtual flow::BaseNode * getNode() = 0;
 
     virtual void validateConnections(ConnectionsList & c) = 0;

@@ -11,6 +11,9 @@
 #include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/model/DataNode.h>
 #include <ros2/flow/ObjectFactory.h>
+#include <ros2/flow/graphics/GraphicsData.h>
+#include <ros2/flow/visual/drawing/NodeTaskGui.h>
+#include <ros2/flow/visual/drawing/DataNodeGui.h>
 
 namespace ros2::flow::visual {
 
@@ -162,9 +165,9 @@ public:
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
                                 flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-                                if (! gui) std::cerr << "Cannot create guidata" << std::endl;
-                                else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                                auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
+                                data->setPosition(newNodePostion.x,newNodePostion.y);
+//                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
                             }
                         } else {
                             if (ImGui::BeginMenu(it2->first.c_str())) {
@@ -173,9 +176,11 @@ public:
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
-                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                                        auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
+//                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+//                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
+//                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+                                        data->setPosition(newNodePostion.x,newNodePostion.y);
                                     }
                                 }
                                 ImGui::EndMenu();
@@ -211,7 +216,7 @@ public:
             for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
                 ros2::flow::BaseNode * node = *it;
 
-                BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
+                BaseNodeGui * gui = fw->getGuiNode(node);
                 if (gui) {
                     gui->draw(fw);
                     gui->validateConnections(m_connections); //we validate all active connections
@@ -235,9 +240,11 @@ public:
         ed::End();
     }
 
+
 private:
     ConnectionsList m_connections;
     char buffer[128];
+
 };
 
 }
