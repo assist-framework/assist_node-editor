@@ -66,6 +66,14 @@ public:
         ImGui::PopStyleVar();
     }
 
+    void move(const Vector2 & p) {
+        ed::SetNodePosition(getId(), ImVec2(p[0],p[1]));
+    }
+
+    void resize(const Vector2 & p) {
+
+    }
+
     flow::BaseNode * getNode() override { return m_data; }
 
     void validateConnections(ConnectionsList & c) {

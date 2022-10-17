@@ -5,6 +5,7 @@
 #include <ros2/flow/model/BaseNode.h>
 #include <ros2/flow/visual/FlowView.h>
 
+#include <ros2/flow/graphics/GraphicsData.h>
 
 namespace ros2::flow::visual {
 
@@ -12,7 +13,7 @@ class FlowView;
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public flow::InternalDataContainer::InternalData {
+class BaseNodeGui : public graphics::GraphicsObject {
 public:
 
     BaseNodeGui()

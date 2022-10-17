@@ -10,6 +10,7 @@
 #include <external_imgui-node-editor.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
 #include <ros2/flow/visual/drawing/CommentGui.h>
+#include <ros2/flow/graphics/GraphicsData.h>
 
 namespace ros2::flow::visual {
 
@@ -56,11 +57,7 @@ public:
 
     std::set<CommentGui*> m_comments;
 
-
-    BaseNodeGui * getGuiNode(ros2::flow::BaseNode * node);
-
-private:
-    std::map<ros2::flow::BaseNode *, BaseNodeGui *> m_gui_nodes;
+    ros2::flow::graphics::GraphicsObject * getGuiNode(ros2::flow::BaseNode * node);
 };
 
 }

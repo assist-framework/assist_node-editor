@@ -205,6 +205,8 @@ public:
         ed::Resume();
     }
 
+
+
     void draw(FlowView * fw) override {
         ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1+12.0f,0));
 
@@ -216,7 +218,7 @@ public:
             for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
                 ros2::flow::BaseNode * node = *it;
 
-                BaseNodeGui * gui = fw->getGuiNode(node);
+                BaseNodeGui * gui = reinterpret_cast<BaseNodeGui*>(fw->getGuiNode(node));
                 if (gui) {
                     gui->draw(fw);
                     gui->validateConnections(m_connections); //we validate all active connections

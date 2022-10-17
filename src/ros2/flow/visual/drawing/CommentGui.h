@@ -80,6 +80,15 @@ public:
 
     void validateConnections(ConnectionsList & ) {}
 
+
+    void move(const Vector2 & p) {
+//        ed::SetNodePosition(getId(), ImVec2(p[0],p[1]));
+    }
+
+    void resize(const Vector2 & p) {
+
+    }
+
 private:
     ImColor Color;
     ImVec2 Size;
