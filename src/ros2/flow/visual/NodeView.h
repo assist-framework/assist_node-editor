@@ -165,7 +165,7 @@ public:
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
                                 flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
+                                auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
                                 data->setPosition(newNodePostion.x,newNodePostion.y);
 //                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
                             }
@@ -176,7 +176,7 @@ public:
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                        auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
+                                        auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
 //                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
 //                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
 //                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);

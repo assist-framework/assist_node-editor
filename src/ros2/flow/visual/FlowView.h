@@ -57,7 +57,7 @@ public:
 
     std::set<CommentGui*> m_comments;
 
-    ros2::flow::graphics::GraphicsObject * getGuiNode(ros2::flow::BaseNode * node);
+    ros2::flow::graphics::GraphicsObject::Instance * getGuiNode(ros2::flow::BaseNode * node);
 };
 
 }

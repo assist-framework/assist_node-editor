@@ -13,7 +13,7 @@ class FlowView;
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public graphics::GraphicsObject {
+class BaseNodeGui : public graphics::GraphicsObject::Instance {
 public:
 
     BaseNodeGui()

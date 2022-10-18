@@ -70,9 +70,9 @@ void FlowView::frame() {
 }
 
 
-graphics::GraphicsObject * FlowView::getGuiNode(ros2::flow::BaseNode * node) {
-    auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
-    graphics::GraphicsObject * gui = data->getGraphics(this);
+graphics::GraphicsObject::Instance * FlowView::getGuiNode(ros2::flow::BaseNode * node) {
+    auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
+    graphics::GraphicsObject::Instance * gui = data->getGraphics(this);
     if (gui) return gui;
 
     if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
