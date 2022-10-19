@@ -58,9 +58,11 @@ public:
             if (data == NULL)
                 data = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
 
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + textWidth);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + Size.x);
             data->draw(fw);
         }
+
+        ImGui::Dummy(Size);
         ed::EndNode();
 
         ed::PopStyleColor();
@@ -100,7 +102,8 @@ public:
     }
 
     void resize(const Vector2 & p) {
-
+        Size=ImVec2(p[0],p[1]);
+        ed::SetGroupSize(getId(), ImVec2(p[0],p[1]));
     }
 
 

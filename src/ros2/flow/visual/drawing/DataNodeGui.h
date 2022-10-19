@@ -71,7 +71,7 @@ public:
     }
 
     void resize(const Vector2 & p) {
-
+        ed::SetGroupSize(getId(), ImVec2(p[0],p[1]));
     }
 
     flow::BaseNode * getNode() override { return m_data; }
