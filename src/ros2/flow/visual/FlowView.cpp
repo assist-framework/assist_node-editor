@@ -4,6 +4,7 @@
 #include <ros2/flow/visual/RightPane.h>
 #include <ros2/flow/visual/MenuBar.h>
 
+
 namespace ros2::flow::visual {
 
 FlowView::FlowView(Context * fc)
@@ -67,21 +68,9 @@ void FlowView::frame() {
 
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
-}
 
 
-graphics::GraphicsObject::Instance * FlowView::getGuiNode(ros2::flow::BaseNode * node) {
-    auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
-    graphics::GraphicsObject::Instance * gui = data->getGraphics(this);
-    if (gui) return gui;
 
-    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-        return data->createGraphics<NodeTaskGui>(this,tn);
-    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-        return data->createGraphics<DataNodeGui>(this,dn);
-    }
-
-    return NULL;
 }
 
 }

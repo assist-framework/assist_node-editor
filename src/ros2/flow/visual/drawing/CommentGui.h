@@ -89,6 +89,10 @@ public:
 
     }
 
+    void dragAction() override {}
+
+    void resizeAction() override {}
+
 private:
     ImColor Color;
     ImVec2 Size;

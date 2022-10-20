@@ -31,6 +31,11 @@ public:
 
     inline ed::NodeId getId() { return m_ID; }
 
+    virtual void dragAction() = 0;
+
+    virtual void resizeAction() = 0;
+
+
     static inline ImRect ImGui_GetItemRect()
     {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
@@ -45,6 +50,8 @@ public:
         result.Max.y += y;
         return result;
     }
+
+    static BaseNodeGui * getGuiNode(FlowView * fw, ros2::flow::BaseNode * node);
 
 protected:
     ed::NodeId m_ID;

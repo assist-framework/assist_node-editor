@@ -66,10 +66,11 @@ public:
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             ros2::flow::BaseNode * node = *it;
 
-            BaseNodeGui * gui = reinterpret_cast<BaseNodeGui*>(fw->getGuiNode(node));
+            BaseNodeGui * gui = BaseNodeGui::getGuiNode(fw,node);
             if (gui) {
-                draw_node_menu(gui,
-                               std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), gui->getId()) != fw->m_selectedNodes.end());
+                bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), gui->getId()) != fw->m_selectedNodes.end();
+
+                draw_node_menu(gui,isSelected);
             }
         }
 

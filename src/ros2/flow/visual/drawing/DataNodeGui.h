@@ -85,6 +85,16 @@ public:
 
     GuiPinData * getOutputPin() { return &m_output; }
 
+    void dragAction() override {
+        auto data = m_data->internalData().get<graphics::GraphicsObject>();
+        auto pos = ed::GetNodePosition(getId());
+        data->setPosition(pos.x,pos.y);
+    }
+
+    void resizeAction() override {
+
+    }
+
 private:
     flow::BaseDataNode * m_data;
     DataNodeLinkIn m_input;

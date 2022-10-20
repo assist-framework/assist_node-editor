@@ -14,6 +14,7 @@
 #include <ros2/flow/graphics/GraphicsData.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <imgui_node_editor_internal.h>
 
 namespace ros2::flow::visual {
 
@@ -218,7 +219,7 @@ public:
             for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
                 ros2::flow::BaseNode * node = *it;
 
-                BaseNodeGui * gui = reinterpret_cast<BaseNodeGui*>(fw->getGuiNode(node));
+                BaseNodeGui * gui = BaseNodeGui::getGuiNode(fw,node);
                 if (gui) {
                     gui->draw(fw);
                     gui->validateConnections(m_connections); //we validate all active connections
@@ -240,6 +241,21 @@ public:
         contextMenu(fw);
 
         ed::End();
+
+        processActions(fw);
+    }
+
+    void processActions(FlowView * fw) {
+        auto action = ((ax::NodeEditor::Detail::EditorContext*) fw->m_Editor)->GetCurrentAction();
+        if (ax::NodeEditor::Detail::DragAction * a = dynamic_cast<ax::NodeEditor::Detail::DragAction*>(action)) {
+            for (unsigned i=0;i<a->m_Objects.size();i++) {
+                auto obj = a->m_Objects[i]->ID().AsPointer<BaseNodeGui>();
+                obj->dragAction();
+            }
+        } else if (ax::NodeEditor::Detail::SizeAction * a = dynamic_cast<ax::NodeEditor::Detail::SizeAction*>(action)) {
+            auto obj = a->m_SizedNode->ID().AsPointer<BaseNodeGui>();
+            obj->resizeAction();
+        }
     }
 
 
