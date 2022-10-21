@@ -63,12 +63,29 @@ public:
         ImGui::Indent();
 
         for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
+            if (! dynamic_cast<TaskNode*>(it->first)) continue;
+
             bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), it->second->getId()) != fw->m_selectedNodes.end();
             draw_node_menu(it->second.get(),isSelected);
         }
 
         ImGui::Unindent();
 
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
+            ImColor(ImGui::GetStyle().Colors[ImGuiCol_HeaderActive]), ImGui::GetTextLineHeight() * 0.25f);
+
+        ImGui::Spacing(); ImGui::SameLine();
+        ImGui::TextUnformatted("Data");
+        ImGui::Indent();
+
+        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
+            if (! dynamic_cast<BaseDataNode*>(it->first)) continue;
+
+            bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), it->second->getId()) != fw->m_selectedNodes.end();
+            draw_node_menu(it->second.get(),isSelected);
+        }
 
 //        ImGui::Separator();
 

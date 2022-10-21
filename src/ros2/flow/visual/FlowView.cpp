@@ -126,7 +126,15 @@ void FlowView::frame() {
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
 
+    double y = ImGui::GetWindowSize().y-20;
+    ImGui::SetCursorPos(ImVec2(10,y));
 
+//    if (ImGui::BeginMainMenuBar()) {
+        ImGuiIO& io = ImGui::GetIO();
+        ImGui::Text("FPS: %.2f (%.2gms)", io.Framerate, io.Framerate ? 1000.0f / io.Framerate : 0.0f);
+
+//        ImGui::EndMainMenuBar();
+//    }
 
 }
 
