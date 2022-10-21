@@ -22,7 +22,7 @@ public:
     virtual flow::BaseNode * getNode() { return m_node; }
 
     void draw(FlowView * fw) override {
-        const int HEADER_SIZE=30;
+        const int HEADER_SIZE=35;
 
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
 
@@ -32,14 +32,8 @@ public:
         ImGui::Dummy(size+ImVec2(0,HEADER_SIZE));
         ImGui::SetCursorPos(pos);
 
-//        double x = ImGui::GetCursorPosX();
-
-////        ImGui::SetCursorPosY(Y);
         m_input.draw(fw);
-////        ImGui::SetCursorPosY(Y);
         ImGui::SameLine();
-
-////        ImGui::SetCursorPosY(0);
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x-60);
         m_output.draw(fw);
 
@@ -68,10 +62,10 @@ public:
     }
 
 
-    ImVec2 size;
+    flow::BaseDataNode * m_node;
     DataNodeLinkIn m_input;
     DataNodeLinkOut m_output;
-    flow::BaseDataNode * m_node;
+    ImVec2 size;
 };
 
 class DataNodeGui : public BaseNodeGui {
@@ -91,10 +85,13 @@ public:
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
+        ed::SetNodePosition(getId(), ed::GetNodePosition(m_widget.getId()) + ImVec2(-1,-1));
 
-//        ed::SetNodePosition(m_widget.getId(), ImGui::GetCursorPos());
+        if (ed::IsNodeSelected(m_widget.getId())) {
+            ed::SelectNode(getId(),true);
+            ed::DeselectNode(m_widget.getId());
+        }
 
-        ed::SetNodePosition(getId(), ed::GetNodePosition(m_widget.getId()) + ImVec2(-2,-2));
 
         ed::BeginNode(m_ID);
 
@@ -123,7 +120,7 @@ public:
         builder.m_GroupBounds = ImRect(posHeader, posHeader + ImVec2(std::max(size.x - 20, builder.m_CurrentNode->m_GroupBounds.GetSize().x),builder.m_CurrentNode->m_GroupBounds.GetSize().y));
         builder.m_GroupBounds.Floor();
 
-        m_widget.size = builder.m_GroupBounds.GetSize() + ImVec2(-4,0);
+        m_widget.size = builder.m_GroupBounds.GetSize() + ImVec2(-1,-1);
 
         ed::EndNode();
 
