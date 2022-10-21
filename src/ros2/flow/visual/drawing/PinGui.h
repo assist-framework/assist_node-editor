@@ -119,7 +119,7 @@ public:
 
     virtual ~TaskPinGuiInput() { }
 
-    TaskPinGuiInput(flow::BaseDataLink * link)
+    TaskPinGuiInput(flow::BaseDataLinkIn * link)
     : m_link(link) {}
 
     bool canConnect(GuiPinData * p) override;
@@ -137,14 +137,14 @@ public:
     void validateConnections(FlowView * fw) override;
 
 protected:
-    flow::BaseDataLink * m_link;
+    flow::BaseDataLinkIn * m_link;
 };
 
 
 class TaskPinGuiOutput : public GuiPinData {
 public:
 
-    TaskPinGuiOutput(flow::BaseDataLink * link)
+    TaskPinGuiOutput(flow::BaseDataLinkOut * link)
     : m_link(link) {}
 
     virtual ~TaskPinGuiOutput() { }
@@ -164,7 +164,7 @@ public:
     void validateConnections(FlowView * fw) override;
 
 protected:
-    flow::BaseDataLink * m_link;
+    flow::BaseDataLinkOut * m_link;
 };
 
 

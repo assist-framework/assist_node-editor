@@ -114,7 +114,6 @@ void FlowView::frame() {
         else m_connections.erase(it++);
     }
 
-
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
     m_selectedLinks.resize(ed::GetSelectedObjectCount());
 

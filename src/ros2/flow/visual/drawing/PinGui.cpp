@@ -134,15 +134,17 @@ void TaskPinGuiInput::validateConnections(FlowView * fw) {
 }
 
 void TaskPinGuiOutput::validateConnections(FlowView * fw) {
-    flow::BaseDataNode * dst = m_link->getLink();
-    if (dst == NULL) return;
+    for (auto it = m_link->getLinks().cbegin();it!=m_link->getLinks().cend();it++) {
+        flow::BaseDataNode * dst = *it;
+        if (dst == NULL) return;
 
-    auto it = fw->getComponents().find(dst);
-    if (it == fw->getComponents().cend()) return;
+        auto it_node = fw->getComponents().find(dst);
+        if (it_node == fw->getComponents().cend()) continue;
 
-    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
+        DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it_node->second.get());
 
-    fw->validateConnection(this,data_dst->getInputPin());
+        fw->validateConnection(this,data_dst->getInputPin());
+    }
 }
 
 

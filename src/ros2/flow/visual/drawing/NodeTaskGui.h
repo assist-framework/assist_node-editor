@@ -20,7 +20,7 @@ public:
         ed::BeginNode(m_ID);
 
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-            BaseDataLink * link = *it;
+            BaseDataLinkIn * link = *it;
             auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
 
             data_link->draw(fw);
@@ -34,7 +34,7 @@ public:
     //nothing to do
     void validateConnections(FlowView * fw) override {
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-            BaseDataLink * link = *it;
+            BaseDataLinkIn * link = *it;
             auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
             data->validateConnections(fw);
         }
@@ -59,7 +59,7 @@ public:
         ed::BeginNode(m_ID);
 
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-            BaseDataLink * link = *it;
+            BaseDataLinkOut * link = *it;
             auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
             data_link->draw(fw);
         }
@@ -72,7 +72,7 @@ public:
     //nothing to do
     void validateConnections(FlowView * fw) {
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-            BaseDataLink * link = *it;
+            BaseDataLinkOut * link = *it;
             auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
 
             data->validateConnections(fw);
