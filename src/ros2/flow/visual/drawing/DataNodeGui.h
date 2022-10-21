@@ -18,7 +18,7 @@ public:
     , m_output(node)
     , Color(color) {}
 
-    std::string getName() override { return m_data->getName(); }
+//    std::string getName() override { return m_data->getName(); }
 
     void draw(FlowView * fw) override {
         auto size = ed::GetNodeSize(m_ID);
@@ -76,24 +76,24 @@ public:
 
     flow::BaseNode * getNode() override { return m_data; }
 
-    void validateConnections(ConnectionsList & c) {
-        m_input.validateConnections(c);
-        m_output.validateConnections(c);
+    void validateConnections(FlowView * fw) {
+        m_input.validateConnections(fw);
+        m_output.validateConnections(fw);
     }
 
     GuiPinData * getInputPin() { return &m_input; }
 
     GuiPinData * getOutputPin() { return &m_output; }
 
-    void dragAction() override {
-        auto data = m_data->internalData().get<graphics::GraphicsObject>();
+    void dragAction(FlowView * /*fw*/) override {
+        auto data = m_data->internalData().get<graphics::GraphicsData>();
         auto pos = ed::GetNodePosition(getId());
         data->setPosition(pos.x,pos.y);
     }
 
-    void resizeAction() override {
+    void resizeAction(FlowView * /*fw*/) override {}
 
-    }
+    void selectAction(FlowView * /*fw*/) override {}
 
 private:
     flow::BaseDataNode * m_data;

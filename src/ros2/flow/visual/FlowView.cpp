@@ -3,7 +3,7 @@
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/RightPane.h>
 #include <ros2/flow/visual/MenuBar.h>
-
+#include <ros2/flow/visual/drawing/Connection.h>
 
 namespace ros2::flow::visual {
 
@@ -54,8 +54,68 @@ FlowView::~FlowView() {
     }
 }
 
-void FlowView::frame() {
+BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
+    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
+        return new NodeTaskGui(tn);
+    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+        return new DataNodeGui(dn);
+    }
+
+    return NULL;
+}
+
+void FlowView::validateConnection(GuiPinData * src, GuiPinData * dst) {
+    if (src == NULL) return;
+    if (dst == NULL) return;
+
+    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+        Connection::SPtr c = *it;
+
+        if ((c->getInput() == src && c->getOutput() == dst) ||
+            (c->getInput() == dst && c->getOutput() == src)) {
+
+            c->validate();
+
+            return;
+        }
+    }
+
+    m_connections.insert(Connection::SPtr(new Connection(src,dst)));
+}
+
+void FlowView::frame() {    
     ed::SetCurrentEditor(m_Editor);
+
+    //first we invalidate all connections
+    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+        (*it)->invalidate();
+    }
+
+    //synchronize objects before drawing anything
+    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
+        if (m_nodes.find(*it)==m_nodes.cend()) {
+            m_nodes[*it] = std::shared_ptr<BaseNodeGui>(createGuiItem(*it));
+        }
+    }
+
+    //we erase deleted object and we validate the connections
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();) {
+        if (m_context->getObjects().find(it->first) == m_context->getObjects().cend()) {
+            m_nodes.erase(it++);
+        } else {
+            it->second->validateConnections(this); //we validate all active connections
+            ++it;
+        }
+    }
+
+    //now we delete unused connections
+    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+        if (! (*it)->isValid()) {
+            std::cout << "ERASE CONNECTION" << std::endl;
+            m_connections.erase(it++);
+        }
+    }
+
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
     m_selectedLinks.resize(ed::GetSelectedObjectCount());

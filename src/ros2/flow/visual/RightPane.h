@@ -52,7 +52,7 @@ public:
             BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
             if (node->getNode() == NULL) continue;
 
-            ImGui::Text("Node (%s)", node->getName().c_str());
+            ImGui::Text("Node (%s)", node->getNode()->getName().c_str());
 
             if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node->getNode())) {
                 ImGui::Text("DanaNode Value:");

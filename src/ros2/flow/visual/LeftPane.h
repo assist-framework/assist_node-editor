@@ -32,7 +32,7 @@ public:
 //            }
 
 
-        if (ImGui::Selectable(gui->getName().c_str(), &isSelected))
+        if (ImGui::Selectable(gui->getNode()->getName().c_str(), &isSelected))
         {
             if (ImGui::GetIO().KeyCtrl)
             {
@@ -62,16 +62,9 @@ public:
         ImGui::TextUnformatted("Nodes");
         ImGui::Indent();
 
-        auto nodes = fw->m_context->getObjects();
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            ros2::flow::BaseNode * node = *it;
-
-            BaseNodeGui * gui = BaseNodeGui::getGuiNode(fw,node);
-            if (gui) {
-                bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), gui->getId()) != fw->m_selectedNodes.end();
-
-                draw_node_menu(gui,isSelected);
-            }
+        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
+            bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), it->second->getId()) != fw->m_selectedNodes.end();
+            draw_node_menu(it->second.get(),isSelected);
         }
 
         ImGui::Unindent();

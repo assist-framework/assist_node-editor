@@ -6,7 +6,6 @@
 
 namespace ros2::flow::visual {
 
-class ConnectionsList;
 class FlowView;
 
 class GuiPinData : public flow::InternalDataContainer::InternalData {
@@ -57,90 +56,10 @@ public:
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
     }
 
-    virtual void validateConnections(ConnectionsList & c) = 0;
+    virtual void validateConnections(FlowView * c) = 0;
 
 protected:
     ed::PinId m_ID;
-};
-
-class ConnectionsList {
-public:
-    class Connection {
-    public:
-        typedef std::shared_ptr<Connection> SPtr;
-
-        Connection(GuiPinData * in,GuiPinData * out)
-        : m_in(in)
-        , m_out(out)
-        , m_ID(this)
-        , m_valid(true) {}
-
-        virtual ~Connection() { }
-
-        bool equal(const GuiPinData * in,const GuiPinData * out) {
-            return in == m_in && out == m_out;
-        }
-
-        const GuiPinData * getInput() { return m_in; }
-
-        const GuiPinData * getOutput() { return m_out; }
-
-        ed::LinkId getID() { return m_ID; }
-
-        ed::PinId getStartPinID() { return m_in->getId(); }
-
-        ed::PinId getEndPinID() { return m_out->getId(); }
-
-        bool isValid() { return m_valid; }
-
-        void invalidate() { m_valid = false; }
-
-        void validate() { m_valid = true; }
-
-        void disconnect() { m_in->disconnect(m_out); }
-
-    private:
-        GuiPinData * m_in;
-        GuiPinData * m_out;
-        ed::LinkId m_ID;
-
-        bool m_valid;
-    };
-
-    void beginStep() {
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-            (*it)->invalidate();
-        }
-    }
-
-    void validate(GuiPinData * src, GuiPinData * dst) {
-        if (src == NULL) return;
-        if (dst == NULL) return;
-
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-            Connection::SPtr c = *it;
-
-            if ((c->getInput() == src && c->getOutput() == dst) ||
-                (c->getInput() == dst && c->getOutput() == src)) {
-                c->validate();
-                return;
-            }
-        }
-
-        m_connections.insert(Connection::SPtr(new Connection(src,dst)));
-    }
-
-    void endStep() {
-        for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-            if (! (*it)->isValid())
-                m_connections.erase(it++);
-        }
-    }
-
-    void draw(FlowView * fw);
-
-private:
-    std::set<Connection::SPtr> m_connections;
 };
 
 class DataNodeLinkIn : public GuiPinData {
@@ -163,7 +82,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) override;
+    void validateConnections(FlowView * fw) override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -189,7 +108,7 @@ public:
 
     flow::BaseDataNode * getData() { return m_dataNode; }
 
-    void validateConnections(ConnectionsList & c) override;
+    void validateConnections(FlowView * fw) override;
 
 private:
     flow::BaseDataNode * m_dataNode;
@@ -215,7 +134,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) override;
+    void validateConnections(FlowView * fw) override;
 
 protected:
     flow::BaseDataLink * m_link;
@@ -242,7 +161,7 @@ public:
 
     flow::BaseDataLink * getLink() { return m_link; }
 
-    void validateConnections(ConnectionsList & c) override;
+    void validateConnections(FlowView * fw) override;
 
 protected:
     flow::BaseDataLink * m_link;

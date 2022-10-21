@@ -13,7 +13,7 @@ class FlowView;
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public graphics::GraphicsObject::Instance {
+class BaseNodeGui {
 public:
 
     BaseNodeGui()
@@ -23,18 +23,20 @@ public:
 
     virtual void draw(FlowView * fw) = 0;
 
-    virtual std::string getName() = 0;
+//    virtual std::string getName() = 0;
 
     virtual flow::BaseNode * getNode() = 0;
 
-    virtual void validateConnections(ConnectionsList & c) = 0;
 
     inline ed::NodeId getId() { return m_ID; }
 
-    virtual void dragAction() = 0;
+    virtual void dragAction(FlowView * /*fw*/) {}
 
-    virtual void resizeAction() = 0;
+    virtual void resizeAction(FlowView * /*fw*/) {}
 
+    virtual void selectAction(FlowView * /*fw*/) {}
+
+    virtual void validateConnections(FlowView * c) {}
 
     static inline ImRect ImGui_GetItemRect()
     {
@@ -50,8 +52,6 @@ public:
         result.Max.y += y;
         return result;
     }
-
-    static BaseNodeGui * getGuiNode(FlowView * fw, ros2::flow::BaseNode * node);
 
 protected:
     ed::NodeId m_ID;

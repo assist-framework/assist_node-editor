@@ -15,6 +15,7 @@
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
+#include <ros2/flow/visual/drawing/Connection.h>
 
 namespace ros2::flow::visual {
 
@@ -112,7 +113,7 @@ public:
             while (ed::QueryDeletedLink(&linkId))
             {
                 if (ed::AcceptDeletedItem()) {
-                    ConnectionsList::Connection * c = linkId.AsPointer<ConnectionsList::Connection>();
+                    Connection * c = linkId.AsPointer<Connection>();
                     c->disconnect();
                 }
             }
@@ -166,7 +167,7 @@ public:
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
                                 flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
+                                auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
                                 data->setPosition(newNodePostion.x,newNodePostion.y);
 //                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
                             }
@@ -177,7 +178,7 @@ public:
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
-                                        auto data = node->internalData().get_or_create<graphics::GraphicsObject>(node);
+                                        auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
 //                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
 //                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
 //                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
@@ -194,7 +195,7 @@ public:
 
             if (ImGui::MenuItem("Comment")) {
                 CommentGui * comment = new CommentGui();
-                fw->m_comments.insert(comment);
+                fw->getComments().insert(std::shared_ptr<CommentGui>(comment));
                 ed::SetNodePosition(comment->getId(), newNodePostion);
             }
 
@@ -211,30 +212,19 @@ public:
     void draw(FlowView * fw) override {
         ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1+12.0f,0));
 
-        //first we invalidate all connections
-        m_connections.beginStep();
-
         ed::Begin("Node editor", ImVec2(fw->m_center_width, 0));
-        {
-            for (auto it = fw->m_context->getObjects().cbegin();it!=fw->m_context->getObjects().cend();it++) {
-                ros2::flow::BaseNode * node = *it;
 
-                BaseNodeGui * gui = BaseNodeGui::getGuiNode(fw,node);
-                if (gui) {
-                    gui->draw(fw);
-                    gui->validateConnections(m_connections); //we validate all active connections
-                }
-            }
-
-            for (auto it=fw->m_comments.cbegin();it!=fw->m_comments.cend();it++) {
-                (*it)->draw(fw);
-            }
+        for (auto it=fw->getComments().cbegin();it!=fw->getComments().cend();it++) {
+            (*it)->draw(fw);
         }
 
-        //first we invalidate all connections
-        m_connections.endStep();
+        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
+            it->second->draw(fw);
+        }
 
-        m_connections.draw(fw);
+        for (auto it=fw->getConnections().cbegin();it!=fw->getConnections().cend();it++) {
+            (*it)->draw(fw);
+        }
 
         mouseClickPorts(fw);
         menuDelete(fw);
@@ -247,20 +237,27 @@ public:
 
     void processActions(FlowView * fw) {
         auto action = ((ax::NodeEditor::Detail::EditorContext*) fw->m_Editor)->GetCurrentAction();
-        if (ax::NodeEditor::Detail::DragAction * a = dynamic_cast<ax::NodeEditor::Detail::DragAction*>(action)) {
+        if (action == NULL) return;
+
+        if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<BaseNodeGui>();
-                obj->dragAction();
+                obj->dragAction(fw);
             }
-        } else if (ax::NodeEditor::Detail::SizeAction * a = dynamic_cast<ax::NodeEditor::Detail::SizeAction*>(action)) {
+        } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<BaseNodeGui>();
-            obj->resizeAction();
-        }
+            obj->resizeAction(fw);
+        } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
+            for (unsigned i=0;i<a->m_CandidateObjects.size();i++) {
+                auto obj = a->m_CandidateObjects[i]->ID().AsPointer<BaseNodeGui>();
+                obj->selectAction(fw);
+            }
+        }*/
     }
 
 
 private:
-    ConnectionsList m_connections;
+
     char buffer[128];
 
 };

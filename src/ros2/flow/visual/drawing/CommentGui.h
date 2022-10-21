@@ -15,7 +15,7 @@ namespace ros2::flow::visual {
 class CommentGui : public BaseNodeGui {
 public:
 
-    std::string getName() override { return "Copmment" ; }
+//    std::string getName() override { return "Copmment" ; }
 
     void draw(FlowView * /*fw*/) override {
         const float commentAlpha = 0.75f;
@@ -29,7 +29,7 @@ public:
 //        ImGui::BeginVertical("content");
 //        ImGui::BeginHorizontal("horizontal");
 //        ImGui::Spring(1);
-        ImGui::TextUnformatted(getName().c_str());
+        ImGui::TextUnformatted("Component");
 //        ImGui::Spring(1);
 //        ImGui::EndHorizontal();
         ed::Group(Size);
@@ -77,21 +77,6 @@ public:
     }
 
     flow::BaseNode * getNode() override { return NULL; }
-
-    void validateConnections(ConnectionsList & ) {}
-
-
-    void move(const Vector2 & p) {
-//        ed::SetNodePosition(getId(), ImVec2(p[0],p[1]));
-    }
-
-    void resize(const Vector2 & p) {
-
-    }
-
-    void dragAction() override {}
-
-    void resizeAction() override {}
 
 private:
     ImColor Color;

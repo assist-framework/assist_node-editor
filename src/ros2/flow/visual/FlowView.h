@@ -17,6 +17,7 @@ namespace ros2::flow::visual {
 namespace ed = ax::NodeEditor;
 
 class FlowView;
+class Connection;
 
 class GuiItem {
 public:
@@ -40,14 +41,8 @@ public:
 
     float m_leftPaneWidth_1, m_rightPaneWidth_1;
     float m_leftPaneWidth_2, m_rightPaneWidth_2;
-
     float m_center_width;
-
     float Alpha;
-
-//    ed::NodeId m_contextNodeId;
-//    ed::LinkId m_contextLinkId;
-//    ed::PinId  m_contextPinId;
 
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
@@ -55,8 +50,20 @@ public:
     std::vector<ed::NodeId> m_selectedNodes;
     std::vector<ed::LinkId> m_selectedLinks;
 
-    std::set<CommentGui*> m_comments;
+    void validateConnection(GuiPinData * src, GuiPinData * dst);
 
+    std::set<std::shared_ptr<CommentGui> > & getComments() { return m_comments; }
+
+    std::set<std::shared_ptr<Connection> > & getConnections() { return m_connections; }
+
+    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
+
+private:
+    BaseNodeGui * createGuiItem(flow::BaseNode * node);
+
+    std::set<std::shared_ptr<CommentGui> > m_comments;
+    std::set<std::shared_ptr<Connection> > m_connections;
+    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > m_nodes;
 };
 
 }
