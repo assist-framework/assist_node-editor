@@ -7,8 +7,40 @@
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
 #include <ros2/flow/visual/WidgetFactory.h>
+#include <imgui_node_editor_internal.h>
 
 namespace ros2::flow::visual {
+
+class WidgetNode : public BaseNodeGui {
+public:
+
+    WidgetNode(flow::BaseDataNode * node)
+    : m_node(node) {}
+
+    virtual flow::BaseNode * getNode() { return m_node; }
+
+    void draw(FlowView * fw) override {
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
+
+        ed::BeginNode(m_ID);
+
+        auto widget = m_node->internalData().get<WidgetData>();
+
+        if (widget==NULL) {
+            widget = WidgetFactory::getFactory()->create(m_node);
+            m_node->internalData().set<WidgetData>(widget);
+        }
+
+        widget->draw();
+
+        ed::EndNode();
+
+        ImGui::PopStyleVar();
+    }
+
+private:
+    flow::BaseDataNode * m_node;
+};
 
 class DataNodeGui : public BaseNodeGui {
 public:
@@ -16,6 +48,7 @@ public:
     : m_data(node)
     , m_input(node)
     , m_output(node)
+    , m_widget(node)
     , Color(color) {}
 
 //    std::string getName() override { return m_data->getName(); }
@@ -50,28 +83,25 @@ public:
 
         ImGui::Spacing();
 
-        auto widget = m_data->internalData().get<WidgetData>();
+        ImVec2 posHeader = ImGui::GetCursorPos();
 
-        if (widget==NULL) {
-            widget = WidgetFactory::getFactory()->create(m_data);
-            m_data->internalData().set<WidgetData>(widget);
-        }
+//        auto pos = ImGui::GetCursorPos();
+//        ImGui::Dummy(m_widget);
+//        ImGui::SetCursorPos(pos);
 
+        auto & builder = ((ax::NodeEditor::Detail::EditorContext*)fw->m_Editor)->GetNodeBuilder();
+        builder.m_IsGroup = true;
 
-        widget->draw();
+        ImGui::Dummy(builder.m_CurrentNode->m_GroupBounds.GetSize());
+        builder.m_GroupBounds = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        builder.m_GroupBounds.Floor();
 
         ed::EndNode();
 
         ed::PopStyleColor();
         ImGui::PopStyleVar();
-    }
 
-    void move(const Vector2 & p) {
-        ed::SetNodePosition(getId(), ImVec2(p[0],p[1]));
-    }
-
-    void resize(const Vector2 & p) {
-        ed::SetGroupSize(getId(), ImVec2(p[0],p[1]));
+        m_widget.draw(fw);
     }
 
     flow::BaseNode * getNode() override { return m_data; }
@@ -99,6 +129,7 @@ private:
     flow::BaseDataNode * m_data;
     DataNodeLinkIn m_input;
     DataNodeLinkOut m_output;
+    WidgetNode m_widget;
 
     ImColor Color;
     ImVec2 Size;

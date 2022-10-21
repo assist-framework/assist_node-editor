@@ -117,6 +117,9 @@ public:
             ed::DeselectNode(m_pins_out.getId());
         }
 
+        auto data = m_node->internalData().get<graphics::GraphicsData>();
+        ed::SetNodePosition(getId(),ImVec2(data->getPosition()[0],data->getPosition()[1]));
+
         ed::BeginNode(m_ID);
 
         auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
@@ -176,9 +179,9 @@ public:
 
 
     void dragAction(FlowView * fw) override {
-//        auto data = m_node->internalData().get<graphics::GraphicsData>();
-//        auto pos = ed::GetNodePosition(getId());
-//        data->setPosition(pos.x,pos.y);
+        auto data = m_node->internalData().get<graphics::GraphicsData>();
+        auto pos = ed::GetNodePosition(getId());
+        data->setPosition(pos.x,pos.y);
     }
 
     void resizeAction(FlowView * fw) override {
