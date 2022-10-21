@@ -109,11 +109,9 @@ void FlowView::frame() {
     }
 
     //now we delete unused connections
-    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-        if (! (*it)->isValid()) {
-            std::cout << "ERASE CONNECTION" << std::endl;
-            m_connections.erase(it++);
-        }
+    for (auto it=m_connections.cbegin();it!=m_connections.cend();) {
+        if ((*it)->isValid()) ++it;
+        else m_connections.erase(it++);
     }
 
 

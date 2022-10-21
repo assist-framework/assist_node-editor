@@ -41,66 +41,51 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 
 
 void DataNodeLinkIn::connect(GuiPinData * p) {
-    TaskPinGuiOutput* out = dynamic_cast<TaskPinGuiOutput*>(p);
-    if (out == NULL) return;
-
-    return out->getLink()->connect(m_dataNode);
+    p->connect(this);
 }
 
 void DataNodeLinkOut::connect(GuiPinData * p) {
-    TaskPinGuiInput* in = dynamic_cast<TaskPinGuiInput*>(p);
-    if (in==NULL) return;
-
-    return in->getLink()->connect(m_dataNode);
+    p->connect(this);
 }
 
 void TaskPinGuiInput::connect(GuiPinData * p) {
     DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
     if (out == NULL) return;
 
-    return m_link->connect(out->getData());
+    m_link->connect(out->getData());
 }
 
 void TaskPinGuiOutput::connect(GuiPinData * p) {
     DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
     if (in == NULL) return;
 
-    return m_link->connect(in->getData());
+    m_link->connect(in->getData());
 }
-
-
-
 
 
 
 
 
 void DataNodeLinkIn::disconnect(GuiPinData * p) {
-//    TaskPinGuiOutput* out = dynamic_cast<TaskPinGuiOutput*>(p);
-//    if (out == NULL) return;
-
-//    return out->getLink()->connect(m_dataNode);
+    p->disconnect(this);
 }
 
 void DataNodeLinkOut::disconnect(GuiPinData * p) {
-//    TaskPinGuiInput* in = dynamic_cast<TaskPinGuiInput*>(p);
-//    if (in==NULL) return;
-
-//    return in->getLink()->connect(m_dataNode);
+    p->disconnect(this);
 }
 
 void TaskPinGuiInput::disconnect(GuiPinData * p) {
-//    DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
-//    if (out == NULL) return;
+    DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
+    if (out == NULL) return;
 
-//    return m_link->connect(out->getData());
+    m_link->disconnect(out->getData());
 }
 
 void TaskPinGuiOutput::disconnect(GuiPinData * p) {
-//    DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
-//    if (in == NULL) return;
+    DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
+    if (in == NULL) return;
 
-//    return m_link->connect(in->getData());
+    m_link->disconnect(in->getData());
 }
 
 
@@ -140,8 +125,10 @@ void TaskPinGuiInput::validateConnections(FlowView * fw) {
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 
-    auto data_dst = (DataNodeGui*) dst->internalData().get_or_create<BaseNodeGui,DataNodeLinkOut>(dst);
-    if (data_dst == NULL) return;
+    auto it = fw->getComponents().find(dst);
+    if (it == fw->getComponents().cend()) return;
+
+    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
 
     fw->validateConnection(this,data_dst->getOutputPin());
 }
@@ -150,8 +137,10 @@ void TaskPinGuiOutput::validateConnections(FlowView * fw) {
     flow::BaseDataNode * dst = m_link->getLink();
     if (dst == NULL) return;
 
-    auto data_dst = (DataNodeGui*) dst->internalData().get_or_create<BaseNodeGui,DataNodeLinkIn>(dst);
-    if (data_dst == NULL) return;
+    auto it = fw->getComponents().find(dst);
+    if (it == fw->getComponents().cend()) return;
+
+    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
 
     fw->validateConnection(this,data_dst->getInputPin());
 }

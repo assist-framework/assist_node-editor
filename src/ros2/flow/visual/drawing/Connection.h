@@ -41,7 +41,10 @@ public:
 
     void validate() { m_valid = true; }
 
-    void disconnect() { m_in->disconnect(m_out); }
+    void disconnect() {
+        std::cout << "DISCONNECT" << std::endl;
+        m_in->disconnect(m_out);
+    }
 
     void draw(FlowView * /*fw*/) {
         ImColor color_link(255,255,255);
