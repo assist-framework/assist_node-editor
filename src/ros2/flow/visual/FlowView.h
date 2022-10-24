@@ -25,6 +25,10 @@ public:
 
     virtual void draw(FlowView *) = 0;
 
+    virtual void save(const std::string & , FlowView *) {}
+
+    virtual void load(const std::string & , FlowView *) {}
+
 };
 
 class FlowView {
@@ -44,9 +48,9 @@ public:
 
     std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
 
-    void save_gui(const std::string & filename);
+    void save(const std::string & filename);
 
-    void load_gui(const std::string & filename);
+    void load(const std::string & filename);
 
     float & getAlpha() { return m_alpha; }
 

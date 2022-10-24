@@ -260,6 +260,17 @@ public:
         }*/
     }
 
+    void save(const std::string & filename, FlowView * fw) override {
+        std::cout << "save" << filename << ".view " << std::endl;
+        Mat3x3d R;
+        Vec4d T;
+        graphics::SceneView::save(filename + ".view", fw->getContext(),R,T);
+    }
+
+    void load(const std::string & filename, FlowView * fw) override {
+        std::cout << "load" << filename << ".view (not yet implemented)" << std::endl;
+
+    }
 
 private:
     GuiPinData * m_startLinkPin;

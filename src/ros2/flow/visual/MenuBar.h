@@ -117,15 +117,13 @@ public:
         if (filepath.empty()) return;
 
         if (flow::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
-            filepath+=".view";
-            fw->load_gui(filepath);
+            fw->load(filepath);
         }
     }
 
     void doSave(std::string scene, FlowView * fw) {
         if (flow::helper::XmlLoader::saveXML(scene,fw->getContext())) {
-            scene+=".view";
-            fw->save_gui(scene);
+            fw->save(scene);
         }
     }
 

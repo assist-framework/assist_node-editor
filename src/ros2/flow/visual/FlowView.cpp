@@ -137,12 +137,14 @@ void FlowView::frame() {
 
 }
 
-void FlowView::save_gui(const std::string & filename) {
-    std::cout << "save view " << filename << std::endl;
+void FlowView::save(const std::string & filename) {
+    for (unsigned i=0;i<m_gui_items.size();i++)
+        m_gui_items[i]->save(filename,this);
 }
 
-void FlowView::load_gui(const std::string & filename) {
-    std::cout << "save view " << filename << std::endl;
+void FlowView::load(const std::string & filename) {
+    for (unsigned i=0;i<m_gui_items.size();i++)
+        m_gui_items[i]->load(filename,this);
 }
 
 
