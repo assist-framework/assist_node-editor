@@ -41,6 +41,20 @@ public:
 
         ImGui::Spacing();
 
+        for (auto it=m_object->getDataFields().cbegin();it!=m_object->getDataFields().cend();it++) {
+            BaseData * data = *it;
+
+            auto data_input = data->internalData().get_or_create<DataPinGuiInput>(data);
+            data_input->draw(fw);
+
+            ImGui::SameLine();
+            ImGui::Text(data->getName().c_str());
+            ImGui::SameLine();
+
+            auto data_output = data->internalData().get_or_create<DataPinGuiOutput>(data);
+            data_output->draw(fw);
+        }
+
         ed::EndNode();
 
         ImGui::PopStyleVar();

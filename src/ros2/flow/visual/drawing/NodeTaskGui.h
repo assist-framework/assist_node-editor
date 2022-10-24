@@ -50,7 +50,7 @@ public:
         float sz_in = 0;
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLinkIn * link = *it;
-            auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
+            auto data_link = link->internalData().get_or_create<TaskPinGuiInput>(link);
 
             float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
             sz_in = std::max(sz_in,calc);
@@ -64,7 +64,7 @@ public:
         float sz_out = 0;
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLinkOut * link = *it;
-            auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
+            auto data_link = link->internalData().get_or_create<TaskPinGuiOutput>(link);
 
             float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
             sz_out = std::max(sz_out,calc);

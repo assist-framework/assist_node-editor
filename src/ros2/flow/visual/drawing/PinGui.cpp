@@ -33,6 +33,42 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 }
 
 
+bool DataPinGuiInput::canConnect(GuiPinData * p) { return false; }
+
+bool DataPinGuiOutput::canConnect(GuiPinData * p) { return false; }
+
+
+void DataPinGuiInput::connect(GuiPinData * p) { ; }
+
+void DataPinGuiOutput::connect(GuiPinData * p) { ; }
+
+void DataPinGuiInput::disconnect(GuiPinData * p) { ; }
+
+void DataPinGuiOutput::disconnect(GuiPinData * p) { ; }
+
+
+bool DataPinGuiInput::isConnected() { return false; }
+
+bool DataPinGuiOutput::isConnected() { return false; }
+
+
+void DataPinGuiInput::draw(FlowView * fw) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    DrawPinIcon(m_data->getTypeInfo());
+    ed::EndPin();
+}
+
+void DataPinGuiOutput::draw(FlowView * fw) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    DrawPinIcon(m_data->getTypeInfo());
+    ed::EndPin();
+}
+
+
+void DataPinGuiInput::validateConnections(FlowView * fw) { ; }
+
+void DataPinGuiOutput::validateConnections(FlowView * fw) { ; }
+
 
 
 

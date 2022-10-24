@@ -3,6 +3,7 @@
 #include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/model/Links.h>
 #include <external_imgui-node-editor.h>
+#include <ros2/flow/BaseObject.h>
 
 namespace ros2::flow::visual {
 
@@ -167,6 +168,51 @@ protected:
     flow::BaseDataLinkOut * m_link;
 };
 
+
+
+class DataPinGuiInput : public GuiPinData {
+public:
+
+    DataPinGuiInput(flow::BaseData * link)
+    : m_data(link) {}
+
+    bool canConnect(GuiPinData * p) override;
+
+    void connect(GuiPinData * p) override;
+
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
+
+    void draw(FlowView * fw) override;
+
+    void validateConnections(FlowView * fw) override;
+
+protected:
+    flow::BaseData * m_data;
+};
+
+class DataPinGuiOutput : public GuiPinData {
+public:
+
+    DataPinGuiOutput(flow::BaseData * link)
+    : m_data(link) {}
+
+    bool canConnect(GuiPinData * p) override;
+
+    void connect(GuiPinData * p) override;
+
+    void disconnect(GuiPinData * p) override;
+
+    bool isConnected() override;
+
+    void draw(FlowView * fw) override;
+
+    void validateConnections(FlowView * fw) override;
+
+protected:
+    flow::BaseData * m_data;
+};
 
 }
 
