@@ -81,7 +81,7 @@ public:
     void draw(FlowView * fw) override {
         auto size = ed::GetNodeSize(m_ID);
 
-        auto alpha = fw->Alpha;
+        auto alpha = fw->getAlpha();
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
@@ -113,7 +113,7 @@ public:
 
         ImVec2 posHeader = ImGui::GetCursorPos();
 
-        auto & builder = ((ax::NodeEditor::Detail::EditorContext*)fw->m_Editor)->GetNodeBuilder();
+        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
         builder.m_IsGroup = true;
 
         ImGui::Dummy(builder.m_CurrentNode->m_GroupBounds.GetSize());

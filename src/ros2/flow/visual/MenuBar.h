@@ -13,6 +13,8 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/helper/PluginRepository.h>
 #include <ros2/flow/visual/NodeEdMainWindow.h>
+#include <ros2/flow/helper/XmlLoader.h>
+#include <ros2/flow/helper/FileRepository.h>
 
 namespace ros2::flow::visual {
 
@@ -37,7 +39,7 @@ public:
             editorStyle = ed::Style();
 
         ImGui::Spacing();
-        ImGui::DragFloat("Alpha", &fw->Alpha, 0.01f, 0.0f, 1.0f);
+        ImGui::DragFloat("Alpha", &fw->getAlpha(), 0.01f, 0.0f, 1.0f);
         ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
@@ -83,40 +85,107 @@ public:
         ImGui::End();
     }
 
+    void doOpen(FlowView * fw) {
+        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
+        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
+        if (scene.empty()) {
+            zenity_cmd += "$HOME/";
+        } else {
+            zenity_cmd += scene.parent_path().c_str();
+        }
+
+        char filename_buf[1024];
+        FILE *f = popen(zenity_cmd.c_str(), "r");
+
+        auto res = fgets(filename_buf, 1024, f);
+        if (! res) {
+            std::cerr << "Error fgets" << std::endl;
+            return;
+        }
+
+        int ret=pclose(f);
+        if(ret<0) {
+            perror("file_name_dialog()");
+            return;
+        }
+
+        std::string str(filename_buf);
+        str.erase(str.find_last_not_of(" \n\r\t")+1);
+        str.erase(0, str.find_first_not_of(' '));
+        std::filesystem::path filepath(str);
+
+        if (filepath.empty()) return;
+
+        if (flow::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
+            filepath+=".view";
+            fw->load_gui(filepath);
+        }
+    }
+
+    void doSave(std::string scene, FlowView * fw) {
+        if (flow::helper::XmlLoader::saveXML(scene,fw->getContext())) {
+            scene+=".view";
+            fw->save_gui(scene);
+        }
+    }
+
+    void doSaveAs(FlowView * fw) {
+        std::string zenity_cmd = "zenity --title='Save flow File' --file-selection --save --filename=";
+
+        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
+        if (scene.empty()) {
+            zenity_cmd += "$HOME/";
+        } else {
+            zenity_cmd += scene.parent_path().c_str();
+        }
+
+
+        char filename_buf[1024];
+        FILE *f = popen(zenity_cmd.c_str(), "r");
+
+        auto res = fgets(filename_buf, 1024, f);
+        if (! res) {
+            std::cerr << "Error fgets" << std::endl;
+            return;
+        }
+
+        int ret=pclose(f);
+        if(ret<0) {
+            perror("file_name_dialog()");
+            return;
+        }
+
+        std::string str(filename_buf);
+        str.erase(str.find_last_not_of(" \n\r\t")+1);
+        str.erase(0, str.find_first_not_of(' '));
+        std::filesystem::path filepath(str);
+
+        if (filepath.empty()) return;
+
+        std::string ext = filepath.extension();
+        if (ext != ".flow") filepath += ".flow";
+
+        doSave(filepath,fw);
+    }
+
     void draw(FlowView * fw) override {
 //        ImGuiIO& io = ImGui::GetIO();
 
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("File")) {
                 if (ImGui::MenuItem("Open")) {
-                    char filename[1024];
-                    FILE *f = popen("zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow'", "r");
+                    doOpen(fw);
+                }
 
-                    auto res = fgets(filename, 1024, f);
-//                    if (res) {
-//                        std::cerr << "Error fgets" << std::endl;
-//                        return;
-//                    }
-                    int ret=pclose(f);
-                    if(ret<0) perror("file_name_dialog()");
-
-                    std::cout << "FILE NAME" << filename << std::endl;
+                std::string scene = ros2::flow::helper::FileRepository::getScenePath();
+                if (! scene.empty()) {
+                    if (ImGui::MenuItem("Save")) {
+                        doSave(scene,fw);
+                    }
                 }
 
                 if (ImGui::MenuItem("Save as")) {
-                    char filename[1024];
-                    FILE *f = popen("zenity --title='Save flow File' --file-selection --save", "r");
-
-                    auto res = fgets(filename, 1024, f);
-//                    if (res) {
-//                        std::cerr << "Error fgets" << std::endl;
-//                        return;
-//                    }
-
-                    int ret=pclose(f);
-                    if(ret<0) perror("file_name_dialog()");
-
-                    std::cout << "FILE NAME" << filename << std::endl;
+                    doSaveAs(fw);
                 }
 
                 ImGui::EndMenu();

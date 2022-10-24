@@ -26,7 +26,7 @@ public:
 
 
     void draw(FlowView * fw) override {
-        if (fw->m_selectedNodes.size() == 0) {
+        if (fw->selectedNodes().size() == 0) {
             fw->m_center_width = 0;
             return;
         }
@@ -48,8 +48,8 @@ public:
             ed::ClearSelection();
         ImGui::Separator();
 
-        for (unsigned i = 0; i < fw->m_selectedNodes.size(); ++i) {
-            BaseNodeGui * node = fw->m_selectedNodes[i].AsPointer<BaseNodeGui>();
+        for (unsigned i = 0; i < fw->selectedNodes().size(); ++i) {
+            BaseNodeGui * node = fw->selectedNodes()[i].AsPointer<BaseNodeGui>();
             if (node->getNode() == NULL) continue;
 
             ImGui::Text("Node (%s)", node->getNode()->getName().c_str());

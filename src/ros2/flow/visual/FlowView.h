@@ -11,6 +11,7 @@
 #include <ros2/flow/visual/drawing/PinGui.h>
 #include <ros2/flow/visual/drawing/CommentGui.h>
 #include <ros2/flow/graphics/GraphicsData.h>
+#include <imgui_node_editor.h>
 
 namespace ros2::flow::visual {
 
@@ -35,21 +36,6 @@ public:
 
     void frame();
 
-    Context * m_context;
-    ax::NodeEditor::EditorContext* m_Editor;
-    std::vector<std::unique_ptr<GuiItem>> m_gui_items;
-
-    float m_leftPaneWidth_1, m_rightPaneWidth_1;
-    float m_leftPaneWidth_2, m_rightPaneWidth_2;
-    float m_center_width;
-    float Alpha;
-
-    GuiPinData * m_startLinkPin;
-    GuiPinData * m_endLinkPin;
-
-    std::vector<ed::NodeId> m_selectedNodes;
-    std::vector<ed::LinkId> m_selectedLinks;
-
     void validateConnection(GuiPinData * src, GuiPinData * dst);
 
     std::set<std::shared_ptr<CommentGui> > & getComments() { return m_comments; }
@@ -58,8 +44,34 @@ public:
 
     std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
 
+    void save_gui(const std::string & filename);
+
+    void load_gui(const std::string & filename);
+
+    float & getAlpha() { return m_alpha; }
+
+    ax::NodeEditor::EditorContext* getEditor() { return m_Editor; }
+
+    Context * getContext() { return m_context; }
+
+    const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
+
+    float m_leftPaneWidth_1, m_rightPaneWidth_1;
+    float m_leftPaneWidth_2, m_rightPaneWidth_2;
+    float m_center_width;
+
 private:
     BaseNodeGui * createGuiItem(flow::BaseNode * node);
+
+    Context * m_context;
+    ax::NodeEditor::EditorContext* m_Editor;
+    std::vector<std::unique_ptr<GuiItem>> m_gui_items;
+
+
+    float m_alpha;
+
+    std::vector<ed::NodeId> m_selectedNodes;
+//    std::vector<ed::LinkId> m_selectedLinks;
 
     std::set<std::shared_ptr<CommentGui> > m_comments;
     std::set<std::shared_ptr<Connection> > m_connections;

@@ -65,7 +65,7 @@ public:
         for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
             if (! dynamic_cast<TaskNode*>(it->first)) continue;
 
-            bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), it->second->getId()) != fw->m_selectedNodes.end();
+            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), it->second->getId()) != fw->selectedNodes().end();
             draw_node_menu(it->second.get(),isSelected);
         }
 
@@ -83,7 +83,7 @@ public:
         for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
             if (! dynamic_cast<BaseDataNode*>(it->first)) continue;
 
-            bool isSelected = std::find(fw->m_selectedNodes.begin(), fw->m_selectedNodes.end(), it->second->getId()) != fw->m_selectedNodes.end();
+            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), it->second->getId()) != fw->selectedNodes().end();
             draw_node_menu(it->second.get(),isSelected);
         }
 

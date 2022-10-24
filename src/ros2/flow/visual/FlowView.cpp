@@ -33,7 +33,7 @@ FlowView::FlowView(Context * fc)
     m_leftPaneWidth_2 = w*0.5;
     m_rightPaneWidth_2 = w*0.25;
 
-    Alpha = 0.95;
+    m_alpha = 0.95;
 
 //    m_contextNodeId      = 0;
 //    m_contextLinkId      = 0;
@@ -42,8 +42,7 @@ FlowView::FlowView(Context * fc)
 
     m_center_width = 0;
 
-    m_startLinkPin = NULL;
-    m_endLinkPin = NULL;
+
 }
 
 FlowView::~FlowView() {
@@ -115,13 +114,13 @@ void FlowView::frame() {
     }
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
-    m_selectedLinks.resize(ed::GetSelectedObjectCount());
+//    m_selectedLinks.resize(ed::GetSelectedObjectCount());
 
     int nodeCount = ed::GetSelectedNodes(m_selectedNodes.data(), static_cast<int>(m_selectedNodes.size()));
-    int linkCount = ed::GetSelectedLinks(m_selectedLinks.data(), static_cast<int>(m_selectedLinks.size()));
+//    int linkCount = ed::GetSelectedLinks(m_selectedLinks.data(), static_cast<int>(m_selectedLinks.size()));
 
     m_selectedNodes.resize(nodeCount);
-    m_selectedLinks.resize(linkCount);
+//    m_selectedLinks.resize(linkCount);
 
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
@@ -137,5 +136,14 @@ void FlowView::frame() {
 //    }
 
 }
+
+void FlowView::save_gui(const std::string & filename) {
+    std::cout << "save view " << filename << std::endl;
+}
+
+void FlowView::load_gui(const std::string & filename) {
+    std::cout << "save view " << filename << std::endl;
+}
+
 
 }

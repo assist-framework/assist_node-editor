@@ -150,7 +150,7 @@ void TaskPinGuiOutput::validateConnections(FlowView * fw) {
 
 
 void DataNodeLinkIn::draw(FlowView * fw) {
-    auto alpha = fw->Alpha;
+    auto alpha = fw->getAlpha();
 
     ed::BeginPin(m_ID, ed::PinKind::Input);
 //        ed::PinPivotAlignment(ImVec2(0.0f, 0.5f));
@@ -165,7 +165,7 @@ void DataNodeLinkIn::draw(FlowView * fw) {
 
 
 void DataNodeLinkOut::draw(FlowView * fw) {
-    auto alpha = fw->Alpha;
+    auto alpha = fw->getAlpha();
 
     ed::BeginPin(m_ID, ed::PinKind::Output);
     ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
@@ -179,7 +179,7 @@ void DataNodeLinkOut::draw(FlowView * fw) {
 }
 
 void TaskPinGuiInput::draw(FlowView * fw) {
-    auto alpha = fw->Alpha;
+    auto alpha = fw->getAlpha();
 
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
@@ -197,7 +197,7 @@ void TaskPinGuiInput::draw(FlowView * fw) {
 }
 
 void TaskPinGuiOutput::draw(FlowView * fw) {
-    auto alpha = fw->Alpha;
+    auto alpha = fw->getAlpha();
 
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 

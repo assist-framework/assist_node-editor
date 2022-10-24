@@ -22,6 +22,11 @@ namespace ros2::flow::visual {
 class NodeView : public GuiItem {
 public:
 
+    NodeView() {
+        m_startLinkPin = NULL;
+        m_endLinkPin = NULL;
+    }
+
     std::string toLower(const std::string & str) {
         std::locale loc;
         std::string res = str;
@@ -82,25 +87,25 @@ public:
                     if (startPin!=endPin && startPin->canConnect(endPin)) {
                         showLabel("+ Create Link", ImColor(32, 45, 32, 180));
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
-                        fw->m_startLinkPin = startPin;
-                        fw->m_endLinkPin = endPin;
+                        m_startLinkPin = startPin;
+                        m_endLinkPin = endPin;
                     } else {
                         showLabel("x Incompatible Pin Type", ImColor(45, 32, 32, 180));
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
-                        fw->m_startLinkPin = nullptr;
-                        fw->m_endLinkPin = nullptr;
+                        m_startLinkPin = nullptr;
+                        m_endLinkPin = nullptr;
                     }
                 }
             } else {
-                fw->m_startLinkPin = nullptr;
-                fw->m_endLinkPin = nullptr;
+                m_startLinkPin = nullptr;
+                m_endLinkPin = nullptr;
             }
         } else {
-            if (fw->m_startLinkPin && fw->m_endLinkPin) {
-                fw->m_startLinkPin->connect(fw->m_endLinkPin);
+            if (m_startLinkPin && m_endLinkPin) {
+                m_startLinkPin->connect(m_endLinkPin);
             }
-            fw->m_startLinkPin = nullptr;
-            fw->m_endLinkPin = nullptr;
+            m_startLinkPin = nullptr;
+            m_endLinkPin = nullptr;
         }
 
         ed::EndCreate();
@@ -125,7 +130,7 @@ public:
                 {
                     BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
                     if (node_gui)
-                        fw->m_context->delObject(node_gui->getNode());
+                        fw->getContext()->delObject(node_gui->getNode());
                 }
             }
         }
@@ -166,7 +171,7 @@ public:
                             flow::ClassEntry entry = it2->second.cbegin()->second;
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
-                                flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
+                                flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->getContext());
                                 auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
                                 data->setPosition(newNodePostion.x,newNodePostion.y);
 //                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
@@ -177,7 +182,7 @@ public:
                                     flow::ClassEntry entry = it3->second;
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
-                                        flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->m_context);
+                                        flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->getContext());
                                         auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
 //                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
 //                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
@@ -236,7 +241,7 @@ public:
     }
 
     void processActions(FlowView * fw) {
-        auto action = ((ax::NodeEditor::Detail::EditorContext*) fw->m_Editor)->GetCurrentAction();
+        auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetCurrentAction();
         if (action == NULL) return;
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
@@ -257,6 +262,8 @@ public:
 
 
 private:
+    GuiPinData * m_startLinkPin;
+    GuiPinData * m_endLinkPin;
 
     char buffer[128];
 
