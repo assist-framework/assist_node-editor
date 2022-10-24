@@ -94,7 +94,7 @@ public:
         if (scene.empty()) {
             zenity_cmd += "$HOME/";
         } else {
-            zenity_cmd += scene.parent_path().c_str();
+            zenity_cmd += scene.c_str();
         }
 
         char filename_buf[1024];
@@ -124,6 +124,35 @@ public:
         }
     }
 
+    void doLoadPlugin() {
+        std::string zenity_cmd = "zenity --file-selection --title='Open Plugin' --file-filter='Flow Files *.so' --filename='";
+        zenity_cmd += ros2::flow::helper::PluginRepository::getPluginDirPath() + "/*.so'";
+
+        char filename_buf[1024];
+        FILE *f = popen(zenity_cmd.c_str(), "r");
+
+        auto res = fgets(filename_buf, 1024, f);
+        if (! res) {
+//            std::cerr << "Error fgets" << std::endl;
+            return;
+        }
+
+        int ret=pclose(f);
+        if(ret<0) {
+            perror("file_name_dialog()");
+            return;
+        }
+
+        std::string str(filename_buf);
+        str.erase(str.find_last_not_of(" \n\r\t")+1);
+        str.erase(0, str.find_first_not_of(' '));
+        std::filesystem::path filepath(str);
+
+        if (filepath.empty()) return;
+
+        flow::helper::PluginRepository::load_plugin(filepath);
+    }
+
     void doSave(std::string scene, FlowView * fw) {
         if (flow::helper::XmlLoader::saveXML(scene,fw->getContext())) {
             fw->save(scene);
@@ -137,7 +166,7 @@ public:
         if (scene.empty()) {
             zenity_cmd += "$HOME/";
         } else {
-            zenity_cmd += scene.parent_path().c_str();
+            zenity_cmd += scene.c_str();
         }
 
 
@@ -234,7 +263,7 @@ public:
 
             if (ImGui::BeginMenu("Plugins")) {
                 if (ImGui::MenuItem("load...")) {
-
+                    doLoadPlugin();
                 }
 
                 std::set<std::string> plugins;

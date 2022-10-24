@@ -215,8 +215,6 @@ public:
 
 
     void draw(FlowView * fw) override {
-        ImGui::SetCursorPos(ImVec2(fw->m_leftPaneWidth_1+12.0f,0));
-
         ed::Begin("Node editor", ImVec2(0, 0));
 
         for (auto it=fw->getComments().cbegin();it!=fw->getComments().cend();it++) {

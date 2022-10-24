@@ -11,65 +11,67 @@
 
 namespace ros2::flow::visual {
 
-class WidgetNode : public BaseNodeGui {
-public:
-
-    WidgetNode(flow::BaseDataNode * node)
-    : m_node(node)
-    , m_input(node)
-    , m_output(node){}
-
-    virtual flow::BaseNode * getNode() { return m_node; }
-
-    void draw(FlowView * fw) override {
-        const int HEADER_SIZE=35;
-
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
-
-        ed::BeginNode(m_ID);
-
-        auto pos = ImGui::GetCursorPos();
-        ImGui::Dummy(size+ImVec2(0,HEADER_SIZE));
-        ImGui::SetCursorPos(pos);
-
-        m_input.draw(fw);
-        ImGui::SameLine();
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x-60);
-        m_output.draw(fw);
-
-        ed::EndNode();
-
-        ImGui::PopStyleVar();
-
-        if (size.y>HEADER_SIZE) {
-            ImGui::SetCursorPos(pos + ImVec2(size.x/2 , HEADER_SIZE/2.0 + size.y/2.0));
-
-            auto widget = m_node->internalData().get<WidgetData>();
-
-            if (widget==NULL) {
-                widget = WidgetFactory::getFactory()->create(m_node);
-                m_node->internalData().set<WidgetData>(widget);
-            }
-
-            widget->draw();
-        }
-
-    }
-
-    void validateConnections(FlowView * fw) {
-        m_input.validateConnections(fw);
-        m_output.validateConnections(fw);
-    }
-
-
-    flow::BaseDataNode * m_node;
-    DataNodeLinkIn m_input;
-    DataNodeLinkOut m_output;
-    ImVec2 size;
-};
 
 class DataNodeGui : public BaseNodeGui {
 public:
+
+    class WidgetNode : public BaseNodeGui {
+    public:
+
+        WidgetNode(flow::BaseDataNode * node)
+        : m_node(node)
+        , m_input(node)
+        , m_output(node){}
+
+        virtual flow::BaseNode * getNode() { return m_node; }
+
+        void draw(FlowView * fw) override {
+            const int HEADER_SIZE=35;
+
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
+
+            ed::BeginNode(m_ID);
+
+            auto pos = ImGui::GetCursorPos();
+            ImGui::Dummy(size+ImVec2(0,HEADER_SIZE));
+            ImGui::SetCursorPos(pos);
+
+            m_input.draw(fw);
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x-60);
+            m_output.draw(fw);
+
+            ed::EndNode();
+
+            ImGui::PopStyleVar();
+
+            if (size.y>HEADER_SIZE) {
+                ImGui::SetCursorPos(pos + ImVec2(size.x/2 , HEADER_SIZE/2.0 + size.y/2.0));
+
+                auto widget = m_node->internalData().get<WidgetData>();
+
+                if (widget==NULL) {
+                    widget = WidgetFactory::getFactory()->create(m_node);
+                    m_node->internalData().set<WidgetData>(widget);
+                }
+
+                widget->draw();
+            }
+
+        }
+
+        void validateConnections(FlowView * fw) {
+            m_input.validateConnections(fw);
+            m_output.validateConnections(fw);
+        }
+
+
+        flow::BaseDataNode * m_node;
+        DataNodeLinkIn m_input;
+        DataNodeLinkOut m_output;
+        ImVec2 size;
+    };
+
     DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
     : m_data(node)
 
@@ -153,7 +155,6 @@ public:
 private:
     flow::BaseDataNode * m_data;
     WidgetNode m_widget;
-
     ImColor Color;
 };
 

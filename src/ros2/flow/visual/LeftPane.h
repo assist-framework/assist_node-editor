@@ -23,6 +23,12 @@ class LeftPane : public GuiItem {
 public:
 
     LeftPane() {
+        float w = 800;
+        m_leftPaneWidth  = w*0.25;
+        m_rightPaneWidth = w*0.75;
+//        m_leftPaneWidth_2 = w*0.5;
+//        m_rightPaneWidth_2 = w*0.25;
+
 //        m_steps = 0;
     }
 
@@ -259,13 +265,16 @@ public:
     }
 
     void draw(FlowView * fw) override {
-        Splitter(true, 4.0f, &fw->m_leftPaneWidth_1, &fw->m_rightPaneWidth_1, 50.0f, 50.0f);
-        ShowLeftPane(fw, fw->m_leftPaneWidth_1 - 4.0f);
+        Splitter(true, 4.0f, &m_leftPaneWidth, &m_rightPaneWidth, 50.0f, 50.0f);
+
+        ShowLeftPane(fw, m_leftPaneWidth - 4.0f);
+
+        ImGui::SetCursorPos(ImVec2(m_leftPaneWidth+12.0f,0));
     }
 
 private:
 //    int m_steps;
-
+    float m_leftPaneWidth,m_rightPaneWidth;
 
 };
 

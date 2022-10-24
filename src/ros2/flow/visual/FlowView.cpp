@@ -1,9 +1,9 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
-#include <ros2/flow/visual/RightPane.h>
 #include <ros2/flow/visual/MenuBar.h>
 #include <ros2/flow/visual/drawing/Connection.h>
+#include <ros2/flow/visual/drawing/BaseObjectGui.h>
 
 namespace ros2::flow::visual {
 
@@ -23,27 +23,9 @@ FlowView::FlowView(MainWindow * mw, Context * fc)
 
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuBar()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
-//    m_gui_items.push_back(std::unique_ptr<GuiItem>(new RightPane()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
-//    m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuClick()));
-
-
-    float w = 800;
-    m_leftPaneWidth_1  = w*0.25;
-    m_rightPaneWidth_1 = w*0.5;
-    m_leftPaneWidth_2 = w*0.5;
-    m_rightPaneWidth_2 = w*0.25;
 
     m_alpha = 0.95;
-
-//    m_contextNodeId      = 0;
-//    m_contextLinkId      = 0;
-//    m_contextPinId       = 0;
-//    m_createNewNode  = false;
-
-    m_center_width = 0;
-
-
 }
 
 FlowView::~FlowView() {
@@ -59,6 +41,8 @@ BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
         return new NodeTaskGui(tn);
     } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
         return new DataNodeGui(dn);
+    } else if (BaseObject * bo = dynamic_cast<BaseObject*>(node)) {
+        return new BaseObjectGui(bo);
     }
 
     return NULL;
@@ -94,7 +78,10 @@ void FlowView::frame() {
     //synchronize objects before drawing anything
     for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
         if (m_nodes.find(*it)==m_nodes.cend()) {
-            m_nodes[*it] = std::shared_ptr<BaseNodeGui>(createGuiItem(*it));
+            BaseNodeGui * gui = createGuiItem(*it);
+
+            if (gui)
+                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);
         }
     }
 
@@ -104,6 +91,7 @@ void FlowView::frame() {
             m_nodes.erase(it++);
         } else {
             it->second->validateConnections(this); //we validate all active connections
+
             ++it;
         }
     }

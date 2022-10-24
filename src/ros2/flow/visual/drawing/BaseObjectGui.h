@@ -1,0 +1,60 @@
+#pragma once
+
+#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/DataNode.h>
+
+#include <ros2/flow/visual/FlowView.h>
+#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+#include <ros2/flow/visual/drawing/PinGui.h>
+#include <ros2/flow/visual/WidgetFactory.h>
+#include <imgui_node_editor_internal.h>
+
+namespace ros2::flow::visual {
+
+class BaseObjectGui : public BaseNodeGui {
+public:
+    BaseObjectGui(flow::BaseObject * node)
+    : m_object(node) {}
+
+    void draw(FlowView * fw) override {
+        auto size = ed::GetNodeSize(m_ID);
+
+        auto alpha = fw->getAlpha();
+//        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
+        ed::BeginNode(m_ID);
+
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(m_object->getClassName().c_str()).x * 0.5 - 10);
+        ImGui::TextUnformatted(m_object->getClassName().c_str());
+
+        if (! m_object->getTemplateName().empty()) {
+            std::string templateName = "<" + m_object->getTemplateName() + ">";
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(templateName.c_str()).x * 0.5 - 10);
+            ImGui::TextUnformatted(templateName.c_str());
+        }
+
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(size.x - ed::GetStyle().NodePadding.x - ed::GetStyle().NodePadding.z, 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        ImGui::Spacing();
+
+        ed::EndNode();
+
+        ImGui::PopStyleVar();
+    }
+
+    flow::BaseNode * getNode() override { return m_object; }
+
+    void validateConnections(FlowView * fw) {
+
+    }
+
+private:
+    flow::BaseObject * m_object;
+};
+
+}
+

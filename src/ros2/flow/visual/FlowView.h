@@ -61,10 +61,6 @@ public:
 
     const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
 
-    float m_leftPaneWidth_1, m_rightPaneWidth_1;
-    float m_leftPaneWidth_2, m_rightPaneWidth_2;
-    float m_center_width;
-
     MainWindow * getWindow() { return m_mainWindow; }
 
 private:
