@@ -45,26 +45,38 @@ public:
 //        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
 
 
+        auto pos = ImGui::GetCursorPos();
 
+        float sz_in = 0;
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLinkIn * link = *it;
             auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
+
+            float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
+            sz_in = std::max(sz_in,calc);
+
             data_link->draw(fw);
+            ImGui::SameLine(0);
+            ImGui::Text(link->getName().c_str());
         }
-//        ImGui::EndChild();
 
-//        ImGui::NextColumn();
-
-//        ImGui::BeginChild("output", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
+        ImGui::SetCursorPosY(pos.y);
+        float sz_out = 0;
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLinkOut * link = *it;
             auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
+
+            float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
+            sz_out = std::max(sz_out,calc);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x - calc - 50);
+
+            ImGui::Text(link->getName().c_str());
+            ImGui::SameLine(0);
             data_link->draw(fw);
         }
-//        ImGui::EndChild();
 
-//        ImGui::EndColumns();
-//        ImGui::EndChild();
+        ImGui::SetCursorPos(pos);
+        ImGui::Dummy(ImVec2(sz_in+sz_out+100,1));
 
         ed::EndNode();
 
@@ -107,7 +119,7 @@ public:
 
 private:
     flow::TaskNode * m_node;
-
+    float m_right_column;
     bool m_show_temrinal;
 };
 
