@@ -33,7 +33,12 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 }
 
 
-bool DataPinGuiInput::canConnect(GuiPinData * p) { return false; }
+bool DataPinGuiInput::canConnect(GuiPinData * p) {
+    DataPinGuiOutput * out = dynamic_cast<DataPinGuiOutput*>(p);
+    if (out == NULL) return false;
+
+    return false;
+}
 
 bool DataPinGuiOutput::canConnect(GuiPinData * p) { return false; }
 
@@ -52,20 +57,11 @@ bool DataPinGuiInput::isConnected() { return false; }
 bool DataPinGuiOutput::isConnected() { return false; }
 
 
-void DataPinGuiInput::draw(FlowView * fw) {
-    ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_data->getTypeInfo());
-    ed::EndPin();
+
+
+void DataPinGuiInput::validateConnections(FlowView * fw) {
+    ;
 }
-
-void DataPinGuiOutput::draw(FlowView * fw) {
-    ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_data->getTypeInfo());
-    ed::EndPin();
-}
-
-
-void DataPinGuiInput::validateConnections(FlowView * fw) { ; }
 
 void DataPinGuiOutput::validateConnections(FlowView * fw) { ; }
 
@@ -185,66 +181,42 @@ void TaskPinGuiOutput::validateConnections(FlowView * fw) {
 
 
 
-void DataNodeLinkIn::draw(FlowView * fw) {
-    auto alpha = fw->getAlpha();
-
+void DataNodeLinkIn::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-//        ed::PinPivotAlignment(ImVec2(0.0f, 0.5f));
-//        ed::PinPivotSize(ImVec2(10, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
     DrawPinIcon(m_dataNode->getTypeInfo());
-
-    ImGui::PopStyleVar();
     ed::EndPin();
 }
 
 
-void DataNodeLinkOut::draw(FlowView * fw) {
-    auto alpha = fw->getAlpha();
-
+void DataNodeLinkOut::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
-    ed::PinPivotAlignment(ImVec2(1.0f, 0.5f));
-    ed::PinPivotSize(ImVec2(0, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
     DrawPinIcon(m_dataNode->getTypeInfo());
-
-    ImGui::PopStyleVar();
     ed::EndPin();
 }
 
-void TaskPinGuiInput::draw(FlowView * fw) {
-    auto alpha = fw->getAlpha();
-
-//    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-//    if (!m_link->getName().empty()) {
-//        ImGui::TextUnformatted(m_link->getName().c_str());
-//    }
-//    ImGui::SameLine(0);
-
+void TaskPinGuiInput::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-    DrawPinIcon(m_link->getTypeInfo(), (int)(alpha * 255));
+    DrawPinIcon(m_link->getTypeInfo());
     ed::EndPin();
-//    ImGui::PopStyleVar();
 }
 
-void TaskPinGuiOutput::draw(FlowView * fw) {
-    auto alpha = fw->getAlpha();
-
-//    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-//    if (!m_link->getName().empty()) {
-//        ImGui::TextUnformatted(m_link->getName().c_str());
-//    }
-
-//    ImGui::SameLine(0);
-
+void TaskPinGuiOutput::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     DrawPinIcon(m_link->getTypeInfo());
     ed::EndPin();
-    //    ImGui::PopStyleVar();
+}
+
+
+void DataPinGuiInput::draw(FlowView * /*fw*/) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    DrawPinIcon(m_data->getTypeInfo());
+    ed::EndPin();
+}
+
+void DataPinGuiOutput::draw(FlowView * /*fw*/) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    DrawPinIcon(m_data->getTypeInfo());
+    ed::EndPin();
 }
 
 }
