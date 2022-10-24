@@ -23,7 +23,7 @@ class LeftPane : public GuiItem {
 public:
 
     LeftPane() {
-        m_steps = 0;
+//        m_steps = 0;
     }
 
     void draw_node_menu(BaseNodeGui * gui, bool isSelected) {
@@ -56,6 +56,7 @@ public:
 
         ImGui::PopID();
     }
+
 
     void ShowLeftPane(FlowView * fw, float paneWidth) {
         ImGui::BeginChild("Selection", ImVec2(paneWidth, 0),true );
@@ -97,22 +98,6 @@ public:
         ImGui::Unindent();
         ImGui::Separator();
 
-        bool stat=ros2::flow::helper::AdvancedTimer::isActivated();
-        ImGui::Checkbox("Timer",&stat);
-
-        if (stat!=ros2::flow::helper::AdvancedTimer::isActivated()) {
-            if (stat) ros2::flow::helper::AdvancedTimer::activate();
-            else ros2::flow::helper::AdvancedTimer::deActivate();
-        }
-
-        if (stat) {
-            ImGui::InputInt("Steps",&m_steps);
-
-            if (ros2::flow::helper::AdvancedTimer::getStep() >= m_steps) {
-                std::cout << "PRINT : " << ros2::flow::helper::AdvancedTimer::getStep() << std::endl;
-                ros2::flow::helper::AdvancedTimer::clear();
-            }
-        }
 
 //        ros2::flow::helper
 
@@ -191,20 +176,74 @@ public:
 //            ImGui::Separator();
 //        }
 
-
-
-        double y = ImGui::GetWindowSize().y-40;
-        ImGui::SetCursorPos(ImVec2(10,y));
-
-        ImGuiIO& io = ImGui::GetIO();
-        std::stringstream sstr;
-        sstr << "FPS:" << io.Framerate;
-        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(fw->getWindow());
-        ImGui::Text(sstr.str().c_str());
-        ImGui::InputDouble("Ellapsed",&data.m_desiredEllapsedTime);
-        ImGui::SameLine();
+        if (fw->selectedNodes().size())
+            showSelection(fw,paneWidth);
 
         ImGui::EndChild();
+    }
+
+    void showSelection(FlowView * fw, float paneWidth) {
+        ImGui::Separator();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
+            ImColor(100,200,100), ImGui::GetTextLineHeight() * 0.25f);
+
+        ImGui::Spacing(); ImGui::SameLine();
+        ImGui::TextUnformatted("Selection");
+//        ImGui::Indent();
+
+//        ImGui::SetCursorPosX(ImGui::GetColumnWidth() - 80);
+//        if (ImGui::Button("Deselect All"))
+//            ed::ClearSelection();
+
+        for (unsigned i = 0; i < fw->selectedNodes().size(); ++i) {
+            BaseNodeGui * node = fw->selectedNodes()[i].AsPointer<BaseNodeGui>();
+            if (node->getNode() == NULL) continue;
+
+            if (ImGui::TreeNode(node->getNode()->getName().c_str())) {
+//            ImGui::Text(node->getNode()->getName().c_str());
+
+                if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node->getNode())) {
+                    if (ImGui::TreeNode("Value")) {
+
+                        auto data = dn->internalData().get<WidgetData>();
+                        if (data) data->draw();
+                        else {
+                            auto new_data = WidgetFactory::getFactory()->create(dn);
+                            dn->internalData().set<WidgetData>(new_data);
+                            new_data->draw();
+                        }
+
+                        ImGui::TreePop();
+                    }
+//                    ImGui::Separator();
+                }
+
+                for (auto it=node->getNode()->getParams().cbegin();it!=node->getNode()->getParams().cend();it++) {
+                    flow::BaseParameter * params = *it;
+
+                    if (ImGui::TreeNode(params->getName().c_str())) {
+                        auto data = params->internalData().get<WidgetData>();
+
+                        if (data == NULL) {
+                            auto new_data = WidgetFactory::getFactory()->create(params);
+                            params->internalData().set<WidgetData>(new_data);
+                            data = new_data;
+                        }
+
+                        data->draw();
+
+                        ImGui::TreePop();
+                    }
+                }
+
+                ImGui::TreePop();
+            }
+
+//            ImGui::Unindent();
+//            ImGui::Separator();
+        }
     }
 
     bool Splitter(bool split_vertically, float thickness, float* size1, float* size2, float min_size1, float min_size2, float splitter_long_axis_size = -1.0f)
@@ -225,7 +264,8 @@ public:
     }
 
 private:
-    int m_steps;
+//    int m_steps;
+
 
 };
 
