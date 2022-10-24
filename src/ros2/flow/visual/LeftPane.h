@@ -108,11 +108,10 @@ public:
         if (stat) {
             ImGui::InputInt("Steps",&m_steps);
 
-//            if (ros2::flow::helper::AdvancedTimer::getStep() >= m_steps) {
-//                std::cout << "PRINT : " << ros2::flow::helper::AdvancedTimer::getStep() << std::endl;
-//                ros2::flow::helper::AdvancedTimer::clear();
-//            }
-
+            if (ros2::flow::helper::AdvancedTimer::getStep() >= m_steps) {
+                std::cout << "PRINT : " << ros2::flow::helper::AdvancedTimer::getStep() << std::endl;
+                ros2::flow::helper::AdvancedTimer::clear();
+            }
         }
 
 //        ros2::flow::helper
