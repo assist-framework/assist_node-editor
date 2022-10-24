@@ -12,6 +12,7 @@
 #include <ros2/flow/visual/drawing/CommentGui.h>
 #include <ros2/flow/graphics/GraphicsData.h>
 #include <imgui_node_editor.h>
+#include <ros2/flow/visual/MainWindow.h>
 
 namespace ros2::flow::visual {
 
@@ -34,7 +35,7 @@ public:
 class FlowView {
 public:
 
-    FlowView(Context * fc);
+    FlowView(MainWindow * mw, Context * fc);
 
     virtual ~FlowView();
 
@@ -64,13 +65,16 @@ public:
     float m_leftPaneWidth_2, m_rightPaneWidth_2;
     float m_center_width;
 
+    MainWindow * getWindow() { return m_mainWindow; }
+
 private:
+
     BaseNodeGui * createGuiItem(flow::BaseNode * node);
 
+    MainWindow * m_mainWindow;
     Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
-
 
     float m_alpha;
 

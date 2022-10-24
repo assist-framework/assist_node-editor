@@ -13,7 +13,7 @@ void NodeEdMainWindow::imgui_frame() {
 }
 
 NodeEdMainWindow::NodeEdMainWindow(Context * ctx) {
-    m_view = new FlowView(ctx);
+    m_view = new FlowView(this, ctx);
 }
 
 NodeEdMainWindow::NodeEdMainWindow(FlowView * v) {

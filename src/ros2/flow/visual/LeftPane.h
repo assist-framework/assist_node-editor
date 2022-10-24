@@ -13,11 +13,18 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
 #include <ros2/flow/visual/WidgetFactory.h>
+#include <ros2/flow/helper/BackTrace.h>
+#include <ros2/flow/helper/AdvancedTimer.h>
+#include <ros2/flow/helper/Scheduler.h>
 
 namespace ros2::flow::visual {
 
 class LeftPane : public GuiItem {
 public:
+
+    LeftPane() {
+        m_steps = 0;
+    }
 
     void draw_node_menu(BaseNodeGui * gui, bool isSelected) {
         ImGui::PushID(gui);
@@ -87,7 +94,29 @@ public:
             draw_node_menu(it->second.get(),isSelected);
         }
 
-//        ImGui::Separator();
+        ImGui::Unindent();
+        ImGui::Separator();
+
+        bool stat=ros2::flow::helper::AdvancedTimer::isActivated();
+        ImGui::Checkbox("Timer",&stat);
+
+        if (stat!=ros2::flow::helper::AdvancedTimer::isActivated()) {
+            if (stat) ros2::flow::helper::AdvancedTimer::activate();
+            else ros2::flow::helper::AdvancedTimer::deActivate();
+        }
+
+        if (stat) {
+            ImGui::InputInt("Steps",&m_steps);
+
+//            if (ros2::flow::helper::AdvancedTimer::getStep() >= m_steps) {
+//                std::cout << "PRINT : " << ros2::flow::helper::AdvancedTimer::getStep() << std::endl;
+//                ros2::flow::helper::AdvancedTimer::clear();
+//            }
+
+        }
+
+//        ros2::flow::helper
+
 
 //        ImGui::GetWindowDrawList()->AddRectFilled(
 //            ImGui::GetCursorScreenPos(),
@@ -163,6 +192,19 @@ public:
 //            ImGui::Separator();
 //        }
 
+
+
+        double y = ImGui::GetWindowSize().y-40;
+        ImGui::SetCursorPos(ImVec2(10,y));
+
+        ImGuiIO& io = ImGui::GetIO();
+        std::stringstream sstr;
+        sstr << "FPS:" << io.Framerate;
+        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(fw->getWindow());
+        ImGui::Text(sstr.str().c_str());
+        ImGui::InputDouble("Ellapsed",&data.m_desiredEllapsedTime);
+        ImGui::SameLine();
+
         ImGui::EndChild();
     }
 
@@ -183,6 +225,8 @@ public:
         ShowLeftPane(fw, fw->m_leftPaneWidth_1 - 4.0f);
     }
 
+private:
+    int m_steps;
 
 };
 
