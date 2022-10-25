@@ -7,9 +7,8 @@
 
 namespace ros2::flow::visual {
 
-FlowView::FlowView(MainWindow * mw, Context * fc)
-: m_mainWindow(mw)
-, m_context(fc) {
+FlowView::FlowView(Context * fc)
+: m_context(fc) {
     m_Editor = ed::CreateEditor(NULL);
     ed::SetCurrentEditor(m_Editor);
 
@@ -67,7 +66,7 @@ void FlowView::validateConnection(GuiPinData * src, GuiPinData * dst) {
     m_connections.insert(Connection::SPtr(new Connection(src,dst)));
 }
 
-void FlowView::frame() {    
+void FlowView::imgui_frame(ImGuiMainWindow *) {
     ed::SetCurrentEditor(m_Editor);
 
     //first we invalidate all connections

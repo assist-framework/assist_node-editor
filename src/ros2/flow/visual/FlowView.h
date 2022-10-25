@@ -12,7 +12,7 @@
 #include <ros2/flow/visual/drawing/CommentGui.h>
 #include <ros2/flow/graphics/GraphicsData.h>
 #include <imgui_node_editor.h>
-#include <ros2/flow/visual/MainWindow.h>
+#include <ros2/flow/visual/ImGuiWindow.h>
 
 namespace ros2::flow::visual {
 
@@ -32,14 +32,14 @@ public:
 
 };
 
-class FlowView {
+class FlowView : public ImGuiMainWindow::WindowFrame {
 public:
 
-    FlowView(MainWindow * mw, Context * fc);
+    FlowView(Context * fc);
 
     virtual ~FlowView();
 
-    void frame();
+    void imgui_frame(ImGuiMainWindow *);
 
     void validateConnection(GuiPinData * src, GuiPinData * dst);
 
@@ -61,13 +61,10 @@ public:
 
     const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
 
-    MainWindow * getWindow() { return m_mainWindow; }
-
 private:
 
     BaseNodeGui * createGuiItem(flow::BaseNode * node);
 
-    MainWindow * m_mainWindow;
     Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;

@@ -12,11 +12,12 @@
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/helper/PluginRepository.h>
-#include <ros2/flow/visual/NodeEdMainWindow.h>
+#include <ros2/flow/visual/ImGuiWindow.h>
 #include <ros2/flow/helper/XmlLoader.h>
 #include <ros2/flow/helper/FileRepository.h>
 #include <ros2/flow/helper/AdvancedTimer.h>
 #include <ros2/flow/helper/Scheduler.h>
+#include <ros2/flow/visual/Stat.h>
 
 namespace ros2::flow::visual {
 
@@ -198,28 +199,7 @@ public:
         doSave(filepath,fw);
     }
 
-    void print(const ros2::flow::helper::AdvancedTimer::TimeStat & stat, unsigned level) {
-        double log = ros2::flow::helper::AdvancedTimer::getStep();
-        double total = ros2::flow::helper::AdvancedTimer::getEll();
 
-        for (auto it = stat.m_map.begin();it != stat.m_map.end();it++) {
-            double ell = it->second.m_ell / 1000000.0;
-
-            std::stringstream buffer;
-            for (unsigned i=0;i<level;i++) buffer << "|";
-
-            ImGui::Text("%s%d",buffer.str().c_str(),level);ImGui::NextColumn();
-            ImGui::Text("%d",it->second.m_call);ImGui::NextColumn();
-            ImGui::Text("%f",it->second.m_ell * 100.0 / total);ImGui::NextColumn();
-            ImGui::Text("%f",ell);ImGui::NextColumn();
-            ImGui::Text("%f",it->second.m_call / (double) log);ImGui::NextColumn();
-            ImGui::Text("%f",ell / (double) log);ImGui::NextColumn();
-            ImGui::Text("%f",ell / (double) it->second.m_call);ImGui::NextColumn();
-            ImGui::Text("%s",it->first.c_str());ImGui::NextColumn();
-
-            print(it->second, level+1);
-        }
-    }
 
     void draw(FlowView * fw) override {
 //        ImGuiIO& io = ImGui::GetIO();
@@ -255,6 +235,13 @@ public:
 
                 if (ImGui::MenuItem("Show Stats")) {
                     m_showStats = true;
+                    ros2::flow::helper::AdvancedTimer::activate();
+
+//                    ros2::flow::helper::Scheduler::executeAsync([=]() {
+//                        ros2::flow::visual::StateFrame * stat = new ros2::flow::visual::StateFrame();
+//                        auto window_stat = ros2::flow::visual::MainWindow::create<ros2::flow::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
+//                        if (window_stat==NULL) std::cerr << "Cannot create stat window" << std::endl;
+//                    });
                 }
 
                 ImGui::EndMenu();
@@ -284,8 +271,7 @@ public:
         if (m_showStyleEditor)
             ShowStyleEditor(fw);
 
-        if (m_showStats)
-            showStats(fw);
+        if (m_showStats) showStats(fw);
         else ros2::flow::helper::AdvancedTimer::deActivate();
 
         ImGui::SetCursorPosY(20);
@@ -295,15 +281,11 @@ public:
     }
 
     void showStats(FlowView * fw) {
-        if (! ros2::flow::helper::AdvancedTimer::isActivated())
-            ros2::flow::helper::AdvancedTimer::activate();
-
         if (!ImGui::Begin("Stats", &m_showStats))
         {
             ImGui::End();
             return;
         }
-
 
         ImGui::Columns(8, nullptr, false);
 
@@ -320,18 +302,18 @@ public:
 
 
         const auto & stat = ros2::flow::helper::AdvancedTimer::getStat();
-        print(stat, 0 );
+        StateFrame::print(stat, 0 );
 
         ImGui::EndColumns();
 
         ImGui::SetCursorPosY(ImGui::GetWindowSize().y-30);
 
         ImGuiIO& io = ImGui::GetIO();
-        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(fw->getWindow());
+//        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(fw->getWindow());
 
         ImGui::Text("FPS %f ",io.Framerate);
-        ImGui::SameLine();
-        ImGui::InputDouble("Ellapsed" ,&data.m_desiredEllapsedTime);
+//        ImGui::SameLine();
+//        ImGui::InputDouble("Ellapsed" ,&data.m_desiredEllapsedTime);
 
 
         ros2::flow::helper::AdvancedTimer::clear();
