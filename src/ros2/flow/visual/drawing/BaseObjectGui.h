@@ -41,19 +41,36 @@ public:
 
         ImGui::Spacing();
 
+        auto pos = ImGui::GetCursorPos();
+
+        float sz_txt;
+
         for (auto it=m_object->getDataFields().cbegin();it!=m_object->getDataFields().cend();it++) {
             BaseData * data = *it;
 
-            auto data_input = data->internalData().get_or_create<DataPinGuiInput>(data);
-            data_input->draw(fw);
 
-            ImGui::SameLine();
+            if ( data->hasOption(DataOption::IN)) {
+                auto data_input = data->internalData().get_or_create<DataPinGuiInput>(data);
+                data_input->draw(fw);
+                ImGui::SameLine();
+            } else ImGui::SetCursorPosX(pos.x + 30);
+
+            float calc = ImGui::CalcTextSize(data->getName().c_str()).x;
+            sz_txt = std::max(sz_txt,calc);
+
+//            ImGui::SetCursorPosX(pos.x + 30 - calc);
             ImGui::Text(data->getName().c_str());
-            ImGui::SameLine();
 
-            auto data_output = data->internalData().get_or_create<DataPinGuiOutput>(data);
-            data_output->draw(fw);
+            if ( data->hasOption(DataOption::OUT)) {
+                ImGui::SameLine();
+                ImGui::SetCursorPosX(pos.x + size.x - 40);
+                auto data_output = data->internalData().get_or_create<DataPinGuiOutput>(data);
+                data_output->draw(fw);
+            }
         }
+
+        ImGui::SetCursorPos(pos);
+        ImGui::Dummy(ImVec2(sz_txt+60,1));
 
         ed::EndNode();
 

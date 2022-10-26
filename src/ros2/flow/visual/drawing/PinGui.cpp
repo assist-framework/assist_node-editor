@@ -37,10 +37,15 @@ bool DataPinGuiInput::canConnect(GuiPinData * p) {
     DataPinGuiOutput * out = dynamic_cast<DataPinGuiOutput*>(p);
     if (out == NULL) return false;
 
-    return false;
+    return m_data->canConnect(out->getData());
 }
 
-bool DataPinGuiOutput::canConnect(GuiPinData * p) { return false; }
+bool DataPinGuiOutput::canConnect(GuiPinData * p) {
+    DataPinGuiInput * in = dynamic_cast<DataPinGuiInput*>(p);
+    if (in == NULL) return false;
+
+    return in->getData()->canConnect(m_data);
+}
 
 
 void DataPinGuiInput::connect(GuiPinData * p) { ; }
@@ -51,10 +56,6 @@ void DataPinGuiInput::disconnect(GuiPinData * p) { ; }
 
 void DataPinGuiOutput::disconnect(GuiPinData * p) { ; }
 
-
-bool DataPinGuiInput::isConnected() { return false; }
-
-bool DataPinGuiOutput::isConnected() { return false; }
 
 
 
@@ -123,35 +124,9 @@ void TaskPinGuiOutput::disconnect(GuiPinData * p) {
 
 
 
-
-bool DataNodeLinkIn::isConnected() {
-    return false;
-}
-
-bool DataNodeLinkOut::isConnected() {
-    return false;
-}
-
-bool TaskPinGuiInput::isConnected() {
-    return m_link->isConnected();
-}
-
-bool TaskPinGuiOutput::isConnected() {
-    return m_link->isConnected();
-}
-
-
-
-
-
-
-
-
 void DataNodeLinkIn::validateConnections(FlowView * /*c*/) {}
 
 void DataNodeLinkOut::validateConnections(FlowView * /*fw*/) {}
-
-
 
 void TaskPinGuiInput::validateConnections(FlowView * fw) {
     flow::BaseDataNode * dst = m_link->getLink();
@@ -208,7 +183,7 @@ void TaskPinGuiOutput::draw(FlowView * /*fw*/) {
 
 
 void DataPinGuiInput::draw(FlowView * /*fw*/) {
-    ed::BeginPin(m_ID, ed::PinKind::Output);
+    ed::BeginPin(m_ID, ed::PinKind::Input);
     DrawPinIcon(m_data->getTypeInfo());
     ed::EndPin();
 }

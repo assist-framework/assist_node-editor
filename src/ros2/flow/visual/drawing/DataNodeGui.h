@@ -79,6 +79,7 @@ public:
     , Color(color) {}
 
 //    std::string getName() override { return m_data->getName(); }
+#define PIN_PADDING 4
 
     void draw(FlowView * fw) override {
         auto size = ed::GetNodeSize(m_ID);
@@ -87,13 +88,14 @@ public:
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        ed::SetNodePosition(getId(), ed::GetNodePosition(m_widget.getId()) + ImVec2(-1,-1));
+        ed::SetNodePosition(getId(), ed::GetNodePosition(m_widget.getId()) + ImVec2(-PIN_PADDING,-PIN_PADDING));
 
         if (ed::IsNodeSelected(m_widget.getId())) {
             ed::SelectNode(getId(),true);
             ed::DeselectNode(m_widget.getId());
         }
 
+        m_widget.draw(fw);
 
         ed::BeginNode(m_ID);
 
@@ -122,14 +124,14 @@ public:
         builder.m_GroupBounds = ImRect(posHeader, posHeader + ImVec2(std::max(size.x - 20, builder.m_CurrentNode->m_GroupBounds.GetSize().x),builder.m_CurrentNode->m_GroupBounds.GetSize().y));
         builder.m_GroupBounds.Floor();
 
-        m_widget.size = builder.m_GroupBounds.GetSize() + ImVec2(-1,-1);
+        m_widget.size = builder.m_GroupBounds.GetSize() + ImVec2(-PIN_PADDING*2,-PIN_PADDING*2);
 
         ed::EndNode();
 
         ed::PopStyleColor();
         ImGui::PopStyleVar();
 
-        m_widget.draw(fw);
+
     }
 
     flow::BaseNode * getNode() override { return m_data; }

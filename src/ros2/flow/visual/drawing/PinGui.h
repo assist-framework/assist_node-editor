@@ -25,8 +25,6 @@ public:
 
     virtual void disconnect(GuiPinData * p) = 0;
 
-    virtual bool isConnected() = 0;
-
     virtual void draw(FlowView * fw) = 0;
 
     void DrawPinIcon(const std::type_info & type_info, int alpha = 255) {
@@ -54,13 +52,14 @@ public:
 
         const int s_PinIconSize = 24;
         ImColor color(R, G, B);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, isConnected(), color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, m_isConnected, color, ImColor(32, 32, 32, alpha));
     }
 
     virtual void validateConnections(FlowView * c) = 0;
 
 protected:
     ed::PinId m_ID;
+    bool m_isConnected;
 };
 
 class DataNodeLinkIn : public GuiPinData {
@@ -76,8 +75,6 @@ public:
     void connect(GuiPinData * p) override;
 
     void disconnect(GuiPinData * p) override;
-
-    bool isConnected() override;
 
     void draw(FlowView * fw) override;
 
@@ -103,8 +100,6 @@ public:
 
     void disconnect(GuiPinData * p) override;
 
-    bool isConnected() override;
-
     void draw(FlowView * fw) override;
 
     flow::BaseDataNode * getData() { return m_dataNode; }
@@ -128,8 +123,6 @@ public:
     void connect(GuiPinData * p) override;
 
     void disconnect(GuiPinData * p) override;
-
-    bool isConnected() override;
 
     void draw(FlowView * fw) override;
 
@@ -156,8 +149,6 @@ public:
 
     void disconnect(GuiPinData * p) override;
 
-    bool isConnected() override;
-
     void draw(FlowView * fw) override;
 
     flow::BaseDataLink * getLink() { return m_link; }
@@ -182,11 +173,11 @@ public:
 
     void disconnect(GuiPinData * p) override;
 
-    bool isConnected() override;
-
     void draw(FlowView * fw) override;
 
     void validateConnections(FlowView * fw) override;
+
+    flow::BaseData * getData() { return m_data; }
 
 protected:
     flow::BaseData * m_data;
@@ -204,11 +195,11 @@ public:
 
     void disconnect(GuiPinData * p) override;
 
-    bool isConnected() override;
-
     void draw(FlowView * fw) override;
 
     void validateConnections(FlowView * fw) override;
+
+    flow::BaseData * getData() { return m_data; }
 
 protected:
     flow::BaseData * m_data;
