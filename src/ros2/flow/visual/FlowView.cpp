@@ -3,7 +3,6 @@
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/MenuBar.h>
 #include <ros2/flow/visual/drawing/Connection.h>
-#include <ros2/flow/visual/drawing/BaseObjectGui.h>
 
 namespace ros2::flow::visual {
 
@@ -40,8 +39,6 @@ BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
         return new NodeTaskGui(tn);
     } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
         return new DataNodeGui(dn);
-    } else if (BaseObject * bo = dynamic_cast<BaseObject*>(node)) {
-        return new BaseObjectGui(bo);
     }
 
     return NULL;
@@ -80,7 +77,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
             BaseNodeGui * gui = createGuiItem(*it);
 
             if (gui)
-                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);
+                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);            
         }
     }
 

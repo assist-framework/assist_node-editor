@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/Base.h>
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/helper/PluginRepository.h>

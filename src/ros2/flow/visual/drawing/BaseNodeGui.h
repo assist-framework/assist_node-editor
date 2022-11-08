@@ -2,7 +2,6 @@
 
 
 #include <ros2/flow/model/Base.h>
-#include <ros2/flow/model/BaseNode.h>
 #include <ros2/flow/visual/FlowView.h>
 
 #include <ros2/flow/graphics/GraphicsData.h>
@@ -36,15 +35,13 @@ public:
 
     virtual void selectAction(FlowView * /*fw*/) {}
 
-    virtual void validateConnections(FlowView * c) {}
+    virtual void validateConnections(FlowView * /*c*/) {}
 
-    static inline ImRect ImGui_GetItemRect()
-    {
+    static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
 
-    static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y)
-    {
+    static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y) {
         auto result = rect;
         result.Min.x -= x;
         result.Min.y -= y;

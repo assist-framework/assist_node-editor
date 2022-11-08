@@ -33,44 +33,6 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 }
 
 
-bool DataPinGuiInput::canConnect(GuiPinData * p) {
-    DataPinGuiOutput * out = dynamic_cast<DataPinGuiOutput*>(p);
-    if (out == NULL) return false;
-
-    return m_data->canConnect(out->getData());
-}
-
-bool DataPinGuiOutput::canConnect(GuiPinData * p) {
-    DataPinGuiInput * in = dynamic_cast<DataPinGuiInput*>(p);
-    if (in == NULL) return false;
-
-    return in->getData()->canConnect(m_data);
-}
-
-
-void DataPinGuiInput::connect(GuiPinData * p) { ; }
-
-void DataPinGuiOutput::connect(GuiPinData * p) { ; }
-
-void DataPinGuiInput::disconnect(GuiPinData * p) { ; }
-
-void DataPinGuiOutput::disconnect(GuiPinData * p) { ; }
-
-
-
-
-
-void DataPinGuiInput::validateConnections(FlowView * fw) {
-    ;
-}
-
-void DataPinGuiOutput::validateConnections(FlowView * fw) { ; }
-
-
-
-
-
-
 
 
 void DataNodeLinkIn::connect(GuiPinData * p) {
@@ -178,19 +140,6 @@ void TaskPinGuiInput::draw(FlowView * /*fw*/) {
 void TaskPinGuiOutput::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     DrawPinIcon(m_link->getTypeInfo());
-    ed::EndPin();
-}
-
-
-void DataPinGuiInput::draw(FlowView * /*fw*/) {
-    ed::BeginPin(m_ID, ed::PinKind::Input);
-    DrawPinIcon(m_data->getTypeInfo());
-    ed::EndPin();
-}
-
-void DataPinGuiOutput::draw(FlowView * /*fw*/) {
-    ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_data->getTypeInfo());
     ed::EndPin();
 }
 

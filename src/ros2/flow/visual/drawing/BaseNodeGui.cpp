@@ -1,6 +1,6 @@
 #include <external_imgui-node-editor.h>
 
-#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/Base.h>
 #include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/visual/FlowView.h>
 

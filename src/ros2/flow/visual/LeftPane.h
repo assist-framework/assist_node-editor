@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/BaseNode.h>
+#include <ros2/flow/model/Base.h>
 
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/drawing/BaseNodeGui.h>
@@ -241,26 +241,6 @@ public:
                         data->draw();
 
                         ImGui::TreePop();
-                    }
-                }
-
-                if (BaseObject * obj = dynamic_cast<BaseObject*>(node->getNode())) {
-                    for (auto it=obj->getDataFields().cbegin();it!=obj->getDataFields().cend();it++) {
-                        flow::BaseData * data = *it;
-
-                        if (ImGui::TreeNode(data->getName().c_str())) {
-                            auto data_widget = data->internalData().get<WidgetData>();
-
-                            if (data_widget == NULL) {
-                                auto new_data = WidgetFactory::getFactory()->create(data);
-                                data->internalData().set<WidgetData>(new_data);
-                                data_widget = new_data;
-                            }
-
-                            data_widget->draw();
-
-                            ImGui::TreePop();
-                        }
                     }
                 }
 

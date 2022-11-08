@@ -42,7 +42,6 @@ public:
     void validate() { m_valid = true; }
 
     void disconnect() {
-        std::cout << "DISCONNECT" << std::endl;
         m_in->disconnect(m_out);
     }
 
