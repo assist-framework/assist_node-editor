@@ -12,7 +12,7 @@
 namespace ros2::flow::visual {
 
 //    std::string getName() override { return m_data->getName(); }
-#define PIN_PADDING 4
+#define PIN_PADDING 8
 
 class DataNodeGui : public BaseNodeGui {
 public:
@@ -26,45 +26,18 @@ public:
         virtual flow::BaseNode * getNode() { return m_node->m_data; }
 
         void draw(FlowView * fw) override {
-//            const int HEADER_SIZE=35;
-
-//            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
-
-//            ed::BeginNode(m_ID);
-
-//            auto pos = ImGui::GetCursorPos();
-//            ImGui::Dummy(size+ImVec2(0,HEADER_SIZE));
-//            ImGui::SetCursorPos(pos);
-
-//            m_input.draw(fw);
-//            ImGui::SameLine();
-//            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x-60);
-//            m_output.draw(fw);
-
-//            ed::EndNode();
-
-//            ImGui::PopStyleVar();
-
-//            if (size.y>HEADER_SIZE) {
-//                ImGui::SetCursorPos(pos + ImVec2(size.x/2 , HEADER_SIZE/2.0 + size.y/2.0));
-
-//                auto widget = m_node->internalData().get<WidgetData>();
-
-//                if (widget==NULL) {
-//                    widget = WidgetFactory::getFactory()->create(m_node);
-//                    m_node->internalData().set<WidgetData>(widget);
-//                }
-
-//                widget->draw();
-//            }
 
             ed::SetNodePosition(getId(), ed::GetNodePosition(m_node->getId())+ ImVec2(-PIN_PADDING,-PIN_PADDING));
 
+
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
             ed::BeginNode(m_ID);
 
-//            std::string templateName = "<" + m_node->m_data->getTemplateName() + ">";
+            std::string templateName = "<" + m_node->m_data->getTemplateName() + ">";
             double class_size = ImGui::CalcTextSize(m_node->m_data->getClassName().c_str()).x;
-//            double template_size = ImGui::CalcTextSize(templateName.c_str()).x;
+            double template_size = ImGui::CalcTextSize(templateName.c_str()).x;
+
+            double width = std::max(class_size,template_size);
 
             ImGui::Dummy(ImVec2(class_size+60,40));
 
@@ -73,14 +46,15 @@ public:
 
             ImVec2 posHeader = ImGui::GetCursorPos();
 
-            if (builder.m_CurrentNode->m_GroupBounds.GetWidth()<class_size+60)
-                builder.m_CurrentNode->m_GroupBounds.Max.x=builder.m_CurrentNode->m_GroupBounds.Min.x+class_size+60;
+            if (builder.m_CurrentNode->m_GroupBounds.GetWidth()<width+60)
+                builder.m_CurrentNode->m_GroupBounds.Max.x=builder.m_CurrentNode->m_GroupBounds.Min.x+width+60;
 
             ImGui::Dummy(builder.m_CurrentNode->m_GroupBounds.GetSize());
             builder.m_GroupBounds = ImRect(posHeader, posHeader + ImVec2(builder.m_CurrentNode->m_GroupBounds.GetSize().x,builder.m_CurrentNode->m_GroupBounds.GetSize().y));
             builder.m_GroupBounds.Floor();
 
             ed::EndNode();
+            ImGui::PopStyleVar();
         }
 
         ImVec2 getSize() {
@@ -102,7 +76,7 @@ public:
     void draw(FlowView * fw) override {
         auto alpha = fw->getAlpha();
         ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+
 
 //        if (ed::IsNodeSelected(m_resize.getId())) {
 //            ed::SelectNode(getId(),true);
@@ -110,7 +84,7 @@ public:
 //        }
 
 
-        m_resize.draw(fw);
+
 
         ed::BeginNode(m_ID);
 
@@ -122,9 +96,11 @@ public:
         double class_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x;
         double template_size = ImGui::CalcTextSize(templateName.c_str()).x;
 
+        double width = std::max(class_size,template_size);
+
         m_input.draw(fw);
 
-        ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - class_size/2.0)/2.0,pos.y));
+        ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - width/2.0)/2.0,pos.y));
         ImGui::TextUnformatted(m_data->getClassName().c_str());
 
         ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - PIN_PADDING - PIN_PADDING),pos.y));
@@ -154,14 +130,45 @@ public:
 
 //        m_resize.size = builder.m_GroupBounds.GetSize() + ImVec2(-PIN_PADDING*2,-PIN_PADDING*2);
 
+
+        //            const int HEADER_SIZE=35;
+
+        //            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
+
+        //            ed::BeginNode(m_ID);
+
+        //            auto pos = ImGui::GetCursorPos();
+        //            ImGui::Dummy(size+ImVec2(0,HEADER_SIZE));
+        //            ImGui::SetCursorPos(pos);
+
+        //            m_input.draw(fw);
+        //            ImGui::SameLine();
+        //            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x-60);
+        //            m_output.draw(fw);
+
+        //            ed::EndNode();
+
+        //            ImGui::PopStyleVar();
+
+        //            if (size.y>HEADER_SIZE) {
+        //                ImGui::SetCursorPos(pos + ImVec2(size.x/2 , HEADER_SIZE/2.0 + size.y/2.0));
+
+        //                auto widget = m_node->internalData().get<WidgetData>();
+
+        //                if (widget==NULL) {
+        //                    widget = WidgetFactory::getFactory()->create(m_node);
+        //                    m_node->internalData().set<WidgetData>(widget);
+        //                }
+
+        //                widget->draw();
+        //            }
+
+
         ed::EndNode();
 
-
-
-
         ed::PopStyleColor();
-        ImGui::PopStyleVar();
 
+        m_resize.draw(fw);
 
     }
 
