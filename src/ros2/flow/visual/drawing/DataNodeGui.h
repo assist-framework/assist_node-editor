@@ -86,7 +86,8 @@ public:
         }
 
         auto& editorStyle = ed::GetStyle();
-//        ImVec4 NODE_PADDING = &editorStyle.NodePadding;
+        const ImVec4 & NODE_PADDING = editorStyle.NodePadding;
+
         const float RESIZE_PADDING = fw->getResizePadding();
 
         ed::BeginNode(m_ID);
@@ -101,7 +102,7 @@ public:
 
         //pins
         m_input.draw(fw);
-        ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - RESIZE_PADDING - RESIZE_PADDING),pos.y));
+        ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
         m_output.draw(fw);
 
         //text
@@ -125,11 +126,11 @@ public:
         double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 
-        double padding_width = std::max(class_size,template_size) + 80;
+        double padding_width = std::max(class_size,template_size) + 80 - NODE_PADDING.x - NODE_PADDING.z;
         double padding_height = m_resize.getSize().y - (header_height + 16);
 
         m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
-        ImGui::Dummy(ImVec2(padding_width,padding_height));
+        ImGui::Dummy(ImVec2(m_resize.getSize().x-RESIZE_PADDING-RESIZE_PADDING- NODE_PADDING.x - NODE_PADDING.z,padding_height));
 
         if (padding_height > 0) {
             auto widget = m_data->internalData().get<WidgetData>();
