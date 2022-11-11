@@ -12,7 +12,6 @@
 namespace ros2::flow::visual {
 
 //    std::string getName() override { return m_data->getName(); }
-#define RESIZE_PADDING 2
 
 class DataNodeGui : public BaseNodeGui {
 public:
@@ -26,8 +25,11 @@ public:
         virtual flow::BaseNode * getNode() { return m_node->m_data; }
 
         void draw(FlowView * fw) override {
+            const float RESIZE_PADDING = fw->getResizePadding();
+
             ed::SetNodePosition(getId(), ed::GetNodePosition(m_node->getId())+ ImVec2(-RESIZE_PADDING,-RESIZE_PADDING));
 
+            ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0));
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
             ed::BeginNode(m_ID);
 
@@ -46,6 +48,7 @@ public:
 
             ed::EndNode();
             ImGui::PopStyleVar();
+            ed::PopStyleColor();
 
             m_size = ed::GetNodeSize(m_ID);
         }
@@ -82,6 +85,10 @@ public:
             ed::DeselectNode(m_resize.getId());
         }
 
+        auto& editorStyle = ed::GetStyle();
+//        ImVec4 NODE_PADDING = &editorStyle.NodePadding;
+        const float RESIZE_PADDING = fw->getResizePadding();
+
         ed::BeginNode(m_ID);
 
         ImVec2 pos = ImGui::GetCursorPos();
@@ -98,17 +105,17 @@ public:
         m_output.draw(fw);
 
         //text
-        ImGui::SetCursorPos(ImVec2(pos.x + m_resize.getSize().x * 0.5 - class_size * 0.5 - 5,pos.y));
+        ImGui::SetCursorPos(ImVec2(pos.x + m_resize.getSize().x * 0.5 - class_size * 0.5 - RESIZE_PADDING,pos.y));
         ImGui::TextUnformatted(m_data->getClassName().c_str());
         if (! m_data->getTemplateName().empty()) {
             std::string templateName = "<" + m_data->getTemplateName() + ">";
-            ImGui::SetCursorPos(ImVec2(pos.x + m_resize.getSize().x * 0.5 - template_size * 0.5 - 5,pos.y+15));
+            ImGui::SetCursorPos(ImVec2(pos.x + m_resize.getSize().x * 0.5 - template_size * 0.5 - RESIZE_PADDING,pos.y+15));
             ImGui::TextUnformatted(templateName.c_str());
         }
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(m_resize.getSize().x - 18, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(m_resize.getSize().x - 16 - RESIZE_PADDING - RESIZE_PADDING, 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         ImGui::Spacing();
@@ -133,7 +140,7 @@ public:
             }
 
 
-            double widget_width = m_resize.getSize().x - 18;
+            double widget_width = m_resize.getSize().x - 16 - RESIZE_PADDING - RESIZE_PADDING;
             double widget_height = padding_height;
             ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(widget_width, widget_height),
                 ImColor(250, 0, 50), ImGui::GetTextLineHeight() * 0.25f);

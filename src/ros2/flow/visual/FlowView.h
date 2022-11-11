@@ -55,6 +55,8 @@ public:
 
     float & getAlpha() { return m_alpha; }
 
+    float & getResizePadding() { return m_resize_padding; }
+
     ax::NodeEditor::EditorContext* getEditor() { return m_Editor; }
 
     Context * getContext() { return m_context; }
@@ -70,6 +72,7 @@ private:
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
 
     float m_alpha;
+    float m_resize_padding;
 
     std::vector<ed::NodeId> m_selectedNodes;
 //    std::vector<ed::LinkId> m_selectedLinks;

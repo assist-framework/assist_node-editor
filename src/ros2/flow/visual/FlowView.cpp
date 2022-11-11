@@ -24,6 +24,7 @@ FlowView::FlowView(Context * fc)
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
 
     m_alpha = 0.95;
+    m_resize_padding = 2.0;
 }
 
 FlowView::~FlowView() {
