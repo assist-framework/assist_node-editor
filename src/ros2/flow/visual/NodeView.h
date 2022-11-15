@@ -15,7 +15,6 @@
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
-#include <ros2/flow/visual/drawing/Connection.h>
 
 namespace ros2::flow::visual {
 
@@ -229,23 +228,9 @@ public:
         ed::Begin("Node editor", ImVec2(0, 0));
 
         for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
-            BaseNodeGui * gui = getGuiItem(*it);
-
-            if (gui)
+            if (BaseNodeGui * gui = getGuiItem(*it))
                 gui->draw(fw);
         }
-
-//        for (auto it=fw->getComments().cbegin();it!=fw->getComments().cend();it++) {
-//            (*it)->draw(fw);
-//        }
-
-//        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
-//            it->second->draw(fw);
-//        }
-
-//        for (auto it=fw->getConnections().cbegin();it!=fw->getConnections().cend();it++) {
-//            (*it)->draw(fw);
-//        }
 
         mouseClickPorts(fw);
         menuDelete(fw);

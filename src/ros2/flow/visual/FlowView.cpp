@@ -2,7 +2,6 @@
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/MenuBar.h>
-#include <ros2/flow/visual/drawing/Connection.h>
 
 namespace ros2::flow::visual {
 
