@@ -41,13 +41,13 @@ public:
 
     void imgui_frame(ImGuiMainWindow *);
 
-    void validateConnection(GuiPinData * src, GuiPinData * dst);
+//    void validateConnection(GuiPinData * src, GuiPinData * dst);
 
-    std::set<std::shared_ptr<CommentGui> > & getComments() { return m_comments; }
+//    std::set<std::shared_ptr<CommentGui> > & getComments() { return m_comments; }
 
-    std::set<std::shared_ptr<Connection> > & getConnections() { return m_connections; }
+//    std::set<std::shared_ptr<Connection> > & getConnections() { return m_connections; }
 
-    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
+//    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
 
     void save(const std::string & filename);
 
@@ -65,7 +65,7 @@ public:
 
 private:
 
-    BaseNodeGui * createGuiItem(flow::BaseNode * node);
+//    BaseNodeGui * createGuiItem(flow::BaseNode * node);
 
     Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
@@ -77,9 +77,9 @@ private:
     std::vector<ed::NodeId> m_selectedNodes;
 //    std::vector<ed::LinkId> m_selectedLinks;
 
-    std::set<std::shared_ptr<CommentGui> > m_comments;
-    std::set<std::shared_ptr<Connection> > m_connections;
-    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > m_nodes;
+//    std::set<std::shared_ptr<CommentGui> > m_comments;
+//    std::set<std::shared_ptr<Connection> > m_connections;
+//    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > m_nodes;
 };
 
 }

@@ -16,6 +16,8 @@
 #include <ros2/flow/helper/BackTrace.h>
 #include <ros2/flow/helper/AdvancedTimer.h>
 #include <ros2/flow/helper/Scheduler.h>
+#include <ros2/flow/visual/drawing/NodeTaskGui.h>
+#include <ros2/flow/visual/drawing/DataNodeGui.h>
 
 namespace ros2::flow::visual {
 
@@ -76,11 +78,14 @@ public:
         ImGui::TextUnformatted("Nodes");
         ImGui::Indent();
 
-        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
-            if (! dynamic_cast<TaskNode*>(it->first)) continue;
+        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
+            TaskNode* tn = dynamic_cast<TaskNode*>(*it);
+            if (tn == NULL) continue;
 
-            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), it->second->getId()) != fw->selectedNodes().end();
-            draw_node_menu(it->second.get(),isSelected);
+            BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(tn);
+
+            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
+            draw_node_menu(gui,isSelected);
         }
 
         ImGui::Unindent();
@@ -94,11 +99,14 @@ public:
         ImGui::TextUnformatted("Data");
         ImGui::Indent();
 
-        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
-            if (! dynamic_cast<BaseDataNode*>(it->first)) continue;
+        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
+            BaseDataNode* bn = dynamic_cast<BaseDataNode*>(*it);
+            if (bn == NULL) continue;
 
-            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), it->second->getId()) != fw->selectedNodes().end();
-            draw_node_menu(it->second.get(),isSelected);
+            BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,DataNodeGui>(bn);
+
+            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
+            draw_node_menu(gui,isSelected);
         }
 
         ImGui::Unindent();

@@ -12,7 +12,7 @@ class FlowView;
 
 /// Base class to draw a node
 ///
-class BaseNodeGui {
+class BaseNodeGui : public flow::InternalDataContainer::InternalData {
 public:
 
     BaseNodeGui()

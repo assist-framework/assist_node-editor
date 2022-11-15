@@ -91,29 +91,29 @@ void DataNodeLinkIn::validateConnections(FlowView * /*c*/) {}
 void DataNodeLinkOut::validateConnections(FlowView * /*fw*/) {}
 
 void TaskPinGuiInput::validateConnections(FlowView * fw) {
-    flow::BaseDataNode * dst = m_link->getLink();
-    if (dst == NULL) return;
+//    flow::BaseDataNode * dst = m_link->getLink();
+//    if (dst == NULL) return;
 
-    auto it = fw->getComponents().find(dst);
-    if (it == fw->getComponents().cend()) return;
+//    auto it = fw->getComponents().find(dst);
+//    if (it == fw->getComponents().cend()) return;
 
-    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
+//    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
 
-    fw->validateConnection(this,data_dst->getOutputPin());
+//    fw->validateConnection(this,data_dst->getOutputPin());
 }
 
 void TaskPinGuiOutput::validateConnections(FlowView * fw) {
-    for (auto it = m_link->getLinks().cbegin();it!=m_link->getLinks().cend();it++) {
-        flow::BaseDataNode * dst = *it;
-        if (dst == NULL) return;
+//    for (auto it = m_link->getLinks().cbegin();it!=m_link->getLinks().cend();it++) {
+//        flow::BaseDataNode * dst = *it;
+//        if (dst == NULL) return;
 
-        auto it_node = fw->getComponents().find(dst);
-        if (it_node == fw->getComponents().cend()) continue;
+//        auto it_node = fw->getComponents().find(dst);
+//        if (it_node == fw->getComponents().cend()) continue;
 
-        DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it_node->second.get());
+//        DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it_node->second.get());
 
-        fw->validateConnection(this,data_dst->getInputPin());
-    }
+//        fw->validateConnection(this,data_dst->getInputPin());
+//    }
 }
 
 

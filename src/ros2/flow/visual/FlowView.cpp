@@ -35,69 +35,69 @@ FlowView::~FlowView() {
     }
 }
 
-BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
-    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-        return new NodeTaskGui(tn);
-    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-        return new DataNodeGui(dn);
-    }
+//BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
+//    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
+//        return new NodeTaskGui(tn);
+//    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+//        return new DataNodeGui(dn);
+//    }
 
-    return NULL;
-}
+//    return NULL;
+//}
 
-void FlowView::validateConnection(GuiPinData * src, GuiPinData * dst) {
-    if (src == NULL) return;
-    if (dst == NULL) return;
+//void FlowView::validateConnection(GuiPinData * src, GuiPinData * dst) {
+//    if (src == NULL) return;
+//    if (dst == NULL) return;
 
-    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-        Connection::SPtr c = *it;
+//    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+//        Connection::SPtr c = *it;
 
-        if ((c->getInput() == src && c->getOutput() == dst) ||
-            (c->getInput() == dst && c->getOutput() == src)) {
+//        if ((c->getInput() == src && c->getOutput() == dst) ||
+//            (c->getInput() == dst && c->getOutput() == src)) {
 
-            c->validate();
+//            c->validate();
 
-            return;
-        }
-    }
+//            return;
+//        }
+//    }
 
-    m_connections.insert(Connection::SPtr(new Connection(src,dst)));
-}
+//    m_connections.insert(Connection::SPtr(new Connection(src,dst)));
+//}
 
 void FlowView::imgui_frame(ImGuiMainWindow *) {
     ed::SetCurrentEditor(m_Editor);
 
-    //first we invalidate all connections
-    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-        (*it)->invalidate();
-    }
+//    //first we invalidate all connections
+//    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
+//        (*it)->invalidate();
+//    }
 
-    //synchronize objects before drawing anything
-    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
-        if (m_nodes.find(*it)==m_nodes.cend()) {
-            BaseNodeGui * gui = createGuiItem(*it);
+//    //synchronize objects before drawing anything
+//    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
+//        if (m_nodes.find(*it)==m_nodes.cend()) {
+//            BaseNodeGui * gui = createGuiItem(*it);
 
-            if (gui)
-                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);            
-        }
-    }
+//            if (gui)
+//                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);
+//        }
+//    }
 
-    //we erase deleted object and we validate the connections
-    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();) {
-        if (m_context->getObjects().find(it->first) == m_context->getObjects().cend()) {
-            m_nodes.erase(it++);
-        } else {
-            it->second->validateConnections(this); //we validate all active connections
+//    //we erase deleted object and we validate the connections
+//    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();) {
+//        if (m_context->getObjects().find(it->first) == m_context->getObjects().cend()) {
+//            m_nodes.erase(it++);
+//        } else {
+//            it->second->validateConnections(this); //we validate all active connections
 
-            ++it;
-        }
-    }
+//            ++it;
+//        }
+//    }
 
-    //now we delete unused connections
-    for (auto it=m_connections.cbegin();it!=m_connections.cend();) {
-        if ((*it)->isValid()) ++it;
-        else m_connections.erase(it++);
-    }
+//    //now we delete unused connections
+//    for (auto it=m_connections.cbegin();it!=m_connections.cend();) {
+//        if ((*it)->isValid()) ++it;
+//        else m_connections.erase(it++);
+//    }
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
 //    m_selectedLinks.resize(ed::GetSelectedObjectCount());

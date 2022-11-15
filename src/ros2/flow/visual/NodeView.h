@@ -198,11 +198,11 @@ public:
                 }
             }
 
-            if (ImGui::MenuItem("Comment")) {
-                CommentGui * comment = new CommentGui();
-                fw->getComments().insert(std::shared_ptr<CommentGui>(comment));
-                ed::SetNodePosition(comment->getId(), newNodePostion);
-            }
+//            if (ImGui::MenuItem("Comment")) {
+//                CommentGui * comment = new CommentGui();
+//                fw->getComments().insert(std::shared_ptr<CommentGui>(comment));
+//                ed::SetNodePosition(comment->getId(), newNodePostion);
+//            }
 
             ImGui::EndPopup();
         } else strcpy(buffer,"");
@@ -212,22 +212,40 @@ public:
         ed::Resume();
     }
 
+    BaseNodeGui * getGuiItem(flow::BaseNode * node) {
+        BaseNodeGui * gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui;
 
+        if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
+            node->internalData().set<BaseNodeGui>(new NodeTaskGui(tn));
+        } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
+            node->internalData().set<BaseNodeGui>(new DataNodeGui(dn));
+        }
+
+        return node->internalData().get<BaseNodeGui>();
+    }
 
     void draw(FlowView * fw) override {
         ed::Begin("Node editor", ImVec2(0, 0));
 
-        for (auto it=fw->getComments().cbegin();it!=fw->getComments().cend();it++) {
-            (*it)->draw(fw);
+        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
+            BaseNodeGui * gui = getGuiItem(*it);
+
+            if (gui)
+                gui->draw(fw);
         }
 
-        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
-            it->second->draw(fw);
-        }
+//        for (auto it=fw->getComments().cbegin();it!=fw->getComments().cend();it++) {
+//            (*it)->draw(fw);
+//        }
 
-        for (auto it=fw->getConnections().cbegin();it!=fw->getConnections().cend();it++) {
-            (*it)->draw(fw);
-        }
+//        for (auto it=fw->getComponents().cbegin();it!=fw->getComponents().cend();it++) {
+//            it->second->draw(fw);
+//        }
+
+//        for (auto it=fw->getConnections().cbegin();it!=fw->getConnections().cend();it++) {
+//            (*it)->draw(fw);
+//        }
 
         mouseClickPorts(fw);
         menuDelete(fw);
