@@ -205,7 +205,10 @@ public:
 
         ImGui::Spacing(); ImGui::SameLine();
         ImGui::TextUnformatted("Selection");
-//        ImGui::Indent();
+
+        float max_x = ImGui::GetWindowPos().x + paneWidth - 20.0 ;
+
+        //        ImGui::Indent();
 
 //        ImGui::SetCursorPosX(ImGui::GetColumnWidth() - 80);
 //        if (ImGui::Button("Deselect All"))
@@ -222,11 +225,11 @@ public:
                     if (ImGui::TreeNode("Value")) {
 
                         auto data = dn->internalData().get<WidgetData>();
-                        if (data) data->draw();
+                        if (data) data->draw(max_x-ImGui::GetCursorScreenPos().x,-1);
                         else {
                             auto new_data = WidgetFactory::getFactory()->create(dn);
                             dn->internalData().set<WidgetData>(new_data);
-                            new_data->draw();
+                            new_data->draw(max_x-ImGui::GetCursorScreenPos().x,-1);
                         }
 
                         ImGui::TreePop();
@@ -246,7 +249,7 @@ public:
                             data = new_data;
                         }
 
-                        data->draw();
+                        data->draw(max_x-ImGui::GetCursorScreenPos().x,-1);
 
                         ImGui::TreePop();
                     }

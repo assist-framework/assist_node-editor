@@ -148,13 +148,13 @@ public:
 
             ImGui::SetCursorPos(posHeader) ;
 //            ImGui::BeginChild("widget",ImVec2(widget_width,widget_height),true);
-            widget->draw();
+            widget->draw(widget_width,widget_height);
 //            ImGui::EndChild();
         }
 
 
         ed::EndNode();
-
+        ImGui::PopStyleVar();
         ed::PopStyleColor();
 
 
