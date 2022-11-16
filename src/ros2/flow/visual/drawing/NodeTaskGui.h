@@ -41,6 +41,7 @@ public:
     void disconnect() {
         std::cout << "DISCONNECT" << std::endl;
 //        m_in->disconnect(m_out);
+        m_link->disconnect();
     }
 
     void draw(FlowView * /*fw*/) {

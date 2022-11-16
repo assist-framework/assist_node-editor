@@ -73,14 +73,14 @@ void TaskPinGuiInput::disconnect(GuiPinData * p) {
     DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
     if (out == NULL) return;
 
-    m_link->disconnect(out->getData());
+    m_link->disconnect();
 }
 
 void TaskPinGuiOutput::disconnect(GuiPinData * p) {
     DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
     if (in == NULL) return;
 
-    m_link->disconnect(in->getData());
+    m_link->disconnect();
 }
 
 
