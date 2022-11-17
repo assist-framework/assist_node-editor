@@ -18,6 +18,7 @@
 #include <ros2/flow/helper/AdvancedTimer.h>
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/visual/Stat.h>
+#include <ros2/flow/visual/lib/imfilebrowser.h>
 
 namespace ros2::flow::visual {
 
@@ -90,40 +91,54 @@ public:
         ImGui::End();
     }
 
-    void doOpen(FlowView * fw) {
-        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
-        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
-        if (scene.empty()) {
-            zenity_cmd += "$HOME/";
-        } else {
-            zenity_cmd += scene.c_str();
-        }
+    inline void doOpen(FlowView * fw) {
+        fileDialog.Open();
 
-        char filename_buf[1024];
-        FILE *f = popen(zenity_cmd.c_str(), "r");
+        // (optional) set browser properties
+        fileDialog.SetTitle("title");
+        fileDialog.SetTypeFilters({ ".flow" });
 
-        auto res = fgets(filename_buf, 1024, f);
-        if (! res) {
-            std::cerr << "Error fgets" << std::endl;
-            return;
-        }
 
-        int ret=pclose(f);
-        if(ret<0) {
-            perror("file_name_dialog()");
-            return;
-        }
+                if(fileDialog.HasSelected())
+                {
+                    std::cout << "Selected filename" << fileDialog.GetSelected().string() << std::endl;
+                    fileDialog.ClearSelected();
+                }
 
-        std::string str(filename_buf);
-        str.erase(str.find_last_not_of(" \n\r\t")+1);
-        str.erase(0, str.find_first_not_of(' '));
-        std::filesystem::path filepath(str);
+//        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
+//        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
+//        if (scene.empty()) {
+//            zenity_cmd += "$HOME/";
+//        } else {
+//            zenity_cmd += scene.c_str();
+//        }
 
-        if (filepath.empty()) return;
+//        FILE *f = popen(zenity_cmd.c_str(), "r");
+//        if (f==NULL) return;
 
-        if (flow::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
-            fw->load(filepath);
-        }
+//        char filename_buf[1024];
+//        auto res = fgets(filename_buf, 1024, f);
+//        if (! res) {
+//            std::cerr << "Error fgets" << std::endl;
+//            return;
+//        }
+
+//        int ret=pclose(f);
+//        if(ret<0) {
+//            perror("file_name_dialog()");
+//            return;
+//        }
+
+//        std::string str(filename_buf);
+//        str.erase(str.find_last_not_of(" \n\r\t")+1);
+//        str.erase(0, str.find_first_not_of(' '));
+//        std::filesystem::path filepath(str);
+
+//        if (filepath.empty()) return;
+
+//        if (flow::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
+//            fw->load(filepath);
+//        }
     }
 
     void doLoadPlugin() {
@@ -204,6 +219,13 @@ public:
 
     void draw(FlowView * fw) override {
 //        ImGuiIO& io = ImGui::GetIO();
+
+        fileDialog.Display();
+        if(fileDialog.HasSelected())
+        {
+            std::cout << "Selected filename" << fileDialog.GetSelected().string() << std::endl;
+            fileDialog.ClearSelected();
+        }
 
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("File")) {
@@ -325,6 +347,9 @@ public:
 private:
     bool m_showStyleEditor;
     bool m_showStats;
+
+    // create a file browser instance
+    ImGui::FileBrowser fileDialog;
 };
 
 }
