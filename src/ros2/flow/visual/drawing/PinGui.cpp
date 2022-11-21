@@ -3,6 +3,34 @@
 
 namespace ros2::flow::visual {
 
+static void DrawPinIcon(const std::type_info & type_info, bool connected = false, int alpha = 255) {
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+//        ImColor  color = GetIconColor(pin.Type);
+//        color.Value.w = alpha / 255.0f;
+//        switch (pin.Type)
+//        {
+//            case PinType::Flow:     iconType = IconType::Flow;   break;
+//            case PinType::Bool:     iconType = IconType::Circle; break;
+//            case PinType::Int:      iconType = IconType::Circle; break;
+//            case PinType::Float:    iconType = IconType::Circle; break;
+//            case PinType::String:   iconType = IconType::Circle; break;
+//            case PinType::Object:   iconType = IconType::Circle; break;
+//            case PinType::Function: iconType = IconType::Circle; break;
+//            case PinType::Delegate: iconType = IconType::Square; break;
+//            default:
+//                return;
+//        }
+
+    int type = type_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+
+    const int s_PinIconSize = 24;
+    ImColor color(R, G, B);
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+}
+
 
 bool DataNodeLinkIn::canConnect(GuiPinData * p) {
     TaskPinGuiOutput* out = dynamic_cast<TaskPinGuiOutput*>(p);
@@ -33,6 +61,11 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 }
 
 
+bool TaskPinGuiInOutput::canConnect(GuiPinData * p) {
+    return false;
+}
+
+
 
 
 void DataNodeLinkIn::connect(GuiPinData * p) {
@@ -57,7 +90,8 @@ void TaskPinGuiOutput::connect(GuiPinData * p) {
     m_link->connect(in->getData());
 }
 
-
+void TaskPinGuiInOutput::connect(GuiPinData * p) {
+}
 
 
 
@@ -83,38 +117,11 @@ void TaskPinGuiOutput::disconnect(GuiPinData * p) {
     m_link->disconnect();
 }
 
+void TaskPinGuiInOutput::disconnect(GuiPinData * p) {
 
-
-
-void DataNodeLinkIn::validateConnections(FlowView * /*c*/) {}
-
-void DataNodeLinkOut::validateConnections(FlowView * /*fw*/) {}
-
-void TaskPinGuiInput::validateConnections(FlowView * fw) {
-//    flow::BaseDataNode * dst = m_link->getLink();
-//    if (dst == NULL) return;
-
-//    auto it = fw->getComponents().find(dst);
-//    if (it == fw->getComponents().cend()) return;
-
-//    DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it->second.get());
-
-//    fw->validateConnection(this,data_dst->getOutputPin());
 }
 
-void TaskPinGuiOutput::validateConnections(FlowView * fw) {
-//    for (auto it = m_link->getLinks().cbegin();it!=m_link->getLinks().cend();it++) {
-//        flow::BaseDataNode * dst = *it;
-//        if (dst == NULL) return;
 
-//        auto it_node = fw->getComponents().find(dst);
-//        if (it_node == fw->getComponents().cend()) continue;
-
-//        DataNodeGui* data_dst = reinterpret_cast<DataNodeGui*>(it_node->second.get());
-
-//        fw->validateConnection(this,data_dst->getInputPin());
-//    }
-}
 
 
 
@@ -142,6 +149,23 @@ void TaskPinGuiOutput::draw(FlowView * /*fw*/) {
     DrawPinIcon(m_link->getTypeInfo());
     ed::EndPin();
 }
+
+
+
+
+
+void TaskPinGuiInOutput::draw_input(FlowView * /*fw*/) {
+    ed::BeginPin(m_ID, ed::PinKind::Input);
+    DrawPinIcon(m_link->getTypeInfo());
+    ed::EndPin();
+}
+
+void TaskPinGuiInOutput::draw_output(FlowView * /*fw*/) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+    DrawPinIcon(m_link->getTypeInfo());
+    ed::EndPin();
+}
+
 
 }
 

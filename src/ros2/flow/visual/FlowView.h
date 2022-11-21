@@ -19,7 +19,6 @@ namespace ros2::flow::visual {
 namespace ed = ax::NodeEditor;
 
 class FlowView;
-class Connection;
 
 class GuiItem {
 public:

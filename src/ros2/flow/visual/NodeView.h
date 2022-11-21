@@ -117,7 +117,7 @@ public:
             while (ed::QueryDeletedLink(&linkId))
             {
                 if (ed::AcceptDeletedItem()) {
-                    Connection * c = linkId.AsPointer<Connection>();
+                    BaseConnection * c = linkId.AsPointer<BaseConnection>();
                     c->disconnect();
                 }
             }

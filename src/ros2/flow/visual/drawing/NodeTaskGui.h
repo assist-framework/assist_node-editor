@@ -7,36 +7,16 @@
 
 namespace ros2::flow::visual {
 
-class Connection : public flow::InternalDataContainer::InternalData {
+class BaseConnection : public flow::InternalDataContainer::InternalData {
 public:
 
-    Connection(BaseDataLink * link)
+    BaseConnection(BaseDataLink * link)
     : m_link(link)
     , m_ID(this) {}
 
-    virtual ~Connection() {
+    virtual ~BaseConnection() {
         std::cout << "DELETE" << std::endl;
     }
-
-//    bool equal(const GuiPinData * in,const GuiPinData * out) {
-//        return in == m_in && out == m_out;
-//    }
-
-//    const GuiPinData * getInput() { return m_in; }
-
-//    const GuiPinData * getOutput() { return m_out; }
-
-//    ed::LinkId getID() { return m_ID; }
-
-//    ed::PinId getStartPinID() { return m_in->getId(); }
-
-//    ed::PinId getEndPinID() { return m_out->getId(); }
-
-//    bool isValid() { return m_valid; }
-
-//    void invalidate() { m_valid = false; }
-
-//    void validate() { m_valid = true; }
 
     void disconnect() {
         std::cout << "DISCONNECT" << std::endl;
@@ -54,21 +34,36 @@ public:
         GuiPinData * task_pin = m_link->internalData().get<GuiPinData>();
         ImColor color_link(255,255,255);
 
-        if (m_link->isInput())
-            ed::Link(m_ID,
-                     task_pin->getId(),
+        internalDraw(task_pin->getId(),
                      node_gui->getOutputPin()->getId(),
-                     color_link, 2.0f);
-        else
-            ed::Link(m_ID,
-                     node_gui->getInputPin()->getId(),
-                     task_pin->getId(),
-                     color_link, 2.0f);
+                     color_link);
     }
 
-private:
+protected:
+    virtual void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) = 0;
+
     BaseDataLink * m_link;
     ed::LinkId m_ID;
+};
+
+class InputConnection : public BaseConnection {
+public:
+    InputConnection(BaseDataLink * link)
+    : BaseConnection(link) {}
+
+    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
+        ed::Link(m_ID,pin1,pin2,color_link, 2.0f);
+    }
+};
+
+class OutputConnection : public BaseConnection {
+public:
+    OutputConnection(BaseDataLink * link)
+    : BaseConnection(link) {}
+
+    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
+        ed::Link(m_ID,pin2,pin1,color_link, 2.0f);
+    }
 };
 
 class NodeTaskGui : public BaseNodeGui {
@@ -109,13 +104,24 @@ public:
 //        ImGui::BeginChild("input", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
 //        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
 
+        for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
+            BaseDataLinkInOut * link = *it;
+            TaskPinGuiInOutput * data_link = link->internalData().get_or_create<TaskPinGuiInOutput>(link);
+
+            data_link->draw_input(fw);
+//            ImGui::SameLine(0);
+//            ImGui::Text(link->getName().c_str());
+//            ImGui::SameLine(0);
+            data_link->draw_output(fw);
+        }
+
 
         auto pos = ImGui::GetCursorPos();
 
         float sz_in = 0;
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLinkIn * link = *it;
-            auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
+            auto data_link = link->internalData().get_or_create<TaskPinGuiInput>(link);
 
             float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
             sz_in = std::max(sz_in,calc);
@@ -129,7 +135,7 @@ public:
         float sz_out = 0;
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLinkOut * link = *it;
-            auto data_link = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
+            auto data_link = link->internalData().get_or_create<TaskPinGuiOutput>(link);
 
             float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
             sz_out = std::max(sz_out,calc);
@@ -153,14 +159,14 @@ public:
         //draw connections
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLink * link = (*it);
-            Connection * tc = link->internalData().get_or_create<Connection>(link);
+            BaseConnection * tc = link->internalData().get_or_create<BaseConnection,InputConnection>(link);
             tc->draw(fw);
         }
 
         //draw connections
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLink * link = (*it);
-            Connection * tc = link->internalData().get_or_create<Connection>(link);
+            BaseConnection * tc = link->internalData().get_or_create<BaseConnection,OutputConnection>(link);
             tc->draw(fw);
         }
     }
@@ -173,23 +179,6 @@ public:
 
         ImGui::End();
     }
-
-    //nothing to do
-    void validateConnections(FlowView * fw) {
-        for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-            BaseDataLinkIn * link = *it;
-            auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiInput>(link);
-            data->validateConnections(fw);
-        }
-
-        for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-            BaseDataLinkOut * link = *it;
-            auto data = link->internalData().get_or_create<GuiPinData,TaskPinGuiOutput>(link);
-
-            data->validateConnections(fw);
-        }
-    }
-
 
     void dragAction(FlowView * fw) override {
         auto data = m_node->internalData().get<graphics::GraphicsData>();

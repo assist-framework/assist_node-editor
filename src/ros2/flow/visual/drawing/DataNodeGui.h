@@ -164,11 +164,6 @@ public:
 
     flow::BaseNode * getNode() override { return m_data; }
 
-    void validateConnections(FlowView * fw) {
-        m_input.validateConnections(fw);
-        m_output.validateConnections(fw);
-    }
-
     GuiPinData * getInputPin() { return &m_input; }
 
     GuiPinData * getOutputPin() { return &m_output; }
