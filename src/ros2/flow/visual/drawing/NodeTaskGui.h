@@ -106,13 +106,14 @@ public:
 
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
             BaseDataLinkInOut * link = *it;
-            TaskPinGuiInOutput * data_link = link->internalData().get_or_create<TaskPinGuiInOutput>(link);
+            TaskPinGuiInOutput_in * data_link_in = link->internalData().get_or_create<TaskPinGuiInOutput_in>(link);
+            TaskPinGuiInOutput_out * data_link_out = link->internalData().get_or_create<TaskPinGuiInOutput_out>(link);
 
-            data_link->draw_input(fw);
-//            ImGui::SameLine(0);
-//            ImGui::Text(link->getName().c_str());
-//            ImGui::SameLine(0);
-            data_link->draw_output(fw);
+            data_link_in->draw(fw);
+            ImGui::SameLine(0);
+            ImGui::Text(link->getName().c_str());
+            ImGui::SameLine(0);
+            data_link_out->draw(fw);
         }
 
 

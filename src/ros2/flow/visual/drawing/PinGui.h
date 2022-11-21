@@ -119,13 +119,13 @@ protected:
 };
 
 
-class TaskPinGuiInOutput : public GuiPinData {
+class TaskPinGuiInOutput_in : public GuiPinData {
 public:
 
-    TaskPinGuiInOutput(flow::BaseDataLinkInOut * link)
+    TaskPinGuiInOutput_in(flow::BaseDataLinkInOut * link)
     : m_link(link) {}
 
-    virtual ~TaskPinGuiInOutput() { }
+    virtual ~TaskPinGuiInOutput_in() { }
 
     bool canConnect(GuiPinData * p) override;
 
@@ -133,9 +133,29 @@ public:
 
     void disconnect(GuiPinData * p) override;
 
-    void draw_input(FlowView * fw);
+    void draw(FlowView * fw);
 
-    void draw_output(FlowView * fw);
+    flow::BaseDataLink * getLink() { return m_link; }
+
+protected:
+    flow::BaseDataLinkInOut * m_link;
+};
+
+class TaskPinGuiInOutput_out : public GuiPinData {
+public:
+
+    TaskPinGuiInOutput_out(flow::BaseDataLinkInOut * link)
+    : m_link(link) {}
+
+    virtual ~TaskPinGuiInOutput_out() { }
+
+    bool canConnect(GuiPinData * p) override;
+
+    void connect(GuiPinData * p) override;
+
+    void disconnect(GuiPinData * p) override;
+
+    void draw(FlowView * fw);
 
     flow::BaseDataLink * getLink() { return m_link; }
 

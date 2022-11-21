@@ -61,10 +61,13 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 }
 
 
-bool TaskPinGuiInOutput::canConnect(GuiPinData * p) {
+bool TaskPinGuiInOutput_in::canConnect(GuiPinData * p) {
     return false;
 }
 
+bool TaskPinGuiInOutput_out::canConnect(GuiPinData * p) {
+    return false;
+}
 
 
 
@@ -90,9 +93,11 @@ void TaskPinGuiOutput::connect(GuiPinData * p) {
     m_link->connect(in->getData());
 }
 
-void TaskPinGuiInOutput::connect(GuiPinData * p) {
+void TaskPinGuiInOutput_in::connect(GuiPinData * p) {
 }
 
+void TaskPinGuiInOutput_out::connect(GuiPinData * p) {
+}
 
 
 void DataNodeLinkIn::disconnect(GuiPinData * p) {
@@ -117,10 +122,13 @@ void TaskPinGuiOutput::disconnect(GuiPinData * p) {
     m_link->disconnect();
 }
 
-void TaskPinGuiInOutput::disconnect(GuiPinData * p) {
+void TaskPinGuiInOutput_in::disconnect(GuiPinData * p) {
 
 }
 
+void TaskPinGuiInOutput_out::disconnect(GuiPinData * p) {
+
+}
 
 
 
@@ -154,13 +162,13 @@ void TaskPinGuiOutput::draw(FlowView * /*fw*/) {
 
 
 
-void TaskPinGuiInOutput::draw_input(FlowView * /*fw*/) {
+void TaskPinGuiInOutput_in::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
     DrawPinIcon(m_link->getTypeInfo());
     ed::EndPin();
 }
 
-void TaskPinGuiInOutput::draw_output(FlowView * /*fw*/) {
+void TaskPinGuiInOutput_out::draw(FlowView * /*fw*/) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     DrawPinIcon(m_link->getTypeInfo());
     ed::EndPin();
