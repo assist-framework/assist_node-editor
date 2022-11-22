@@ -62,12 +62,17 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 
 
 bool TaskPinGuiInOutput_in::canConnect(GuiPinData * p) {
-    return false;
+	TaskPinGuiInOutput_in * in = dynamic_cast<TaskPinGuiInOutput_in*>(p);
+	if (in == NULL) return false;
+
+	return m_link->canConnect(in->getLink());
 }
 
 bool TaskPinGuiInOutput_out::canConnect(GuiPinData * p) {
-    return false;
-}
+	TaskPinGuiInOutput_out * out = dynamic_cast<TaskPinGuiInOutput_out*>(p);
+	if (out == NULL) return false;
+
+	return m_link->canConnect(out->getLink());}
 
 
 

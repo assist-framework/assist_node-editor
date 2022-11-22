@@ -135,7 +135,7 @@ public:
 
     void draw(FlowView * fw);
 
-    flow::BaseDataLink * getLink() { return m_link; }
+    flow::BaseDataLinkInOut * getLink() { return m_link; }
 
 protected:
     flow::BaseDataLinkInOut * m_link;
@@ -157,7 +157,7 @@ public:
 
     void draw(FlowView * fw);
 
-    flow::BaseDataLink * getLink() { return m_link; }
+    flow::BaseDataLinkInOut * getLink() { return m_link; }
 
 protected:
     flow::BaseDataLinkInOut * m_link;
