@@ -72,20 +72,19 @@ public:
     : BaseConnection(link) {}
 
     void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
-        ed::Link(m_ID,pin2,pin1,color_link, 2.0f);
+        ed::Link(m_ID,pin1,pin2,color_link, 2.0f);
     }
 
     virtual void draw(FlowView * /*fw*/) override {
         if (m_link->getLinked() == NULL) return;
+        GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
+        ImColor color_link(255,255,255);
 
         if (dynamic_cast<BaseDataLink*>(m_link->getLinked())) //If it is a link
         {
             GuiPinData * node_gui = m_link->getLinked()->internalData().get<TaskPinGuiInOutput_out>();
 
             if (node_gui == NULL) return;
-
-            GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
-            ImColor color_link(255,255,255);
 
             internalDraw(task_pin->getId(),
                          node_gui->getId(),
@@ -97,14 +96,10 @@ public:
 
             if (node_gui == NULL) return;
 
-            GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
-            ImColor color_link(255,255,255);
-
             internalDraw(task_pin->getId(),
                          node_gui->getOutputPin()->getId(),
                          color_link);
         }
-
     }
 };
 
@@ -146,15 +141,20 @@ public:
 //        ImGui::BeginChild("input", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
 //        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
 
+        float sz_inout = 0;
+
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
             BaseDataLinkInOut * link = *it;
             TaskPinGuiInOutput_in * data_link_in = link->internalData().get_or_create<TaskPinGuiInOutput_in>(link);
             TaskPinGuiInOutput_out * data_link_out = link->internalData().get_or_create<TaskPinGuiInOutput_out>(link);
 
+            float calc = ImGui::CalcTextSize(link->getName().c_str()).x;
+            sz_inout = std::max(calc,sz_inout);
             data_link_in->draw(fw);
             ImGui::SameLine(0);
             ImGui::Text(link->getName().c_str());
             ImGui::SameLine(0);
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x - calc - 80);
             data_link_out->draw(fw);
         }
 
@@ -190,7 +190,7 @@ public:
         }
 
         ImGui::SetCursorPos(pos);
-        ImGui::Dummy(ImVec2(sz_in+sz_out+100,1));
+        ImGui::Dummy(ImVec2(std::max(sz_in+sz_out+100,sz_inout+70),1));
 
         ed::EndNode();
 
@@ -218,6 +218,7 @@ public:
             BaseConnection * tc = link->internalData().get_or_create<BaseConnection,InOutConnection>(link);
             tc->draw(fw);
         }
+
     }
 
     void show_terminal() {

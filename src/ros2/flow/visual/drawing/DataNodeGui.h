@@ -36,10 +36,10 @@ public:
             auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
             builder.m_IsGroup = true;
 
-            double w = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().x,m_minimum_size.x);
-            double h = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().y,m_minimum_size.y);
+            double w = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().x,m_minimum_size.x + 20);
+            double h = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().y,m_minimum_size.y );
 
-            ImVec2 size_resize(w,h);
+            ImVec2 size_resize(w ,h);
 
             ImVec2 posHeader = ImGui::GetCursorPos();
             ImGui::Dummy(size_resize);
