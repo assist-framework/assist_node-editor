@@ -41,9 +41,15 @@ bool DataNodeLinkIn::canConnect(GuiPinData * p) {
 
 bool DataNodeLinkOut::canConnect(GuiPinData * p) {
     TaskPinGuiInput* in = dynamic_cast<TaskPinGuiInput*>(p);
-    if (in==NULL) return false;
-
-    return in->getLink()->canConnect(m_dataNode);
+    TaskPinGuiInOutput_in* inInout;
+    if (in==NULL)
+    {
+        inInout = dynamic_cast<TaskPinGuiInOutput_in*>(p);
+        if(inInout == NULL) return false;
+        return inInout->getLink()->canConnect(m_dataNode);
+    }
+    else
+        return in->getLink()->canConnect(m_dataNode);
 }
 
 bool TaskPinGuiInput::canConnect(GuiPinData * p) {
@@ -62,14 +68,21 @@ bool TaskPinGuiOutput::canConnect(GuiPinData * p) {
 
 
 bool TaskPinGuiInOutput_in::canConnect(GuiPinData * p) {
-	TaskPinGuiInOutput_in * in = dynamic_cast<TaskPinGuiInOutput_in*>(p);
-	if (in == NULL) return false;
+	TaskPinGuiInOutput_out * in = dynamic_cast<TaskPinGuiInOutput_out*>(p);
+    DataNodeLinkOut * dataOut ;//= dynamic_cast<DataNodeLinkOut*>(p);
+	if (in == NULL)
+    {
+        dataOut = dynamic_cast<DataNodeLinkOut*>(p);
+        if (dataOut == NULL) return false;
+        return m_link->canConnect(dataOut->getData());
+    }
+    else
+        return m_link->canConnect(in->getLink());
 
-	return m_link->canConnect(in->getLink());
 }
 
 bool TaskPinGuiInOutput_out::canConnect(GuiPinData * p) {
-	TaskPinGuiInOutput_out * out = dynamic_cast<TaskPinGuiInOutput_out*>(p);
+	TaskPinGuiInOutput_in * out = dynamic_cast<TaskPinGuiInOutput_in*>(p);
 	if (out == NULL) return false;
 
 	return m_link->canConnect(out->getLink());}
@@ -99,9 +112,25 @@ void TaskPinGuiOutput::connect(GuiPinData * p) {
 }
 
 void TaskPinGuiInOutput_in::connect(GuiPinData * p) {
+    DataNodeLinkOut * out = dynamic_cast<DataNodeLinkOut*>(p);
+    TaskPinGuiInOutput_out * out_inout;
+    if (out == NULL)
+    {
+        out_inout = dynamic_cast<TaskPinGuiInOutput_out*>(p);
+        if (out_inout == NULL) return;
+        m_link->connect(out_inout->getLink());
+
+    }
+    else
+        m_link->connect(out->getData());
 }
 
 void TaskPinGuiInOutput_out::connect(GuiPinData * p) {
+    TaskPinGuiInOutput_in * in_inout =  dynamic_cast<TaskPinGuiInOutput_in*>(p);
+    if (in_inout == NULL)
+        return;
+
+    m_link->connect(in_inout->getLink());
 }
 
 
@@ -121,18 +150,31 @@ void TaskPinGuiInput::disconnect(GuiPinData * p) {
 }
 
 void TaskPinGuiOutput::disconnect(GuiPinData * p) {
-    DataNodeLinkIn * in = dynamic_cast<DataNodeLinkIn*>(p);
+    TaskPinGuiInOutput_in * in = dynamic_cast<TaskPinGuiInOutput_in*>(p);
     if (in == NULL) return;
 
     m_link->disconnect();
 }
 
 void TaskPinGuiInOutput_in::disconnect(GuiPinData * p) {
+    TaskPinGuiInOutput_out * in = dynamic_cast<TaskPinGuiInOutput_out*>(p);
+    if (in == NULL) return;
 
+    m_link->disconnect();
 }
 
 void TaskPinGuiInOutput_out::disconnect(GuiPinData * p) {
+    TaskPinGuiInOutput_in * in = dynamic_cast<TaskPinGuiInOutput_in*>(p);
+    DataNodeLinkOut * DataOut;
+    if (in == NULL)
+    {
+        DataOut = dynamic_cast<DataNodeLinkOut*>(p);
+        if (DataOut == NULL) return;
 
+        m_link->disconnect();
+    }
+
+    m_link->disconnect();
 }
 
 
