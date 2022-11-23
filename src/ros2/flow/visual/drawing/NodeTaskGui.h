@@ -10,7 +10,7 @@ namespace ros2::flow::visual {
 class BaseConnection : public flow::InternalDataContainer::InternalData {
 public:
 
-    BaseConnection(BaseDataLink * link)
+        BaseConnection(BaseDataLink * link)
     : m_link(link)
     , m_ID(this) {}
 
@@ -24,7 +24,7 @@ public:
         m_link->disconnect();
     }
 
-    void draw(FlowView * /*fw*/) {
+    virtual void draw(FlowView * /*fw*/) {
         if (m_link->getLinked() == NULL) return;
 
         DataNodeGui * node_gui = m_link->getLinked()->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -63,6 +63,48 @@ public:
 
     void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
         ed::Link(m_ID,pin2,pin1,color_link, 2.0f);
+    }
+};
+
+class InOutConnection : public BaseConnection {
+public:
+    InOutConnection(BaseDataLink * link)
+    : BaseConnection(link) {}
+
+    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
+        ed::Link(m_ID,pin2,pin1,color_link, 2.0f);
+    }
+
+    virtual void draw(FlowView * /*fw*/) override {
+        if (m_link->getLinked() == NULL) return;
+
+        if (dynamic_cast<BaseDataLink*>(m_link->getLinked())) //If it is a link
+        {
+            GuiPinData * node_gui = m_link->getLinked()->internalData().get<TaskPinGuiInOutput_out>();
+
+            if (node_gui == NULL) return;
+
+            GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
+            ImColor color_link(255,255,255);
+
+            internalDraw(task_pin->getId(),
+                         node_gui->getId(),
+                         color_link);
+        }
+        else
+        {
+            DataNodeGui * node_gui = m_link->getLinked()->internalData().get<BaseNodeGui,DataNodeGui>();
+
+            if (node_gui == NULL) return;
+
+            GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
+            ImColor color_link(255,255,255);
+
+            internalDraw(task_pin->getId(),
+                         node_gui->getOutputPin()->getId(),
+                         color_link);
+        }
+
     }
 };
 
@@ -168,6 +210,12 @@ public:
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
             BaseDataLink * link = (*it);
             BaseConnection * tc = link->internalData().get_or_create<BaseConnection,OutputConnection>(link);
+            tc->draw(fw);
+        }
+        //draw connections
+        for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
+            BaseDataLink * link = (*it);
+            BaseConnection * tc = link->internalData().get_or_create<BaseConnection,InOutConnection>(link);
             tc->draw(fw);
         }
     }
