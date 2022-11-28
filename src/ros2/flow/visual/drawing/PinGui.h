@@ -8,160 +8,91 @@ namespace ros2::flow::visual {
 
 class FlowView;
 
+class Connectable {
+public:
+
+    virtual bool canConnect(Connectable * c) = 0;
+
+    virtual void connect(Connectable * c) = 0;
+
+    virtual void disconnect() = 0;
+
+    virtual const std::type_info & getTypeInfo() const = 0;
+
+};
+
 class GuiPinData : public flow::InternalDataContainer::InternalData {
 public:
 
-    GuiPinData()
-    : m_ID(this) {}
+    GuiPinData(Connectable * owner)
+    : m_ID(this)
+    , m_owner(owner)
+    , m_info(owner->getTypeInfo()) {}
 
     virtual ~GuiPinData() { }
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual bool canConnect(GuiPinData * p) = 0;
+    inline bool canConnect(GuiPinData * p) {
+        if (p->type() == type()) return false;
+        return m_owner->canConnect(p->getOwner());
+    }
 
-    virtual void connect(GuiPinData * p) = 0;
+    inline void connect(GuiPinData * p) {
+        if (p->type() == type()) return;
+        m_owner->connect(p->getOwner());
+    }
 
-    virtual void disconnect(GuiPinData * p) = 0;
-
+    virtual void draw(FlowView * fw) = 0;
 
 protected:
+    virtual bool type() = 0; // true input / false output
+
+    inline Connectable * getOwner() { return m_owner; }
+
     ed::PinId m_ID;
+    Connectable * m_owner;
+
+    const std::type_info & m_info;
 };
 
-class DataNodeLinkIn : public GuiPinData {
+class PinIn : public GuiPinData {
 public:
 
-    virtual ~DataNodeLinkIn() { }
+    PinIn(Connectable * owner)
+    : GuiPinData(owner) {}
 
-    DataNodeLinkIn(flow::BaseDataNode * owner)
-    : m_dataNode(owner) {}
+    void draw(FlowView * fw) override;
 
-    bool canConnect(GuiPinData * p) override;
+    bool type() override { return true; }
 
-    void connect(GuiPinData * p) override;
+};
 
-    void disconnect(GuiPinData * p) override;
+class PinOut : public GuiPinData {
+public:
+
+    PinOut(Connectable * owner)
+    : GuiPinData(owner) {}
 
     void draw(FlowView * fw);
 
-    flow::BaseDataNode * getData() { return m_dataNode; }
-
-private:
-    flow::BaseDataNode * m_dataNode;
+    bool type() override { return false; }
 };
 
-class DataNodeLinkOut : public GuiPinData {
-public:
+class DataLinkGui : public flow::InternalDataContainer::InternalData, public virtual Connectable {
+public :
 
-    virtual ~DataNodeLinkOut() { }
+    virtual float draw(FlowView * fw,unsigned size) = 0;
 
-    DataNodeLinkOut(flow::BaseDataNode * owner)
-    : m_dataNode(owner) {}
+    virtual bool canConnect(Connectable * c) = 0;
 
-    bool canConnect(GuiPinData * p) override;
+    virtual void connect(Connectable * c) = 0;
 
-    void connect(GuiPinData * p) override;
+    virtual void disconnect() = 0;
 
-    void disconnect(GuiPinData * p) override;
-
-    void draw(FlowView * fw);
-
-    flow::BaseDataNode * getData() { return m_dataNode; }
-
-private:
-    flow::BaseDataNode * m_dataNode;
+    virtual const std::type_info & getTypeInfo() const = 0;
 };
 
-class TaskPinGuiInput : public GuiPinData {
-public:
-
-    virtual ~TaskPinGuiInput() { }
-
-    TaskPinGuiInput(flow::BaseDataLinkIn * link)
-    : m_link(link) {}
-
-    bool canConnect(GuiPinData * p) override;
-
-    void connect(GuiPinData * p) override;
-
-    void disconnect(GuiPinData * p) override;
-
-    void draw(FlowView * fw);
-
-    flow::BaseDataLink * getLink() { return m_link; }
-
-protected:
-    flow::BaseDataLinkIn * m_link;
-};
-
-
-class TaskPinGuiOutput : public GuiPinData {
-public:
-
-    TaskPinGuiOutput(flow::BaseDataLinkOut * link)
-    : m_link(link) {}
-
-    virtual ~TaskPinGuiOutput() { }
-
-    bool canConnect(GuiPinData * p) override;
-
-    void connect(GuiPinData * p) override;
-
-    void disconnect(GuiPinData * p) override;
-
-    void draw(FlowView * fw);
-
-    flow::BaseDataLink * getLink() { return m_link; }
-
-protected:
-    flow::BaseDataLinkOut * m_link;
-};
-
-
-class TaskPinGuiInOutput_in : public GuiPinData {
-public:
-
-    TaskPinGuiInOutput_in(flow::BaseDataLinkInOut * link)
-    : m_link(link) {}
-
-    virtual ~TaskPinGuiInOutput_in() { }
-
-    bool canConnect(GuiPinData * p) override;
-
-    void connect(GuiPinData * p) override;
-
-    void disconnect(GuiPinData * p) override;
-
-    void draw(FlowView * fw);
-
-    flow::BaseDataLinkInOut * getLink() { return m_link; }
-
-protected:
-    flow::BaseDataLinkInOut * m_link;
-};
-
-class TaskPinGuiInOutput_out : public GuiPinData {
-public:
-
-    TaskPinGuiInOutput_out(flow::BaseDataLinkInOut * link)
-    : m_link(link) {}
-
-    virtual ~TaskPinGuiInOutput_out() { }
-
-    bool canConnect(GuiPinData * p) override;
-
-    void connect(GuiPinData * p) override;
-
-    void disconnect(GuiPinData * p) override;
-
-    void draw(FlowView * fw);
-
-    flow::BaseDataLinkInOut * getLink() { return m_link; }
-
-protected:
-    flow::BaseDataLinkInOut * m_link;
-};
 
 }
 

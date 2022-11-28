@@ -13,7 +13,9 @@ namespace ros2::flow::visual {
 
 //    std::string getName() override { return m_data->getName(); }
 
-class DataNodeGui : public BaseNodeGui {
+
+
+class DataNodeGui : public BaseNodeGui, public Connectable {
 public:
 
     class ResizeArea : public BaseNodeGui {
@@ -68,8 +70,8 @@ public:
 
     DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
     : m_data(node)
-    , m_input(node)
-    , m_output(node)
+//    , m_input(this)
+//    , m_output(this)
     , m_resize(this)
     , Color(color) {}
 
@@ -99,11 +101,13 @@ public:
         double class_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x;
         double template_size = ImGui::CalcTextSize(templateName.c_str()).x;
 
+        PinIn * pin_in = m_data->internalData().get_or_create<PinIn>(this);
+        PinOut * pin_out = m_data->internalData().get_or_create<PinOut>(this);
 
         //pins
-        m_input.draw(fw);
+        pin_in->draw(fw);
         ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.getSize().x - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
-        m_output.draw(fw);
+        pin_out->draw(fw);
 
         //text
         ImGui::SetCursorPos(ImVec2(pos.x + m_resize.getSize().x * 0.5 - class_size * 0.5 - RESIZE_PADDING,pos.y));
@@ -164,9 +168,7 @@ public:
 
     flow::BaseNode * getNode() override { return m_data; }
 
-    GuiPinData * getInputPin() { return &m_input; }
-
-    GuiPinData * getOutputPin() { return &m_output; }
+    flow::BaseDataNode * getDataNode() { return m_data; }
 
     void dragAction(FlowView * /*fw*/) override {
         auto data = m_data->internalData().get<graphics::GraphicsData>();
@@ -178,10 +180,27 @@ public:
 
     void selectAction(FlowView * /*fw*/) override {}
 
+    bool canConnect(Connectable * c) override {
+        if (dynamic_cast<DataLinkGui*>(c))
+            return c->canConnect(this);
+        return false;
+    }
+
+    void connect(Connectable * c) override {
+        if (dynamic_cast<DataLinkGui*>(c))
+            c->connect(this);
+    }
+
+    void disconnect() override {
+        std::cerr << "Error disconnect is callaed on a data, this should be done on a Connection Pin" << std::endl;
+    }
+
+    const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
+
 private:
     flow::BaseDataNode * m_data;
-    DataNodeLinkIn m_input;
-    DataNodeLinkOut m_output;
+//    PinIn m_input;
+//    PinOut m_output;
     ResizeArea m_resize;
     ImColor Color;
 };
