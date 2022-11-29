@@ -155,7 +155,7 @@ public:
     }
 
     void disconnect() override {
-        std::cout << "DISCONNECT " << std::endl;
+        m_link->disconnect();
     }
 
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
@@ -185,12 +185,21 @@ public:
     }
 
     bool canConnect(Connectable * c) override {
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            return m_link->canConnect(node->getDataNode());
+        }
         return false;
     }
 
-    void connect(Connectable * c) override {}
+    void connect(Connectable * c) override {
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            m_link->connect(node->getDataNode());
+        }
+    }
 
-    void disconnect() override {}
+    void disconnect() override {
+        m_link->disconnect();
+    }
 
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 

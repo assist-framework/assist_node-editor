@@ -15,7 +15,7 @@ public:
 
     virtual void connect(Connectable * c) = 0;
 
-    virtual void disconnect() = 0;
+
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
@@ -84,13 +84,8 @@ public :
 
     virtual float draw(FlowView * fw,unsigned size) = 0;
 
-    virtual bool canConnect(Connectable * c) = 0;
-
-    virtual void connect(Connectable * c) = 0;
-
     virtual void disconnect() = 0;
 
-    virtual const std::type_info & getTypeInfo() const = 0;
 };
 
 

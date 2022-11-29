@@ -191,10 +191,6 @@ public:
             c->connect(this);
     }
 
-    void disconnect() override {
-        std::cerr << "Error disconnect is callaed on a data, this should be done on a Connection Pin" << std::endl;
-    }
-
     const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
 
 private:

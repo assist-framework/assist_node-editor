@@ -117,12 +117,8 @@ public:
             while (ed::QueryDeletedLink(&linkId))
             {
                 if (ed::AcceptDeletedItem()) {
-                    //we first get the pointer as the first inheritance class
-                    InternalDataContainer::InternalData * data = linkId.AsPointer<InternalDataContainer::InternalData>();
-
-                    //then we dynamic cast to the second inheritance class
-                    if (Connectable * c = dynamic_cast<Connectable*>(data))
-                        c->disconnect();
+                    DataLinkGui * data = linkId.AsPointer<DataLinkGui>();
+                    data->disconnect();
                 }
             }
 
