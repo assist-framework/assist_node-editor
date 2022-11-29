@@ -22,6 +22,8 @@ public:
 
     virtual void draw(FlowView * fw) = 0;
 
+    virtual void draw_links(FlowView * fw) = 0;
+
 //    virtual std::string getName() = 0;
 
     virtual flow::BaseNode * getNode() = 0;

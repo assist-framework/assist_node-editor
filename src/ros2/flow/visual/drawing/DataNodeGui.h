@@ -63,6 +63,8 @@ public:
             return m_size;
         }
 
+        void draw_links(FlowView * ) {}
+
         DataNodeGui * m_node;
         ImVec2 m_minimum_size;
         ImVec2 m_size;
@@ -165,6 +167,8 @@ public:
         m_resize.draw(fw);
 
     }
+
+    void draw_links(FlowView * ) {}
 
     flow::BaseNode * getNode() override { return m_data; }
 

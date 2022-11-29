@@ -232,6 +232,11 @@ public:
                 gui->draw(fw);
         }
 
+        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
+            if (BaseNodeGui * gui = getGuiItem(*it))
+                gui->draw_links(fw);
+        }
+
         mouseClickPorts(fw);
         menuDelete(fw);
         contextMenu(fw);

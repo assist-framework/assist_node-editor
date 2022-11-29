@@ -120,12 +120,10 @@ public:
         ImGui::SameLine(0);
         ImGui::Text(m_link->getName().c_str());
 
-        draw_connection(fw);
-
         return calc;
     }
 
-    inline void draw_connection(FlowView * /*fw*/) {
+    void draw_links(FlowView * ) override {
         if (m_link->getLinked() == NULL) return;
 
         GuiPinData * pin_in = m_link->internalData().get<PinIn>();
@@ -182,8 +180,6 @@ public:
         ImGui::SameLine(0);
         pin_out->draw(fw);
 
-        draw_connection(fw);
-
         return calc;
     }
 
@@ -204,7 +200,7 @@ public:
         m_link->disconnect();
     }
 
-    inline void draw_connection(FlowView * /*fw*/) {
+    void draw_links(FlowView * ) override {
         if (m_link->getLinked() == NULL) return;
 
         GuiPinData * pin_out = m_link->internalData().get<PinOut>();
@@ -239,6 +235,8 @@ public:
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
         PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
 
+        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
+
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
         float posX = ImGui::GetCursorPosX();
@@ -249,8 +247,6 @@ public:
         ImGui::SameLine(0);
         ImGui::SetCursorPosX(posX + size - 40);
         pin_out->draw(fw);
-
-        draw_connection(fw);
 
         return calc;
     }
@@ -272,19 +268,18 @@ public:
         }
     }
 
-    inline void draw_connection(FlowView * /*fw*/) {
+    void draw_links(FlowView * ) override {
         if (m_link->getLinked() == NULL) return;
 
         GuiPinData * pin_in = m_link->internalData().get<PinIn>();
-
         if (pin_in == NULL) return;
 
         PinOut * pin_out = m_link->getLinked()->internalData().get<PinOut>();
-
         if (pin_out == NULL) return;
 
         ImColor color_link(255,255,255);
 
+        std::cout << "LINK DRAW " << m_linkID.AsPointer<void*>() << " " << pin_in->getId().AsPointer<void*>() << " <-> " << pin_out->getId().AsPointer<void*>() << std::endl;
         ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
     }
 
@@ -370,6 +365,27 @@ public:
         ed::EndNode();
 
         ImGui::PopStyleVar();
+    }
+
+
+    void draw_links(FlowView * fw) override {
+        for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
+            BaseDataLinkInOut * link = *it;
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link);
+            data_link->draw_links(fw);
+        }
+
+        for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
+            BaseDataLinkIn * link = *it;
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link);
+            data_link->draw_links(fw);
+        }
+
+        for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
+            BaseDataLinkOut * link = *it;
+            DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
+            data_link->draw_links(fw);
+        }
     }
 
     void show_terminal() {

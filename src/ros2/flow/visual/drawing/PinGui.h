@@ -87,6 +87,8 @@ public :
 
     virtual float draw(FlowView * fw,unsigned size) = 0;
 
+    virtual void draw_links(FlowView * fw) = 0;
+
     virtual void disconnect() = 0;
 
 };
