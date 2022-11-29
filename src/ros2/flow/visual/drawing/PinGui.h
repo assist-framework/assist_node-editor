@@ -11,11 +11,10 @@ class FlowView;
 class Connectable {
 public:
 
+
     virtual bool canConnect(Connectable * c) = 0;
 
     virtual void connect(Connectable * c) = 0;
-
-
 
     virtual const std::type_info & getTypeInfo() const = 0;
 
@@ -35,12 +34,16 @@ public:
 
     inline bool canConnect(GuiPinData * p) {
         if (p->type() == type()) return false;
-        return m_owner->canConnect(p->getOwner());
+
+        if (type()) return m_owner->canConnect(p->getOwner());
+        else return p->getOwner()->canConnect(m_owner);
     }
 
     inline void connect(GuiPinData * p) {
         if (p->type() == type()) return;
-        m_owner->connect(p->getOwner());
+
+        if (type()) m_owner->connect(p->getOwner());
+        else p->getOwner()->connect(m_owner);
     }
 
     virtual void draw(FlowView * fw) = 0;

@@ -169,7 +169,8 @@ class DataLinkOut : public DataLinkGui {
 public:
 
     DataLinkOut(BaseDataLinkOut * l)
-    : m_link(l) {}
+    : m_link(l)
+    , m_linkID(this) {}
 
     float draw(FlowView * fw,unsigned size) override {
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
@@ -180,6 +181,8 @@ public:
         ImGui::Text(m_link->getName().c_str());
         ImGui::SameLine(0);
         pin_out->draw(fw);
+
+        draw_connection(fw);
 
         return calc;
     }
@@ -201,10 +204,27 @@ public:
         m_link->disconnect();
     }
 
+    inline void draw_connection(FlowView * /*fw*/) {
+        if (m_link->getLinked() == NULL) return;
+
+        GuiPinData * pin_out = m_link->internalData().get<PinOut>();
+
+        if (pin_out == NULL) return;
+
+        PinIn * pin_in = m_link->getLinked()->internalData().get<PinIn>();
+
+        if (pin_in == NULL) return;
+
+        ImColor color_link(255,255,255);
+
+        ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+    }
+
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
     BaseDataLinkOut * m_link;
+    ed::LinkId m_linkID;
 };
 
 
@@ -212,7 +232,8 @@ class DataLinkInOut : public DataLinkGui {
 public:
 
     DataLinkInOut(BaseDataLinkInOut * l)
-    : m_link(l) {}
+    : m_link(l)
+    , m_linkID(this) {}
 
     float draw(FlowView * fw,unsigned size) override {
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
@@ -229,14 +250,43 @@ public:
         ImGui::SetCursorPosX(posX + size - 40);
         pin_out->draw(fw);
 
+        draw_connection(fw);
+
         return calc;
     }
 
     bool canConnect(Connectable * c) override {
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            return m_link->canConnect(node->getDataNode());
+        } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+            return m_link->canConnect(link_inout->m_link);
+        }
         return false;
     }
 
-    void connect(Connectable * c) override {}
+    void connect(Connectable * c) override {
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            return m_link->connect(node->getDataNode());
+        } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+            return m_link->connect(link_inout->m_link);
+        }
+    }
+
+    inline void draw_connection(FlowView * /*fw*/) {
+        if (m_link->getLinked() == NULL) return;
+
+        GuiPinData * pin_in = m_link->internalData().get<PinIn>();
+
+        if (pin_in == NULL) return;
+
+        PinOut * pin_out = m_link->getLinked()->internalData().get<PinOut>();
+
+        if (pin_out == NULL) return;
+
+        ImColor color_link(255,255,255);
+
+        ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+    }
 
     void disconnect() override {}
 
@@ -244,6 +294,7 @@ public:
 
 private:
     BaseDataLinkInOut * m_link;
+    ed::LinkId m_linkID;
 };
 
 
