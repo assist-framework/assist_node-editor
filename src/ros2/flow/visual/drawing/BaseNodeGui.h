@@ -4,7 +4,7 @@
 #include <ros2/flow/model/Base.h>
 #include <ros2/flow/visual/FlowView.h>
 
-#include <ros2/flow/graphics/GraphicsData.h>
+#include <ros2/flow/visual/graphics/GraphicsData.h>
 
 namespace ros2::flow::visual {
 

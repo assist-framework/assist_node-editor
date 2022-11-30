@@ -11,7 +11,7 @@
 #include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/model/DataNode.h>
 #include <ros2/flow/ObjectFactory.h>
-#include <ros2/flow/graphics/GraphicsData.h>
+#include <ros2/flow/visual/graphics/GraphicsData.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>

@@ -48,7 +48,6 @@ list(APPEND NODE_EDITOR_SOURCE_FILES
 find_package(ros2_flow REQUIRED)
 find_package(ros2_glfw REQUIRED)
 find_package(ros2_imgui REQUIRED)
-find_package(ros2_graphics REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${NODE_EDITOR_HEADER_FILES} ${NODE_EDITOR_SOURCE_FILES})
            
@@ -56,7 +55,6 @@ target_link_libraries(${PROJECT_NAME}
                       ros2_flow
                       ros2_glfw
                       ros2_imgui
-                      ros2_graphics
                       )
 
                       
