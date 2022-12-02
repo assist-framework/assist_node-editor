@@ -78,10 +78,8 @@ public:
         ImGui::TextUnformatted("Nodes");
         ImGui::Indent();
 
-        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
-            TaskNode* tn = dynamic_cast<TaskNode*>(*it);
-            if (tn == NULL) continue;
-
+        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+            TaskNode* tn = *it;
             BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(tn);
 
             bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
@@ -99,10 +97,8 @@ public:
         ImGui::TextUnformatted("Data");
         ImGui::Indent();
 
-        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
-            BaseDataNode* bn = dynamic_cast<BaseDataNode*>(*it);
-            if (bn == NULL) continue;
-
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            BaseDataNode* bn = (*it);
             BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,DataNodeGui>(bn);
 
             bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
@@ -238,7 +234,7 @@ public:
                 }
 
                 for (auto it=node->getNode()->getParams().cbegin();it!=node->getNode()->getParams().cend();it++) {
-                    flow::BaseParameter * params = *it;
+                    auto params = *it;
 
                     if (ImGui::TreeNode(params->getName().c_str())) {
                         auto data = params->internalData().get<WidgetData>();

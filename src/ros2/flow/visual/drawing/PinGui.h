@@ -48,6 +48,8 @@ public:
 
     virtual void draw(FlowView * fw) = 0;
 
+    std::string getInternalDataName() { return "GuiPinData"; }
+
 protected:
     virtual bool type() = 0; // true input / false output
 
@@ -90,6 +92,8 @@ public :
     virtual void draw_links(FlowView * fw) = 0;
 
     virtual void disconnect() = 0;
+
+    virtual std::string getInternalDataName() { return "DataLinkGui"; }
 
 };
 

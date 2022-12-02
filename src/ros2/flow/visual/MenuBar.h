@@ -267,6 +267,10 @@ public:
 //                    });
                 }
 
+                if (ImGui::MenuItem("Show Internal Data")) {
+                    m_showInternalData = true;
+                }
+
                 ImGui::EndMenu();
             }
 
@@ -297,14 +301,56 @@ public:
         if (m_showStats) showStats(fw);
         else ros2::flow::helper::AdvancedTimer::deActivate();
 
+        if (m_showInternalData)
+            showInternalData(fw);
+
         ImGui::SetCursorPosY(20);
 
 //        ImGui::Text("FPS: %.2f (%.2gms)", io.Framerate, io.Framerate ? 1000.0f / io.Framerate : 0.0f);
 
     }
 
+    void showInternalData(FlowView * fw) {
+        if (!ImGui::Begin("Internal Data", &m_showInternalData)) {
+            ImGui::End();
+            return;
+        }
+
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            BaseDataNode * node = *it;
+
+            if (ImGui::TreeNode(node->getName().c_str())) {
+                if (ImGui::TreeNode("Internal Data")) {
+                    for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {
+                        ImGui::TextUnformatted(it->second->getName().c_str());
+                    }
+
+                    ImGui::TreePop();
+                }
+                ImGui::TreePop();
+            }
+        }
+
+        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+            TaskNode * node = *it;
+
+            if (ImGui::TreeNode(node->getName().c_str())) {
+                if (ImGui::TreeNode("Internal Data")) {
+                    for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {
+                        ImGui::TextUnformatted(it->second->getName().c_str());
+                    }
+
+                    ImGui::TreePop();
+                }
+                ImGui::TreePop();
+            }
+        }
+
+        ImGui::End();
+    }
+
     void showStats(FlowView * fw) {
-        if (!ImGui::Begin("Stats", &m_showStats))
+        if (!ImGui::Begin("Stats", &m_showInternalData))
         {
             ImGui::End();
             return;
@@ -347,6 +393,7 @@ public:
 private:
     bool m_showStyleEditor;
     bool m_showStats;
+    bool m_showInternalData;
 
     // create a file browser instance
     ImGui::FileBrowser fileDialog;

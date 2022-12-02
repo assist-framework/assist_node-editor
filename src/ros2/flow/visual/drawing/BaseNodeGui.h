@@ -52,6 +52,8 @@ public:
         return result;
     }
 
+    std::string getInternalDataName() { return "BaseNodeGui"; }
+
 protected:
     ed::NodeId m_ID;
 };

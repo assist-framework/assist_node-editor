@@ -57,6 +57,8 @@ public:
 
     std::string getName() { return m_object->getName(); }
 
+    std::string getInternalDataName() { return "GraphicsData"; }
+
     bool hasErr() {
         return false;
 //        return ! m_object->serr.empty();

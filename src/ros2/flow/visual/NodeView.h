@@ -170,7 +170,7 @@ public:
                             flow::ClassEntry entry = it2->second.cbegin()->second;
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
-                                flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->getContext());
+                                flow::BaseNode * node = fw->getContext()->createObject(entry);
                                 auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
                                 data->setPosition(newNodePostion.x,newNodePostion.y);
 //                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
@@ -181,7 +181,7 @@ public:
                                     flow::ClassEntry entry = it3->second;
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
-                                        flow::BaseNode * node = flow::ObjectFactory::getInstance()->createObject(entry,fw->getContext());
+                                        flow::BaseNode * node = fw->getContext()->createObject(entry);
                                         auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
 //                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
 //                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
@@ -211,30 +211,34 @@ public:
         ed::Resume();
     }
 
-    BaseNodeGui * getGuiItem(flow::BaseNode * node) {
-        BaseNodeGui * gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui;
-
-        if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-            node->internalData().set<BaseNodeGui>(new NodeTaskGui(tn));
-        } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-            node->internalData().set<BaseNodeGui>(new DataNodeGui(dn));
-        }
-
-        return node->internalData().get<BaseNodeGui>();
-    }
-
     void draw(FlowView * fw) override {
         ed::Begin("Node editor", ImVec2(0, 0));
 
-        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
-            if (BaseNodeGui * gui = getGuiItem(*it))
-                gui->draw(fw);
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+
+            if (! gui) {
+                gui = new DataNodeGui(*it);
+                (*it)->internalData().set<BaseNodeGui>(gui);
+            }
+
+            gui->draw(fw);
         }
 
-        for (auto it=fw->getContext()->getObjects().cbegin();it!=fw->getContext()->getObjects().cend();it++) {
-            if (BaseNodeGui * gui = getGuiItem(*it))
-                gui->draw_links(fw);
+        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+
+            if (! gui) {
+                gui = new NodeTaskGui(*it);
+                (*it)->internalData().set<BaseNodeGui>(gui);
+            }
+
+            gui->draw(fw);
+        }
+
+        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+            if (gui) gui->draw_links(fw);
         }
 
         mouseClickPorts(fw);

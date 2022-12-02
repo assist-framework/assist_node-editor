@@ -6,6 +6,7 @@
 namespace ros2::flow::graphics {
 
 void SceneView::save(const std::string & filename, flow::Context * ctx,const Mat3x3d & R, const Vec4d & T) {
+#if 0
     TiXmlDocument xmlDoc;
 
     TiXmlElement view("View");
@@ -57,6 +58,7 @@ void SceneView::save(const std::string & filename, flow::Context * ctx,const Mat
     xmlDoc.InsertEndChild(decl);
     xmlDoc.InsertEndChild(view);
     xmlDoc.SaveFile(filename);
+#endif
 }
 
 }
