@@ -235,7 +235,7 @@ public:
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
         PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
 
-        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
+//        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
 
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
@@ -279,7 +279,7 @@ public:
 
         ImColor color_link(255,255,255);
 
-        std::cout << "LINK DRAW " << m_linkID.AsPointer<void*>() << " " << pin_in->getId().AsPointer<void*>() << " <-> " << pin_out->getId().AsPointer<void*>() << std::endl;
+//        std::cout << "LINK DRAW " << m_linkID.AsPointer<void*>() << " " << pin_in->getId().AsPointer<void*>() << " <-> " << pin_out->getId().AsPointer<void*>() << std::endl;
         ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
     }
 
