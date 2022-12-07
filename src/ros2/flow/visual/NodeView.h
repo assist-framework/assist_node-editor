@@ -15,6 +15,7 @@
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
+#include <ros2/flow/helper/XmlLoader.h>
 
 namespace ros2::flow::visual {
 
@@ -271,10 +272,10 @@ public:
     }
 
     void save(const std::string & filename, FlowView * fw) override {
-        std::cout << "save" << filename << ".view " << std::endl;
-        Mat3x3d R;
-        Vec4d T;
-        graphics::SceneView::save(filename + ".view", fw->getContext(),R,T);
+//        Mat3x3d R;
+//        Vec4d T;
+//        graphics::SceneView::save(filename + ".view", fw->getContext(),R,T);
+        flow::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
     }
 
     void load(const std::string & filename, FlowView * fw) override {

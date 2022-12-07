@@ -175,7 +175,7 @@ public:
     flow::BaseDataNode * getDataNode() { return m_data; }
 
     void dragAction(FlowView * /*fw*/) override {
-        auto data = m_data->internalData().get<graphics::GraphicsData>();
+        auto data = m_data->internalData().get_or_create<graphics::GraphicsData>(m_data);
         auto pos = ed::GetNodePosition(getId());
         data->setPosition(pos.x,pos.y);
     }

@@ -99,11 +99,13 @@ public:
         fileDialog.SetTypeFilters({ ".flow" });
 
 
-                if(fileDialog.HasSelected())
-                {
-                    std::cout << "Selected filename" << fileDialog.GetSelected().string() << std::endl;
-                    fileDialog.ClearSelected();
-                }
+        if(fileDialog.HasSelected())
+        {
+            std::cout << "Loading file : " << fileDialog.GetSelected().string() << " ..."<< std::endl;
+            helper::XmlLoader::loadXML(fileDialog.GetSelected().string(),fw->getContext());
+            fileDialog.ClearSelected();
+        }
+
 
 //        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
 //        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
@@ -223,7 +225,8 @@ public:
         fileDialog.Display();
         if(fileDialog.HasSelected())
         {
-            std::cout << "Selected filename" << fileDialog.GetSelected().string() << std::endl;
+            std::cout << "Loading file : " << fileDialog.GetSelected().string() << " ..."<< std::endl;
+            helper::XmlLoader::loadXML(fileDialog.GetSelected().string(),fw->getContext());
             fileDialog.ClearSelected();
         }
 
