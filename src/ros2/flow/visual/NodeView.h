@@ -11,7 +11,6 @@
 #include <ros2/flow/model/TaskNode.h>
 #include <ros2/flow/model/DataNode.h>
 #include <ros2/flow/ObjectFactory.h>
-#include <ros2/flow/visual/graphics/GraphicsData.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
@@ -137,6 +136,24 @@ public:
         ed::EndDelete();
     }
 
+	static void initializeObjectGUI(flow::BaseNode* node ,ImVec2 & newNodePosition )
+	{
+		flow::TaskNode * taskNode = dynamic_cast<flow::TaskNode*>(node);
+		if(taskNode) //If it's a task
+		{
+			auto gui = new NodeTaskGui(taskNode);
+			gui->setPosition(newNodePosition.x,newNodePosition.y);
+			taskNode->internalData().set<BaseNodeGui>(gui);
+		}
+		else
+		{
+			flow::BaseDataNode * dataNode = dynamic_cast<flow::BaseDataNode*>(node);
+			auto gui = new DataNodeGui(dataNode);
+			gui->setPosition(newNodePosition.x,newNodePosition.y);
+			dataNode->internalData().set<BaseNodeGui>(gui);
+		}
+	}
+
     void contextMenu(FlowView * fw) {
         auto openPopupPosition = ImGui::GetMousePos();
         ed::Suspend();
@@ -172,9 +189,7 @@ public:
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
                                 flow::BaseNode * node = fw->getContext()->createObject(entry);
-                                auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
-                                data->setPosition(newNodePostion.x,newNodePostion.y);
-//                                ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
+								initializeObjectGUI(node,newNodePostion);
                             }
                         } else {
                             if (ImGui::BeginMenu(it2->first.c_str())) {
@@ -183,11 +198,7 @@ public:
 
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = fw->getContext()->createObject(entry);
-                                        auto data = node->internalData().get_or_create<graphics::GraphicsData>(node);
-//                                        BaseNodeGui * gui = BaseNodeGui::getGuiData(node);
-//                                        if (! gui) std::cerr << "Cannot create guidata" << std::endl;
-//                                        else ed::SetNodePosition(ed::NodeId(gui), newNodePostion);
-                                        data->setPosition(newNodePostion.x,newNodePostion.y);
+										initializeObjectGUI(node,newNodePostion);
                                     }
                                 }
                                 ImGui::EndMenu();

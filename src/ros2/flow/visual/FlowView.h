@@ -10,7 +10,6 @@
 #include <external_imgui-node-editor.h>
 #include <ros2/flow/visual/drawing/PinGui.h>
 #include <ros2/flow/visual/drawing/CommentGui.h>
-#include <ros2/flow/visual/graphics/GraphicsData.h>
 #include <imgui_node_editor.h>
 #include <ros2/flow/visual/ImGuiWindow.h>
 

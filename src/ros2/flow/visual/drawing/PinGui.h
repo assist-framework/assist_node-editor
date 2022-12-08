@@ -8,15 +8,13 @@ namespace ros2::flow::visual {
 
 class FlowView;
 
-class Connectable {
+class Connectable : public Base {
 public:
 
 
     virtual bool canConnect(Connectable * c) = 0;
 
     virtual void connect(Connectable * c) = 0;
-
-    virtual const std::type_info & getTypeInfo() const = 0;
 
 };
 

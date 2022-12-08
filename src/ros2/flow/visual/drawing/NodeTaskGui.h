@@ -310,7 +310,7 @@ public:
 //        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        auto data = m_node->internalData().get_or_create<graphics::GraphicsData>(m_node);
+        auto data = m_node->internalData().get<BaseNodeGui>();
         ed::SetNodePosition(getId(),ImVec2(data->getPosition()[0],data->getPosition()[1]));
 
         ed::BeginNode(m_ID);
@@ -398,9 +398,8 @@ public:
     }
 
     void dragAction(FlowView * fw) override {
-        auto data = m_node->internalData().get<graphics::GraphicsData>();
         auto pos = ed::GetNodePosition(getId());
-        data->setPosition(pos.x,pos.y);
+        setPosition(pos.x,pos.y);
     }
 
     flow::BaseNode * getNode() override { return m_node; }
