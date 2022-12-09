@@ -113,8 +113,8 @@ public:
 
         ed::BeginNode(m_ID);
 
+		ed::SetNodePosition(getId(), ImVec2(getPosition()[0],getPosition()[1]));
         ImVec2 pos = ImGui::GetCursorPos();
-//        ImGui::SetCursorPos(pos);
 
         std::string templateName = "<" + m_data->getTemplateName() + ">";
         double class_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x;

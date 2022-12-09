@@ -283,15 +283,11 @@ public:
     }
 
     void save(const std::string & filename, FlowView * fw) override {
-//        Mat3x3d R;
-//        Vec4d T;
-//        graphics::SceneView::save(filename + ".view", fw->getContext(),R,T);
         flow::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
     }
 
     void load(const std::string & filename, FlowView * fw) override {
-        std::cout << "load" << filename << ".view (not yet implemented)" << std::endl;
-
+		//The view file is always loaded by the xml file loader to have it loaded even if loaded through ros2_main
     }
 
 private:
