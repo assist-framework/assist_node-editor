@@ -136,19 +136,19 @@ public:
         ed::EndDelete();
     }
 
-	static void initializeObjectGUI(flow::BaseNode* node ,ImVec2 & newNodePosition )
+	static inline void initializeObjectGUI(flow::BaseNode* node ,ImVec2 & newNodePosition )
 	{
-		flow::TaskNode * taskNode = dynamic_cast<flow::TaskNode*>(node);
-		if(taskNode) //If it's a task
+		flow::TaskNode * taskNode = dynamic_cast<flow::TaskNode*>(node) ;
+		flow::BaseDataNode * dataNode = dynamic_cast<flow::BaseDataNode*>(node);
+		if(taskNode ) //If it's a task
 		{
-			auto gui = new NodeTaskGui(taskNode);
+			NodeTaskGui* gui = new NodeTaskGui(taskNode); //!SEG FAULT
 			gui->setPosition(newNodePosition.x,newNodePosition.y);
 			taskNode->internalData().set<BaseNodeGui>(gui);
 		}
-		else
+		else if (dataNode )
 		{
-			flow::BaseDataNode * dataNode = dynamic_cast<flow::BaseDataNode*>(node);
-			auto gui = new DataNodeGui(dataNode);
+			DataNodeGui* gui = new DataNodeGui(dataNode);
 			gui->setPosition(newNodePosition.x,newNodePosition.y);
 			dataNode->internalData().set<BaseNodeGui>(gui);
 		}
@@ -227,7 +227,7 @@ public:
         ed::Begin("Node editor", ImVec2(0, 0));
 
         for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
-            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+			DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) {
                 gui = new DataNodeGui(*it);
@@ -238,7 +238,7 @@ public:
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+			NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
 
             if (! gui) {
                 gui = new NodeTaskGui(*it);
@@ -249,7 +249,7 @@ public:
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-            BaseNodeGui * gui = (*it)->internalData().get<BaseNodeGui>();
+			NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
             if (gui) gui->draw_links(fw);
         }
 

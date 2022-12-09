@@ -335,7 +335,7 @@ public:
 
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
             BaseDataLinkInOut * link = *it;
-            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link);
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link); //!SEG FAULT
             float calc = data_link->draw(fw,size.x);
             sz_inout = std::max(sz_inout,calc);
         }
@@ -377,7 +377,7 @@ public:
 
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
             BaseDataLinkIn * link = *it;
-            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link);
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link); //!SEG FAULT
             data_link->draw_links(fw);
         }
 
