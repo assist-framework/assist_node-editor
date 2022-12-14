@@ -8,6 +8,7 @@
 #include <ros2/flow/visual/drawing/PinGui.h>
 #include <ros2/flow/visual/WidgetFactory.h>
 #include <imgui_node_editor_internal.h>
+#include <imgui_node_editor_internal.inl>
 
 namespace ros2::flow::visual {
 

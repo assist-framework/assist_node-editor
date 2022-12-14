@@ -18,6 +18,9 @@
 
 namespace ros2::flow::visual {
 
+
+
+
 class NodeView : public GuiItem {
 public:
 
@@ -136,21 +139,24 @@ public:
         ed::EndDelete();
     }
 
-	static inline void initializeObjectGUI(flow::BaseNode* node ,ImVec2 & newNodePosition )
+	static inline void initializeObjectGUI(flow::BaseNode* node ,const ImVec2 & newNodePosition )
 	{
-		flow::TaskNode * taskNode = dynamic_cast<flow::TaskNode*>(node) ;
-		flow::BaseDataNode * dataNode = dynamic_cast<flow::BaseDataNode*>(node);
-		if(taskNode ) //If it's a task
+		flow::TaskNode * taskNode ;//= dynamic_cast<flow::TaskNode*>(node) ;
+		flow::BaseDataNode * dataNode ;// = dynamic_cast<flow::BaseDataNode*>(node);
+
+		if(taskNode = dynamic_cast<flow::TaskNode*>(node) ) //If it's a task
 		{
-			NodeTaskGui* gui = new NodeTaskGui(taskNode); //!SEG FAULT
+			NodeTaskGui* gui = new NodeTaskGui(taskNode);
 			gui->setPosition(newNodePosition.x,newNodePosition.y);
 			taskNode->internalData().set<BaseNodeGui>(gui);
+			return;
 		}
-		else if (dataNode )
+		else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
 		{
 			DataNodeGui* gui = new DataNodeGui(dataNode);
 			gui->setPosition(newNodePosition.x,newNodePosition.y);
 			dataNode->internalData().set<BaseNodeGui>(gui);
+			return;
 		}
 	}
 
@@ -168,8 +174,6 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
         if (ImGui::BeginPopup("Create New Node")) {
-            auto newNodePostion = openPopupPosition;
-
 
             ImGui::InputText("##edit", buffer, 127);
             std::map<std::string,//namespace
@@ -188,17 +192,17 @@ public:
                             flow::ClassEntry entry = it2->second.cbegin()->second;
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
-                                flow::BaseNode * node = fw->getContext()->createObject(entry);
-								initializeObjectGUI(node,newNodePostion);
+
+								flow::BaseNode * node = fw->getContext()->createObject(entry);
+								initializeObjectGUI(node,openPopupPosition);
                             }
                         } else {
                             if (ImGui::BeginMenu(it2->first.c_str())) {
                                 for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
                                     flow::ClassEntry entry = it3->second;
-
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = fw->getContext()->createObject(entry);
-										initializeObjectGUI(node,newNodePostion);
+										initializeObjectGUI(node,openPopupPosition);
                                     }
                                 }
                                 ImGui::EndMenu();

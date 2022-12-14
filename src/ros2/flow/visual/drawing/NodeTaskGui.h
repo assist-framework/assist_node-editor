@@ -310,7 +310,7 @@ public:
 //        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-        auto data = m_node->internalData().get<BaseNodeGui>();
+		NodeTaskGui* data = m_node->internalData().get<BaseNodeGui,NodeTaskGui>();
         ed::SetNodePosition(getId(),ImVec2(data->getPosition()[0],data->getPosition()[1]));
 
         ed::BeginNode(m_ID);
