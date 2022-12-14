@@ -139,36 +139,21 @@ public:
         ed::EndDelete();
     }
 
-	static inline void initializeObjectGUI(flow::BaseNode* node ,const ImVec2 & newNodePosition )
-	{
-		flow::TaskNode * taskNode ;//= dynamic_cast<flow::TaskNode*>(node) ;
-		flow::BaseDataNode * dataNode ;// = dynamic_cast<flow::BaseDataNode*>(node);
-
-		if(taskNode = dynamic_cast<flow::TaskNode*>(node) ) //If it's a task
-		{
-			NodeTaskGui* gui = new NodeTaskGui(taskNode);
-			gui->setPosition(newNodePosition.x,newNodePosition.y);
-			taskNode->internalData().set<BaseNodeGui>(gui);
-			return;
-		}
-		else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
-		{
-			DataNodeGui* gui = new DataNodeGui(dataNode);
-			gui->setPosition(newNodePosition.x,newNodePosition.y);
-			dataNode->internalData().set<BaseNodeGui>(gui);
-			return;
-		}
-	}
-
     void contextMenu(FlowView * fw) {
-        auto openPopupPosition = ImGui::GetMousePos();
+        static ImVec2 openPopupPosition;
+
+        bool open = false;
         ed::Suspend();
 
         if (ed::ShowBackgroundContextMenu()) {
+            open = true;
             ImGui::OpenPopup("Create New Node");
         }
 
         ed::Resume();
+
+        if(open) openPopupPosition = ImGui::GetMousePos();
+
 
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
@@ -194,7 +179,21 @@ public:
                             if (ImGui::MenuItem(entry._classname.c_str())) {
 
 								flow::BaseNode * node = fw->getContext()->createObject(entry);
-								initializeObjectGUI(node,openPopupPosition);
+
+                                flow::TaskNode * taskNode;// = dynamic_cast<flow::TaskNode*>(node) ;
+                                flow::BaseDataNode * dataNode;// = dynamic_cast<flow::BaseDataNode*>(node);
+                                if(taskNode = dynamic_cast<flow::TaskNode*>(node)) //If it's a task
+                                {
+                                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
+                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                    taskNode->internalData().set<BaseNodeGui>(gui);
+                                }
+                                else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
+                                {
+                                    DataNodeGui* gui = new DataNodeGui(dataNode);
+                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                    dataNode->internalData().set<BaseNodeGui>(gui);
+                                }
                             }
                         } else {
                             if (ImGui::BeginMenu(it2->first.c_str())) {
@@ -202,8 +201,22 @@ public:
                                     flow::ClassEntry entry = it3->second;
                                     if (ImGui::MenuItem(entry._templateName.c_str())) {
                                         flow::BaseNode * node = fw->getContext()->createObject(entry);
-										initializeObjectGUI(node,openPopupPosition);
-                                    }
+
+                                        flow::TaskNode * taskNode;// = dynamic_cast<flow::TaskNode*>(node) ;
+                                        flow::BaseDataNode * dataNode;// = dynamic_cast<flow::BaseDataNode*>(node);
+
+                                        if(taskNode = dynamic_cast<flow::TaskNode*>(node)) //If it's a task
+                                        {
+                                            NodeTaskGui* gui = new NodeTaskGui(taskNode);
+                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                            taskNode->internalData().set<BaseNodeGui>(gui);
+                                        }
+                                        else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
+                                        {
+                                            DataNodeGui* gui = new DataNodeGui(dataNode);
+                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                            dataNode->internalData().set<BaseNodeGui>(gui);
+                                        }                                    }
                                 }
                                 ImGui::EndMenu();
                             }
