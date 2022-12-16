@@ -283,7 +283,10 @@ public:
         ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
     }
 
-    void disconnect() override {}
+    void disconnect() override
+	{
+		m_link->disconnect();
+	}
 
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 

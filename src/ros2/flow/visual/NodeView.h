@@ -119,8 +119,9 @@ public:
             ed::LinkId linkId = 0;
             while (ed::QueryDeletedLink(&linkId))
             {
-                if (ed::AcceptDeletedItem()) {
+				if (ed::AcceptDeletedItem()) {
                     DataLinkGui * data = linkId.AsPointer<DataLinkGui>();
+
                     data->disconnect();
                 }
             }

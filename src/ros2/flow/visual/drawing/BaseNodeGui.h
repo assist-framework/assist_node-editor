@@ -56,7 +56,6 @@ public:
 
 
 	const Vec2d & getPosition() {
-//		std::cout<<""<<std::endl;
 		return d_position.getValue();
 	}
 
