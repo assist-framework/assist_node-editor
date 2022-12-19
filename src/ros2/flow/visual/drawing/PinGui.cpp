@@ -3,7 +3,7 @@
 
 namespace ros2::flow::visual {
 
-static void DrawPinIcon(const std::type_info & type_info, bool connected = false, int alpha = 255) {
+static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = false, int alpha = 255) {
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 //        ImColor  color = GetIconColor(pin.Type);
 //        color.Value.w = alpha / 255.0f;
@@ -28,18 +28,18 @@ static void DrawPinIcon(const std::type_info & type_info, bool connected = false
 
     const int s_PinIconSize = 24;
     ImColor color(R, G, B);
-    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, !hasCallBack, color, ImColor(32, 32, 32, alpha));
 }
 
-void PinIn::draw(FlowView * /*fw*/) {
+void PinIn::draw(FlowView * /*fw*/, bool callBack) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-    DrawPinIcon(m_info);
+    DrawPinIcon(m_info,callBack);
     ed::EndPin();
 }
 
-void PinOut::draw(FlowView * /*fw*/) {
+void PinOut::draw(FlowView * /*fw*/, bool callBack) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_info);
+    DrawPinIcon(m_info,callBack);
     ed::EndPin();
 }
 

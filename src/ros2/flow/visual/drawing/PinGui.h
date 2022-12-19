@@ -44,7 +44,7 @@ public:
         else p->getOwner()->connect(m_owner);
     }
 
-    virtual void draw(FlowView * fw) = 0;
+    virtual void draw(FlowView * fw, bool callBack = true) = 0;
 
     std::string getInternalDataName() { return "GuiPinData"; }
 
@@ -65,7 +65,7 @@ public:
     PinIn(Connectable * owner)
     : GuiPinData(owner) {}
 
-    void draw(FlowView * fw) override;
+    void draw(FlowView * fw, bool callBack = true) override;
 
     bool type() override { return true; }
 
@@ -77,7 +77,7 @@ public:
     PinOut(Connectable * owner)
     : GuiPinData(owner) {}
 
-    void draw(FlowView * fw);
+    void draw(FlowView * fw, bool callBack = true);
 
     bool type() override { return false; }
 };

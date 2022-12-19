@@ -116,7 +116,7 @@ public:
 
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 
-        pin_in->draw(fw);
+        pin_in->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
         ImGui::SameLine(0);
         ImGui::Text(m_link->getName().c_str());
 
@@ -135,8 +135,12 @@ public:
         if (pin_out == NULL) return;
 
         ImColor color_link(255,255,255);
+        ImColor color_link_noCallBack(100,100,100);
+		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+        	ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+		else
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
-        ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
     }
 
     bool canConnect(Connectable * c) override {
@@ -178,7 +182,7 @@ public:
 
         ImGui::Text(m_link->getName().c_str());
         ImGui::SameLine(0);
-        pin_out->draw(fw);
+        pin_out->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
 
         return calc;
     }
@@ -211,10 +215,14 @@ public:
 
         if (pin_in == NULL) return;
 
-        ImColor color_link(255,255,255);
+		ImColor color_link(255,255,255);
+		ImColor color_link_noCallBack(100,100,100);
+		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+		else
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
-        ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-    }
+	}
 
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
@@ -240,13 +248,13 @@ public:
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
         float posX = ImGui::GetCursorPosX();
-        pin_in->draw(fw);
+        pin_in->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
         ImGui::SameLine(0);
         ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
         ImGui::Text(m_link->getName().c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPosX(posX + size - 40);
-        pin_out->draw(fw);
+        pin_out->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
 
         return calc;
     }
@@ -277,11 +285,14 @@ public:
         PinOut * pin_out = m_link->getLinked()->internalData().get<PinOut>();
         if (pin_out == NULL) return;
 
-        ImColor color_link(255,255,255);
+		ImColor color_link(255,255,255);
+		ImColor color_link_noCallBack(100,100,100);
+		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+		else
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
-//        std::cout << "LINK DRAW " << m_linkID.AsPointer<void*>() << " " << pin_in->getId().AsPointer<void*>() << " <-> " << pin_out->getId().AsPointer<void*>() << std::endl;
-        ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-    }
+	}
 
     void disconnect() override
 	{
