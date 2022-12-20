@@ -309,7 +309,7 @@ public:
 				ImGui::EndMenu();
 			}
 
-			if (true | fw->getContext()->getCustomPluginMethods().size())
+			if ( fw->getContext()->getCustomPluginMethods().size())
 			{
 				if (ImGui::BeginMenu("Plugins methods"))
 				{
