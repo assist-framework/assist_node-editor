@@ -110,6 +110,14 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
 
+	for (auto it = getContext()->internalData().cbegin(); it != getContext()->internalData().cend(); ++it)
+	{
+		GuiInternalData * GuiID;
+		if(GuiID = dynamic_cast<GuiInternalData*>(it->second.get()))
+		{
+			GuiID->draw(getContext());
+		}
+	}
 
 }
 
