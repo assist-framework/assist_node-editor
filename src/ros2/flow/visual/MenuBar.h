@@ -230,70 +230,100 @@ public:
             fileDialog.ClearSelected();
         }
 
-        if (ImGui::BeginMainMenuBar()) {
-            if (ImGui::BeginMenu("File")) {
-                if (ImGui::MenuItem("Open")) {
-                    doOpen(fw);
-                }
+        if (ImGui::BeginMainMenuBar())
+		{
+			if (ImGui::BeginMenu("File"))
+			{
+				if (ImGui::MenuItem("Open"))
+				{
+					doOpen(fw);
+				}
 
-                std::string scene = ros2::flow::helper::FileRepository::getScenePath();
-                if (! scene.empty()) {
-                    if (ImGui::MenuItem("Save")) {
-                        doSave(scene,fw);
-                    }
-                }
+				std::string scene = ros2::flow::helper::FileRepository::getScenePath();
+				if (!scene.empty())
+				{
+					if (ImGui::MenuItem("Save"))
+					{
+						doSave(scene, fw);
+					}
+				}
 
-                if (ImGui::MenuItem("Save as")) {
-                    doSaveAs(fw);
-                }
+				if (ImGui::MenuItem("Save as"))
+				{
+					doSaveAs(fw);
+				}
 
-                ImGui::EndMenu();
-            }
+				ImGui::EndMenu();
+			}
 
-            if (ImGui::BeginMenu("View")) {
-                if (ImGui::MenuItem("Zoom to Content")) {
-                    ed::NavigateToContent();
-                }
+			if (ImGui::BeginMenu("View"))
+			{
+				if (ImGui::MenuItem("Zoom to Content"))
+				{
+					ed::NavigateToContent();
+				}
 
-                if (ImGui::MenuItem("Edit Style")) {
-                    m_showStyleEditor = true;
-                }
+				if (ImGui::MenuItem("Edit Style"))
+				{
+					m_showStyleEditor = true;
+				}
 
-                if (ImGui::MenuItem("Show Stats")) {
-                    m_showStats = true;
-                    ros2::flow::helper::AdvancedTimer::activate();
+				if (ImGui::MenuItem("Show Stats"))
+				{
+					m_showStats = true;
+					ros2::flow::helper::AdvancedTimer::activate();
 
 //                    ros2::flow::helper::Scheduler::executeAsync([=]() {
 //                        ros2::flow::visual::StateFrame * stat = new ros2::flow::visual::StateFrame();
 //                        auto window_stat = ros2::flow::visual::MainWindow::create<ros2::flow::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
 //                        if (window_stat==NULL) std::cerr << "Cannot create stat window" << std::endl;
 //                    });
-                }
+				}
 
-                if (ImGui::MenuItem("Show Internal Data")) {
-                    m_showInternalData = true;
-                }
+				if (ImGui::MenuItem("Show Internal Data"))
+				{
+					m_showInternalData = true;
+				}
 
-                ImGui::EndMenu();
-            }
+				ImGui::EndMenu();
+			}
 
 
-            if (ImGui::BeginMenu("Plugins")) {
-                if (ImGui::MenuItem("load...")) {
-                    doLoadPlugin();
-                }
+			if (ImGui::BeginMenu("Plugins"))
+			{
+				if (ImGui::MenuItem("load..."))
+				{
+					doLoadPlugin();
+				}
 
-                std::set<std::string> plugins;
-                flow::helper::PluginRepository::getLoadedPlugins(plugins);
-                for (auto it=plugins.cbegin();it!=plugins.cend();it++) {
-                    if (ImGui::MenuItem((*it).c_str())) {
+				std::set<std::string> plugins;
+				flow::helper::PluginRepository::getLoadedPlugins(plugins);
+				for (auto it = plugins.cbegin(); it != plugins.cend(); it++)
+				{
+					if (ImGui::MenuItem((*it).c_str()))
+					{
 
-                    }
-                }
+					}
+				}
 
-                ImGui::EndMenu();
-            }
+				ImGui::EndMenu();
+			}
 
+			if (true | fw->getContext()->getCustomPluginMethods().size())
+			{
+				if (ImGui::BeginMenu("Plugins methods"))
+				{
+					for (auto it = fw->getContext()->getCustomPluginMethods().cbegin(); it != fw->getContext()->getCustomPluginMethods().cend(); it++)
+					{
+						if (ImGui::MenuItem((*it).first.c_str()))
+						{
+							(*it).second(fw->getContext());
+						}
+					}
+					ImGui::EndMenu();
+
+				}
+			}
 
             ImGui::EndMainMenuBar();
         }
