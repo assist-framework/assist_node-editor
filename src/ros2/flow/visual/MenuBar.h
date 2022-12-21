@@ -22,6 +22,42 @@
 
 namespace ros2::flow::visual {
 
+
+typedef typename std::function<void(Context *)> CustomPluginMethods;
+
+
+class CustomPluginMethodsContainer : public InternalDataContainer::InternalData
+{
+public:
+	CustomPluginMethodsContainer() = default;
+	virtual ~CustomPluginMethodsContainer() = default;
+
+	void addCustomMethod(std::string tn, CustomPluginMethods& method) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend())
+		{
+			m_customMethods.insert(std::make_pair(tn,method));
+		}
+		else
+		{
+			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
+		}
+	}
+
+	void delCustomMethod(std::string& tn) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend()) return;
+		m_customMethods.erase(it);
+	}
+
+	const std::map<std::string,CustomPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
+
+
+private:
+	std::map<std::string,CustomPluginMethods> m_customMethods;
+};
+
+
 class MenuBar : public GuiItem {
 public:
 
@@ -309,11 +345,11 @@ public:
 				ImGui::EndMenu();
 			}
 
-			if ( fw->getContext()->getCustomPluginMethods().size())
+			if ( fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().size())
 			{
 				if (ImGui::BeginMenu("Plugins methods"))
 				{
-					for (auto it = fw->getContext()->getCustomPluginMethods().cbegin(); it != fw->getContext()->getCustomPluginMethods().cend(); it++)
+					for (auto it = fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().cbegin(); it != fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().cend(); it++)
 					{
 						if (ImGui::MenuItem((*it).first.c_str()))
 						{
