@@ -3,18 +3,38 @@
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/MenuBar.h>
 
+std::istream& operator>>(std::istream& in ,ImRect& cam)
+{
+	double mx,my,Mx,My;
+	in >> mx;
+	in >> my;
+	in >> Mx;
+	in >> My;
+	cam = ImRect(mx,my,Mx,My);
+	return in;
+}
+
+std::ostream& operator<<(std::ostream& out ,const ImRect& cam)
+{
+	return out<<cam.Min.x<<" "<<cam.Min.y<<" "<<cam.Max.x<<" "<<cam.Max.y;
+}
+
+
 namespace ros2::flow::visual {
 
 FlowView::FlowView(Context * fc)
 : m_context(fc) {
     m_Editor = ed::CreateEditor(NULL);
     ed::SetCurrentEditor(m_Editor);
+//	reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->NavigateTo()
 
 //    s_HeaderBackground = Application_LoadTexture("Data/BlueprintBackground.png");
 //    s_SaveIcon         = Application_LoadTexture("Data/ic_save_white_24dp.png");
 //    s_RestoreIcon      = Application_LoadTexture("Data/ic_restore_white_24dp.png");
 
-
+//	m_NavigateAction.m_Scroll;
+//	m_NavigateAction.m_Zoom;
+//	m_NavigateAction.m_VisibleRect;
 //    //auto& io = ImGui::GetIO();
 
 
@@ -109,6 +129,10 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->draw(this);
+
+
+	getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor));
+	getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetViewRect());
 
 	for (auto it = getContext()->internalData().cbegin(); it != getContext()->internalData().cend(); ++it)
 	{

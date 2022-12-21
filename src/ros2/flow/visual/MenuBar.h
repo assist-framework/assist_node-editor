@@ -345,11 +345,12 @@ public:
 				ImGui::EndMenu();
 			}
 
-			if ( fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().size())
+			CustomPluginMethodsContainer * CPMC = fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>();
+			if ( CPMC && CPMC->getCustomPluginMethods().size())
 			{
 				if (ImGui::BeginMenu("Plugins methods"))
 				{
-					for (auto it = fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().cbegin(); it != fw->getContext()->internalData().get_or_create<CustomPluginMethodsContainer>()->getCustomPluginMethods().cend(); it++)
+					for (auto it = CPMC->getCustomPluginMethods().cbegin(); it != CPMC->getCustomPluginMethods().cend(); it++)
 					{
 						if (ImGui::MenuItem((*it).first.c_str()))
 						{

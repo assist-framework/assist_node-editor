@@ -12,6 +12,14 @@
 #include <ros2/flow/visual/drawing/CommentGui.h>
 #include <imgui_node_editor.h>
 #include <ros2/flow/visual/ImGuiWindow.h>
+#include <imgui_node_editor_internal.h>
+#include "imgui_extra_math.h"
+#include "imgui_extra_math.inl"
+
+
+std::istream& operator>>(std::istream& in ,ImRect& cam);
+std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
+
 
 namespace ros2::flow::visual {
 
@@ -27,6 +35,29 @@ public:
     virtual void save(const std::string & , FlowView *) {}
 
     virtual void load(const std::string & , FlowView *) {}
+
+};
+
+class GuiLocation : public InternalDataWithParams
+{
+public:
+	Params<ImRect> d_viewLocation;
+
+	GuiLocation()
+	: d_viewLocation(initParams(&d_viewLocation,"viewLocation","view location"))
+	, hasBeenApplied(false)
+	{}
+
+	void applySavedLocationIfFirstTime(ax::NodeEditor::Detail::EditorContext* editor)
+	{
+		if(!hasBeenApplied)
+		{
+			editor->NavigateTo(d_viewLocation.getValue(), true,0);
+			hasBeenApplied = true;
+		}
+	}
+
+	bool hasBeenApplied;
 
 };
 
