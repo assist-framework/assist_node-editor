@@ -251,7 +251,46 @@ public:
                     }
                 }
 
-                ImGui::TreePop();
+				if (ImGui::TreeNode("Parametric internal data"))
+				{
+					for (auto it = node->getNode()->internalData().cbegin(); it != node->getNode()->internalData().cend(); it++)
+					{
+						InternalDataWithParams *IDWP;
+						if (IDWP = dynamic_cast<InternalDataWithParams *>(it->second.get()))
+						{
+							if (ImGui::TreeNode(it->second->getName().c_str()))
+							{
+								for (auto it = IDWP->getParams().cbegin();
+									 it != IDWP->getParams().cend(); it++)
+								{
+									auto params = *it;
+
+									if (ImGui::TreeNode(params->getName().c_str()))
+									{
+										auto data = params->internalData().get<WidgetData>();
+
+										if (data == NULL)
+										{
+											auto new_data = WidgetFactory::getFactory()->create(params);
+											params->internalData().set<WidgetData>(new_data);
+											data = new_data;
+										}
+
+										data->draw(-1, -1);
+
+										ImGui::TreePop();
+									}
+								}
+								ImGui::TreePop();
+
+							}
+
+						}
+					}
+					ImGui::TreePop();
+				}
+
+				ImGui::TreePop();
             }
 
 //            ImGui::Unindent();
