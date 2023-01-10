@@ -490,7 +490,7 @@ public:
     }
 
     void showStats(FlowView * fw) {
-        if (!ImGui::Begin("Stats", &m_showInternalData))
+        if (!ImGui::Begin("Stats", &m_showStats))
         {
             ImGui::End();
             return;
