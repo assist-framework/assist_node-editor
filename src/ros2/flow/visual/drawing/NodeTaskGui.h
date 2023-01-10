@@ -329,11 +329,14 @@ public:
 
         ed::BeginNode(m_ID);
 
-        auto textWidth = ImGui::CalcTextSize(m_node->getName().c_str()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize("<Task>").x * 0.5 - 10);
-        ImGui::TextUnformatted("<Task>");
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - textWidth * 0.5 - 10);
-        ImGui::TextUnformatted(m_node->getName().c_str());
+
+		std::string taskType = std::string("TaskNode<") + m_node->getClassName() + std::string(">");
+
+
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(m_node->getName().c_str()).x * 0.5 - 10);
+		ImGui::TextUnformatted(m_node->getName().c_str());
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(taskType.c_str()).x * 0.5 - 10);
+		ImGui::TextUnformatted(taskType.c_str());
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),

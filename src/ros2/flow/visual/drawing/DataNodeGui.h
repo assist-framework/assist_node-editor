@@ -118,8 +118,9 @@ public:
         ImVec2 pos = ImGui::GetCursorPos();
 
         std::string templateName = "<" + m_data->getTemplateName() + ">";
-        double class_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x;
-        double template_size = ImGui::CalcTextSize(templateName.c_str()).x;
+        double class_template_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x + ImGui::CalcTextSize(templateName.c_str()).x;
+
+        double name_size = ImGui::CalcTextSize(m_data->getName().c_str()).x;
 
         PinIn * pin_in = m_data->internalData().get_or_create<PinIn>(this);
         PinOut * pin_out = m_data->internalData().get_or_create<PinOut>(this);
@@ -130,13 +131,12 @@ public:
         pin_out->draw(fw);
 
         //text
-        ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - class_size * 0.5 - RESIZE_PADDING,pos.y));
-        ImGui::TextUnformatted(m_data->getClassName().c_str());
-        if (! m_data->getTemplateName().empty()) {
-            std::string templateName = "<" + m_data->getTemplateName() + ">";
-            ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - template_size * 0.5 - RESIZE_PADDING,pos.y+15));
-            ImGui::TextUnformatted(templateName.c_str());
-        }
+		ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - name_size * 0.5 - RESIZE_PADDING,pos.y));
+		ImGui::TextUnformatted(m_data->getName().c_str());
+        ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - class_template_size * 0.5 - RESIZE_PADDING,pos.y+15));
+        ImGui::TextUnformatted((m_data->getClassName()+templateName).c_str());
+
+
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
@@ -150,7 +150,7 @@ public:
         double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 
-        double padding_width = std::max(class_size,template_size) + 80 - NODE_PADDING.x - NODE_PADDING.z;
+        double padding_width = std::max(class_template_size,name_size) + 80 - NODE_PADDING.x - NODE_PADDING.z;
         double padding_height = m_resize.height() - (header_height + 16);
 
         m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
