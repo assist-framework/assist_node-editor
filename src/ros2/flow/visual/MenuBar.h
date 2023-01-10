@@ -386,16 +386,90 @@ public:
             return;
         }
 
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+
+		if (ImGui::TreeNode("Context"))
+		{
+			for (auto it=fw->getContext()->internalData().cbegin();it!=fw->getContext()->internalData().cend();it++)
+			{
+				InternalDataWithParams* IDWP;
+				if(IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get()))
+				{
+					if (ImGui::TreeNode(it->second->getName().c_str()))
+					{
+						for (auto it = IDWP->getParams().cbegin();
+							 it != IDWP->getParams().cend(); it++)
+						{
+							auto params = *it;
+
+							if (ImGui::TreeNode(params->getName().c_str()))
+							{
+								auto data = params->internalData().get<WidgetData>();
+
+								if (data == NULL)
+								{
+									auto new_data = WidgetFactory::getFactory()->create(params);
+									params->internalData().set<WidgetData>(new_data);
+									data = new_data;
+								}
+
+								data->draw(-1, -1);
+
+								ImGui::TreePop();
+							}
+						}
+
+						ImGui::TreePop();
+					}
+
+				}
+				else
+					ImGui::TextUnformatted(it->second->getName().c_str());
+			}
+			ImGui::TreePop();
+		}
+
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++)
+		{
             BaseDataNode * node = *it;
 
-            if (ImGui::TreeNode(node->getName().c_str())) {
-                if (ImGui::TreeNode("Internal Data")) {
-                    for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {
-                        ImGui::TextUnformatted(it->second->getName().c_str());
-                    }
+            if (ImGui::TreeNode(node->getName().c_str()))
+			{
+				for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++)
+				{
+					InternalDataWithParams* IDWP;
+					if(IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get()))
+					{
+						if (ImGui::TreeNode(it->second->getName().c_str()))
+						{
+							for (auto it = IDWP->getParams().cbegin();
+								 it != IDWP->getParams().cend(); it++)
+							{
+								auto params = *it;
 
-                    ImGui::TreePop();
+								if (ImGui::TreeNode(params->getName().c_str()))
+								{
+									auto data = params->internalData().get<WidgetData>();
+
+									if (data == NULL)
+									{
+										auto new_data = WidgetFactory::getFactory()->create(params);
+										params->internalData().set<WidgetData>(new_data);
+										data = new_data;
+									}
+
+									data->draw(-1, -1);
+
+									ImGui::TreePop();
+								}
+							}
+							ImGui::TreePop();
+
+						}
+
+					}
+					else
+						ImGui::TextUnformatted(it->second->getName().c_str());
+
                 }
                 ImGui::TreePop();
             }
@@ -405,13 +479,9 @@ public:
             TaskNode * node = *it;
 
             if (ImGui::TreeNode(node->getName().c_str())) {
-                if (ImGui::TreeNode("Internal Data")) {
-                    for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {
-                        ImGui::TextUnformatted(it->second->getName().c_str());
-                    }
-
-                    ImGui::TreePop();
-                }
+				for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {
+					ImGui::TextUnformatted(it->second->getName().c_str());
+				}
                 ImGui::TreePop();
             }
         }
