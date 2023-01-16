@@ -62,6 +62,7 @@ class MenuBar : public GuiItem {
 public:
 
     MenuBar() {
+        m_showInternalData = false;
         m_showStyleEditor = false;
         m_showStats = false;
     }
