@@ -217,7 +217,7 @@ public:
             if (ImGui::TreeNode(node->getNode()->getName().c_str())) {
 //            ImGui::Text(node->getNode()->getName().c_str());
 
-                if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node->getNode())) {
+                if (BaseDataContainer * dn = dynamic_cast<BaseDataContainer*>(node->getNode())) {
                     if (ImGui::TreeNode("Value")) {
 
                         auto data = dn->internalData().get<WidgetData>();
