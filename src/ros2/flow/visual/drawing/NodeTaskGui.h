@@ -141,9 +141,9 @@ public:
 
 	void connect(Connectable * c) override {
 		if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-			return m_link->connect(node->getDataNode());
+			m_link->connect(node->getDataNode());
 		} else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			return m_link->connect(link_inout->m_link);
+			m_link->connect(link_inout->m_link);
 		}
 	}
 
@@ -235,7 +235,7 @@ public:
         if (auto node = dynamic_cast<DataNodeGui*>(c)) {
             m_link->connect(node->getDataNode());
         } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			return m_link->connect(link_inout->getLink());
+			m_link->connect(link_inout->getLink());
 		}
     }
 

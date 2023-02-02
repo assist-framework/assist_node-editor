@@ -54,7 +54,17 @@ public:
                     if (lowerclass.find(filter) == std::string::npos) continue;
                 }
 
-                mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
+				if((entry._classname == std::string("DataNode"))&&(entry._templateName.size()>6))
+				{
+					if(entry._templateName.substr(0,6)==std::string("ros2::"))
+					{
+						mapfactory[entry._templateName.substr(0,entry._templateName.find("::",7))][entry._classname][entry._templateName] = entry;
+						continue;
+					}
+				}
+
+				mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
+
             }
         }
         return mapfactory;
@@ -170,11 +180,12 @@ public:
             for (auto it = mapfactory.cbegin();it!=mapfactory.cend();it++) {
                 if (it->second.empty()) continue;
 
-                if (ImGui::BeginMenu(it->first.c_str())) {
+                if (ImGui::BeginMenu(it->first.c_str()))
+				{
 
                     for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
 
-                        if (it2->second.size()==1) {
+                        if ((it2->second.size()==1) && (it2->second.cbegin()->second._classname!=std::string("DataNode"))) {
                             flow::ClassEntry entry = it2->second.cbegin()->second;
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
@@ -200,7 +211,8 @@ public:
                             if (ImGui::BeginMenu(it2->first.c_str())) {
                                 for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
                                     flow::ClassEntry entry = it3->second;
-                                    if (ImGui::MenuItem(entry._templateName.c_str())) {
+                                    if (ImGui::MenuItem(entry._templateName.c_str()))
+									{
                                         flow::BaseNode * node = fw->getContext()->createObject(entry);
 
                                         flow::TaskNode * taskNode;// = dynamic_cast<flow::TaskNode*>(node) ;
@@ -217,7 +229,8 @@ public:
                                             DataNodeGui* gui = new DataNodeGui(dataNode);
                                             gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                                             dataNode->internalData().set<BaseNodeGui>(gui);
-                                        }                                    }
+                                        }
+									}
                                 }
                                 ImGui::EndMenu();
                             }

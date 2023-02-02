@@ -44,7 +44,7 @@ public:
 		}
 	}
 
-	void delCustomMethod(std::string& tn) {
+	void delCustomMethod(std::string tn) {
 		auto it = m_customMethods.find(tn);
 		if (it == m_customMethods.cend()) return;
 		m_customMethods.erase(it);
