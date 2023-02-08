@@ -53,7 +53,7 @@ public:
 
             ImVec2 size_resize(w ,h);
 
-            ImVec2 posHeader = ImGui::GetCursorPos();
+            ImVec2 posHeader = ImGui::GetCursorScreenPos();
             ImGui::Dummy(size_resize);
             builder.m_GroupBounds = ImRect(posHeader, posHeader + size_resize);
             builder.m_GroupBounds.Floor();
@@ -146,7 +146,8 @@ public:
         ImGui::Spacing();
 
 
-        ImVec2 posHeader = ImGui::GetCursorPos();
+        ImVec2 posHeader = ImGui::GetCursorScreenPos();
+        ImVec2 posWidgetHeader = ImGui::GetCursorPos();
         double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 
@@ -171,7 +172,7 @@ public:
             ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(rect_width, widget_height),
                 ImColor(250, 0, 50), ImGui::GetTextLineHeight() * 0.25f);
 
-            ImGui::SetCursorPos(posHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
+            ImGui::SetCursorPos(posWidgetHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
 //            ImGui::BeginChild("widget",ImVec2(widget_width,widget_height),true);
             widget->draw(widget_width,widget_height);
 //            ImGui::EndChild();

@@ -21,13 +21,18 @@ namespace ros2::flow::visual {
 
 
 
-class NodeView : public GuiItem {
+class NodeView : public MainGuiItem {
 public:
 
     NodeView() {
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
     }
+
+	virtual std::string getName()
+	{
+		return std::string("NodeView");
+	}
 
     std::string toLower(const std::string & str) {
         std::locale loc;
@@ -254,10 +259,17 @@ public:
         ed::Resume();
     }
 
+
     void draw(FlowView * fw) override {
+
         ed::Begin("Node editor", ImVec2(0, 0));
 
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+
+		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
+			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
+
+
+		for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
 			DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) {

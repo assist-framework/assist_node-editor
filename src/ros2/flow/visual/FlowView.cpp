@@ -2,6 +2,7 @@
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/MenuBar.h>
+#include <ros2/flow/helper/NameDecoder.h>
 
 std::istream& operator>>(std::istream& in ,ImRect& cam)
 {
@@ -40,9 +41,20 @@ FlowView::FlowView(Context * fc)
 
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuBar()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
-    m_gui_items.push_back(std::unique_ptr<GuiItem>(new NodeView()));
+	m_NodeView = std::shared_ptr<NodeView>(new NodeView());
 
-    m_alpha = 0.95;
+	ros2::flow::visual::CustomViewPluginMethods drawFunc = [a = m_NodeView](FlowView* ctx ) -> void {
+		a->draw(ctx);	};
+
+	ros2::flow::visual::CustomViewPluginMethods func = [a = m_NodeView,drawFunc](FlowView* ctx ) -> void {
+
+		ctx->addMainGuiItem(std::string("Node view"),drawFunc);
+	};
+
+	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addCustomMethod(std::string("Node view"),func);
+	addMainGuiItem(std::string("Node view"),drawFunc);
+
+	m_alpha = 0.95;
     m_resize_padding = 2.0;
 }
 
@@ -83,56 +95,74 @@ FlowView::~FlowView() {
 //    m_connections.insert(Connection::SPtr(new Connection(src,dst)));
 //}
 
+void FlowView::addMainGuiItem(std::string s,CustomViewPluginMethods m)
+{
+	m_main_gui_items.insert(std::make_pair(s,std::make_pair(m,true)));
+}
+
 void FlowView::imgui_frame(ImGuiMainWindow *) {
-    ed::SetCurrentEditor(m_Editor);
-
-//    //first we invalidate all connections
-//    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-//        (*it)->invalidate();
-//    }
-
-//    //synchronize objects before drawing anything
-//    for (auto it=m_context->getObjects().cbegin();it!=m_context->getObjects().cend();it++) {
-//        if (m_nodes.find(*it)==m_nodes.cend()) {
-//            BaseNodeGui * gui = createGuiItem(*it);
-
-//            if (gui)
-//                m_nodes[*it] = std::shared_ptr<BaseNodeGui>(gui);
-//        }
-//    }
-
-//    //we erase deleted object and we validate the connections
-//    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();) {
-//        if (m_context->getObjects().find(it->first) == m_context->getObjects().cend()) {
-//            m_nodes.erase(it++);
-//        } else {
-//            it->second->validateConnections(this); //we validate all active connections
-
-//            ++it;
-//        }
-//    }
-
-//    //now we delete unused connections
-//    for (auto it=m_connections.cbegin();it!=m_connections.cend();) {
-//        if ((*it)->isValid()) ++it;
-//        else m_connections.erase(it++);
-//    }
+	ed::SetCurrentEditor(m_Editor);
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
-//    m_selectedLinks.resize(ed::GetSelectedObjectCount());
 
     int nodeCount = ed::GetSelectedNodes(m_selectedNodes.data(), static_cast<int>(m_selectedNodes.size()));
-//    int linkCount = ed::GetSelectedLinks(m_selectedLinks.data(), static_cast<int>(m_selectedLinks.size()));
 
     m_selectedNodes.resize(nodeCount);
-//    m_selectedLinks.resize(linkCount);
-
-    for (unsigned i=0;i<m_gui_items.size();i++)
-        m_gui_items[i]->draw(this);
 
 
-	getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor));
-	getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetViewRect());
+
+	for (unsigned i=0;i<m_gui_items.size();i++)
+	{
+		LeftPane * LPP;
+		if(LPP = dynamic_cast<LeftPane*>(m_gui_items[i].get()))
+			LPP->draw(this,!m_main_gui_items.empty());
+		else
+			m_gui_items[i]->draw(this);
+
+	}
+
+
+	auto mainViewID = ImGui::GetID("Main view");
+	ImGui::PushID(mainViewID);
+
+
+	auto availableContentSize = ImGui::GetContentRegionAvail();
+	ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
+	ImGui::BeginTabBar("MainTabBar");
+
+
+	std::list<std::string > m_objectToDelete;
+
+	for (auto it = m_main_gui_items.begin(); it != m_main_gui_items.end(); ++it )
+	{
+		if(it->second.second)
+		{
+			if(ImGui::BeginTabItem(it->first.c_str(),&(it->second.second)))
+			{
+				it->second.first(this);
+				ImGui::EndTabItem();
+			}
+		}
+		else
+			m_objectToDelete.push_back(it->first);
+	}
+
+	ImGui::EndTabBar();
+	ImGui::EndChild();
+	ImGui::PopID();
+
+
+
+	for (auto it = m_objectToDelete.begin(); it != m_objectToDelete.end(); ++it )
+	{
+		std::unordered_map<std::string,std::pair<CustomViewPluginMethods, bool> >::iterator f_it;
+		if((f_it = m_main_gui_items.find((*it)))!=m_main_gui_items.end())
+		{
+			m_main_gui_items.erase(f_it);
+		}
+	}
+
+
 
 	for (auto it = getContext()->internalData().cbegin(); it != getContext()->internalData().cend(); ++it)
 	{
@@ -148,6 +178,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 void FlowView::save(const std::string & filename) {
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->save(filename,this);
+
 }
 
 void FlowView::load(const std::string & filename) {

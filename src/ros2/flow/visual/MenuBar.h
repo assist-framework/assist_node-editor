@@ -23,7 +23,6 @@
 namespace ros2::flow::visual {
 
 
-typedef typename std::function<void(Context *)> CustomPluginMethods;
 
 
 class CustomPluginMethodsContainer : public InternalDataContainer::InternalData
@@ -32,7 +31,7 @@ public:
 	CustomPluginMethodsContainer() = default;
 	virtual ~CustomPluginMethodsContainer() = default;
 
-	void addCustomMethod(std::string tn, CustomPluginMethods& method) {
+	void addCustomMethod(std::string tn, CustomContextPluginMethods& method) {
 		auto it = m_customMethods.find(tn);
 		if (it == m_customMethods.cend())
 		{
@@ -50,13 +49,45 @@ public:
 		m_customMethods.erase(it);
 	}
 
-	const std::map<std::string,CustomPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
+	const std::map<std::string,CustomContextPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
 
 
 private:
-	std::map<std::string,CustomPluginMethods> m_customMethods;
+	std::map<std::string,CustomContextPluginMethods> m_customMethods;
 };
 
+
+
+class MainViewDrawingContainer : public InternalDataContainer::InternalData
+{
+public:
+	MainViewDrawingContainer() = default;
+	virtual ~MainViewDrawingContainer() = default;
+
+	void addCustomMethod(std::string tn, CustomViewPluginMethods& method) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend())
+		{
+			m_customMethods.insert(std::make_pair(tn,method));
+		}
+		else
+		{
+			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
+		}
+	}
+
+	void delCustomMethod(std::string tn) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend()) return;
+		m_customMethods.erase(it);
+	}
+
+	const std::map<std::string,CustomViewPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
+
+
+private:
+	std::map<std::string,CustomViewPluginMethods> m_customMethods;
+};
 
 class MenuBar : public GuiItem {
 public:
@@ -356,6 +387,24 @@ public:
 						if (ImGui::MenuItem((*it).first.c_str()))
 						{
 							(*it).second(fw->getContext());
+						}
+					}
+					ImGui::EndMenu();
+
+				}
+			}
+
+
+			MainViewDrawingContainer * MVMC = fw->getContext()->internalData().get_or_create<MainViewDrawingContainer>();
+			if ( MVMC && MVMC->getCustomPluginMethods().size())
+			{
+				if (ImGui::BeginMenu("Main view"))
+				{
+					for (auto it = MVMC->getCustomPluginMethods().cbegin(); it != MVMC->getCustomPluginMethods().cend(); it++)
+					{
+						if (ImGui::MenuItem((*it).first.c_str()))
+						{
+							(*it).second(fw);
 						}
 					}
 					ImGui::EndMenu();

@@ -4,6 +4,7 @@
 #include <vector>
 #include <functional>
 #include <memory>
+#include <list>
 
 #include <ros2/flow/Context.h>
 #include <ros2/flow/model/Links.h>
@@ -17,17 +18,24 @@
 #include "imgui_extra_math.inl"
 
 
+
 std::istream& operator>>(std::istream& in ,ImRect& cam);
 std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
 
 
 namespace ros2::flow::visual {
 
+
 namespace ed = ax::NodeEditor;
 
 class FlowView;
 
-class GuiItem {
+typedef typename std::function<void(Context *)> CustomContextPluginMethods;
+typedef typename std::function<void(FlowView *)> CustomViewPluginMethods;
+
+
+
+class GuiItem : public InternalDataWithParams {
 public:
 
     virtual void draw(FlowView *) = 0;
@@ -35,6 +43,15 @@ public:
     virtual void save(const std::string & , FlowView *) {}
 
     virtual void load(const std::string & , FlowView *) {}
+
+};
+
+class MainGuiItem : public GuiItem {
+public:
+
+    virtual void draw(FlowView *) = 0;
+
+	virtual std::string getName() = 0;
 
 };
 
@@ -48,13 +65,18 @@ public:
 	, hasBeenApplied(false)
 	{}
 
-	void applySavedLocationIfFirstTime(ax::NodeEditor::Detail::EditorContext* editor)
+	bool applySavedLocationIfFirstTime(ax::NodeEditor::Detail::EditorContext* editor)
 	{
-		if(!hasBeenApplied)
+		static int nbCalls = 0;
+		if(nbCalls<4) //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
 		{
-			editor->NavigateTo(d_viewLocation.getValue(), true,0);
-			hasBeenApplied = true;
+			++nbCalls;
+			editor->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
+
+			return false;
 		}
+		return true;
+
 	}
 
 	bool hasBeenApplied;
@@ -93,6 +115,8 @@ public:
 
     const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
 
+	void addMainGuiItem(std::string,CustomViewPluginMethods);
+
 private:
 
 //    BaseNodeGui * createGuiItem(flow::BaseNode * node);
@@ -100,6 +124,9 @@ private:
     Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
+
+	std::shared_ptr<MainGuiItem> m_NodeView;
+	std::unordered_map<std::string,std::pair<CustomViewPluginMethods, bool> >  m_main_gui_items;
 
     float m_alpha;
     float m_resize_padding;
