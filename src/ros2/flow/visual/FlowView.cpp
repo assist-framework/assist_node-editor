@@ -55,6 +55,8 @@ FlowView::FlowView(Context * fc)
 
 	m_alpha = 0.95;
     m_resize_padding = 2.0;
+
+
 }
 
 FlowView::~FlowView() {
@@ -68,6 +70,13 @@ FlowView::~FlowView() {
 
 void FlowView::imgui_frame(ImGuiMainWindow *) {
 	ed::SetCurrentEditor(m_Editor);
+
+	if(testCtrl_plus_Key(ImGuiKey_S))
+	{
+		if (flow::helper::XmlLoader::saveXML(ros2::flow::helper::FileRepository::getScenePath(),getContext())) {
+			save(ros2::flow::helper::FileRepository::getScenePath());
+		}
+	}
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
 
