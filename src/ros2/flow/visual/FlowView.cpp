@@ -96,10 +96,10 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 	ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
 	ImGui::BeginTabBar("MainTabBar");
 
-	ros2::flow::visual::MainViewDrawingContainer* mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>();
+	auto * mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>();
 
-	std::unordered_map<MainGuiItem*, bool> & main_gui_items = mainViewContainer->getDrawnObjects();
-	const std::unordered_map<MainGuiItem*, std::string> & main_gui_items_names = mainViewContainer->getPotentialObjects();
+	auto & main_gui_items = mainViewContainer->getDrawnObjects();
+	auto & main_gui_items_names = mainViewContainer->getPotentialObjects();
 
 	std::list<MainGuiItem* > m_objectToDelete;
 
@@ -145,6 +145,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 void FlowView::save(const std::string & filename) {
     for (unsigned i=0;i<m_gui_items.size();i++)
         m_gui_items[i]->save(filename,this);
+	m_NodeView->save(filename,this);
 
 }
 
