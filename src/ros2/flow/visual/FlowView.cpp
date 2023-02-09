@@ -67,16 +67,23 @@ FlowView::~FlowView() {
     }
 }
 
-
-void FlowView::imgui_frame(ImGuiMainWindow *) {
-	ed::SetCurrentEditor(m_Editor);
-
+void FlowView::testKeys()
+{
+	//Save
 	if(testCtrl_plus_Key(ImGuiKey_S))
 	{
 		if (flow::helper::XmlLoader::saveXML(ros2::flow::helper::FileRepository::getScenePath(),getContext())) {
 			save(ros2::flow::helper::FileRepository::getScenePath());
 		}
 	}
+
+}
+
+void FlowView::imgui_frame(ImGuiMainWindow *)
+{
+	testKeys();
+
+	ed::SetCurrentEditor(m_Editor);
 
     m_selectedNodes.resize(ed::GetSelectedObjectCount());
 

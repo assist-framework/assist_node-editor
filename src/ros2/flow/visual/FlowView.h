@@ -180,6 +180,8 @@ public:
 
     void imgui_frame(ImGuiMainWindow *);
 
+	void testKeys();
+
 //    void validateConnection(GuiPinData * src, GuiPinData * dst);
 
 //    std::set<std::shared_ptr<CommentGui> > & getComments() { return m_comments; }
