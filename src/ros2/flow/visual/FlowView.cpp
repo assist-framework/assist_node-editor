@@ -23,6 +23,12 @@ std::ostream& operator<<(std::ostream& out ,const ImRect& cam)
 
 namespace ros2::flow::visual {
 
+MainGuiItem::~MainGuiItem() noexcept
+{
+	flow::Context::getRootContext()->internalData().get_or_create<MainViewDrawingContainer>()->delPotentialObject(this);
+}
+
+
 FlowView::FlowView(Context * fc)
 : m_context(fc) {
     m_Editor = ed::CreateEditor(NULL);
@@ -43,16 +49,9 @@ FlowView::FlowView(Context * fc)
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
 	m_NodeView = std::shared_ptr<NodeView>(new NodeView());
 
-	ros2::flow::visual::CustomViewPluginMethods drawFunc = [a = m_NodeView](FlowView* ctx ) -> void {
-		a->draw(ctx);	};
 
-	ros2::flow::visual::CustomViewPluginMethods func = [a = m_NodeView,drawFunc](FlowView* ctx ) -> void {
-
-		ctx->addMainGuiItem(std::string("Node view"),drawFunc);
-	};
-
-	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addCustomMethod(std::string("Node view"),func);
-	addMainGuiItem(std::string("Node view"),drawFunc);
+	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
+	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->drawPotentielObject(m_NodeView.get());
 
 	m_alpha = 0.95;
     m_resize_padding = 2.0;
@@ -66,39 +65,6 @@ FlowView::~FlowView() {
     }
 }
 
-//BaseNodeGui * FlowView::createGuiItem(flow::BaseNode * node) {
-//    if (TaskNode* tn = dynamic_cast<TaskNode*>(node)) {
-//        return new NodeTaskGui(tn);
-//    } else if (BaseDataNode * dn = dynamic_cast<BaseDataNode*>(node)) {
-//        return new DataNodeGui(dn);
-//    }
-
-//    return NULL;
-//}
-
-//void FlowView::validateConnection(GuiPinData * src, GuiPinData * dst) {
-//    if (src == NULL) return;
-//    if (dst == NULL) return;
-
-//    for (auto it=m_connections.cbegin();it!=m_connections.cend();it++) {
-//        Connection::SPtr c = *it;
-
-//        if ((c->getInput() == src && c->getOutput() == dst) ||
-//            (c->getInput() == dst && c->getOutput() == src)) {
-
-//            c->validate();
-
-//            return;
-//        }
-//    }
-
-//    m_connections.insert(Connection::SPtr(new Connection(src,dst)));
-//}
-
-void FlowView::addMainGuiItem(std::string s,CustomViewPluginMethods m)
-{
-	m_main_gui_items.insert(std::make_pair(s,std::make_pair(m,true)));
-}
 
 void FlowView::imgui_frame(ImGuiMainWindow *) {
 	ed::SetCurrentEditor(m_Editor);
@@ -115,7 +81,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 	{
 		LeftPane * LPP;
 		if(LPP = dynamic_cast<LeftPane*>(m_gui_items[i].get()))
-			LPP->draw(this,!m_main_gui_items.empty());
+			LPP->draw(this,!flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().empty());
 		else
 			m_gui_items[i]->draw(this);
 
@@ -130,16 +96,20 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 	ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
 	ImGui::BeginTabBar("MainTabBar");
 
+	ros2::flow::visual::MainViewDrawingContainer* mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>();
 
-	std::list<std::string > m_objectToDelete;
+	std::unordered_map<MainGuiItem*, bool> & main_gui_items = mainViewContainer->getDrawnObjects();
+	const std::unordered_map<MainGuiItem*, std::string> & main_gui_items_names = mainViewContainer->getPotentialObjects();
 
-	for (auto it = m_main_gui_items.begin(); it != m_main_gui_items.end(); ++it )
+	std::list<MainGuiItem* > m_objectToDelete;
+
+	for (auto it = main_gui_items.begin(); it != main_gui_items.end(); ++it )
 	{
-		if(it->second.second)
+		if(it->second)
 		{
-			if(ImGui::BeginTabItem(it->first.c_str(),&(it->second.second)))
+			if(ImGui::BeginTabItem(main_gui_items_names.at(it->first).c_str(),&(it->second)))
 			{
-				it->second.first(this);
+				it->first->draw(this);
 				ImGui::EndTabItem();
 			}
 		}
@@ -155,12 +125,9 @@ void FlowView::imgui_frame(ImGuiMainWindow *) {
 
 	for (auto it = m_objectToDelete.begin(); it != m_objectToDelete.end(); ++it )
 	{
-		std::unordered_map<std::string,std::pair<CustomViewPluginMethods, bool> >::iterator f_it;
-		if((f_it = m_main_gui_items.find((*it)))!=m_main_gui_items.end())
-		{
-			m_main_gui_items.erase(f_it);
-		}
+		mainViewContainer->delDrawnObject(*it);
 	}
+
 
 
 

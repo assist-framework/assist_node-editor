@@ -324,7 +324,7 @@ public:
 	}
 
     void draw(FlowView * fw) override {
-		draw(fw,false);
+		draw(fw,true);
     }
 
 

@@ -29,9 +29,7 @@ namespace ros2::flow::visual {
 namespace ed = ax::NodeEditor;
 
 class FlowView;
-
 typedef typename std::function<void(Context *)> CustomContextPluginMethods;
-typedef typename std::function<void(FlowView *)> CustomViewPluginMethods;
 
 
 
@@ -49,10 +47,8 @@ public:
 class MainGuiItem : public GuiItem {
 public:
 
+	virtual ~MainGuiItem() ;
     virtual void draw(FlowView *) = 0;
-
-	virtual std::string getName() = 0;
-
 };
 
 class GuiLocation : public InternalDataWithParams
@@ -83,6 +79,97 @@ public:
 
 };
 
+
+
+class CustomPluginMethodsContainer : public InternalDataContainer::InternalData
+{
+public:
+	CustomPluginMethodsContainer() = default;
+	virtual ~CustomPluginMethodsContainer() = default;
+
+	void addCustomMethod(std::string tn, CustomContextPluginMethods& method) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend())
+		{
+			m_customMethods.insert(std::make_pair(tn,method));
+		}
+		else
+		{
+			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
+		}
+	}
+
+	void delCustomMethod(std::string tn) {
+		auto it = m_customMethods.find(tn);
+		if (it == m_customMethods.cend()) return;
+		m_customMethods.erase(it);
+	}
+
+	const std::map<std::string,CustomContextPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
+
+
+private:
+	std::map<std::string,CustomContextPluginMethods> m_customMethods;
+};
+
+
+
+class MainViewDrawingContainer : public InternalDataContainer::InternalData
+{
+public:
+	MainViewDrawingContainer() = default;
+	virtual ~MainViewDrawingContainer() = default;
+
+	void addPotentialObject( MainGuiItem * item,std::string tn)
+	{
+		auto it = m_potentialObject.find(item);
+		if (it == m_potentialObject.cend())
+		{
+			m_potentialObject.insert(std::make_pair(item,tn));
+		}
+		else
+		{
+			std::cout<<"ERROR : item "<<item<<" already in the context"<<std::endl;
+		}
+	}
+
+	void delPotentialObject(MainGuiItem * item)
+	{
+		delDrawnObject(item);
+
+		auto it = m_potentialObject.find(item);
+		if (it != m_potentialObject.cend()) m_potentialObject.erase(it);
+
+		auto itt = m_drawnObject.find(item);
+		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
+	}
+
+	void delDrawnObject(MainGuiItem * item)
+	{
+		auto itt = m_drawnObject.find(item);
+		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
+	}
+
+	void drawPotentielObject(MainGuiItem * item)
+	{
+		auto it = m_potentialObject.find(item);
+		if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
+	}
+
+	const std::unordered_map<MainGuiItem *,std::string >& getPotentialObjects() const
+	{
+		return m_potentialObject;
+	}
+
+	std::unordered_map<MainGuiItem *,bool >& getDrawnObjects()
+	{
+		return m_drawnObject;
+	}
+
+private:
+	std::unordered_map<MainGuiItem *,std::string > m_potentialObject;
+	std::unordered_map<MainGuiItem *, bool> m_drawnObject;
+};
 
 class FlowView : public ImGuiMainWindow::WindowFrame {
 public:
@@ -115,7 +202,6 @@ public:
 
     const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
 
-	void addMainGuiItem(std::string,CustomViewPluginMethods);
 
 private:
 
@@ -126,7 +212,6 @@ private:
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
 
 	std::shared_ptr<MainGuiItem> m_NodeView;
-	std::unordered_map<std::string,std::pair<CustomViewPluginMethods, bool> >  m_main_gui_items;
 
     float m_alpha;
     float m_resize_padding;

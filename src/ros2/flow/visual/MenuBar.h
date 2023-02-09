@@ -24,71 +24,6 @@ namespace ros2::flow::visual {
 
 
 
-
-class CustomPluginMethodsContainer : public InternalDataContainer::InternalData
-{
-public:
-	CustomPluginMethodsContainer() = default;
-	virtual ~CustomPluginMethodsContainer() = default;
-
-	void addCustomMethod(std::string tn, CustomContextPluginMethods& method) {
-		auto it = m_customMethods.find(tn);
-		if (it == m_customMethods.cend())
-		{
-			m_customMethods.insert(std::make_pair(tn,method));
-		}
-		else
-		{
-			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
-		}
-	}
-
-	void delCustomMethod(std::string tn) {
-		auto it = m_customMethods.find(tn);
-		if (it == m_customMethods.cend()) return;
-		m_customMethods.erase(it);
-	}
-
-	const std::map<std::string,CustomContextPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
-
-
-private:
-	std::map<std::string,CustomContextPluginMethods> m_customMethods;
-};
-
-
-
-class MainViewDrawingContainer : public InternalDataContainer::InternalData
-{
-public:
-	MainViewDrawingContainer() = default;
-	virtual ~MainViewDrawingContainer() = default;
-
-	void addCustomMethod(std::string tn, CustomViewPluginMethods& method) {
-		auto it = m_customMethods.find(tn);
-		if (it == m_customMethods.cend())
-		{
-			m_customMethods.insert(std::make_pair(tn,method));
-		}
-		else
-		{
-			std::cout<<"ERROR : custom method "<<tn<<" already in the context"<<std::endl;
-		}
-	}
-
-	void delCustomMethod(std::string tn) {
-		auto it = m_customMethods.find(tn);
-		if (it == m_customMethods.cend()) return;
-		m_customMethods.erase(it);
-	}
-
-	const std::map<std::string,CustomViewPluginMethods>  & getCustomPluginMethods() const { return m_customMethods; }
-
-
-private:
-	std::map<std::string,CustomViewPluginMethods> m_customMethods;
-};
-
 class MenuBar : public GuiItem {
 public:
 
@@ -396,15 +331,15 @@ public:
 
 
 			MainViewDrawingContainer * MVMC = fw->getContext()->internalData().get_or_create<MainViewDrawingContainer>();
-			if ( MVMC && MVMC->getCustomPluginMethods().size())
+			if ( MVMC && MVMC->getPotentialObjects().size())
 			{
 				if (ImGui::BeginMenu("Main view"))
 				{
-					for (auto it = MVMC->getCustomPluginMethods().cbegin(); it != MVMC->getCustomPluginMethods().cend(); it++)
+					for (auto it = MVMC->getPotentialObjects().cbegin(); it != MVMC->getPotentialObjects().cend(); it++)
 					{
-						if (ImGui::MenuItem((*it).first.c_str()))
+						if (ImGui::MenuItem((*it).second.c_str()))
 						{
-							(*it).second(fw);
+							MVMC->drawPotentielObject(it->first);
 						}
 					}
 					ImGui::EndMenu();
