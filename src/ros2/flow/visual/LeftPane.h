@@ -74,38 +74,40 @@ public:
             ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
             ImColor(ImGui::GetStyle().Colors[ImGuiCol_HeaderActive]), ImGui::GetTextLineHeight() * 0.25f);
 
-        ImGui::Spacing(); ImGui::SameLine();
-        ImGui::TextUnformatted("Nodes");
-        ImGui::Indent();
+//		ImGui::SameLine();
 
-        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-            TaskNode* tn = *it;
-            BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(tn);
+		if(ImGui::TreeNodeEx("Nodes",ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
+		{
 
-            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
-            draw_node_menu(gui,isSelected);
-        }
+			for (auto it = fw->getContext()->getTasks().cbegin(); it != fw->getContext()->getTasks().cend(); it++)
+			{
+				TaskNode *tn = *it;
+				BaseNodeGui *gui = (*it)->internalData().get_or_create<BaseNodeGui, NodeTaskGui>(tn);
 
-        ImGui::Unindent();
+				bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) !=
+								  fw->selectedNodes().end();
+				draw_node_menu(gui, isSelected);
+			}
+			ImGui::TreePop();
+		}
 
         ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
             ImColor(ImGui::GetStyle().Colors[ImGuiCol_HeaderActive]), ImGui::GetTextLineHeight() * 0.25f);
 
-        ImGui::Spacing(); ImGui::SameLine();
-        ImGui::TextUnformatted("Data");
-        ImGui::Indent();
+		if(ImGui::TreeNodeEx("Data",ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+				BaseDataNode* bn = (*it);
+				BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,DataNodeGui>(bn);
 
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
-            BaseDataNode* bn = (*it);
-            BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,DataNodeGui>(bn);
+				bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
+				draw_node_menu(gui,isSelected);
+			}
 
-            bool isSelected = std::find(fw->selectedNodes().begin(), fw->selectedNodes().end(), gui->getId()) != fw->selectedNodes().end();
-            draw_node_menu(gui,isSelected);
-        }
-
-        ImGui::Unindent();
+			ImGui::TreePop();
+		}
         ImGui::Separator();
 
 //        ros2::flow::helper
