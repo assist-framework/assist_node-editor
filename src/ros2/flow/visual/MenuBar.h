@@ -339,7 +339,7 @@ public:
 					{
 						if (ImGui::MenuItem((*it).second.c_str()))
 						{
-							MVMC->drawPotentielObject(it->first);
+							MVMC->drawPotentialObject(it->first);
 						}
 					}
 					ImGui::EndMenu();

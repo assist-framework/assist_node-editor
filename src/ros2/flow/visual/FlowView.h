@@ -13,6 +13,7 @@
 #include <ros2/flow/visual/drawing/CommentGui.h>
 #include <imgui_node_editor.h>
 #include <ros2/flow/visual/ImGuiWindow.h>
+#include <ros2/flow/type/vector.h>
 #include <imgui_node_editor_internal.h>
 #include "imgui_extra_math.h"
 #include "imgui_extra_math.inl"
@@ -114,10 +115,15 @@ private:
 
 
 
-class MainViewDrawingContainer : public InternalDataContainer::InternalData
+class MainViewDrawingContainer : public InternalDataWithParams
 {
 public:
-	MainViewDrawingContainer() = default;
+	flow::Params<std::vector<std::string>> d_drawnItems;
+
+	MainViewDrawingContainer()
+	: d_drawnItems(initParams(&d_drawnItems,"drawnItems","List of current item to draw"))
+	{}
+
 	virtual ~MainViewDrawingContainer() = default;
 
 	void addPotentialObject( MainGuiItem * item,std::string tn)
@@ -126,6 +132,11 @@ public:
 		if (it == m_potentialObject.cend())
 		{
 			m_potentialObject.insert(std::make_pair(item,tn));
+			if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),item->getName())!=d_drawnItems.getValue().cend())
+			{
+				auto it = m_potentialObject.find(item);
+				if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
+			}
 		}
 		else
 		{
@@ -148,12 +159,23 @@ public:
 	{
 		auto itt = m_drawnObject.find(item);
 		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
+
+		auto & dataDrawn = d_drawnItems.beginEdit();
+		std::vector<std::string>::const_iterator it_data = std::find(dataDrawn.cbegin(),dataDrawn.cend(),item->getName());
+		if(it_data!=d_drawnItems.getValue().end())
+		{
+			dataDrawn.erase(it_data);
+		}
 	}
 
-	void drawPotentielObject(MainGuiItem * item)
+	void drawPotentialObject(MainGuiItem * item)
 	{
 		auto it = m_potentialObject.find(item);
 		if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
+		if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),item->getName())==d_drawnItems.getValue().cend())
+		{
+			d_drawnItems.beginEdit().push_back(item->getName());
+		}
 	}
 
 	const std::unordered_map<MainGuiItem *,std::string >& getPotentialObjects() const
