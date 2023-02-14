@@ -238,6 +238,17 @@ public:
 //            ImGui::Separator();
 //        }
 
+		if(!atLeastOneSelected)
+		{
+			if(ed::GetNodeCount())
+				atLeastOneSelected = fw->selectedNodes().size();
+			else
+			{
+				for(auto & obj : m_manuallySelectedNodes)
+					atLeastOneSelected |= obj.second;
+			}
+		}
+
         if (atLeastOneSelected)
             showSelection(fw,paneWidth);
 
