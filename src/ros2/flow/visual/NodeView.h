@@ -15,6 +15,7 @@
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
 #include <ros2/flow/helper/XmlLoader.h>
+#include <ros2/flow/helper/Scheduler.h>
 
 namespace ros2::flow::visual {
 
@@ -259,11 +260,91 @@ public:
         ed::Resume();
     }
 
+	void testKeys(FlowView * fw)
+	{
+		//Ctrl+C
+		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_C))
+		{
+			m_copiedNodes = fw->selectedNodes();
+		}
+
+		//Ctrl+V
+		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_V))
+		{
+			ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
+			ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
+			for(ed::NodeId & edId : m_copiedNodes)
+			{
+				BaseNodeGui* nodeGui = edId.AsPointer<BaseNodeGui>()->getNode()->internalData().get<BaseNodeGui>();
+				ImVec2 NodePose = ImVec2(nodeGui->getPosition().x(),nodeGui->getPosition().y());
+				ImVec2 NodeSize = ed::GetNodeSize(nodeGui->getId());
+				if(nodeGui)
+				{
+					if(NodePose.x<topLeft.x)
+						topLeft.x = NodePose.x;
+					if(NodePose.y<topLeft.y)
+						topLeft.y = NodePose.y;
+
+					if((NodePose+NodeSize).x>bottomRight.x)
+						bottomRight.x = (NodePose+NodeSize).x;
+					if((NodePose+NodeSize).y>bottomRight.y)
+						bottomRight.y = (NodePose+NodeSize).y;
+				}
+
+			}
+
+
+			ImVec2 copiedTopLeft = ImVec2(bottomRight.x,topLeft.y /*+ 0.2*(bottomRight.y-topLeft.y)*/);
+			std::vector<ed::NodeId> copiedID;
+			copiedID.reserve(m_copiedNodes.size());
+
+			for(ed::NodeId & edId : m_copiedNodes)
+			{
+				BaseObjectDescription currObject;
+				currObject.className = edId.AsPointer<BaseNodeGui>()->getNode()->getClassName();
+				currObject.templateName = edId.AsPointer<BaseNodeGui>()->getNode()->getTemplateName();
+				for(auto param : edId.AsPointer<BaseNodeGui>()->getNode()->getParams())
+					if(param->getName()!=std::string("name"))
+						currObject.setAttribute(param->getName(),param->getValueString());
+				BaseNode* copiedNode = fw->getContext()->createObject(&currObject);
+
+				BaseNodeGui* origNodeGui = edId.AsPointer<BaseNodeGui>()->getNode()->internalData().get<BaseNodeGui>();
+				if(origNodeGui)
+				{
+					TaskNode *copiedTaskNode;
+					BaseDataNode *copiedDataNode;
+					if (copiedTaskNode = dynamic_cast<TaskNode *>(copiedNode))
+						copiedTaskNode->internalData().set<BaseNodeGui>(new NodeTaskGui(copiedTaskNode));
+					else if (copiedDataNode = dynamic_cast<BaseDataNode *>(copiedNode))
+						copiedDataNode->internalData().set<BaseNodeGui>(new DataNodeGui(copiedDataNode));
+
+					copiedNode->internalData().get<BaseNodeGui>()->setPosition(ImVec2(origNodeGui->getPosition().x(),origNodeGui->getPosition().y())-topLeft + copiedTopLeft);
+
+					copiedID.push_back(copiedNode->internalData().get<BaseNodeGui>()->getId());
+
+				}
+			}
+
+
+			//TODO: Make node editor select the pasted nodes (not working currently)
+			 helper::Scheduler::executeAsync( //To let Node-Editor draw it to instanciate it
+					 [copiedID]()
+					 {
+						 ed::ClearSelection();
+						 for ( auto id : copiedID)
+						 ed::SelectNode(id, true); //Better UI gestion
+					 }
+					 );
+//			 m_selectedNodes = copiedID;
+			m_copiedNodes = copiedID; // To always shift new copy if multiple past is done
+		}
+	}
+
 
     void draw(FlowView * fw) override {
 
         ed::Begin("Node editor", ImVec2(0, 0));
-
+		testKeys(fw);
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
 			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
@@ -336,6 +417,7 @@ public:
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
+    std::vector<ed::NodeId> m_copiedNodes;
 
     char buffer[128];
 

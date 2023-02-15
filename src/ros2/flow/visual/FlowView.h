@@ -241,6 +241,7 @@ private:
     float m_resize_padding;
 
     std::vector<ed::NodeId> m_selectedNodes;
+    std::vector<ed::NodeId> m_copiedNodes;
 //    std::vector<ed::LinkId> m_selectedLinks;
 
 //    std::set<std::shared_ptr<CommentGui> > m_comments;

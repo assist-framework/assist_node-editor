@@ -2,6 +2,8 @@
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
 #include <ros2/flow/visual/MenuBar.h>
+#include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/helper/NameDecoder.h>
 
 std::istream& operator>>(std::istream& in ,ImRect& cam)
@@ -78,16 +80,17 @@ void FlowView::testKeys()
 			save(ros2::flow::helper::FileRepository::getScenePath());
 		}
 	}
-
 }
 
 void FlowView::imgui_frame(ImGuiMainWindow *)
 {
-	testKeys();
 
 	ed::SetCurrentEditor(m_Editor);
 
-    m_selectedNodes.resize(ed::GetSelectedObjectCount());
+	//Needs to be after the node editor context for Ctrl+V
+	testKeys();
+
+	m_selectedNodes.resize(ed::GetSelectedObjectCount());
 
     int nodeCount = ed::GetSelectedNodes(m_selectedNodes.data(), static_cast<int>(m_selectedNodes.size()));
 
