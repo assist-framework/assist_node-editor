@@ -105,7 +105,7 @@ public:
 //		ImGui::SameLine();
 //		std::cout<<(ed::GetNodeCount() ? "Node editor has been loaded" : "Node editor has not been loaded" )<<std::endl;
 
-		if(ImGui::TreeNodeEx("Nodes",ImGuiTreeNodeFlags_SpanAvailWidth ))
+		if(ImGui::TreeNodeEx("Tasks",ImGuiTreeNodeFlags_SpanAvailWidth ))
 		{
 
 			for (auto it = fw->getContext()->getTasks().cbegin(); it != fw->getContext()->getTasks().cend(); it++)
