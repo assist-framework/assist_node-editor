@@ -262,15 +262,11 @@ public:
 
 	void testKeys(FlowView * fw)
 	{
-		//Ctrl+C
-		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_C))
-		{
-			m_copiedNodes = fw->selectedNodes();
-		}
-
 		//Ctrl+V
-		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_V))
+		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_D))
 		{
+
+			m_copiedNodes = fw->selectedNodes();
 			ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
 			ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
 			for(ed::NodeId & edId : m_copiedNodes)
