@@ -300,13 +300,7 @@ public:
 
 			for(ed::NodeId & edId : m_copiedNodes)
 			{
-				BaseObjectDescription currObject;
-				currObject.className = edId.AsPointer<BaseNodeGui>()->getNode()->getClassName();
-				currObject.templateName = edId.AsPointer<BaseNodeGui>()->getNode()->getTemplateName();
-				for(auto param : edId.AsPointer<BaseNodeGui>()->getNode()->getParams())
-					if(param->getName()!=std::string("name"))
-						currObject.setAttribute(param->getName(),param->getValueString());
-				BaseNode* copiedNode = fw->getContext()->createObject(&currObject);
+				BaseNode* copiedNode = edId.AsPointer<BaseNodeGui>()->getNode()->duplicateToContext();
 
 				BaseNodeGui* origNodeGui = edId.AsPointer<BaseNodeGui>()->getNode()->internalData().get<BaseNodeGui>();
 				if(origNodeGui)
