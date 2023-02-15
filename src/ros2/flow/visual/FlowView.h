@@ -132,7 +132,7 @@ public:
 		if (it == m_potentialObject.cend())
 		{
 			m_potentialObject.insert(std::make_pair(item,tn));
-			if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),item->getName())!=d_drawnItems.getValue().cend())
+			if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),tn)!=d_drawnItems.getValue().cend())
 			{
 				auto it = m_potentialObject.find(item);
 				if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
@@ -150,31 +150,31 @@ public:
 
 		auto it = m_potentialObject.find(item);
 		if (it != m_potentialObject.cend()) m_potentialObject.erase(it);
-
-		auto itt = m_drawnObject.find(item);
-		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
 	}
 
 	void delDrawnObject(MainGuiItem * item)
 	{
 		auto itt = m_drawnObject.find(item);
 		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
+		else return;
 
 		auto & dataDrawn = d_drawnItems.beginEdit();
-		std::vector<std::string>::const_iterator it_data = std::find(dataDrawn.cbegin(),dataDrawn.cend(),item->getName());
+		//If not returned then the object is in the potential list
+		std::vector<std::string>::const_iterator it_data = std::find(dataDrawn.cbegin(),dataDrawn.cend(),m_potentialObject[item]);
 		if(it_data!=d_drawnItems.getValue().end())
 		{
 			dataDrawn.erase(it_data);
 		}
+
 	}
 
 	void drawPotentialObject(MainGuiItem * item)
 	{
 		auto it = m_potentialObject.find(item);
 		if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
-		if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),item->getName())==d_drawnItems.getValue().cend())
+		if(std::find(d_drawnItems.getValue().cbegin(),d_drawnItems.getValue().cend(),it->second)==d_drawnItems.getValue().cend())
 		{
-			d_drawnItems.beginEdit().push_back(item->getName());
+			d_drawnItems.beginEdit().push_back(it->second);
 		}
 	}
 
