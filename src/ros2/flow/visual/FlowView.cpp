@@ -51,7 +51,9 @@ FlowView::FlowView(Context * fc)
 
 
 	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
-//	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->drawPotentielObject(m_NodeView.get());
+
+	if(getContext()->empty())
+		flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
 
 	m_alpha = 0.95;
     m_resize_padding = 2.0;
