@@ -262,7 +262,7 @@ public:
 
 	void testKeys(FlowView * fw)
 	{
-		//Ctrl+V
+		//Ctrl+D
 		if(ImGuiMainWindow::WindowFrame::testCtrl_plus_Key(ImGuiKey_D))
 		{
 
@@ -294,6 +294,10 @@ public:
 			std::vector<ed::NodeId> copiedID;
 			copiedID.reserve(m_copiedNodes.size());
 
+			std::unordered_map<const TaskNode*,TaskNode*> taskParentChildMap;
+			std::unordered_map<const BaseDataNode*,BaseDataNode*> dataParentChildMap;
+
+			//Node creation
 			for(ed::NodeId & edId : m_copiedNodes)
 			{
 				BaseNode* copiedNode = edId.AsPointer<BaseNodeGui>()->getNode()->duplicateToContext();
@@ -304,9 +308,15 @@ public:
 					TaskNode *copiedTaskNode;
 					BaseDataNode *copiedDataNode;
 					if (copiedTaskNode = dynamic_cast<TaskNode *>(copiedNode))
+					{
+						taskParentChildMap[dynamic_cast<TaskNode *>(origNodeGui->getNode())] = copiedTaskNode;
 						copiedTaskNode->internalData().set<BaseNodeGui>(new NodeTaskGui(copiedTaskNode));
+					}
 					else if (copiedDataNode = dynamic_cast<BaseDataNode *>(copiedNode))
+					{
+						dataParentChildMap[dynamic_cast<BaseDataNode *>(origNodeGui->getNode())] = copiedDataNode;
 						copiedDataNode->internalData().set<BaseNodeGui>(new DataNodeGui(copiedDataNode));
+					}
 
 					copiedNode->internalData().get<BaseNodeGui>()->setPosition(ImVec2(origNodeGui->getPosition().x(),origNodeGui->getPosition().y())-topLeft + copiedTopLeft);
 
@@ -315,6 +325,44 @@ public:
 				}
 			}
 
+			//link creation
+			for(std::pair<const TaskNode*,TaskNode*> currPC : taskParentChildMap)
+			{
+				for(auto & link : currPC.first->getInputLinks())
+				{
+					BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+						flow::helper::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
+
+					BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
+					if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
+					{
+						flow::helper::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(flow::helper::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					}
+
+				}
+				for(auto & link : currPC.first->getOutputLinks())
+				{
+					BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+						flow::helper::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
+				}
+				for(auto & link : currPC.first->getInOutputLinks())
+				{
+					BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+					{
+						flow::helper::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
+						continue;
+					}
+
+					BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
+					if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
+					{
+						flow::helper::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(flow::helper::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					}
+				}
+			}
 
 			//TODO: Make node editor select the pasted nodes (not working currently)
 			 helper::Scheduler::executeAsync( //To let Node-Editor draw it to instanciate it
