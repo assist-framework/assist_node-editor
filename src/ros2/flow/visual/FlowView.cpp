@@ -151,12 +151,12 @@ void FlowView::testKeys()
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-					flow::helper::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
+					flow::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
 
 				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
-					flow::helper::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(flow::helper::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					flow::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(flow::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
 				}
 
 			}
@@ -164,21 +164,21 @@ void FlowView::testKeys()
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-					flow::helper::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
+					flow::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
 			}
 			for(auto & link : currPC.first->getInOutputLinks())
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 				{
-					flow::helper::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
+					flow::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
 					continue;
 				}
 
 				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
-					flow::helper::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(flow::helper::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					flow::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(flow::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
 				}
 			}
 		}
