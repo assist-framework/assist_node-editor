@@ -513,7 +513,7 @@ public:
 		const auto & stat = ros2::flow::helper::AdvancedTimer::getLast();
 		double elapsed = 0;
 		std::string maxDepth("");
-		StateFrame::print(stat, 0 ,stat.m_ellTotal/1000.0,elapsed,maxDepth);
+		StateFrame::print(&stat, 0 ,stat.m_ellTotal/1000.0,elapsed,maxDepth);
 
 		ImGui::TableSetColumnWidth(0,std::max(ImGui::CalcTextSize(maxDepth.c_str()).x,ImGui::CalcTextSize("Level").x));
 		ImGui::TableSetColumnWidth(1,ImGui::CalcTextSize("Nb call").x);

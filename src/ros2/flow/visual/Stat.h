@@ -31,14 +31,14 @@ public:
         ros2::flow::helper::AdvancedTimer::deActivate();
     }
 
-    static void print(const ros2::flow::helper::AdvancedTimer::TimeStat & stat, unsigned level, double total, double& elapsed, std::string& maxDepth) {
+    static void print(const ros2::flow::helper::AdvancedTimer::TimeStat * stat, unsigned level, double total, double& elapsed, std::string& maxDepth) {
 //        auto last = ros2::flow::helper::AdvancedTimer::getLast();
 
-        for (auto it = stat.m_map.begin();it != stat.m_map.end();it++)
+        for (auto it = stat->m_map.begin();it != stat->m_map.end();it++)
 		{
-			if (it->second.m_call)
+			if (it->second->m_call)
 			{
-				double ell = it->second.m_ell / 1000.0;
+				double ell = it->second->m_ell / 1000.0;
 
 				std::stringstream buffer;
 				for (unsigned i = 0; i < level; i++) buffer << "|";
@@ -51,18 +51,18 @@ public:
 				ImGui::Text(buffer.str().c_str());
 				ImGui::TableSetColumnIndex(1);
 
-				ImGui::Text("%d", it->second.m_call);
+				ImGui::Text("%d", it->second->m_call);
 				ImGui::TableSetColumnIndex(2);
 
 				elapsed += ell;
 				ImGui::Text("%0.2f", ell);
 				ImGui::TableSetColumnIndex(3);
 
-				ImGui::Text("%0.2f", it->second.m_ellTotal / 1000.0);
+				ImGui::Text("%0.2f", it->second->m_ellTotal / 1000.0);
 				ImGui::TableSetColumnIndex(4);
 
 
-				ImGui::Text("%0.2f", ell / ((double) it->second.m_call));
+				ImGui::Text("%0.2f", ell / ((double) it->second->m_call));
 				ImGui::TableSetColumnIndex(5);
 
 				ImGui::Text("%0.2f", ell * 100.0 / total);
@@ -70,7 +70,7 @@ public:
 
 				ImGui::Text("%s", it->first.c_str());
 			}
-            print(it->second, level+1, total,elapsed,maxDepth);
+            print(it->second.get(), level+1, total,elapsed,maxDepth);
         }
     }
 
