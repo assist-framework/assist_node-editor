@@ -198,6 +198,7 @@ void FlowView::testKeys()
 
 void FlowView::imgui_frame(ImGuiMainWindow *)
 {
+	helper::AdvancedTimer::stepBegin("Frame draw");
 
 	ed::SetCurrentEditor(m_Editor);
 
@@ -274,6 +275,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *)
 			GuiID->draw(getContext());
 		}
 	}
+	helper::AdvancedTimer::stepEnd("Frame draw");
 
 }
 

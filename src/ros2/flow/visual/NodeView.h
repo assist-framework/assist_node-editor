@@ -264,6 +264,7 @@ public:
 
     void draw(FlowView * fw) override {
 
+		helper::AdvancedTimer::stepBegin("Node view");
         ed::Begin("Node editor", ImVec2(0, 0));
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
@@ -304,6 +305,8 @@ public:
         ed::End();
 
         processActions(fw);
+		helper::AdvancedTimer::stepEnd("Node view");
+
     }
 
     void processActions(FlowView * fw) {
