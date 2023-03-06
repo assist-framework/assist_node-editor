@@ -354,8 +354,11 @@ public:
             ShowStyleEditor(fw);
 
         if (m_showStats) showStats(fw);
-		else fw->getContext()->internalData().get_or_create<ros2::flow::helper::TimerScheduler>()->stopScheduler();
-		;
+		//No need to deactivate it, when the structure has been constructed once, the cost of computing time is very low.
+		//If this is used, the -s param never works in blueprint : you need to have the showStat window open to view it.
+		//If you don't want a print after you activated it, just toggle the printlog button
+//		else fw->getContext()->internalData().get_or_create<ros2::flow::helper::TimerScheduler>()->stopScheduler();
+
 
         if (m_showInternalData)
             showInternalData(fw);
