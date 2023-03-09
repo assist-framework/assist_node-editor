@@ -529,7 +529,7 @@ public:
 		ImGui::EndTable();
 		ImGui::Separator();
 
-		ImGui::BeginTable("TOTALS",3,ImGuiTableFlags_Resizable|ImGuiTableFlags_SizingStretchProp);
+		ImGui::BeginTable("TOTALS",4,ImGuiTableFlags_Resizable|ImGuiTableFlags_SizingStretchProp);
 		ImGui::TableHeadersRow();
 
 		ImGui::TableSetColumnIndex(0);
@@ -539,19 +539,11 @@ public:
 		ImGui::TableSetColumnIndex(2);
 
 		ImGui::Text("PERCENT IDLE : %.2f",(1-elapsed/(stat.m_ellTotal/1000.0))*100);
-		ImGui::EndTable();
 
-        ImGui::SetCursorPosY(ImGui::GetWindowSize().y-30);
-
-        ImGuiIO& io = ImGui::GetIO();
-//        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(fw->getWindow());
-
+		ImGui::TableSetColumnIndex(3);
+		ImGuiIO& io = ImGui::GetIO();
         ImGui::Text("FPS %f ",io.Framerate);
-//        ImGui::SameLine();
-//        ImGui::InputDouble("Ellapsed" ,&data.m_desiredEllapsedTime);
-
-
-//        ros2::flow::helper::AdvancedTimer::clear();
+		ImGui::EndTable();
 
         ImGui::End();
     }
