@@ -347,6 +347,23 @@ public:
 				}
 			}
 
+			LeftPaneViewDrawingContainer * LPVMC = fw->getContext()->internalData().get_or_create<LeftPaneViewDrawingContainer>();
+			if ( LPVMC && LPVMC->getPotentialObjects().size())
+			{
+				if (ImGui::BeginMenu("Left pane"))
+				{
+					for (auto it = LPVMC->getPotentialObjects().cbegin(); it != LPVMC->getPotentialObjects().cend(); it++)
+					{
+						if (ImGui::MenuItem((*it).second.c_str()))
+						{
+							LPVMC->drawPotentialObject(it->first);
+						}
+					}
+					ImGui::EndMenu();
+
+				}
+			}
+
             ImGui::EndMainMenuBar();
         }
 

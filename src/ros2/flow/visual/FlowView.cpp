@@ -1,6 +1,8 @@
 #include <ros2/flow/visual/FlowView.h>
 #include <ros2/flow/visual/NodeView.h>
 #include <ros2/flow/visual/LeftPane.h>
+#include <ros2/flow/visual/MainView.h>
+#include <ros2/flow/visual/ContextInspector.h>
 #include <ros2/flow/visual/MenuBar.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
@@ -25,10 +27,7 @@ std::ostream& operator<<(std::ostream& out ,const ImRect& cam)
 
 namespace ros2::flow::visual {
 
-MainGuiItem::~MainGuiItem() noexcept
-{
-	flow::Context::getRootContext()->internalData().get_or_create<MainViewDrawingContainer>()->delPotentialObject(this);
-}
+
 
 
 FlowView::FlowView(Context * fc)
@@ -49,13 +48,19 @@ FlowView::FlowView(Context * fc)
 
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new MenuBar()));
     m_gui_items.push_back(std::unique_ptr<GuiItem>(new LeftPane()));
+    m_gui_items.push_back(std::unique_ptr<GuiItem>(new MainView()));
 	m_NodeView = std::shared_ptr<NodeView>(new NodeView());
+	m_ContextInspector = std::shared_ptr<ContextInspector>(new ContextInspector());
 
 
 	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
+	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Node view"));
 
 	if(getContext()->empty())
+	{
 		flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
+		flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->drawPotentialObject(m_ContextInspector.get());
+	}
 
 	m_alpha = 0.95;
     m_resize_padding = 2.0;
@@ -215,53 +220,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *)
 
 	for (unsigned i=0;i<m_gui_items.size();i++)
 	{
-		LeftPane * LPP;
-		if(LPP = dynamic_cast<LeftPane*>(m_gui_items[i].get()))
-			LPP->draw(this,!flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().empty());
-		else
-			m_gui_items[i]->draw(this);
-
-	}
-
-
-	auto mainViewID = ImGui::GetID("Main view");
-	ImGui::PushID(mainViewID);
-
-
-	auto availableContentSize = ImGui::GetContentRegionAvail();
-	ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
-	ImGui::BeginTabBar("MainTabBar");
-
-	auto * mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>();
-
-	auto & main_gui_items = mainViewContainer->getDrawnObjects();
-	auto & main_gui_items_names = mainViewContainer->getPotentialObjects();
-
-	std::list<MainGuiItem* > m_objectToDelete;
-
-	for (auto it = main_gui_items.begin(); it != main_gui_items.end(); ++it )
-	{
-		if(it->second)
-		{
-			if(ImGui::BeginTabItem(main_gui_items_names.at(it->first).c_str(),&(it->second)))
-			{
-				it->first->draw(this);
-				ImGui::EndTabItem();
-			}
-		}
-		else
-			m_objectToDelete.push_back(it->first);
-	}
-
-	ImGui::EndTabBar();
-	ImGui::EndChild();
-	ImGui::PopID();
-
-
-
-	for (auto it = m_objectToDelete.begin(); it != m_objectToDelete.end(); ++it )
-	{
-		mainViewContainer->delDrawnObject(*it);
+		m_gui_items[i]->draw(this);
 	}
 
 

@@ -22,7 +22,7 @@ namespace ros2::flow::visual {
 
 
 
-class NodeView : public MainGuiItem {
+class NodeView : public GuiItem {
 public:
 
     NodeView() {

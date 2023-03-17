@@ -39,18 +39,13 @@ public:
 
     virtual void draw(FlowView *) = 0;
 
-    virtual void save(const std::string & , FlowView *) {}
+	virtual void save(const std::string & , FlowView *) {}
 
-    virtual void load(const std::string & , FlowView *) {}
+	virtual void load(const std::string & , FlowView *) {}
 
 };
 
-class MainGuiItem : public GuiItem {
-public:
 
-	virtual ~MainGuiItem() ;
-    virtual void draw(FlowView *) = 0;
-};
 
 class GuiLocation : public InternalDataWithParams
 {
@@ -115,18 +110,18 @@ private:
 
 
 
-class MainViewDrawingContainer : public InternalDataWithParams
+class BaseViewDrawingContainer : public InternalDataWithParams
 {
 public:
 	flow::Params<std::vector<std::string>> d_drawnItems;
 
-	MainViewDrawingContainer()
+	BaseViewDrawingContainer()
 	: d_drawnItems(initParams(&d_drawnItems,"drawnItems","List of current item to draw"))
 	{}
 
-	virtual ~MainViewDrawingContainer() = default;
+	virtual ~BaseViewDrawingContainer() = default;
 
-	void addPotentialObject( MainGuiItem * item,std::string tn)
+	void addPotentialObject( GuiItem * item,std::string tn)
 	{
 		auto it = m_potentialObject.find(item);
 		if (it == m_potentialObject.cend())
@@ -144,7 +139,7 @@ public:
 		}
 	}
 
-	void delPotentialObject(MainGuiItem * item)
+	void delPotentialObject(GuiItem * item)
 	{
 		delDrawnObject(item);
 
@@ -152,7 +147,7 @@ public:
 		if (it != m_potentialObject.cend()) m_potentialObject.erase(it);
 	}
 
-	void delDrawnObject(MainGuiItem * item)
+	void delDrawnObject(GuiItem * item)
 	{
 		auto itt = m_drawnObject.find(item);
 		if (itt != m_drawnObject.cend()) m_drawnObject.erase(itt);
@@ -168,7 +163,7 @@ public:
 
 	}
 
-	void drawPotentialObject(MainGuiItem * item)
+	void drawPotentialObject(GuiItem * item)
 	{
 		auto it = m_potentialObject.find(item);
 		if (it != m_potentialObject.cend()) m_drawnObject.insert(std::make_pair(item,true));
@@ -178,19 +173,34 @@ public:
 		}
 	}
 
-	const std::unordered_map<MainGuiItem *,std::string >& getPotentialObjects() const
+	const std::unordered_map<GuiItem *,std::string >& getPotentialObjects() const
 	{
 		return m_potentialObject;
 	}
 
-	std::unordered_map<MainGuiItem *,bool >& getDrawnObjects()
+	std::unordered_map<GuiItem *,bool >& getDrawnObjects()
 	{
 		return m_drawnObject;
 	}
 
 private:
-	std::unordered_map<MainGuiItem *,std::string > m_potentialObject;
-	std::unordered_map<MainGuiItem *, bool> m_drawnObject;
+	std::unordered_map<GuiItem *,std::string > m_potentialObject;
+	std::unordered_map<GuiItem *, bool> m_drawnObject;
+};
+
+
+class MainViewDrawingContainer : public BaseViewDrawingContainer
+{
+public:
+	MainViewDrawingContainer() = default;
+	virtual ~MainViewDrawingContainer() = default;
+};
+
+class LeftPaneViewDrawingContainer : public BaseViewDrawingContainer
+{
+public:
+	LeftPaneViewDrawingContainer() = default;
+	virtual ~LeftPaneViewDrawingContainer() = default;
 };
 
 class FlowView : public ImGuiMainWindow::WindowFrame {
@@ -235,7 +245,8 @@ private:
     ax::NodeEditor::EditorContext* m_Editor;
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
 
-	std::shared_ptr<MainGuiItem> m_NodeView;
+	std::shared_ptr<GuiItem> m_NodeView;
+	std::shared_ptr<GuiItem> m_ContextInspector;
 
     float m_alpha;
     float m_resize_padding;
