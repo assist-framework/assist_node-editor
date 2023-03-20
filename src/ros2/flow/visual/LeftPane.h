@@ -18,15 +18,19 @@
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <ros2/flow/visual/Utils.h>
 
 namespace ros2::flow::visual {
 
 class LeftPane : public GuiItem {
 public:
 
-    LeftPane() {
+	Params<float> d_width;
+
+    LeftPane()
+	: d_width(initParams(&d_width,200.0f,"width","width"))
+	{
 		m_w = 800;
-        m_leftPaneWidth  = m_w*0.25;
         m_rightPaneWidth = m_w*0.75;
 //        m_leftPaneWidth_2 = w*0.5;
 //        m_rightPaneWidth_2 = w*0.25;
@@ -54,10 +58,14 @@ public:
 
 		if( mainViewContainer->getDrawnObjects().size())
 		{
-			Splitter(true, 4.0f, &m_leftPaneWidth, &m_rightPaneWidth, 50.0f, 50.0f);
+			if(flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+			{
+				Splitter(true, 4.0f, &(d_width.beginEdit()), &m_rightPaneWidth, 50.0f, 50.0f);
+				ImGui::BeginChild("Selection", ImVec2(d_width.getValue(), 0), true);
+			}
+			else
+				ImGui::BeginChild("Selection", ImVec2(0, 0), true);
 
-
-			ImGui::BeginChild("Selection",  ImVec2(m_leftPaneWidth,0), true);
 			ImGui::BeginTabBar("MainTabBar");
 
 
@@ -89,8 +97,8 @@ public:
 			{
 				mainViewContainer->delDrawnObject(*it);
 			}
-
-			ImGui::SetCursorPos(ImVec2(m_leftPaneWidth+12.0f,0));
+			if(flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+				ImGui::SetCursorPos(ImVec2(d_width.getValue()+12.0f,0));
 		}
 		else
 			ImGui::SetCursorPos(ImVec2(0,0));
@@ -102,7 +110,7 @@ private:
 //    int m_steps;
 
 
-    float m_leftPaneWidth,m_rightPaneWidth;
+    float m_rightPaneWidth;
 	float m_w;
 	std::unordered_map<BaseNodeGui *, bool> m_manuallySelectedNodes; //No need for shared pointed because if there is no nodeEditor, the item cannot be deleted;
 };

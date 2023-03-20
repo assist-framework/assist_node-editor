@@ -18,6 +18,7 @@
 #include <ros2/flow/helper/Scheduler.h>
 #include <ros2/flow/visual/drawing/NodeTaskGui.h>
 #include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <ros2/flow/visual/Utils.h>
 
 namespace ros2::flow::visual {
 

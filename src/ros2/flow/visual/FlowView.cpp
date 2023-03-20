@@ -54,7 +54,7 @@ FlowView::FlowView(Context * fc)
 
 
 	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
-	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Node view"));
+	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Context"));
 
 	if(getContext()->empty())
 	{
