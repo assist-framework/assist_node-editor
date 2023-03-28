@@ -4,7 +4,7 @@
 @PACKAGE_INIT@
 
 
-find_package(ros2_flow REQUIRED)
-find_package(ros2_glfw REQUIRED)
-find_package(ros2_imgui REQUIRED)
+find_package(assist_core REQUIRED)
+find_package(assist_glfw REQUIRED)
+find_package(assist_imgui REQUIRED)
 

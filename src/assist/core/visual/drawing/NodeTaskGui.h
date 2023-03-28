@@ -1,13 +1,13 @@
 #pragma once
 
-#include <ros2/flow/model/TaskNode.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
+#include <assist/core/model/TaskNode.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <imgui_node_editor_internal.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
-//class BaseConnection : public flow::InternalDataContainer::InternalData {
+//class BaseConnection : public core::InternalDataContainer::InternalData {
 //public:
 
 //        BaseConnection(BaseDataLink * link)
@@ -319,7 +319,7 @@ private:
 class NodeTaskGui : public BaseNodeGui {
 public:
 
-    NodeTaskGui(flow::TaskNode * node)
+    NodeTaskGui(core::TaskNode * node)
     : m_node(node) {
         m_show_temrinal = false;
     }
@@ -428,10 +428,10 @@ public:
         setPosition(pos.x,pos.y);
     }
 
-    flow::BaseNode * getNode() override { return m_node; }
+    core::BaseNode * getNode() override { return m_node; }
 
 private:
-    flow::TaskNode * m_node;
+    core::TaskNode * m_node;
     float m_right_column;
     bool m_show_temrinal;
 };

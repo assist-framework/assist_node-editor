@@ -8,31 +8,31 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/helper/PluginRepository.h>
-#include <ros2/flow/visual/ImGuiWindow.h>
-#include <ros2/flow/helper/XmlLoader.h>
-#include <ros2/flow/helper/FileRepository.h>
-#include <ros2/flow/helper/AdvancedTimer.h>
-#include <ros2/flow/helper/Scheduler.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/helper/PluginRepository.h>
+#include <assist/core/visual/ImGuiWindow.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/helper/FileRepository.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/Scheduler.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class StateFrame : public ImGuiMainWindow::WindowFrame {
 public:
 
     StateFrame() {
-        ros2::flow::helper::AdvancedTimer::activate();
+        assist::core::helper::AdvancedTimer::activate();
     }
 
     virtual ~StateFrame() {
-        ros2::flow::helper::AdvancedTimer::deActivate();
+        assist::core::helper::AdvancedTimer::deActivate();
     }
 
-    static void print(const ros2::flow::helper::AdvancedTimer::TimeStat * stat, unsigned level, double total, double& elapsed, std::string& maxDepth) {
-//        auto last = ros2::flow::helper::AdvancedTimer::getLast();
+    static void print(const assist::core::helper::AdvancedTimer::TimeStat * stat, unsigned level, double total, double& elapsed, std::string& maxDepth) {
+//        auto last = assist::core::helper::AdvancedTimer::getLast();
 
         for (auto it = stat->m_map.begin();it != stat->m_map.end();it++)
 		{
@@ -75,8 +75,8 @@ public:
     }
 
 //    void imgui_frame(ImGuiMainWindow * w) override {
-//        if (! ros2::flow::helper::AdvancedTimer::isActivated())
-//            ros2::flow::helper::AdvancedTimer::activate();
+//        if (! assist::core::helper::AdvancedTimer::isActivated())
+//            assist::core::helper::AdvancedTimer::activate();
 //
 //        ImGui::Columns(8, nullptr, false);
 //
@@ -92,7 +92,7 @@ public:
 //        ImGui::Text("name");ImGui::NextColumn();
 //
 //
-//        const auto & stat = ros2::flow::helper::AdvancedTimer::getStat();
+//        const auto & stat = assist::core::helper::AdvancedTimer::getStat();
 //        print(stat, 0 );
 //
 //        ImGui::EndColumns();
@@ -100,14 +100,14 @@ public:
 //        ImGui::SetCursorPosY(ImGui::GetWindowSize().y-30);
 //
 //        ImGuiIO& io = ImGui::GetIO();
-//        auto & data = ros2::flow::helper::Scheduler::getSchedulingData(w);
+//        auto & data = assist::core::helper::Scheduler::getSchedulingData(w);
 //
 //        ImGui::Text("FPS %f ",io.Framerate);
 //        ImGui::SameLine();
 //        ImGui::InputDouble("Ellapsed" ,&data.m_desiredEllapsedTime);
 //
 //
-//        ros2::flow::helper::AdvancedTimer::clear();
+//        assist::core::helper::AdvancedTimer::clear();
 //    }
 
 };

@@ -6,14 +6,14 @@
 #include <memory>
 #include <list>
 
-#include <ros2/flow/Context.h>
-#include <ros2/flow/model/Links.h>
+#include <assist/core/Context.h>
+#include <assist/core/model/Links.h>
 #include <external_imgui-node-editor.h>
-#include <ros2/flow/visual/drawing/PinGui.h>
-#include <ros2/flow/visual/drawing/CommentGui.h>
-#include <ros2/flow/visual/ImGuiWindow.h>
-#include <ros2/flow/type/vector.h>
-#include <ros2/flow/visual/Utils.h>
+#include <assist/core/visual/drawing/PinGui.h>
+#include <assist/core/visual/drawing/CommentGui.h>
+#include <assist/core/visual/ImGuiWindow.h>
+#include <assist/core/type/vector.h>
+#include <assist/core/visual/Utils.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
 #include "imgui_extra_math.h"
@@ -22,7 +22,7 @@
 
 
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 
 
@@ -43,7 +43,7 @@ public:
 
 //    std::set<std::shared_ptr<Connection> > & getConnections() { return m_connections; }
 
-//    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
+//    std::unordered_map<assist::core::BaseNode*,std::shared_ptr<BaseNodeGui> > & getComponents() { return m_nodes; }
 
     void save(const std::string & filename);
 
@@ -62,7 +62,7 @@ public:
 
 private:
 
-//    BaseNodeGui * createGuiItem(flow::BaseNode * node);
+//    BaseNodeGui * createGuiItem(core::BaseNode * node);
 
     Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
@@ -80,7 +80,7 @@ private:
 
 //    std::set<std::shared_ptr<CommentGui> > m_comments;
 //    std::set<std::shared_ptr<Connection> > m_connections;
-//    std::unordered_map<ros2::flow::BaseNode*,std::shared_ptr<BaseNodeGui> > m_nodes;
+//    std::unordered_map<assist::core::BaseNode*,std::shared_ptr<BaseNodeGui> > m_nodes;
 };
 
 }

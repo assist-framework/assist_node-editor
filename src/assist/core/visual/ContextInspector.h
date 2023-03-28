@@ -8,18 +8,18 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/WidgetFactory.h>
-#include <ros2/flow/helper/BackTrace.h>
-#include <ros2/flow/helper/AdvancedTimer.h>
-#include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/visual/WidgetFactory.h>
+#include <assist/core/helper/BackTrace.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/visual/drawing/NodeTaskGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class ContextInspector : public GuiItem {
 public:
@@ -157,7 +157,7 @@ public:
 		}
         ImGui::Separator();
 
-//        ros2::flow::helper
+//        assist::core::helper
 
 
 //        ImGui::GetWindowDrawList()->AddRectFilled(
@@ -212,7 +212,7 @@ public:
 //            ImGui::Indent();
 
 //            for (auto it=node->getNode()->getParams().cbegin();it!=node->getNode()->getParams().cend();it++) {
-//                flow::BaseParameter * params = *it;
+//                core::BaseParameter * params = *it;
 //                ImGui::Text("Params (%s)", params->getName().c_str());
 
 //                ImGui::Indent();

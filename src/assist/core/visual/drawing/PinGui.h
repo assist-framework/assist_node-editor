@@ -1,10 +1,10 @@
 #pragma once
 
-#include <ros2/flow/model/TaskNode.h>
-#include <ros2/flow/model/Links.h>
+#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/Links.h>
 #include <external_imgui-node-editor.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class FlowView;
 
@@ -18,7 +18,7 @@ public:
 
 };
 
-class GuiPinData : public flow::InternalDataContainer::InternalData {
+class GuiPinData : public core::InternalDataContainer::InternalData {
 public:
 
     GuiPinData(Connectable * owner)
@@ -82,7 +82,7 @@ public:
     bool type() override { return false; }
 };
 
-class DataLinkGui : public flow::InternalDataContainer::InternalData, public virtual Connectable {
+class DataLinkGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
 public :
 
     virtual float draw(FlowView * fw,unsigned size) = 0;

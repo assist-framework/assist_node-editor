@@ -8,19 +8,19 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/helper/PluginRepository.h>
-#include <ros2/flow/visual/ImGuiWindow.h>
-#include <ros2/flow/helper/XmlLoader.h>
-#include <ros2/flow/helper/FileRepository.h>
-#include <ros2/flow/helper/AdvancedTimer.h>
-#include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/visual/Stat.h>
-#include <ros2/flow/visual/lib/imfilebrowser.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/helper/PluginRepository.h>
+#include <assist/core/visual/ImGuiWindow.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/helper/FileRepository.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/visual/Stat.h>
+#include <assist/core/visual/lib/imfilebrowser.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 
 
@@ -111,7 +111,7 @@ public:
 
 
 //        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
-//        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
+//        std::filesystem::path scene = assist::core::helper::FileRepository::getScenePath();
 //        if (scene.empty()) {
 //            zenity_cmd += "$HOME/";
 //        } else {
@@ -141,14 +141,14 @@ public:
 
 //        if (filepath.empty()) return;
 
-//        if (flow::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
+//        if (core::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
 //            fw->load(filepath);
 //        }
     }
 
     void doLoadPlugin() {
         std::string zenity_cmd = "zenity --file-selection --title='Open Plugin' --file-filter='Flow Files *.so' --filename='";
-        zenity_cmd += ros2::flow::helper::PluginRepository::getPluginDirPath() + "/*.so'";
+        zenity_cmd += assist::core::helper::PluginRepository::getPluginDirPath() + "/*.so'";
 
         char filename_buf[1024];
         FILE *f = popen(zenity_cmd.c_str(), "r");
@@ -172,11 +172,11 @@ public:
 
         if (filepath.empty()) return;
 
-        flow::helper::PluginRepository::load_plugin(filepath);
+        core::helper::PluginRepository::load_plugin(filepath);
     }
 
     void doSave(std::string scene, FlowView * fw) {
-        if (flow::helper::XmlLoader::saveXML(scene,fw->getContext())) {
+        if (core::helper::XmlLoader::saveXML(scene,fw->getContext())) {
             fw->save(scene);
         }
     }
@@ -184,7 +184,7 @@ public:
     void doSaveAs(FlowView * fw) {
         std::string zenity_cmd = "zenity --title='Save flow File' --file-selection --save --filename=";
 
-        std::filesystem::path scene = ros2::flow::helper::FileRepository::getScenePath();
+        std::filesystem::path scene = assist::core::helper::FileRepository::getScenePath();
         if (scene.empty()) {
             zenity_cmd += "$HOME/";
         } else {
@@ -242,7 +242,7 @@ public:
 					doOpen(fw);
 				}
 
-				std::string scene = ros2::flow::helper::FileRepository::getScenePath();
+				std::string scene = assist::core::helper::FileRepository::getScenePath();
 				if (!scene.empty())
 				{
 					if (ImGui::MenuItem("Save"))
@@ -274,11 +274,11 @@ public:
 				if (ImGui::MenuItem("Show Stats"))
 				{
 					m_showStats = true;
-					ros2::flow::helper::AdvancedTimer::activate();
+					assist::core::helper::AdvancedTimer::activate();
 
-//                    ros2::flow::helper::Scheduler::executeAsync([=]() {
-//                        ros2::flow::visual::StateFrame * stat = new ros2::flow::visual::StateFrame();
-//                        auto window_stat = ros2::flow::visual::MainWindow::create<ros2::flow::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
+//                    assist::core::helper::Scheduler::executeAsync([=]() {
+//                        assist::core::visual::StateFrame * stat = new assist::core::visual::StateFrame();
+//                        auto window_stat = assist::core::visual::MainWindow::create<assist::core::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
 //                        if (window_stat==NULL) std::cerr << "Cannot create stat window" << std::endl;
 //                    });
 				}
@@ -300,7 +300,7 @@ public:
 				}
 
 				std::set<std::string> plugins;
-				flow::helper::PluginRepository::getLoadedPlugins(plugins);
+				core::helper::PluginRepository::getLoadedPlugins(plugins);
 				for (auto it = plugins.cbegin(); it != plugins.cend(); it++)
 				{
 					if (ImGui::MenuItem((*it).c_str()))
@@ -374,7 +374,7 @@ public:
 		//No need to deactivate it, when the structure has been constructed once, the cost of computing time is very low.
 		//If this is used, the -s param never works in blueprint : you need to have the showStat window open to view it.
 		//If you don't want a print after you activated it, just toggle the printlog button
-//		else fw->getContext()->internalData().get_or_create<ros2::flow::helper::TimerScheduler>()->stopScheduler();
+//		else fw->getContext()->internalData().get_or_create<assist::core::helper::TimerScheduler>()->stopScheduler();
 
 
         if (m_showInternalData)
@@ -502,7 +502,7 @@ public:
             return;
         }
 
-		ros2::flow::helper::TimerScheduler* timeS = fw->getContext()->internalData().get_or_create<ros2::flow::helper::TimerScheduler>();
+		assist::core::helper::TimerScheduler* timeS = fw->getContext()->internalData().get_or_create<assist::core::helper::TimerScheduler>();
 		timeS->startScheduler();
 
 		if(ImGui::Checkbox("Print Log",&(timeS->d_printLog.beginEdit())))
@@ -530,7 +530,7 @@ public:
 		ImGui::Text("Name");
 
 
-		const auto & stat = ros2::flow::helper::AdvancedTimer::getLast();
+		const auto & stat = assist::core::helper::AdvancedTimer::getLast();
 		double elapsed = 0;
 		std::string maxDepth("");
 		StateFrame::print(&stat, 0 ,stat.m_ellTotal/1000.0,elapsed,maxDepth);

@@ -6,13 +6,13 @@
 #include <memory>
 #include <list>
 
-#include <ros2/flow/Context.h>
-#include <ros2/flow/model/Links.h>
+#include <assist/core/Context.h>
+#include <assist/core/model/Links.h>
 #include <external_imgui-node-editor.h>
-#include <ros2/flow/visual/drawing/PinGui.h>
+#include <assist/core/visual/drawing/PinGui.h>
 #include <imgui_node_editor.h>
-#include <ros2/flow/visual/ImGuiWindow.h>
-#include <ros2/flow/type/vector.h>
+#include <assist/core/visual/ImGuiWindow.h>
+#include <assist/core/type/vector.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
 #include "imgui_extra_math.h"
@@ -21,7 +21,7 @@
 std::istream& operator>>(std::istream& in ,ImRect& cam);
 std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
 
-namespace ros2::flow::visual
+namespace assist::core::visual
 {
 
 
@@ -113,7 +113,7 @@ private:
 class BaseViewDrawingContainer : public InternalDataWithParams
 {
 public:
-	flow::Params<std::vector < std::string>> d_drawnItems;
+	core::Params<std::vector < std::string>> d_drawnItems;
 
 	BaseViewDrawingContainer()
 			: d_drawnItems(initParams(&d_drawnItems, "drawnItems", "List of current item to draw"))

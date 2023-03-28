@@ -8,19 +8,19 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/WidgetFactory.h>
-#include <ros2/flow/helper/BackTrace.h>
-#include <ros2/flow/helper/AdvancedTimer.h>
-#include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
-#include <ros2/flow/visual/Utils.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/visual/WidgetFactory.h>
+#include <assist/core/helper/BackTrace.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/visual/drawing/NodeTaskGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/Utils.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class LeftPane : public GuiItem {
 public:
@@ -54,11 +54,11 @@ public:
 
     void draw(FlowView * fw) override
 	{
-		auto *mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>();
+		auto *mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>();
 
 		if( mainViewContainer->getDrawnObjects().size())
 		{
-			if(flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+			if(core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
 			{
 				Splitter(true, 4.0f, &(d_width.beginEdit()), &m_rightPaneWidth, 50.0f, 50.0f);
 				ImGui::BeginChild("Selection", ImVec2(d_width.getValue(), 0), true);
@@ -97,7 +97,7 @@ public:
 			{
 				mainViewContainer->delDrawnObject(*it);
 			}
-			if(flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+			if(core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
 				ImGui::SetCursorPos(ImVec2(d_width.getValue()+12.0f,0));
 		}
 		else

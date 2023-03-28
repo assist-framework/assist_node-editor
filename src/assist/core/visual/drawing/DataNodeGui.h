@@ -1,16 +1,16 @@
 #pragma once
 
-#include <ros2/flow/model/Base.h>
-#include <ros2/flow/model/DataNode.h>
+#include <assist/core/model/Base.h>
+#include <assist/core/model/DataNode.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/drawing/PinGui.h>
-#include <ros2/flow/visual/WidgetFactory.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/visual/drawing/PinGui.h>
+#include <assist/core/visual/WidgetFactory.h>
 #include <imgui_node_editor_internal.h>
 #include <imgui_node_editor_internal.inl>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 //    std::string getName() override { return m_data->getName(); }
 
@@ -27,7 +27,7 @@ public:
 		, m_savedSizeApplied(false)
 		{}
 
-        virtual flow::BaseNode * getNode() { return m_node->m_data; }
+        virtual core::BaseNode * getNode() { return m_node->m_data; }
 
         void draw(FlowView * fw) override {
             const float RESIZE_PADDING = fw->getResizePadding();
@@ -86,7 +86,7 @@ public:
 		Vec2d m_size;
     };
 
-    DataNodeGui(flow::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
+    DataNodeGui(core::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
     : m_data(node)
 //    , m_input(this)
 //    , m_output(this)
@@ -190,9 +190,9 @@ public:
 
     void draw_links(FlowView * ) {}
 
-    flow::BaseNode * getNode() override { return m_data; }
+    core::BaseNode * getNode() override { return m_data; }
 
-    flow::BaseDataNode * getDataNode() { return m_data; }
+    core::BaseDataNode * getDataNode() { return m_data; }
 
     void dragAction(FlowView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
@@ -232,7 +232,7 @@ public:
 
 
 private:
-    flow::BaseDataNode * m_data;
+    core::BaseDataNode * m_data;
 //    PinIn m_input;
 //    PinOut m_output;
     ResizeArea m_resize;

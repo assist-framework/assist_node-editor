@@ -8,19 +8,19 @@
 #include <algorithm>
 #include <utility>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/WidgetFactory.h>
-#include <ros2/flow/helper/BackTrace.h>
-#include <ros2/flow/helper/AdvancedTimer.h>
-#include <ros2/flow/helper/Scheduler.h>
-#include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
-#include <ros2/flow/visual/Utils.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/visual/WidgetFactory.h>
+#include <assist/core/helper/BackTrace.h>
+#include <assist/core/helper/AdvancedTimer.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/visual/drawing/NodeTaskGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/Utils.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class MainView : public GuiItem {
 public:
@@ -40,7 +40,7 @@ public:
 		ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
 		ImGui::BeginTabBar("MainTabBar");
 
-		auto * mainViewContainer = flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>();
+		auto * mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>();
 
 		auto & main_gui_items = mainViewContainer->getDrawnObjects();
 		auto & main_gui_items_names = mainViewContainer->getPotentialObjects();

@@ -1,7 +1,7 @@
-#include <ros2/flow/visual/drawing/PinGui.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/drawing/PinGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = false, int alpha = 255) {
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;

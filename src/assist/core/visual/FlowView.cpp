@@ -1,12 +1,12 @@
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/NodeView.h>
-#include <ros2/flow/visual/LeftPane.h>
-#include <ros2/flow/visual/MainView.h>
-#include <ros2/flow/visual/ContextInspector.h>
-#include <ros2/flow/visual/MenuBar.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
-#include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/helper/NameDecoder.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/NodeView.h>
+#include <assist/core/visual/LeftPane.h>
+#include <assist/core/visual/MainView.h>
+#include <assist/core/visual/ContextInspector.h>
+#include <assist/core/visual/MenuBar.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/drawing/NodeTaskGui.h>
+#include <assist/core/helper/NameDecoder.h>
 
 std::istream& operator>>(std::istream& in ,ImRect& cam)
 {
@@ -25,7 +25,7 @@ std::ostream& operator<<(std::ostream& out ,const ImRect& cam)
 }
 
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 
 
@@ -53,13 +53,13 @@ FlowView::FlowView(Context * fc)
 	m_ContextInspector = std::shared_ptr<ContextInspector>(new ContextInspector());
 
 
-	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
-	flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Context"));
+	core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
+	core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Context"));
 
 	if(getContext()->empty())
 	{
-		flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
-		flow::Context::getRootContext()->internalData().get_or_create<ros2::flow::visual::LeftPaneViewDrawingContainer>()->drawPotentialObject(m_ContextInspector.get());
+		core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
+		core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>()->drawPotentialObject(m_ContextInspector.get());
 	}
 
 	m_alpha = 0.95;
@@ -81,8 +81,8 @@ void FlowView::testKeys()
 	//Save
 	if(testCtrl_plus_Key(ImGuiKey_S))
 	{
-		if (flow::helper::XmlLoader::saveXML(ros2::flow::helper::FileRepository::getScenePath(),getContext())) {
-			save(ros2::flow::helper::FileRepository::getScenePath());
+		if (core::helper::XmlLoader::saveXML(assist::core::helper::FileRepository::getScenePath(),getContext())) {
+			save(assist::core::helper::FileRepository::getScenePath());
 		}
 	}
 
@@ -156,12 +156,12 @@ void FlowView::testKeys()
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-					flow::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
+					core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
 
 				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
-					flow::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(flow::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
 				}
 
 			}
@@ -169,21 +169,21 @@ void FlowView::testKeys()
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-					flow::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
+					core::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
 			}
 			for(auto & link : currPC.first->getInOutputLinks())
 			{
 				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 				{
-					flow::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
+					core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
 					continue;
 				}
 
 				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
-					flow::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(flow::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
+					core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
 				}
 			}
 		}

@@ -1,23 +1,23 @@
 #pragma once
 
-#include <ros2/flow/visual/FlowView.h>
+#include <assist/core/visual/FlowView.h>
 
 #include <string>
 #include <vector>
 #include <map>
 #include <algorithm>
 
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/model/TaskNode.h>
-#include <ros2/flow/model/DataNode.h>
-#include <ros2/flow/ObjectFactory.h>
-#include <ros2/flow/visual/drawing/NodeTaskGui.h>
-#include <ros2/flow/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/DataNode.h>
+#include <assist/core/ObjectFactory.h>
+#include <assist/core/visual/drawing/NodeTaskGui.h>
+#include <assist/core/visual/drawing/DataNodeGui.h>
 #include <imgui_node_editor_internal.h>
-#include <ros2/flow/helper/XmlLoader.h>
-#include <ros2/flow/helper/Scheduler.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/helper/Scheduler.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 
 
@@ -45,15 +45,15 @@ public:
         return res;
     }
 
-    std::map<std::string,std::map<std::string,std::map<std::string,ros2::flow::ClassEntry> > > getFactoryMap(const std::string & buffer) {
+    std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > getFactoryMap(const std::string & buffer) {
         std::string filter = toLower(buffer);
 
-        auto & entries = flow::ObjectFactory::getInstance()->getEntries();
-        std::map<std::string,std::map<std::string,std::map<std::string,ros2::flow::ClassEntry> > > mapfactory;
+        auto & entries = core::ObjectFactory::getInstance()->getEntries();
+        std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > mapfactory;
 
         for (auto it=entries.cbegin();it!=entries.cend();it++) {
             for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-                const flow::ClassEntry & entry = it2->second;
+                const core::ClassEntry & entry = it2->second;
 
                 if (! filter.empty()) {
                     std::string lowerclass = toLower(entry._classname);
@@ -181,7 +181,7 @@ public:
             std::map<std::string,//namespace
                     std::map<std::string,//class name
                             std::map<std::string,//templatename
-                                    ros2::flow::ClassEntry> > >  mapfactory = getFactoryMap(std::string(buffer));
+                                    assist::core::ClassEntry> > >  mapfactory = getFactoryMap(std::string(buffer));
 
             for (auto it = mapfactory.cbegin();it!=mapfactory.cend();it++) {
                 if (it->second.empty()) continue;
@@ -192,21 +192,21 @@ public:
                     for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
 
                         if ((it2->second.size()==1) && (it2->second.cbegin()->second._classname!=std::string("DataNode"))) {
-                            flow::ClassEntry entry = it2->second.cbegin()->second;
+                            core::ClassEntry entry = it2->second.cbegin()->second;
 
                             if (ImGui::MenuItem(entry._classname.c_str())) {
 
-								flow::BaseNode * node = fw->getContext()->createObject(entry);
+								core::BaseNode * node = fw->getContext()->createObject(entry);
 
-                                flow::TaskNode * taskNode;// = dynamic_cast<flow::TaskNode*>(node) ;
-                                flow::BaseDataNode * dataNode;// = dynamic_cast<flow::BaseDataNode*>(node);
-                                if(taskNode = dynamic_cast<flow::TaskNode*>(node)) //If it's a task
+                                core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
+                                core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
+                                if(taskNode = dynamic_cast<core::TaskNode*>(node)) //If it's a task
                                 {
                                     NodeTaskGui* gui = new NodeTaskGui(taskNode);
                                     gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                                     taskNode->internalData().set<BaseNodeGui>(gui);
                                 }
-                                else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
+                                else if (dataNode = dynamic_cast<core::BaseDataNode*>(node))
                                 {
                                     DataNodeGui* gui = new DataNodeGui(dataNode);
                                     gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -216,21 +216,21 @@ public:
                         } else {
                             if (ImGui::BeginMenu(it2->first.c_str())) {
                                 for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
-                                    flow::ClassEntry entry = it3->second;
+                                    core::ClassEntry entry = it3->second;
                                     if (ImGui::MenuItem(entry._templateName.c_str()))
 									{
-                                        flow::BaseNode * node = fw->getContext()->createObject(entry);
+                                        core::BaseNode * node = fw->getContext()->createObject(entry);
 
-                                        flow::TaskNode * taskNode;// = dynamic_cast<flow::TaskNode*>(node) ;
-                                        flow::BaseDataNode * dataNode;// = dynamic_cast<flow::BaseDataNode*>(node);
+                                        core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
+                                        core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
 
-                                        if(taskNode = dynamic_cast<flow::TaskNode*>(node)) //If it's a task
+                                        if(taskNode = dynamic_cast<core::TaskNode*>(node)) //If it's a task
                                         {
                                             NodeTaskGui* gui = new NodeTaskGui(taskNode);
                                             gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                                             taskNode->internalData().set<BaseNodeGui>(gui);
                                         }
-                                        else if (dataNode = dynamic_cast<flow::BaseDataNode*>(node))
+                                        else if (dataNode = dynamic_cast<core::BaseDataNode*>(node))
                                         {
                                             DataNodeGui* gui = new DataNodeGui(dataNode);
                                             gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -330,7 +330,7 @@ public:
     }
 
     void save(const std::string & filename, FlowView * fw) override {
-        flow::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
+        core::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
     }
 
     void load(const std::string & filename, FlowView * fw) override {

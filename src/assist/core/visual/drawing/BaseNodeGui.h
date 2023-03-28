@@ -1,17 +1,17 @@
 #pragma once
 
 
-#include <ros2/flow/model/Base.h>
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/type/Vec.h>
+#include <assist/core/model/Base.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/type/Vec.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class FlowView;
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public flow::InternalDataWithParams {
+class BaseNodeGui : public core::InternalDataWithParams {
 public:
 
     BaseNodeGui()
@@ -26,7 +26,7 @@ public:
 
 //    virtual std::string getName() = 0;
 
-    virtual flow::BaseNode * getNode() = 0;
+    virtual core::BaseNode * getNode() = 0;
 
 
     inline ed::NodeId getId() { return m_ID; }

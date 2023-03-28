@@ -2,14 +2,14 @@
 
 #include <external_imgui-node-editor.h>
 
-#include <ros2/flow/model/Base.h>
+#include <assist/core/model/Base.h>
 
-#include <ros2/flow/visual/FlowView.h>
-#include <ros2/flow/visual/drawing/BaseNodeGui.h>
-#include <ros2/flow/visual/drawing/PinGui.h>
-#include <ros2/flow/visual/WidgetFactory.h>
+#include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
+#include <assist/core/visual/drawing/PinGui.h>
+#include <assist/core/visual/WidgetFactory.h>
 
-namespace ros2::flow::visual {
+namespace assist::core::visual {
 
 class CommentGui : public BaseNodeGui {
 public:
@@ -75,7 +75,7 @@ public:
 //        ed::EndGroupHint();
     }
 
-    flow::BaseNode * getNode() override { return NULL; }
+    core::BaseNode * getNode() override { return NULL; }
 
 private:
     ImColor Color;
