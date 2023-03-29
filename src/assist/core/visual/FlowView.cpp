@@ -131,13 +131,10 @@ void FlowView::testKeys()
 			{
 				TaskNode *copiedTaskNode;
 				BaseDataNode *copiedDataNode;
-				if (copiedTaskNode = dynamic_cast<TaskNode *>(copiedNode))
-				{
+                if ((copiedTaskNode = dynamic_cast<TaskNode *>(copiedNode))) {
 					taskParentChildMap[dynamic_cast<TaskNode *>(origNodeGui->getNode())] = copiedTaskNode;
 					copiedTaskNode->internalData().set<BaseNodeGui>(new NodeTaskGui(copiedTaskNode));
-				}
-				else if (copiedDataNode = dynamic_cast<BaseDataNode *>(copiedNode))
-				{
+                } else if ((copiedDataNode = dynamic_cast<BaseDataNode *>(copiedNode))) {
 					dataParentChildMap[dynamic_cast<BaseDataNode *>(origNodeGui->getNode())] = copiedDataNode;
 					copiedDataNode->internalData().set<BaseNodeGui>(new DataNodeGui(copiedDataNode));
 				}
@@ -229,8 +226,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *)
 	for (auto it = getContext()->internalData().cbegin(); it != getContext()->internalData().cend(); ++it)
 	{
 		GuiInternalData * GuiID;
-		if(GuiID = dynamic_cast<GuiInternalData*>(it->second.get()))
-		{
+        if((GuiID = dynamic_cast<GuiInternalData*>(it->second.get()))) {
 			GuiID->draw(getContext());
 		}
 	}
@@ -239,8 +235,10 @@ void FlowView::imgui_frame(ImGuiMainWindow *)
 }
 
 void FlowView::save(const std::string & filename) {
-    for (unsigned i=0;i<m_gui_items.size();i++)
+    for (unsigned i=0;i<m_gui_items.size();i++) {
         m_gui_items[i]->save(filename,this);
+    }
+
 	m_NodeView->save(filename,this);
 
 }

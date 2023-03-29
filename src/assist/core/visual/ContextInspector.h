@@ -299,10 +299,7 @@ public:
 //            ImGui::Separator();
     }
 
-	void drawSelectedNode(BaseNodeGui * node, float paneWidth,float max_x)
-	{
-
-
+    void drawSelectedNode(BaseNodeGui * node, float /*paneWidth*/,float max_x) {
 		if (ImGui::TreeNode(node->getNode()->getName().c_str())) {
 //            ImGui::Text(node->getNode()->getName().c_str());
 
@@ -345,7 +342,7 @@ public:
 				for (auto it = node->getNode()->internalData().cbegin(); it != node->getNode()->internalData().cend(); it++)
 				{
 					InternalDataWithParams *IDWP;
-					if (IDWP = dynamic_cast<InternalDataWithParams *>(it->second.get()))
+                    if ((IDWP = dynamic_cast<InternalDataWithParams *>(it->second.get())))
 					{
 						if (ImGui::TreeNode(it->second->getName().c_str()))
 						{

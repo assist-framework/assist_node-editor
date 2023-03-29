@@ -76,7 +76,7 @@ public:
         return mapfactory;
     }
 
-    void mouseClickPorts(FlowView * fw) {
+    void mouseClickPorts(FlowView * /*fw*/) {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             auto showLabel = [](const char* label, ImColor color)
             {
@@ -200,13 +200,13 @@ public:
 
                                 core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
                                 core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
-                                if(taskNode = dynamic_cast<core::TaskNode*>(node)) //If it's a task
+                                if((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
                                 {
                                     NodeTaskGui* gui = new NodeTaskGui(taskNode);
                                     gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                                     taskNode->internalData().set<BaseNodeGui>(gui);
                                 }
-                                else if (dataNode = dynamic_cast<core::BaseDataNode*>(node))
+                                else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
                                 {
                                     DataNodeGui* gui = new DataNodeGui(dataNode);
                                     gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -224,13 +224,13 @@ public:
                                         core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
                                         core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
 
-                                        if(taskNode = dynamic_cast<core::TaskNode*>(node)) //If it's a task
+                                        if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
                                         {
                                             NodeTaskGui* gui = new NodeTaskGui(taskNode);
                                             gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                                             taskNode->internalData().set<BaseNodeGui>(gui);
                                         }
-                                        else if (dataNode = dynamic_cast<core::BaseDataNode*>(node))
+                                        else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
                                         {
                                             DataNodeGui* gui = new DataNodeGui(dataNode);
                                             gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -333,7 +333,7 @@ public:
         core::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
     }
 
-    void load(const std::string & filename, FlowView * fw) override {
+    void load(const std::string & /*filename*/, FlowView * /*fw*/) override {
 		//The view file is always loaded by the xml file loader to have it loaded even if loaded through ros2_main
     }
 

@@ -423,7 +423,7 @@ public:
         ImGui::End();
     }
 
-    void dragAction(FlowView * fw) override {
+    void dragAction(FlowView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
         setPosition(pos.x,pos.y);
     }

@@ -398,8 +398,8 @@ public:
 			for (auto it=fw->getContext()->internalData().cbegin();it!=fw->getContext()->internalData().cend();it++)
 			{
 				InternalDataWithParams* IDWP;
-				if(IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get()))
-				{
+                if((IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get())))
+                {
 					if (ImGui::TreeNode(it->second->getName().c_str()))
 					{
 						for (auto it = IDWP->getParams().cbegin();
@@ -443,7 +443,7 @@ public:
 				for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++)
 				{
 					InternalDataWithParams* IDWP;
-					if(IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get()))
+                    if ((IDWP = dynamic_cast<InternalDataWithParams*>(it->second.get())))
 					{
 						if (ImGui::TreeNode(it->second->getName().c_str()))
 						{
