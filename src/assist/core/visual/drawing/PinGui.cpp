@@ -1,7 +1,7 @@
 #include <assist/core/visual/drawing/PinGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = false, int alpha = 255) {
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;

@@ -18,7 +18,7 @@
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/Scheduler.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class StateFrame : public ImGuiMainWindow::WindowFrame {
 public:

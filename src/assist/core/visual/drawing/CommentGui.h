@@ -9,7 +9,7 @@
 #include <assist/core/visual/drawing/PinGui.h>
 #include <assist/core/visual/WidgetFactory.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class CommentGui : public BaseNodeGui {
 public:

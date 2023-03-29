@@ -20,7 +20,7 @@
 #include <assist/core/visual/drawing/DataNodeGui.h>
 #include <assist/core/visual/Utils.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class MainView : public GuiItem {
 public:
@@ -40,7 +40,7 @@ public:
 		ImGui::BeginChild("Selection", availableContentSize,true,ImGuiWindowFlags_MenuBar );
 		ImGui::BeginTabBar("MainTabBar");
 
-		auto * mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>();
+		auto * mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::visual::MainViewDrawingContainer>();
 
 		auto & main_gui_items = mainViewContainer->getDrawnObjects();
 		auto & main_gui_items_names = mainViewContainer->getPotentialObjects();

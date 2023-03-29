@@ -10,7 +10,7 @@
 #include <imgui_node_editor_internal.h>
 #include <imgui_node_editor_internal.inl>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 //    std::string getName() override { return m_data->getName(); }
 
@@ -237,7 +237,7 @@ private:
 //    PinOut m_output;
     ResizeArea m_resize;
     ImColor Color;
-	Params<Vec2d> d_size;
+	core::Params<Vec2d> d_size;
 
 };
 

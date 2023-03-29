@@ -5,12 +5,12 @@
 #include <imgui_node_editor_internal.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 //class BaseConnection : public core::InternalDataContainer::InternalData {
 //public:
 
-//        BaseConnection(BaseDataLink * link)
+//        BaseConnection(core::BaseDataLink * link)
 //    : m_link(link)
 //    , m_ID(this) {}
 
@@ -42,13 +42,13 @@ namespace assist::core::visual {
 //protected:
 //    virtual void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) = 0;
 
-//    BaseDataLink * m_link;
+//   core::BaseDataLink * m_link;
 //    ed::LinkId m_ID;
 //};
 
 //class InputConnection : public BaseConnection {
 //public:
-//    InputConnection(BaseDataLink * link)
+//    InputConnection(core::BaseDataLink * link)
 //    : BaseConnection(link) {}
 
 //    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
@@ -58,7 +58,7 @@ namespace assist::core::visual {
 
 //class OutputConnection : public BaseConnection {
 //public:
-//    OutputConnection(BaseDataLink * link)
+//    OutputConnection(core::BaseDataLink * link)
 //    : BaseConnection(link) {}
 
 //    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
@@ -68,7 +68,7 @@ namespace assist::core::visual {
 
 //class InOutConnection : public BaseConnection {
 //public:
-//    InOutConnection(BaseDataLink * link)
+//    InOutConnection(core::BaseDataLink * link)
 //    : BaseConnection(link) {}
 
 //    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
@@ -106,7 +106,7 @@ namespace assist::core::visual {
 class DataLinkInOut : public DataLinkGui {
 public:
 
-	DataLinkInOut(BaseDataLinkInOut * l)
+	DataLinkInOut(core::BaseDataLinkInOut * l)
 			: m_link(l)
 			, m_linkID(this) {}
 
@@ -119,13 +119,13 @@ public:
 		float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
 		float posX = ImGui::GetCursorPosX();
-		pin_in->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
+		pin_in->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
         ImGui::Text(m_link->getName().c_str());
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + size - 40);
-		pin_out->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
+		pin_out->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
 
 		return calc;
 	}
@@ -158,7 +158,7 @@ public:
 
 		ImColor color_link(255,255,255);
 		ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
 		else
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
@@ -170,7 +170,7 @@ public:
 		m_link->disconnect();
 	}
 
-	BaseDataLinkInOut* getLink()
+	core::BaseDataLinkInOut* getLink()
 	{
 		return m_link;
 	}
@@ -178,7 +178,7 @@ public:
 	const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
-	BaseDataLinkInOut * m_link;
+	core::BaseDataLinkInOut * m_link;
 	ed::LinkId m_linkID;
 };
 
@@ -186,7 +186,7 @@ private:
 class DataLinkIn : public DataLinkGui {
 public:
 
-    DataLinkIn(BaseDataLinkIn * l)
+    DataLinkIn(core::BaseDataLinkIn * l)
     : m_link(l)
     , m_linkID(this) {}
 
@@ -195,7 +195,7 @@ public:
 
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 
-        pin_in->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
+        pin_in->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
         ImGui::SameLine(0);
         ImGui::Text(m_link->getName().c_str());
 
@@ -215,7 +215,7 @@ public:
 
         ImColor color_link(255,255,255);
         ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
         	ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
 		else
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
@@ -246,14 +246,14 @@ public:
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
-    BaseDataLinkIn * m_link;
+    core::BaseDataLinkIn * m_link;
     ed::LinkId m_linkID;
 };
 
 class DataLinkOut : public DataLinkGui {
 public:
 
-    DataLinkOut(BaseDataLinkOut * l)
+    DataLinkOut(core::BaseDataLinkOut * l)
     : m_link(l)
     , m_linkID(this) {}
 
@@ -265,7 +265,7 @@ public:
 
         ImGui::Text(m_link->getName().c_str());
         ImGui::SameLine(0);
-        pin_out->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
+        pin_out->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
 
         return calc;
     }
@@ -300,7 +300,7 @@ public:
 
 		ImColor color_link(255,255,255);
 		ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(LinkOption::NO_CALLBACK))
+		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
 		else
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
@@ -310,7 +310,7 @@ public:
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
-    BaseDataLinkOut * m_link;
+   core::BaseDataLinkOut * m_link;
     ed::LinkId m_linkID;
 };
 
@@ -360,7 +360,7 @@ public:
         float sz_inout = 0;
 
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
-            BaseDataLinkInOut * link = *it;
+           core::BaseDataLinkInOut * link = *it;
             DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link); //!SEG FAULT
             float calc = data_link->draw(fw,size.x);
             sz_inout = std::max(sz_inout,calc);
@@ -370,7 +370,7 @@ public:
 
         float sz_in = 0;
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-            BaseDataLinkIn * link = *it;
+           core::BaseDataLinkIn * link = *it;
             DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link);
             float calc = data_link->draw(fw,size.x);
             sz_in = std::max(sz_in,calc);
@@ -379,7 +379,7 @@ public:
         ImGui::SetCursorPosY(pos.y);
         float sz_out = 0;
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-            BaseDataLinkOut * link = *it;
+           core::BaseDataLinkOut * link = *it;
             DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
             float calc = data_link->draw(fw,size.x);
             sz_out = std::max(sz_out,calc);
@@ -396,19 +396,19 @@ public:
 
     void draw_links(FlowView * fw) override {
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
-            BaseDataLinkInOut * link = *it;
+           core::BaseDataLinkInOut * link = *it;
             DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link);
             data_link->draw_links(fw);
         }
 
         for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-            BaseDataLinkIn * link = *it;
+           core::BaseDataLinkIn * link = *it;
             DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link); //!SEG FAULT
             data_link->draw_links(fw);
         }
 
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-            BaseDataLinkOut * link = *it;
+           core::BaseDataLinkOut * link = *it;
             DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
             data_link->draw_links(fw);
         }

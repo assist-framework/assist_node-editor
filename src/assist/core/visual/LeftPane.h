@@ -20,12 +20,12 @@
 #include <assist/core/visual/drawing/DataNodeGui.h>
 #include <assist/core/visual/Utils.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class LeftPane : public GuiItem {
 public:
 
-	Params<float> d_width;
+	core::Params<float> d_width;
 
     LeftPane()
 	: d_width(initParams(&d_width,200.0f,"width","width"))
@@ -54,11 +54,11 @@ public:
 
     void draw(FlowView * fw) override
 	{
-		auto *mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>();
+		auto *mainViewContainer = core::Context::getRootContext()->internalData().get_or_create<assist::visual::LeftPaneViewDrawingContainer>();
 
 		if( mainViewContainer->getDrawnObjects().size())
 		{
-			if(core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+			if(core::Context::getRootContext()->internalData().get_or_create<assist::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
 			{
 				Splitter(true, 4.0f, &(d_width.beginEdit()), &m_rightPaneWidth, 50.0f, 50.0f);
 				ImGui::BeginChild("Selection", ImVec2(d_width.getValue(), 0), true);
@@ -97,7 +97,7 @@ public:
 			{
 				mainViewContainer->delDrawnObject(*it);
 			}
-			if(core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
+			if(core::Context::getRootContext()->internalData().get_or_create<assist::visual::MainViewDrawingContainer>()->getDrawnObjects().size())
 				ImGui::SetCursorPos(ImVec2(d_width.getValue()+12.0f,0));
 		}
 		else

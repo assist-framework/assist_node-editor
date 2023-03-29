@@ -20,7 +20,7 @@
 #include <assist/core/visual/Stat.h>
 #include <assist/core/visual/lib/imfilebrowser.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 
 
@@ -148,7 +148,7 @@ public:
 		if(m_openFileDialog.HasSelected())
 		{
 			std::cout << "Loading file : " << m_openFileDialog.GetSelected().string() << " ..."<< std::endl;
-			helper::XmlLoader::loadXML(m_openFileDialog.GetSelected().string(),fw->getContext());
+			core::helper::XmlLoader::loadXML(m_openFileDialog.GetSelected().string(),fw->getContext());
 			m_openFileDialog.ClearSelected();
 			m_openFileDialog.Close();
 
@@ -211,8 +211,8 @@ public:
 					assist::core::helper::AdvancedTimer::activate();
 
 //                    assist::core::helper::Scheduler::executeAsync([=]() {
-//                        assist::core::visual::StateFrame * stat = new assist::core::visual::StateFrame();
-//                        auto window_stat = assist::core::visual::MainWindow::create<assist::core::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
+//                        assist::visual::StateFrame * stat = new assist::visual::StateFrame();
+//                        auto window_stat = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Window Stat", false, 0, stat);
 //                        if (window_stat==NULL) std::cerr << "Cannot create stat window" << std::endl;
 //                    });
 				}
@@ -367,7 +367,7 @@ public:
 
         for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++)
 		{
-            BaseDataNode * node = *it;
+			core::BaseDataNode * node = *it;
 
             if (ImGui::TreeNode(node->getName().c_str()))
 			{
@@ -413,7 +413,7 @@ public:
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-            TaskNode * node = *it;
+			core::TaskNode * node = *it;
 
             if (ImGui::TreeNode(node->getName().c_str())) {
 				for (auto it=node->internalData().cbegin();it!=node->internalData().cend();it++) {

@@ -17,7 +17,7 @@
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/core/helper/Scheduler.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 
 
@@ -264,7 +264,7 @@ public:
 
     void draw(FlowView * fw) override {
 
-		helper::AdvancedTimer::stepBegin("Node view");
+		core::helper::AdvancedTimer::stepBegin("Node view");
         ed::Begin("Node editor", ImVec2(0, 0));
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
@@ -305,7 +305,7 @@ public:
         ed::End();
 
         processActions(fw);
-		helper::AdvancedTimer::stepEnd("Node view");
+		core::helper::AdvancedTimer::stepEnd("Node view");
 
     }
 

@@ -21,7 +21,7 @@
 std::istream& operator>>(std::istream& in ,ImRect& cam);
 std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
 
-namespace assist::core::visual
+namespace assist::visual
 {
 
 
@@ -29,11 +29,11 @@ namespace ed = ax::NodeEditor;
 
 class FlowView;
 
-typedef typename std::function<void(Context *)> CustomContextPluginMethods;
+typedef typename std::function<void(core::Context *)> CustomContextPluginMethods;
 
 
 
-class GuiItem : public InternalDataWithParams {
+class GuiItem : public core::InternalDataWithParams {
 public:
 
 	virtual void draw(FlowView *) = 0;
@@ -45,10 +45,10 @@ public:
 };
 
 
-class GuiLocation : public InternalDataWithParams
+class GuiLocation : public core::InternalDataWithParams
 {
 public:
-	Params <ImRect> d_viewLocation;
+	core::Params <ImRect> d_viewLocation;
 
 	GuiLocation()
 			: d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location")), hasBeenApplied(false)
@@ -74,7 +74,7 @@ public:
 };
 
 
-class CustomPluginMethodsContainer : public InternalDataContainer::InternalData
+class CustomPluginMethodsContainer : public core::InternalDataContainer::InternalData
 {
 public:
 	CustomPluginMethodsContainer() = default;
@@ -110,7 +110,7 @@ private:
 };
 
 
-class BaseViewDrawingContainer : public InternalDataWithParams
+class BaseViewDrawingContainer : public core::InternalDataWithParams
 {
 public:
 	core::Params<std::vector < std::string>> d_drawnItems;

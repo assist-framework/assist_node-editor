@@ -5,7 +5,7 @@
 #include <assist/core/visual/FlowView.h>
 #include <assist/core/type/Vec.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class FlowView;
 
@@ -72,7 +72,7 @@ public:
 
 protected:
 
-	Params<Vec2d> d_position;
+	core::Params<Vec2d> d_position;
 	ed::NodeId m_ID;
 };
 

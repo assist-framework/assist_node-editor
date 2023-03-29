@@ -25,12 +25,12 @@ std::ostream& operator<<(std::ostream& out ,const ImRect& cam)
 }
 
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 
 
 
-FlowView::FlowView(Context * fc)
+FlowView::FlowView(core::Context * fc)
 : m_context(fc) {
     m_Editor = ed::CreateEditor(NULL);
     ed::SetCurrentEditor(m_Editor);
@@ -53,13 +53,13 @@ FlowView::FlowView(Context * fc)
 	m_ContextInspector = std::shared_ptr<ContextInspector>(new ContextInspector());
 
 
-	core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
-	core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Context"));
+	core::Context::getRootContext()->internalData().get_or_create<assist::visual::MainViewDrawingContainer>()->addPotentialObject(m_NodeView.get(),std::string("Node view"));
+	core::Context::getRootContext()->internalData().get_or_create<assist::visual::LeftPaneViewDrawingContainer>()->addPotentialObject(m_ContextInspector.get(),std::string("Context"));
 
 	if(getContext()->empty())
 	{
-		core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
-		core::Context::getRootContext()->internalData().get_or_create<assist::core::visual::LeftPaneViewDrawingContainer>()->drawPotentialObject(m_ContextInspector.get());
+		core::Context::getRootContext()->internalData().get_or_create<assist::visual::MainViewDrawingContainer>()->drawPotentialObject(m_NodeView.get());
+		core::Context::getRootContext()->internalData().get_or_create<assist::visual::LeftPaneViewDrawingContainer>()->drawPotentialObject(m_ContextInspector.get());
 	}
 
 	m_alpha = 0.95;
@@ -118,24 +118,24 @@ void FlowView::testKeys()
 		std::vector<ed::NodeId> copiedID;
 		copiedID.reserve(m_copiedNodes.size());
 
-		std::unordered_map<const TaskNode*,TaskNode*> taskParentChildMap;
-		std::unordered_map<const BaseDataNode*,BaseDataNode*> dataParentChildMap;
+		std::unordered_map<const core::TaskNode*,core::TaskNode*> taskParentChildMap;
+		std::unordered_map<const core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap;
 
 		//Node creation
 		for(ed::NodeId & edId : m_copiedNodes)
 		{
-			BaseNode* copiedNode = edId.AsPointer<BaseNodeGui>()->getNode()->duplicateToContext();
+			core::BaseNode* copiedNode = edId.AsPointer<BaseNodeGui>()->getNode()->duplicateToContext();
 
 			BaseNodeGui* origNodeGui = edId.AsPointer<BaseNodeGui>()->getNode()->internalData().get<BaseNodeGui>();
 			if(origNodeGui)
 			{
-				TaskNode *copiedTaskNode;
-				BaseDataNode *copiedDataNode;
-                if ((copiedTaskNode = dynamic_cast<TaskNode *>(copiedNode))) {
-					taskParentChildMap[dynamic_cast<TaskNode *>(origNodeGui->getNode())] = copiedTaskNode;
+				core::TaskNode *copiedTaskNode;
+				core::BaseDataNode *copiedDataNode;
+                if ((copiedTaskNode = dynamic_cast<core::TaskNode *>(copiedNode))) {
+					taskParentChildMap[dynamic_cast<core::TaskNode *>(origNodeGui->getNode())] = copiedTaskNode;
 					copiedTaskNode->internalData().set<BaseNodeGui>(new NodeTaskGui(copiedTaskNode));
-                } else if ((copiedDataNode = dynamic_cast<BaseDataNode *>(copiedNode))) {
-					dataParentChildMap[dynamic_cast<BaseDataNode *>(origNodeGui->getNode())] = copiedDataNode;
+                } else if ((copiedDataNode = dynamic_cast<core::BaseDataNode *>(copiedNode))) {
+					dataParentChildMap[dynamic_cast<core::BaseDataNode *>(origNodeGui->getNode())] = copiedDataNode;
 					copiedDataNode->internalData().set<BaseNodeGui>(new DataNodeGui(copiedDataNode));
 				}
 
@@ -147,15 +147,15 @@ void FlowView::testKeys()
 		}
 
 		//link creation
-		for(std::pair<const TaskNode*,TaskNode*> currPC : taskParentChildMap)
+		for(std::pair<const core::TaskNode*,core::TaskNode*> currPC : taskParentChildMap)
 		{
 			for(auto & link : currPC.first->getInputLinks())
 			{
-				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+				core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 					core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
 
-				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
+				core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
 					core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
@@ -164,20 +164,20 @@ void FlowView::testKeys()
 			}
 			for(auto & link : currPC.first->getOutputLinks())
 			{
-				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+				core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 					core::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
 			}
 			for(auto & link : currPC.first->getInOutputLinks())
 			{
-				BaseDataNode* linkedData = dynamic_cast<BaseDataNode*>(link->getLinked());
+				core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 				if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 				{
 					core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
 					continue;
 				}
 
-				BaseDataLinkInOut* linkedInout = dynamic_cast<BaseDataLinkInOut*>(link->getLinked());
+				core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
 				if(linkedInout && (taskParentChildMap.find(linkedInout->getOwner()) != taskParentChildMap.end()))
 				{
 					core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[linkedInout->getOwner()]->getInOutputLinks()));
@@ -185,7 +185,7 @@ void FlowView::testKeys()
 			}
 		}
 
-		helper::Scheduler::executeAsync( //To let Node-Editor draw it to instanciate it
+		core::helper::Scheduler::executeAsync( //To let Node-Editor draw it to instanciate it
 				[copiedID]()
 				{
 					ed::ClearSelection();
@@ -200,7 +200,7 @@ void FlowView::testKeys()
 
 void FlowView::imgui_frame(ImGuiMainWindow *)
 {
-	helper::AdvancedTimer::stepBegin("Frame draw");
+	core::helper::AdvancedTimer::stepBegin("Frame draw");
 
 	ed::SetCurrentEditor(m_Editor);
 
@@ -230,7 +230,7 @@ void FlowView::imgui_frame(ImGuiMainWindow *)
 			GuiID->draw(getContext());
 		}
 	}
-	helper::AdvancedTimer::stepEnd("Frame draw");
+	core::helper::AdvancedTimer::stepEnd("Frame draw");
 
 }
 

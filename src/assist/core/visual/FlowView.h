@@ -22,14 +22,14 @@
 
 
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 
 
 class FlowView : public ImGuiMainWindow::WindowFrame {
 public:
 
-    FlowView(Context * fc);
+    FlowView(core::Context * fc);
 
     virtual ~FlowView();
 
@@ -55,7 +55,7 @@ public:
 
     ax::NodeEditor::EditorContext* getEditor() { return m_Editor; }
 
-    Context * getContext() { return m_context; }
+	core::Context * getContext() { return m_context; }
 
     const std::vector<ed::NodeId> & selectedNodes() { return m_selectedNodes; }
 
@@ -64,7 +64,7 @@ private:
 
 //    BaseNodeGui * createGuiItem(core::BaseNode * node);
 
-    Context * m_context;
+	core::Context * m_context;
     ax::NodeEditor::EditorContext* m_Editor;
     std::vector<std::unique_ptr<GuiItem>> m_gui_items;
 

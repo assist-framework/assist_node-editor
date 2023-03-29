@@ -8,7 +8,7 @@
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 
 }

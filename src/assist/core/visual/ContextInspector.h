@@ -19,7 +19,7 @@
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class ContextInspector : public GuiItem {
 public:
@@ -106,7 +106,7 @@ public:
 
 			for (auto it = fw->getContext()->getTasks().cbegin(); it != fw->getContext()->getTasks().cend(); it++)
 			{
-				TaskNode *tn = *it;
+				core::TaskNode *tn = *it;
 				BaseNodeGui *gui = (*it)->internalData().get_or_create<BaseNodeGui, NodeTaskGui>(tn);
 
 				bool isSelected = false;
@@ -135,7 +135,7 @@ public:
 		if(ImGui::TreeNodeEx("Data",ImGuiTreeNodeFlags_SpanAvailWidth ))
 		{
 			for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
-				BaseDataNode* bn = (*it);
+				core::BaseDataNode* bn = (*it);
 				BaseNodeGui * gui = (*it)->internalData().get_or_create<BaseNodeGui,DataNodeGui>(bn);
 
 				bool isSelected = false;
@@ -303,7 +303,7 @@ public:
 		if (ImGui::TreeNode(node->getNode()->getName().c_str())) {
 //            ImGui::Text(node->getNode()->getName().c_str());
 
-			if (BaseDataContainer * dn = dynamic_cast<BaseDataContainer*>(node->getNode())) {
+			if (core::BaseDataContainer * dn = dynamic_cast<core::BaseDataContainer*>(node->getNode())) {
 				if (ImGui::TreeNode("Value")) {
 
 					auto data = dn->internalData().get<WidgetData>();

@@ -4,11 +4,11 @@
 #include <assist/core/model/Links.h>
 #include <external_imgui-node-editor.h>
 
-namespace assist::core::visual {
+namespace assist::visual {
 
 class FlowView;
 
-class Connectable : public Base {
+class Connectable : public core::Base {
 public:
 
 
