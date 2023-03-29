@@ -122,7 +122,7 @@ public:
 		pin_in->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
-		ImGui::Text(m_link->getName().c_str());
+        ImGui::Text(m_link->getName().c_str());
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + size - 40);
 		pin_out->draw(fw,!(m_link->hasOption(LinkOption::NO_CALLBACK)));
