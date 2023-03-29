@@ -31,6 +31,9 @@ public:
         m_showInternalData = false;
         m_showStyleEditor = false;
         m_showStats = false;
+		m_openFileDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
+		m_pluginFileDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
+		m_saveAsFileDialog = ImGui::FileBrowser(ImGuiFileBrowserFlags_EnterNewFilename);
     }
 
     void ShowStyleEditor(FlowView * fw) {
@@ -95,84 +98,24 @@ public:
     }
 
     inline void doOpen(FlowView * fw) {
-        fileDialog.Open();
+		m_openFileDialog.SetPwd(assist::core::helper::FileRepository::getScenePath());
+		m_openFileDialog.SetTitle("Open assist file");
+		m_openFileDialog.SetTypeFilters({ ".flow" });
+		if(!m_openFileDialog.IsOpened())
+			m_openFileDialog.Open();
+		// (optional) set browser properties
 
-        // (optional) set browser properties
-        fileDialog.SetTitle("title");
-        fileDialog.SetTypeFilters({ ".flow" });
-
-
-        if(fileDialog.HasSelected())
-        {
-            std::cout << "Loading file : " << fileDialog.GetSelected().string() << " ..."<< std::endl;
-            helper::XmlLoader::loadXML(fileDialog.GetSelected().string(),fw->getContext());
-            fileDialog.ClearSelected();
-        }
-
-
-//        std::string zenity_cmd = "zenity --file-selection --title='Open Flow File' --file-filter='Flow Files *.flow' --filename=";
-//        std::filesystem::path scene = assist::core::helper::FileRepository::getScenePath();
-//        if (scene.empty()) {
-//            zenity_cmd += "$HOME/";
-//        } else {
-//            zenity_cmd += scene.c_str();
-//        }
-
-//        FILE *f = popen(zenity_cmd.c_str(), "r");
-//        if (f==NULL) return;
-
-//        char filename_buf[1024];
-//        auto res = fgets(filename_buf, 1024, f);
-//        if (! res) {
-//            std::cerr << "Error fgets" << std::endl;
-//            return;
-//        }
-
-//        int ret=pclose(f);
-//        if(ret<0) {
-//            perror("file_name_dialog()");
-//            return;
-//        }
-
-//        std::string str(filename_buf);
-//        str.erase(str.find_last_not_of(" \n\r\t")+1);
-//        str.erase(0, str.find_first_not_of(' '));
-//        std::filesystem::path filepath(str);
-
-//        if (filepath.empty()) return;
-
-//        if (core::helper::XmlLoader::loadXML(filepath,fw->getContext())) {
-//            fw->load(filepath);
-//        }
     }
 
     void doLoadPlugin() {
-        std::string zenity_cmd = "zenity --file-selection --title='Open Plugin' --file-filter='Flow Files *.so' --filename='";
-        zenity_cmd += assist::core::helper::PluginRepository::getPluginDirPath() + "/*.so'";
 
-        char filename_buf[1024];
-        FILE *f = popen(zenity_cmd.c_str(), "r");
+		m_pluginFileDialog.SetPwd(assist::core::helper::PluginRepository::getPluginDirPath());
 
-        auto res = fgets(filename_buf, 1024, f);
-        if (! res) {
-//            std::cerr << "Error fgets" << std::endl;
-            return;
-        }
-
-        int ret=pclose(f);
-        if(ret<0) {
-            perror("file_name_dialog()");
-            return;
-        }
-
-        std::string str(filename_buf);
-        str.erase(str.find_last_not_of(" \n\r\t")+1);
-        str.erase(0, str.find_first_not_of(' '));
-        std::filesystem::path filepath(str);
-
-        if (filepath.empty()) return;
-
-        core::helper::PluginRepository::load_plugin(filepath);
+		// (optional) set browser properties
+		m_pluginFileDialog.SetTitle("Open assist library");
+		m_pluginFileDialog.SetTypeFilters({ ".so" });
+		if(!m_pluginFileDialog.IsOpened())
+			m_pluginFileDialog.Open();
     }
 
     void doSave(std::string scene, FlowView * fw) {
@@ -182,42 +125,15 @@ public:
     }
 
     void doSaveAs(FlowView * fw) {
-        std::string zenity_cmd = "zenity --title='Save flow File' --file-selection --save --filename=";
+		m_saveAsFileDialog.SetPwd(assist::core::helper::FileRepository::getScenePath());
+//		fileDialog.
+		m_saveAsFileDialog.SetTitle("Save assist file");
+		m_saveAsFileDialog.SetTypeFilters({ ".flow" });
+		if(!m_saveAsFileDialog.IsOpened())
+			m_saveAsFileDialog.Open();
 
-        std::filesystem::path scene = assist::core::helper::FileRepository::getScenePath();
-        if (scene.empty()) {
-            zenity_cmd += "$HOME/";
-        } else {
-            zenity_cmd += scene.c_str();
-        }
+		// (optional) set browser properties
 
-
-        char filename_buf[1024];
-        FILE *f = popen(zenity_cmd.c_str(), "r");
-
-        auto res = fgets(filename_buf, 1024, f);
-        if (! res) {
-            std::cerr << "Error fgets" << std::endl;
-            return;
-        }
-
-        int ret=pclose(f);
-        if(ret<0) {
-            perror("file_name_dialog()");
-            return;
-        }
-
-        std::string str(filename_buf);
-        str.erase(str.find_last_not_of(" \n\r\t")+1);
-        str.erase(0, str.find_first_not_of(' '));
-        std::filesystem::path filepath(str);
-
-        if (filepath.empty()) return;
-
-        std::string ext = filepath.extension();
-        if (ext != ".flow") filepath += ".flow";
-
-        doSave(filepath,fw);
     }
 
 
@@ -225,13 +141,31 @@ public:
     void draw(FlowView * fw) override {
 //        ImGuiIO& io = ImGui::GetIO();
 
-        fileDialog.Display();
-        if(fileDialog.HasSelected())
-        {
-            std::cout << "Loading file : " << fileDialog.GetSelected().string() << " ..."<< std::endl;
-            helper::XmlLoader::loadXML(fileDialog.GetSelected().string(),fw->getContext());
-            fileDialog.ClearSelected();
-        }
+        m_openFileDialog.Display();
+        m_pluginFileDialog.Display();
+        m_saveAsFileDialog.Display();
+
+		if(m_openFileDialog.HasSelected())
+		{
+			std::cout << "Loading file : " << m_openFileDialog.GetSelected().string() << " ..."<< std::endl;
+			helper::XmlLoader::loadXML(m_openFileDialog.GetSelected().string(),fw->getContext());
+			m_openFileDialog.ClearSelected();
+			m_openFileDialog.Close();
+
+		}
+		if(m_pluginFileDialog.HasSelected())
+		{
+			std::cout << "Loading lib : " << m_pluginFileDialog.GetSelected().string() << " ..."<< std::endl;
+			core::helper::PluginRepository::load_plugin(m_pluginFileDialog.GetSelected().string());
+			m_pluginFileDialog.ClearSelected();
+			m_pluginFileDialog.Close();
+		}
+		if(m_saveAsFileDialog.HasSelected())
+		{
+			doSave(m_saveAsFileDialog.GetSelected().string(),fw);
+			m_saveAsFileDialog.ClearSelected();
+			m_saveAsFileDialog.Close();
+		}
 
         if (ImGui::BeginMainMenuBar())
 		{
@@ -303,10 +237,7 @@ public:
 				core::helper::PluginRepository::getLoadedPlugins(plugins);
 				for (auto it = plugins.cbegin(); it != plugins.cend(); it++)
 				{
-					if (ImGui::MenuItem((*it).c_str()))
-					{
-
-					}
+					ImGui::MenuItem((*it).c_str());
 				}
 
 				ImGui::EndMenu();
@@ -571,7 +502,9 @@ private:
     bool m_showInternalData;
 
     // create a file browser instance
-    ImGui::FileBrowser fileDialog;
+    ImGui::FileBrowser m_openFileDialog;
+    ImGui::FileBrowser m_pluginFileDialog;
+    ImGui::FileBrowser m_saveAsFileDialog;
 };
 
 }

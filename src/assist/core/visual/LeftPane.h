@@ -90,7 +90,7 @@ public:
 
 			ImGui::EndTabBar();
 			ImGui::EndChild();
-			ImGui::PopID();
+//			ImGui::PopID();
 
 
 			for (auto it = m_objectToDelete.begin(); it != m_objectToDelete.end(); ++it)
