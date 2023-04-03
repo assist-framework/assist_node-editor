@@ -1,107 +1,12 @@
 #pragma once
 
 #include <assist/core/model/TaskNode.h>
-#include <assist/core/visual/drawing/BaseNodeGui.h>
-#include <imgui_node_editor_internal.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
+#include <imgui_node_editor_internal.h>
+
 
 namespace assist::visual {
 
-//class BaseConnection : public core::InternalDataContainer::InternalData {
-//public:
-
-//        BaseConnection(core::BaseDataLink * link)
-//    : m_link(link)
-//    , m_ID(this) {}
-
-//    virtual ~BaseConnection() {
-//        std::cout << "DELETE" << std::endl;
-//    }
-
-//    void disconnect() {
-//        std::cout << "DISCONNECT" << std::endl;
-////        m_in->disconnect(m_out);
-//        m_link->disconnect();
-//    }
-
-//    virtual void draw(FlowView * /*fw*/) {
-//        if (m_link->getLinked() == NULL) return;
-
-//        DataNodeGui * node_gui = m_link->getLinked()->internalData().get<BaseNodeGui,DataNodeGui>();
-
-//        if (node_gui == NULL) return;
-
-//        GuiPinData * task_pin = m_link->internalData().get<GuiPinData>();
-//        ImColor color_link(255,255,255);
-
-//        internalDraw(task_pin->getId(),
-//                     node_gui->getOutputPin()->getId(),
-//                     color_link);
-//    }
-
-//protected:
-//    virtual void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) = 0;
-
-//   core::BaseDataLink * m_link;
-//    ed::LinkId m_ID;
-//};
-
-//class InputConnection : public BaseConnection {
-//public:
-//    InputConnection(core::BaseDataLink * link)
-//    : BaseConnection(link) {}
-
-//    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
-//        ed::Link(m_ID,pin1,pin2,color_link, 2.0f);
-//    }
-//};
-
-//class OutputConnection : public BaseConnection {
-//public:
-//    OutputConnection(core::BaseDataLink * link)
-//    : BaseConnection(link) {}
-
-//    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
-//        ed::Link(m_ID,pin2,pin1,color_link, 2.0f);
-//    }
-//};
-
-//class InOutConnection : public BaseConnection {
-//public:
-//    InOutConnection(core::BaseDataLink * link)
-//    : BaseConnection(link) {}
-
-//    void internalDraw(ed::PinId pin1,ed::PinId pin2,const ImColor & color_link) override {
-//        ed::Link(m_ID,pin1,pin2,color_link, 2.0f);
-//    }
-
-//    virtual void draw(FlowView * /*fw*/) override {
-//        if (m_link->getLinked() == NULL) return;
-//        GuiPinData * task_pin = m_link->internalData().get<TaskPinGuiInOutput_in>();
-//        ImColor color_link(255,255,255);
-
-//        if (dynamic_cast<BaseDataLink*>(m_link->getLinked())) //If it is a link
-//        {
-//            GuiPinData * node_gui = m_link->getLinked()->internalData().get<TaskPinGuiInOutput_out>();
-
-//            if (node_gui == NULL) return;
-
-//            internalDraw(task_pin->getId(),
-//                         node_gui->getId(),
-//                         color_link);
-//        }
-//        else
-//        {
-//            DataNodeGui * node_gui = m_link->getLinked()->internalData().get<BaseNodeGui,DataNodeGui>();
-
-//            if (node_gui == NULL) return;
-
-//            internalDraw(task_pin->getId(),
-//                         node_gui->getOutputPin()->getId(),
-//                         color_link);
-//        }
-//    }
-//};
 
 class DataLinkInOut : public DataLinkGui {
 public:
@@ -110,7 +15,7 @@ public:
 			: m_link(l)
 			, m_linkID(this) {}
 
-	float draw(FlowView * fw,unsigned size) override {
+	float draw(NodeView * fw,unsigned size) override {
 		PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 		PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
 
@@ -147,7 +52,7 @@ public:
 		}
 	}
 
-	void draw_links(FlowView * ) override {
+	void draw_links(NodeView * ) override {
 		if (m_link->getLinked() == NULL) return;
 
 		GuiPinData * pin_in = m_link->internalData().get<PinIn>();
@@ -190,7 +95,7 @@ public:
     : m_link(l)
     , m_linkID(this) {}
 
-    float draw(FlowView * fw,unsigned ) override {
+    float draw(NodeView * fw,unsigned ) override {
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
@@ -202,7 +107,7 @@ public:
         return calc;
     }
 
-    void draw_links(FlowView * ) override {
+    void draw_links(NodeView * ) override {
         if (m_link->getLinked() == NULL) return;
 
         GuiPinData * pin_in = m_link->internalData().get<PinIn>();
@@ -257,7 +162,7 @@ public:
     : m_link(l)
     , m_linkID(this) {}
 
-    float draw(FlowView * fw,unsigned size) override {
+    float draw(NodeView * fw,unsigned size) override {
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
 
@@ -287,7 +192,7 @@ public:
         m_link->disconnect();
     }
 
-    void draw_links(FlowView * ) override {
+    void draw_links(NodeView * ) override {
         if (m_link->getLinked() == NULL) return;
 
         GuiPinData * pin_out = m_link->internalData().get<PinOut>();
@@ -326,75 +231,9 @@ public:
 
     virtual ~NodeTaskGui() { }
 
-    void draw(FlowView * fw) override {
-        auto size = ed::GetNodeSize(getId());
+    void draw(NodeView * fw) override;
 
-        auto alpha = fw->getAlpha();
-//        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-		NodeTaskGui* data = m_node->internalData().get<BaseNodeGui,NodeTaskGui>();
-        ed::SetNodePosition(getId(),ImVec2(data->getPosition()[0],data->getPosition()[1]));
-
-        ed::BeginNode(m_ID);
-
-
-		std::string taskType = std::string("TaskNode<") + m_node->getClassName() + std::string(">");
-
-
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(m_node->getName().c_str()).x * 0.5 - 10);
-		ImGui::TextUnformatted(m_node->getName().c_str());
-		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(taskType.c_str()).x * 0.5 - 10);
-		ImGui::TextUnformatted(taskType.c_str());
-
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
-        ImGui::Spacing();
-
-//        ImGui::BeginChild("input", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
-//        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
-
-        float sz_inout = 0;
-
-        for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
-           core::BaseDataLinkInOut * link = *it;
-            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link); //!SEG FAULT
-            float calc = data_link->draw(fw,size.x);
-            sz_inout = std::max(sz_inout,calc);
-        }
-
-        auto pos = ImGui::GetCursorPos();
-
-        float sz_in = 0;
-        for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
-           core::BaseDataLinkIn * link = *it;
-            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link);
-            float calc = data_link->draw(fw,size.x);
-            sz_in = std::max(sz_in,calc);
-        }
-
-        ImGui::SetCursorPosY(pos.y);
-        float sz_out = 0;
-        for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-           core::BaseDataLinkOut * link = *it;
-            DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
-            float calc = data_link->draw(fw,size.x);
-            sz_out = std::max(sz_out,calc);
-        }
-
-        ImGui::SetCursorPos(pos);
-        ImGui::Dummy(ImVec2(std::max(sz_in+sz_out+100,sz_inout+70),1));
-
-        ed::EndNode();
-
-        ImGui::PopStyleVar();
-    }
-
-
-    void draw_links(FlowView * fw) override {
+    void draw_links(NodeView * fw) override {
         for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
            core::BaseDataLinkInOut * link = *it;
             DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link);
@@ -423,7 +262,7 @@ public:
         ImGui::End();
     }
 
-    void dragAction(FlowView * /*fw*/) override {
+    void dragAction(NodeView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
         setPosition(pos.x,pos.y);
     }

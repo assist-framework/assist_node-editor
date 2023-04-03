@@ -31,13 +31,13 @@ static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = fal
     ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, !hasCallBack, color, ImColor(32, 32, 32, alpha));
 }
 
-void PinIn::draw(FlowView * /*fw*/, bool callBack) {
+void PinIn::draw(NodeView * /*fw*/, bool callBack) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
     DrawPinIcon(m_info,callBack);
     ed::EndPin();
 }
 
-void PinOut::draw(FlowView * /*fw*/, bool callBack) {
+void PinOut::draw(NodeView * /*fw*/, bool callBack) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     DrawPinIcon(m_info,callBack);
     ed::EndPin();

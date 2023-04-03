@@ -4,19 +4,22 @@
 
 #include <assist/core/model/Base.h>
 
-#include <assist/core/visual/FlowView.h>
+//#include <assist/core/visual/NodeView.h>
+//#include <assist/core/visual/NodeView.h>
 #include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/PinGui.h>
-#include <assist/core/visual/WidgetFactory.h>
+#include <assist/core/visual/widget/WidgetFactory.h>
 
 namespace assist::visual {
+
+class NodeView;
 
 class CommentGui : public BaseNodeGui {
 public:
 
 //    std::string getName() override { return "Copmment" ; }
 
-    void draw(FlowView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) override {
         const float commentAlpha = 0.75f;
 
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, commentAlpha);

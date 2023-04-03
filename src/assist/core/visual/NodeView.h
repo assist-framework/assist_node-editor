@@ -7,27 +7,76 @@
 #include <map>
 #include <algorithm>
 
-#include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/DataNode.h>
 #include <assist/core/ObjectFactory.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/custom_gui/BaseCustomGUI.h>
 #include <imgui_node_editor_internal.h>
-#include <assist/core/helper/XmlLoader.h>
-#include <assist/core/helper/Scheduler.h>
+
+
+
+std::istream& operator>>(std::istream& in ,ImRect& cam);
+
+std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
+
 
 namespace assist::visual {
 
 
+class GuiLocation : public core::InternalDataWithParams
+{
+public:
+	core::Params <ImRect> d_viewLocation;
+
+	GuiLocation()
+			: d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location")), hasBeenApplied(false)
+	{}
+
+	bool applySavedLocationIfFirstTime(ax::NodeEditor::Detail::EditorContext *editor)
+	{
+		static int nbCalls = 0;
+		if (nbCalls <
+			4) //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
+		{
+			++nbCalls;
+			editor->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
+
+			return false;
+		}
+		return true;
+
+	}
+
+	bool hasBeenApplied;
+
+};
 
 
-class NodeView : public GuiItem {
+
+
+class NodeView : public BaseCustomGUI {
 public:
 
     NodeView() {
+		    m_Editor = ed::CreateEditor(NULL);
+
+		m_alpha = 0.95;
+		m_resize_padding = 2.0;
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
+    }
+    ~NodeView()
+	{
+		if (m_Editor)
+		{
+			ed::DestroyEditor(m_Editor);
+			m_Editor = nullptr;
+		}
     }
 
 	virtual std::string getName()
@@ -266,6 +315,8 @@ public:
 
 		core::helper::AdvancedTimer::stepBegin("Node view");
         ed::Begin("Node editor", ImVec2(0, 0));
+		ed::SetCurrentEditor(m_Editor);
+
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
 			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
@@ -279,7 +330,7 @@ public:
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
-            gui->draw(fw);
+            gui->draw(this);
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
@@ -290,12 +341,12 @@ public:
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
-            gui->draw(fw);
+            gui->draw(this);
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
 			NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
-            if (gui) gui->draw_links(fw);
+            if (gui) gui->draw_links(this);
         }
 
         mouseClickPorts(fw);
@@ -310,17 +361,17 @@ public:
     }
 
     void processActions(FlowView * fw) {
-        auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetCurrentAction();
+        auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<BaseNodeGui>();
-                obj->dragAction(fw);
+                obj->dragAction(this);
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<BaseNodeGui>();
-            obj->resizeAction(fw);
+            obj->resizeAction(this);
         } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
             for (unsigned i=0;i<a->m_CandidateObjects.size();i++) {
                 auto obj = a->m_CandidateObjects[i]->ID().AsPointer<BaseNodeGui>();
@@ -329,21 +380,21 @@ public:
         }*/
     }
 
-    void save(const std::string & filename, FlowView * fw) override {
-        core::helper::XmlLoader::saveView(filename + ".view", fw->getContext());
-    }
+	float & getAlpha() { return m_alpha; }
 
-    void load(const std::string & /*filename*/, FlowView * /*fw*/) override {
-		//The view file is always loaded by the xml file loader to have it loaded even if loaded through ros2_main
-    }
+	float & getResizePadding() { return m_resize_padding; }
+	ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
     std::vector<ed::NodeId> m_copiedNodes;
 
-    char buffer[128];
+    ax::NodeEditor::EditorContext* m_Editor;
 
+    char buffer[128];
+	float m_alpha;
+	float m_resize_padding;
 };
 
 }

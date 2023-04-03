@@ -2,13 +2,13 @@
 
 
 #include <assist/core/model/Base.h>
-#include <assist/core/visual/FlowView.h>
 #include <assist/core/type/Vec.h>
+#include <imgui_node_editor_internal.h>
+#include <external_imgui-node-editor.h>
 
 namespace assist::visual {
 
-class FlowView;
-
+class NodeView;
 /// Base class to draw a node
 ///
 class BaseNodeGui : public core::InternalDataWithParams {
@@ -20,9 +20,9 @@ public:
 
     virtual ~BaseNodeGui() { }
 
-    virtual void draw(FlowView * fw) = 0;
+    virtual void draw(NodeView * fw) = 0;
 
-    virtual void draw_links(FlowView * fw) = 0;
+    virtual void draw_links(NodeView * fw) = 0;
 
 //    virtual std::string getName() = 0;
 
@@ -31,13 +31,13 @@ public:
 
     inline ed::NodeId getId() { return m_ID; }
 
-    virtual void dragAction(FlowView * /*fw*/) {}
+    virtual void dragAction(NodeView * /*fw*/) {}
 
-    virtual void resizeAction(FlowView * /*fw*/) {}
+    virtual void resizeAction(NodeView * /*fw*/) {}
 
-    virtual void selectAction(FlowView * /*fw*/) {}
+    virtual void selectAction(NodeView * /*fw*/) {}
 
-    virtual void validateConnections(FlowView * /*c*/) {}
+    virtual void validateConnections(NodeView * /*c*/) {}
 
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
