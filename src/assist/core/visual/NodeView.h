@@ -62,14 +62,16 @@ public:
 class NodeView : public BaseCustomGUI {
 public:
 
-    NodeView() {
-		    m_Editor = ed::CreateEditor(NULL);
+    NodeView()
+	{
+		m_Editor = ed::CreateEditor(NULL);
 
 		m_alpha = 0.95;
 		m_resize_padding = 2.0;
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
     }
+
     ~NodeView()
 	{
 		if (m_Editor)
@@ -314,8 +316,8 @@ public:
     void draw(FlowView * fw) override {
 
 		core::helper::AdvancedTimer::stepBegin("Node view");
-        ed::Begin("Node editor", ImVec2(0, 0));
 		ed::SetCurrentEditor(m_Editor);
+		ed::Begin("Node editor", ImVec2(0, 0));
 
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
