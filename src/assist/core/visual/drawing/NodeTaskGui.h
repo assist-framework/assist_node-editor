@@ -24,13 +24,13 @@ public:
 		float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
 		float posX = ImGui::GetCursorPosX();
-		pin_in->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
+        pin_in->draw(fw,true);
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
         ImGui::Text(m_link->getName().c_str());
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + size - 40);
-		pin_out->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
+        pin_out->draw(fw,true);
 
 		return calc;
 	}
@@ -63,10 +63,10 @@ public:
 
 		ImColor color_link(255,255,255);
 		ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
-		else
-			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+//		else
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
 	}
 
@@ -100,7 +100,7 @@ public:
 
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 
-        pin_in->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
+        pin_in->draw(fw,false);
         ImGui::SameLine(0);
         ImGui::Text(m_link->getName().c_str());
 
@@ -120,10 +120,10 @@ public:
 
         ImColor color_link(255,255,255);
         ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
         	ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
-		else
-			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+//		else
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
     }
 
@@ -170,7 +170,7 @@ public:
 
         ImGui::Text(m_link->getName().c_str());
         ImGui::SameLine(0);
-        pin_out->draw(fw,!(m_link->hasOption(core::LinkOption::NO_CALLBACK)));
+        pin_out->draw(fw,true);
 
         return calc;
     }
@@ -205,10 +205,10 @@ public:
 
 		ImColor color_link(255,255,255);
 		ImColor color_link_noCallBack(100,100,100);
-		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
 			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
-		else
-			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+//		else
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
 	}
 
