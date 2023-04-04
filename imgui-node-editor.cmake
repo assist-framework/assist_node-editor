@@ -58,7 +58,7 @@ file(APPEND ${CMAKE_BINARY_DIR}/cmake/${PROJECT}Config.cmake
 )
 
 set_target_properties(${PROJECT} PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/install/plugins)
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_INSTALL_LIBS})
 
 install(
     TARGETS ${PROJECT}
