@@ -11,7 +11,7 @@ namespace assist::visual {
 class NodeView;
 /// Base class to draw a node
 ///
-class BaseNodeGui : public core::InternalDataWithParams {
+class BaseNodeGui : public core::InternalDataContainer::InternalDataWithParams {
 public:
 
     BaseNodeGui()

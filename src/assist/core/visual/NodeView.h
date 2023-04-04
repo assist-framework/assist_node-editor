@@ -28,7 +28,7 @@ std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
 namespace assist::visual {
 
 
-class GuiLocation : public core::InternalDataWithParams
+class GuiLocation : public core::InternalDataContainer::InternalDataWithParams
 {
 public:
 	core::Params <ImRect> d_viewLocation;
