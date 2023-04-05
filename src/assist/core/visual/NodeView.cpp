@@ -31,5 +31,5 @@ namespace assist::visual
 namespace assist::visual
 {
 	int ContextInspectorInt = CustomGUIFactory::RegisterClass()
-			.add<NodeView>("Node view");
+			.add<NodeView>("NodeView");
 };
