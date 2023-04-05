@@ -317,7 +317,37 @@ public:
 
 		core::helper::AdvancedTimer::stepBegin("Node view");
 		ed::SetCurrentEditor(m_Editor);
+
+        //Gather the selected nodes from flow view
+        auto & selectedNodes = fw->getSelectedNodes();
+        for(auto data : core::Context::getRootContext()->getData())
+        {
+            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
+            if(!nodeGui)
+                continue;
+            if(selectedNodes[data] )
+            {
+                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true); //If you select the object every time, a segfault happends when deleting the node.
+            }
+            else
+                ed::DeselectNode(nodeGui->getId());
+        }
+        for(auto task : core::Context::getRootContext()->getTasks())
+        {
+            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
+            if(!nodeGui)
+                continue;
+            if(selectedNodes[task])
+            {
+                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true);
+            }
+            else
+                ed::DeselectNode(nodeGui->getId());
+        }
+
+
 		ed::Begin("Node editor", ImVec2(0, 0));
+
 
 
 		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
@@ -355,9 +385,27 @@ public:
         menuDelete(fw);
         contextMenu(fw);
 
+
+
+
         ed::End();
 
         processActions(fw);
+
+        //Report the selected nodes to Flow view
+        for(auto data : core::Context::getRootContext()->getData())
+        {
+            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
+            if(nodeGui)
+                selectedNodes[data] = ed::IsNodeSelected(nodeGui->getId());
+        }
+        for(auto task : core::Context::getRootContext()->getTasks())
+        {
+            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
+            if(nodeGui)
+                selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
+        }
+
 		core::helper::AdvancedTimer::stepEnd("Node view");
 
     }
