@@ -311,7 +311,52 @@ public:
         ed::Resume();
     }
 
+    virtual void nodesDuplicated(FlowView* fw,
+                                 std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
+                                 std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap) override
+    {
+        auto & copiedNodes = fw->getSelectedNodes();
 
+		ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
+		ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
+		for(auto node : copiedNodes)
+		{
+            if(!node.second) continue;
+
+			BaseNodeGui* nodeGui = node.first->internalData().get<BaseNodeGui>();
+			ImVec2 NodePose = ImVec2(nodeGui->getPosition().x(),nodeGui->getPosition().y());
+			ImVec2 NodeSize = ed::GetNodeSize(nodeGui->getId());
+			if(nodeGui)
+			{
+				if(NodePose.x<topLeft.x)
+					topLeft.x = NodePose.x;
+				if(NodePose.y<topLeft.y)
+					topLeft.y = NodePose.y;
+
+				if((NodePose+NodeSize).x>bottomRight.x)
+					bottomRight.x = (NodePose+NodeSize).x;
+				if((NodePose+NodeSize).y>bottomRight.y)
+					bottomRight.y = (NodePose+NodeSize).y;
+			}
+
+		}
+
+
+		ImVec2 copiedTopLeft = ImVec2(bottomRight.x,topLeft.y /*+ 0.2*(bottomRight.y-topLeft.y)*/);
+
+		//Node creation
+		for(auto node : taskParentChildMap)
+		{
+            node.second->internalData().set<BaseNodeGui>(new NodeTaskGui(node.second));
+            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
+        }
+		for(auto node : dataParentChildMap)
+		{
+            node.second->internalData().set<BaseNodeGui>(new DataNodeGui(node.second));
+            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
+        }
+
+    }
 
     void draw(FlowView * fw) override {
 
@@ -438,7 +483,6 @@ public:
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
-    std::vector<ed::NodeId> m_copiedNodes;
 
     ax::NodeEditor::EditorContext* m_Editor;
 
