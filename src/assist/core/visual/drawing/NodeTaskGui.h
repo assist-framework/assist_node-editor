@@ -27,7 +27,7 @@ public:
         pin_in->draw(fw,true);
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
-        ImGui::Text(m_link->getName().c_str());
+        ImGui::Text("%s",m_link->getName().c_str());
 		ImGui::SameLine(0);
 		ImGui::SetCursorPosX(posX + size - 40);
         pin_out->draw(fw,true);
@@ -102,7 +102,7 @@ public:
 
         pin_in->draw(fw,false);
         ImGui::SameLine(0);
-        ImGui::Text(m_link->getName().c_str());
+        ImGui::Text("%s",m_link->getName().c_str());
 
         return calc;
     }
@@ -168,7 +168,7 @@ public:
 
         PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
 
-        ImGui::Text(m_link->getName().c_str());
+        ImGui::Text("%s",m_link->getName().c_str());
         ImGui::SameLine(0);
         pin_out->draw(fw,true);
 
