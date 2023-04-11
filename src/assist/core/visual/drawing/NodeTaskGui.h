@@ -15,6 +15,10 @@ public:
 			: m_link(l)
 			, m_linkID(this) {}
 
+
+	virtual ~DataLinkInOut () = default;
+
+
 	float draw(NodeView * fw,unsigned size) override {
 		PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 		PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
@@ -95,6 +99,8 @@ public:
     : m_link(l)
     , m_linkID(this) {}
 
+	virtual ~DataLinkIn () = default;
+
     float draw(NodeView * fw,unsigned ) override {
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
 
@@ -162,6 +168,9 @@ public:
     : m_link(l)
     , m_linkID(this) {}
 
+	virtual ~DataLinkOut () = default;
+
+
     float draw(NodeView * fw,unsigned size) override {
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
@@ -221,6 +230,119 @@ private:
 
 
 
+class SignalPinIn : public SignalPinGui {
+public:
+
+	SignalPinIn(core::SignalIn * l)
+			: SignalPinGui(l) {}
+
+	float draw(NodeView * fw,unsigned ) override {
+		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+
+		SigPinIn * pin_in = m_owner->internalData().get_or_create<SigPinIn>(this);
+
+		pin_in->draw(fw,false);
+		ImGui::SameLine(0);
+		ImGui::Text("%s",m_owner->getName().c_str());
+
+		return calc;
+	}
+
+	virtual void draw_links(NodeView * fw) {}
+
+	bool canConnect(Connectable * c) override {
+		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+			return m_owner->canConnect(node->getOwner());
+		}
+		return false;
+	}
+
+	void connect(Connectable * c) override {
+		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+			m_owner->connect(node->getOwner());
+		}
+	}
+
+	const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+
+};
+
+class SignalPinOut : public SignalPinGui {
+public:
+
+	SignalPinOut(core::SignalOut * l)
+			: SignalPinGui(l) {}
+
+
+	float draw(NodeView * fw,unsigned size) override {
+		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+
+		SigPinOut * pin_out = m_owner->internalData().get_or_create<SigPinOut>(this);
+
+		ImGui::Text("%s",m_owner->getName().c_str());
+		ImGui::SameLine(0);
+		pin_out->draw(fw,true);
+
+		return calc;
+	}
+
+	bool canConnect(Connectable * c) override {
+		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+			return m_owner->canConnect(node->getOwner());
+		}
+		return false;
+	}
+
+	void connect(Connectable * c) override {
+		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+			m_owner->connect(node->getOwner());
+		}
+	}
+
+
+	void removeLink(SignalLinkGui* id)
+	{
+		core::helper::Scheduler::executeAsync([this,id]()
+	  	{;
+			m_linkGui.erase(id);
+			delete id;
+		  });
+	}
+
+
+	void draw_links(NodeView * ) override
+	{
+		if (!(m_owner->getLinked().size())) return;
+
+
+
+		for(auto ins : m_owner->getLinked())
+		{
+			bool present = false;
+			for(auto links : m_linkGui)
+			{
+				present |= links->getDest() == ins;
+			}
+			if(!present)
+				m_linkGui.insert(new SignalLinkGui(ins,m_owner));
+		}
+
+		for(auto links : m_linkGui)
+		{
+			links->draw_links(NULL);
+		}
+
+	}
+
+	const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+
+	std::set<SignalLinkGui*> m_linkGui;
+};
+
 class NodeTaskGui : public BaseNodeGui {
 public:
 
@@ -251,6 +373,21 @@ public:
             DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
             data_link->draw_links(fw);
         }
+
+        for (auto it=m_node->getSignaIn().cbegin();it!=m_node->getSignaIn().cend();it++) {
+           core::SignalIn * link = *it;
+			SignalPinGui * data_link = link->internalData().get_or_create<SignalPinGui,SignalPinIn>(link); //!SEG FAULT
+            data_link->draw_links(fw);
+        }
+
+        for (auto it=m_node->getSignalOut().cbegin();it!=m_node->getSignalOut().cend();it++) {
+           core::SignalOut * link = *it;
+			SignalPinGui * data_link = link->internalData().get_or_create<SignalPinGui,SignalPinOut>(link);
+            data_link->draw_links(fw);
+        }
+
+
+
     }
 
     void show_terminal() {

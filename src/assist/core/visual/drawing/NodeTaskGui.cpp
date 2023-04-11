@@ -35,6 +35,32 @@ void NodeTaskGui::draw(NodeView * fw)
 
 //        ImGui::BeginChild("input", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
 //        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
+	float sz_signals = 0;
+
+	auto pos = ImGui::GetCursorPos();
+
+	for (auto it=m_node->getSignaIn().cbegin();it!=m_node->getSignaIn().cend();it++) {
+		core::SignalIn * link = *it;
+		SignalPinGui * data_link = link->internalData().get_or_create<SignalPinGui,SignalPinIn>(link); //!SEG FAULT
+		float calc = data_link->draw(fw,size.x);
+		sz_signals = std::max(sz_signals,calc);
+
+	}
+	float signalMaxY = ImGui::GetCursorPosY();
+
+	ImGui::SetCursorPosY(pos.y);
+
+	for (auto it=m_node->getSignalOut().cbegin();it!=m_node->getSignalOut().cend();it++) {
+		core::SignalOut * link = *it;
+		SignalPinGui * data_link = link->internalData().get_or_create<SignalPinGui,SignalPinOut>(link);
+		float calc = data_link->draw(fw,size.x);
+		sz_signals = std::max(sz_signals,calc);
+
+	}
+
+	signalMaxY = std::max(signalMaxY,ImGui::GetCursorPosY());
+	ImGui::SetCursorPosY(signalMaxY);
+
 
 	float sz_inout = 0;
 
@@ -45,7 +71,10 @@ void NodeTaskGui::draw(NodeView * fw)
 		sz_inout = std::max(sz_inout,calc);
 	}
 
-	auto pos = ImGui::GetCursorPos();
+
+
+
+	pos = ImGui::GetCursorPos();
 
 	float sz_in = 0;
 	for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
@@ -65,7 +94,7 @@ void NodeTaskGui::draw(NodeView * fw)
 	}
 
 	ImGui::SetCursorPos(pos);
-	ImGui::Dummy(ImVec2(std::max(sz_in+sz_out+100,sz_inout+70),1));
+	ImGui::Dummy(ImVec2(std::max(std::max(sz_in+sz_out+100,sz_inout+70),sz_signals+70),1));
 
 	ed::EndNode();
 

@@ -3,7 +3,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/DataNode.h>
 #include <assist/core/model/Params.h>
-#include <assist/core/model/Links.h>
+#include <assist/core/model/links/DataLinks.h>
 
 #include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/PinGui.h>

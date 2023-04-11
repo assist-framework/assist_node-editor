@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/core/model/TaskNode.h>
-#include <assist/core/model/Links.h>
+#include <assist/core/model/links/DataLinks.h>
 #include <external_imgui-node-editor.h>
 
 namespace assist::visual {
@@ -37,7 +37,7 @@ public:
         else return p->getOwner()->canConnect(m_owner);
     }
 
-    inline void connect(GuiPinData * p) {
+    virtual inline void connect(GuiPinData * p) {
         if (p->type() == type()) return;
 
         if (type()) m_owner->connect(p->getOwner());
@@ -82,17 +82,112 @@ public:
     bool type() override { return false; }
 };
 
-class DataLinkGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
+
+
+class SigPinIn : public GuiPinData {
+public:
+
+	SigPinIn(Connectable * owner)
+			: GuiPinData(owner) {}
+
+	void draw(NodeView * fw, bool callBack = true) override;
+
+	virtual inline void connect(GuiPinData * p) override
+	{
+		p->connect(this);
+	}
+
+	bool type() override { return true; }
+
+};
+
+class SigPinOut : public GuiPinData {
+public:
+
+	SigPinOut(Connectable * owner)
+			: GuiPinData(owner) {}
+
+	void draw(NodeView * fw, bool callBack = true);
+
+	bool type() override { return false; }
+};
+
+
+class LinkGui
+{
+public:
+
+	virtual ~LinkGui() = default;
+	virtual void draw_links(NodeView * fw) = 0;
+
+
+	virtual void disconnect() = 0;
+};
+
+class DataLinkGui :  public core::InternalDataContainer::InternalData, public LinkGui, public virtual Connectable
+{
 public :
 
-    virtual float draw(NodeView * fw,unsigned size) = 0;
-
-    virtual void draw_links(NodeView * fw) = 0;
-
-    virtual void disconnect() = 0;
+	virtual ~DataLinkGui() = default;
+	virtual float draw(NodeView * fw,unsigned size) = 0;
 
     virtual std::string getInternalDataName() { return "DataLinkGui"; }
 
+};
+
+class SignalPinGui : public core::InternalDataContainer::InternalData, public Connectable
+{
+public :
+
+	SignalPinGui(core::BaseSignal* owner) : m_owner(owner) {};
+
+	virtual float draw(NodeView * fw,unsigned size) = 0;
+
+	virtual void draw_links(NodeView * fw) = 0;
+
+	core::BaseSignal* getOwner() { return m_owner; }
+
+protected:
+	core::BaseSignal* m_owner;
+
+};
+
+class SignalLinkGui : public LinkGui
+{
+public :
+
+	SignalLinkGui(core::BaseSignal * in, core::BaseSignal * out)
+	: m_in(in)
+	, m_out(out)
+	, m_ID(this)
+	{	}
+
+	virtual void draw_links(NodeView * fw) override
+	{
+		GuiPinData *pin_in = m_in->internalData().get<SigPinIn>();
+		GuiPinData *pin_out = m_out->internalData().get<SigPinOut>();
+
+		if ((pin_in == NULL) || (pin_out == NULL)) return;
+
+		if (pin_out == NULL) return;
+
+		ImColor color_link(255, 255, 255);
+		ImColor color_link_noCallBack(100, 100, 100);
+//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+		ed::Link(m_ID, pin_in->getId(), pin_out->getId(), color_link_noCallBack, 2.0f);
+
+	}
+
+	virtual void disconnect() override;
+
+	core::BaseSignal * getDest() {return m_in;};
+
+
+protected:
+	core::BaseSignal * m_in;
+	core::BaseSignal * m_out;
+
+	ed::LinkId m_ID;
 };
 
 
