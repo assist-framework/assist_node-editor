@@ -171,10 +171,10 @@ public :
 
 		if (pin_out == NULL) return;
 
-		ImColor color_link(255, 255, 255);
-		ImColor color_link_noCallBack(100, 100, 100);
+
+		ImColor color_link(153, 102, 51);
 //		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-		ed::Link(m_ID, pin_in->getId(), pin_out->getId(), color_link_noCallBack, 2.0f);
+		ed::Link(m_ID, pin_in->getId(), pin_out->getId(), color_link, 2.0f);
 
 	}
 

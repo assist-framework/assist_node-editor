@@ -30,10 +30,19 @@ public:
 		float posX = ImGui::GetCursorPosX();
         pin_in->draw(fw,true);
 		ImGui::SameLine(0);
+
+
 		ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
+
+		const int s_PinIconSize = 24;
+		float initY = ImGui::GetCursorPosY() ;
+		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_link->getName().c_str()).y)/2);
+
         ImGui::Text("%s",m_link->getName().c_str());
 		ImGui::SameLine(0);
-		ImGui::SetCursorPosX(posX + size - 40);
+
+		ImGui::SetCursorPosY(initY);
+		ImGui::SetCursorPosX(posX + size - 42);
         pin_out->draw(fw,true);
 
 		return calc;
@@ -108,7 +117,12 @@ public:
 
         pin_in->draw(fw,false);
         ImGui::SameLine(0);
-        ImGui::Text("%s",m_link->getName().c_str());
+		const int s_PinIconSize = 24;
+		float initY = ImGui::GetCursorPosY() ;
+		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_link->getName().c_str()).y)/2);
+
+
+		ImGui::Text("%s",m_link->getName().c_str());
 
         return calc;
     }
@@ -175,10 +189,18 @@ public:
         float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
 
-        PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
+		const int s_PinIconSize = 24;
+		float initY = ImGui::GetCursorPosY() ;
+		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_link->getName().c_str()).y)/2);
+
+
+
+
+		PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
 
         ImGui::Text("%s",m_link->getName().c_str());
         ImGui::SameLine(0);
+		ImGui::SetCursorPosY(initY);
         pin_out->draw(fw,true);
 
         return calc;
@@ -239,11 +261,21 @@ public:
 	float draw(NodeView * fw,unsigned ) override {
 		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
 
+
+
+
 		SigPinIn * pin_in = m_owner->internalData().get_or_create<SigPinIn>(this);
 
-		pin_in->draw(fw,false);
+		pin_in->draw(fw,getOwner()->getLinked().size());
 		ImGui::SameLine(0);
+
+
+		const int s_PinIconSize = 24;
+		float initY = ImGui::GetCursorPosY() ;
+		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
 		ImGui::Text("%s",m_owner->getName().c_str());
+//		ImGui::SetCursorPosY(initY);
 
 		return calc;
 	}
@@ -279,11 +311,18 @@ public:
 		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
 
+
+		const int s_PinIconSize = 24;
+		float initY = ImGui::GetCursorPosY() ;
+		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
 		SigPinOut * pin_out = m_owner->internalData().get_or_create<SigPinOut>(this);
 
 		ImGui::Text("%s",m_owner->getName().c_str());
 		ImGui::SameLine(0);
-		pin_out->draw(fw,true);
+		ImGui::SetCursorPosY(initY);
+
+		pin_out->draw(fw,getOwner()->getLinked().size());
 
 		return calc;
 	}
@@ -302,7 +341,7 @@ public:
 	}
 
 
-	void removeLink(SignalLinkGui* id)
+	void 	removeLink(SignalLinkGui* id)
 	{
 		core::helper::Scheduler::executeAsync([this,id]()
 	  	{;

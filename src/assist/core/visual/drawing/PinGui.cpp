@@ -11,7 +11,7 @@ void SignalLinkGui::disconnect()
 {
 
 	m_out->disconnect(m_in);
-	m_out->internalData().get<SignalPinOut>()->removeLink(this);
+	m_out->internalData().get<SignalPinGui,SignalPinOut>()->removeLink(this);
 
 }
 
@@ -55,16 +55,29 @@ void PinOut::draw(NodeView * /*fw*/, bool callBack) {
     ed::EndPin();
 }
 
-void SigPinIn::draw(NodeView * /*fw*/, bool callBack) {
+void SigPinIn::draw(NodeView * /*fw*/, bool connected) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-    DrawPinIcon(m_info,callBack);
+
+	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
+
+	const int s_PinIconSize = 24;
+	ImColor color(153, 102, 51);
+	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, 255));
+
+
+
     ed::EndPin();
 }
 
-void SigPinOut::draw(NodeView * /*fw*/, bool callBack) {
+void SigPinOut::draw(NodeView * /*fw*/, bool connected) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_info,callBack);
-    ed::EndPin();
+	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
+
+	const int s_PinIconSize = 24;
+	ImColor color(153, 102, 51);
+	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, 255));
+
+	ed::EndPin();
 }
 
 
