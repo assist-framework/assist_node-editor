@@ -184,10 +184,12 @@ public:
         if (ed::BeginDelete())
         {
             ed::LinkId linkId = 0;
+
             while (ed::QueryDeletedLink(&linkId))
             {
 				if (ed::AcceptDeletedItem()) {
 					LinkGui * data = linkId.AsPointer<LinkGui>();
+//					DataLinkGui * data = reinterpret_cast<DataLinkGui*>(linkId.AsPointer<LinkGui>());
 
                     data->disconnect();
                 }

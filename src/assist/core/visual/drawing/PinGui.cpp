@@ -39,43 +39,43 @@ static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = fal
 	unsigned char B = (type & 0xff0000) >> 16;
 
 	const int s_PinIconSize = 24;
-	ImColor color(R, G, B);
-	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, !hasCallBack, color, ImColor(32, 32, 32, alpha));
+	ImColor color(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
+	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, hasCallBack, color, ImColor(32, 32, 32, alpha));
 }
 
-void PinIn::draw(NodeView * /*fw*/, bool callBack) {
+void PinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-    DrawPinIcon(m_info,callBack);
+    DrawPinIcon(m_info,callBack,alpha);
     ed::EndPin();
 }
 
-void PinOut::draw(NodeView * /*fw*/, bool callBack) {
+void PinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_info,callBack);
+    DrawPinIcon(m_info,callBack,alpha);
     ed::EndPin();
 }
 
-void SigPinIn::draw(NodeView * /*fw*/, bool connected) {
+void SigPinIn::draw(NodeView * /*fw*/, bool connected,int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
 
 	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
 	const int s_PinIconSize = 24;
 	ImColor color(153, 102, 51);
-	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, 255));
+	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
 
 
     ed::EndPin();
 }
 
-void SigPinOut::draw(NodeView * /*fw*/, bool connected) {
+void SigPinOut::draw(NodeView * /*fw*/, bool connected,int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
 	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
 	const int s_PinIconSize = 24;
 	ImColor color(153, 102, 51);
-	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, 255));
+	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
 	ed::EndPin();
 }

@@ -44,7 +44,7 @@ public:
         else p->getOwner()->connect(m_owner);
     }
 
-    virtual void draw(NodeView * fw, bool callBack = true) = 0;
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) = 0;
 
     std::string getInternalDataName() { return "GuiPinData"; }
 
@@ -65,7 +65,7 @@ public:
     PinIn(Connectable * owner)
     : GuiPinData(owner) {}
 
-    void draw(NodeView * fw, bool callBack = true) override;
+    void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
     bool type() override { return true; }
 
@@ -77,7 +77,7 @@ public:
     PinOut(Connectable * owner)
     : GuiPinData(owner) {}
 
-    void draw(NodeView * fw, bool callBack = true);
+    void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
     bool type() override { return false; }
 };
@@ -90,7 +90,7 @@ public:
 	SigPinIn(Connectable * owner)
 			: GuiPinData(owner) {}
 
-	void draw(NodeView * fw, bool callBack = true) override;
+	void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
 	virtual inline void connect(GuiPinData * p) override
 	{
@@ -107,7 +107,7 @@ public:
 	SigPinOut(Connectable * owner)
 			: GuiPinData(owner) {}
 
-	void draw(NodeView * fw, bool callBack = true);
+	void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
 	bool type() override { return false; }
 };
@@ -124,7 +124,7 @@ public:
 	virtual void disconnect() = 0;
 };
 
-class DataLinkGui :  public core::InternalDataContainer::InternalData, public LinkGui, public virtual Connectable
+class DataLinkGui :   public LinkGui, public core::InternalDataContainer::InternalData, public virtual Connectable
 {
 public :
 
@@ -141,7 +141,7 @@ public :
 
 	SignalPinGui(core::BaseSignal* owner) : m_owner(owner) {};
 
-	virtual float draw(NodeView * fw,unsigned size) = 0;
+	virtual float draw(NodeView * fw,unsigned sizes) = 0;
 
 	virtual void draw_links(NodeView * fw) = 0;
 

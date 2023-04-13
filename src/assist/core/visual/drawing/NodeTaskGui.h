@@ -43,7 +43,7 @@ public:
 
 		ImGui::SetCursorPosY(initY);
 		ImGui::SetCursorPosX(posX + size - 42);
-        pin_out->draw(fw,true);
+        pin_out->draw(fw,m_link->isConnected());
 
 		return calc;
 	}
@@ -75,9 +75,9 @@ public:
 		if (pin_out == NULL) return;
 
 		ImColor color_link(255,255,255);
-		ImColor color_link_noCallBack(100,100,100);
+
 //		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 //		else
 //			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
@@ -115,7 +115,15 @@ public:
 
         PinIn * pin_in = m_link->internalData().get_or_create<PinIn>(this);
 
-        pin_in->draw(fw,false);
+		core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_link->getOwner());
+		if(taskOwner )
+		{
+			pin_in->draw(fw,m_link->isConnected(),(taskOwner->getExecuteMap().find(m_link) != taskOwner->getExecuteMap().cend()) ? 255 : 150);
+		}
+		else
+        	pin_in->draw(fw,m_link->isConnected());
+
+
         ImGui::SameLine(0);
 		const int s_PinIconSize = 24;
 		float initY = ImGui::GetCursorPosY() ;
@@ -138,10 +146,20 @@ public:
 
         if (pin_out == NULL) return;
 
+
+
+
         ImColor color_link(255,255,255);
         ImColor color_link_noCallBack(100,100,100);
 //		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-        	ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+
+		core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_link->getOwner());
+		if((taskOwner && (taskOwner->getExecuteMap().find(m_link)!=taskOwner->getExecuteMap().cend())) || !taskOwner)
+		{
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+		}
+		else
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
 //		else
 //			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
@@ -201,7 +219,10 @@ public:
         ImGui::Text("%s",m_link->getName().c_str());
         ImGui::SameLine(0);
 		ImGui::SetCursorPosY(initY);
-        pin_out->draw(fw,true);
+
+
+		pin_out->draw(fw,m_link->isConnected());
+
 
         return calc;
     }
@@ -237,7 +258,7 @@ public:
 		ImColor color_link(255,255,255);
 		ImColor color_link_noCallBack(100,100,100);
 //		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 //		else
 //			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
 
@@ -258,7 +279,7 @@ public:
 	SignalPinIn(core::SignalIn * l)
 			: SignalPinGui(l) {}
 
-	float draw(NodeView * fw,unsigned ) override {
+	float draw(NodeView * fw,unsigned size ) override {
 		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
 
 
@@ -341,7 +362,7 @@ public:
 	}
 
 
-	void 	removeLink(SignalLinkGui* id)
+	void removeLink(SignalLinkGui* id)
 	{
 		core::helper::Scheduler::executeAsync([this,id]()
 	  	{;
@@ -354,8 +375,6 @@ public:
 	void draw_links(NodeView * ) override
 	{
 		if (!(m_owner->getLinked().size())) return;
-
-
 
 		for(auto ins : m_owner->getLinked())
 		{
