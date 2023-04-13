@@ -43,6 +43,18 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	this->resize(ed::GetNodeSize(m_ID));
 }
 
+/// Decode the template name (removing namespaces and class name)
+std::string decodeClassName(std::string realname) {
+    size_t ntemplate = realname.find_first_of('<');
+    if (ntemplate!=std::string::npos) {
+        realname = realname.substr(0,ntemplate);
+    }
+
+    size_t npos = realname.find_last_of(':');
+    if (npos==std::string::npos) return realname;
+    else return realname.substr(npos+1,realname.size());
+}
+
 void DataNodeGui::draw(NodeView * fw)
 {
 	auto alpha = fw->getAlpha();
@@ -66,8 +78,8 @@ void DataNodeGui::draw(NodeView * fw)
 	ed::SetNodePosition(getId(), ImVec2(getPosition()[0],getPosition()[1]));
 	ImVec2 pos = ImGui::GetCursorPos();
 
-	std::string templateName = "<" + m_data->getTemplateName() + ">";
-	double class_template_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x + ImGui::CalcTextSize(templateName.c_str()).x;
+    std::string templateName = "<" + decodeClassName(m_data->getTemplateName()) + ">";
+    double class_template_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x + ImGui::CalcTextSize(templateName.c_str()).x;
 
 	double name_size = ImGui::CalcTextSize(m_data->getName().c_str()).x;
 
@@ -83,7 +95,7 @@ void DataNodeGui::draw(NodeView * fw)
 	ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - name_size * 0.5 - RESIZE_PADDING,pos.y));
 	ImGui::TextUnformatted(m_data->getName().c_str());
 	ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - class_template_size * 0.5 - RESIZE_PADDING,pos.y+15));
-	ImGui::TextUnformatted((m_data->getClassName()+templateName).c_str());
+    ImGui::TextUnformatted((m_data->getClassName()+templateName).c_str());
 
 
 
