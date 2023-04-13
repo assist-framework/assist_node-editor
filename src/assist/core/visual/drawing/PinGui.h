@@ -162,7 +162,7 @@ public :
 	, m_ID(this)
 	{	}
 
-	virtual void draw_links(NodeView * fw) override
+    virtual void draw_links(NodeView * ) override
 	{
 		GuiPinData *pin_in = m_in->internalData().get<SigPinIn>();
 		GuiPinData *pin_out = m_out->internalData().get<SigPinOut>();

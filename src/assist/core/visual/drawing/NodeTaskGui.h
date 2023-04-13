@@ -280,7 +280,7 @@ public:
 		return calc;
 	}
 
-	virtual void draw_links(NodeView * fw) {}
+    virtual void draw_links(NodeView * ) {}
 
 	bool canConnect(Connectable * c) override {
 		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
