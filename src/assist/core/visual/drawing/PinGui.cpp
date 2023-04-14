@@ -79,7 +79,12 @@ void SigPinOut::draw(NodeView * /*fw*/, bool connected,int alpha) {
 
 	ed::EndPin();
 }
-
+//
+//void CompositePinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
+//	ed::BeginPin(m_ID, ed::PinKind::Input);
+//	DrawPinIcon(m_info,callBack,alpha);
+//	ed::EndPin();
+//}
 
 }
 

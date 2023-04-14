@@ -16,6 +16,58 @@ namespace assist::visual {
 
 class NodeView;
 
+
+//
+//class CompositePinIn : public CompositePinGui {
+//public:
+//
+//	CompositePinIn(core::BaseDataComposite * l)
+//			: CompositePinGui(l) {}
+//
+//	float draw(NodeView * fw,unsigned size ) override {
+//		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+//
+//
+//
+//
+//		SigPinIn * pin_in = m_owner->internalData().get_or_create<SigPinIn>(this);
+//
+//		pin_in->draw(fw,getOwner()->getLinked().size());
+//		ImGui::SameLine(0);
+//
+//
+//		const int s_PinIconSize = 24;
+//		float initY = ImGui::GetCursorPosY() ;
+//		ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+//
+//		ImGui::Text("%s",m_owner->getName().c_str());
+////		ImGui::SetCursorPosY(initY);
+//
+//		return calc;
+//	}
+//
+//	virtual void draw_links(NodeView * ) {}
+//
+//	bool canConnect(Connectable * c) override {
+//		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+//			return m_owner->canConnect(node->getOwner());
+//		}
+//		return false;
+//	}
+//
+//	void connect(Connectable * c) override {
+//		if (auto node = dynamic_cast<SignalPinGui*>(c)) {
+//			m_owner->connect(node->getOwner());
+//		}
+//	}
+//
+//	const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+//
+//
+//};
+//
+
+
 class DataNodeGui : public BaseNodeGui, public Connectable {
 public:
 
