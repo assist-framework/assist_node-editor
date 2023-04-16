@@ -165,22 +165,9 @@ public:
 
     }
 
-    bool canConnect(Connectable * c) override {
-        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-            return m_link->canConnect(node->getDataNode());
-        } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			return m_link->canConnect(link_inout->getLink());
-		}
-        return false;
-    }
+    bool canConnect(Connectable * c) override;
 
-    void connect(Connectable * c) override {
-        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-            m_link->connect(node->getDataNode());
-        } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			m_link->connect(link_inout->getLink());
-		}
-    }
+    void connect(Connectable * c) override;
 
     void disconnect() override {
         m_link->disconnect();
@@ -271,6 +258,67 @@ private:
     ed::LinkId m_linkID;
 };
 
+
+
+
+class DataOut : public DataLinkGui {
+public:
+
+    DataOut(core::BaseDataLinkContainer * l)
+    : m_link(l)
+    , m_linkID(this) {}
+
+    virtual ~DataOut () = default;
+
+    float draw(NodeView * fw,unsigned size) override {
+        float calc = ImGui::CalcTextSize(m_link->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_link->getName().c_str()).y)/2);
+
+
+
+
+        PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
+
+        ImGui::Text("%s",m_link->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+
+        pin_out->draw(fw,false);
+
+
+        return calc;
+    }
+
+    bool canConnect(Connectable * c) override {
+        if (dynamic_cast<DataLinkIn*>(c))
+            return c->canConnect(this);
+        return false;
+    }
+
+    void connect(Connectable * c) override {
+        if (dynamic_cast<DataLinkIn*>(c))
+            return c->connect(this);
+    }
+
+    void disconnect() override {
+//        m_link->disconnect();
+    }
+
+    void draw_links(NodeView * ) override {}
+
+    const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
+
+    core::BaseDataLinkContainer * getData() { return m_link; }
+
+private:
+    core::BaseDataLinkContainer * m_link;
+    ed::LinkId m_linkID;
+};
 
 
 class SignalPinIn : public SignalPinGui {

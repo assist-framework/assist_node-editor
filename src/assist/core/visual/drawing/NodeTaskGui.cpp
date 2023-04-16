@@ -2,8 +2,31 @@
 #include <assist/core/visual/NodeView.h>
 
 
-namespace assist::visual
-{
+namespace assist::visual {
+
+bool DataLinkIn::canConnect(Connectable * c) {
+    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+        return m_link->canConnect(node->getDataNode());
+    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+        return m_link->canConnect(link_inout->getLink());
+    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
+        return m_link->canConnect(link_inout->getData());
+    }
+    return false;
+}
+
+
+void DataLinkIn::connect(Connectable * c) {
+    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+        m_link->connect(node->getDataNode());
+    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+        m_link->connect(link_inout->getLink());
+    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
+        m_link->connect(link_inout->getData());
+    }
+}
+
+
 void NodeTaskGui::draw(NodeView * fw)
 {
 	auto size = ed::GetNodeSize(getId());
@@ -111,12 +134,20 @@ void NodeTaskGui::draw(NodeView * fw)
 
 	ImGui::SetCursorPosY(pos.y);
 	float sz_out = 0;
-	for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
-		core::BaseDataLinkOut * link = *it;
-		DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
-		float calc = data_link->draw(fw,size.x);
-		sz_out = std::max(sz_out,calc);
-	}
+
+    for (auto it=m_node->getOutputData().cbegin();it!=m_node->getOutputData().cend();it++) {
+        core::BaseDataLinkContainer * data = *it;
+        DataOut * data_link = data->internalData().get_or_create<DataLinkGui,DataOut>(data);
+        float calc = data_link->draw(fw,size.x);
+        sz_out = std::max(sz_out,calc);
+    }
+
+    for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
+        core::BaseDataLinkOut * link = *it;
+        DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
+        float calc = data_link->draw(fw,size.x);
+        sz_out = std::max(sz_out,calc);
+    }
 
 	ImGui::SetCursorPos(pos);
 	ImGui::Dummy(ImVec2(std::max(std::max(sz_in+sz_out+100,sz_inout+70),sz_signals_in+sz_signals_out+100),1));
