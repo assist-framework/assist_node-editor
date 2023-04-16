@@ -26,6 +26,27 @@ void DataLinkIn::connect(Connectable * c) {
     }
 }
 
+bool DataLinkInOut::canConnect(Connectable * c) {
+    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+        return m_link->canConnect(node->getDataNode());
+    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+        return m_link->canConnect(link_inout->m_link);
+    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
+        return m_link->canConnect(link_inout->getData());
+    }
+    return false;
+}
+
+void DataLinkInOut::connect(Connectable * c) {
+    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+        m_link->connect(node->getDataNode());
+    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
+        m_link->connect(link_inout->m_link);
+    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
+        m_link->connect(link_inout->getData());
+    }
+}
+
 
 void NodeTaskGui::draw(NodeView * fw)
 {

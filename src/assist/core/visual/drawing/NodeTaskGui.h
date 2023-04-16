@@ -48,22 +48,9 @@ public:
 		return calc;
 	}
 
-	bool canConnect(Connectable * c) override {
-		if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-			return m_link->canConnect(node->getDataNode());
-		} else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			return m_link->canConnect(link_inout->m_link);
-		}
-		return false;
-	}
+    bool canConnect(Connectable * c) override;
 
-	void connect(Connectable * c) override {
-		if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-			m_link->connect(node->getDataNode());
-		} else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-			m_link->connect(link_inout->m_link);
-		}
-	}
+    void connect(Connectable * c) override;
 
 	void draw_links(NodeView * ) override {
 		if (m_link->getLinked() == NULL) return;
