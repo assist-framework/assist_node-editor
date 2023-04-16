@@ -82,6 +82,17 @@ public:
     bool type() override { return false; }
 };
 
+class DataPinOut : public PinOut {
+public:
+
+    DataPinOut(Connectable * owner)
+    : PinOut(owner) {}
+
+    void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+
+    bool type() override { return false; }
+};
+
 
 
 class SigPinIn : public GuiPinData {

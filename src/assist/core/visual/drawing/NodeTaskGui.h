@@ -147,8 +147,6 @@ public:
         if (pin_out == NULL) return;
 
 
-
-
         ImColor color_link(255,255,255);
         ImColor color_link_noCallBack(100,100,100);
 //		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
@@ -258,9 +256,6 @@ private:
     ed::LinkId m_linkID;
 };
 
-
-
-
 class DataOut : public DataLinkGui {
 public:
 
@@ -278,18 +273,13 @@ public:
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_link->getName().c_str()).y)/2);
 
-
-
-
-        PinOut * pin_out = m_link->internalData().get_or_create<PinOut>(this);
+        DataPinOut * pin_out = m_link->internalData().get_or_create<PinOut,DataPinOut>(this);
 
         ImGui::Text("%s",m_link->getName().c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
-
         pin_out->draw(fw,false);
-
 
         return calc;
     }
@@ -305,9 +295,7 @@ public:
             return c->connect(this);
     }
 
-    void disconnect() override {
-//        m_link->disconnect();
-    }
+    void disconnect() override {}
 
     void draw_links(NodeView * ) override {}
 
@@ -319,7 +307,6 @@ private:
     core::BaseDataLinkContainer * m_link;
     ed::LinkId m_linkID;
 };
-
 
 class SignalPinIn : public SignalPinGui {
 public:
