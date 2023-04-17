@@ -86,46 +86,6 @@ public:
 		return std::string("NodeView");
 	}
 
-    std::string toLower(const std::string & str) {
-        std::locale loc;
-        std::string res = str;
-
-        for (unsigned i=0;i<str.size();i++)
-            res[i] = std::tolower(str[i],loc);
-
-        return res;
-    }
-
-    std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > getFactoryMap(const std::string & buffer) {
-        std::string filter = toLower(buffer);
-
-        auto & entries = core::ObjectFactory::getInstance()->getEntries();
-        std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > mapfactory;
-
-        for (auto it=entries.cbegin();it!=entries.cend();it++) {
-            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-                const core::ClassEntry & entry = it2->second;
-
-                if (! filter.empty()) {
-                    std::string lowerclass = toLower(entry._classname);
-                    if (lowerclass.find(filter) == std::string::npos) continue;
-                }
-
-				if((entry._classname == std::string("DataNode"))&&(entry._templateName.size()>6))
-				{
-					if(entry._templateName.substr(0,6)==std::string("ros2::"))
-					{
-						mapfactory[entry._templateName.substr(0,entry._templateName.find("::",7))][entry._classname][entry._templateName] = entry;
-						continue;
-					}
-				}
-
-				mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
-
-            }
-        }
-        return mapfactory;
-    }
 
     void mouseClickPorts(FlowView * /*fw*/) {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
@@ -213,108 +173,27 @@ public:
     }
 
     void contextMenu(FlowView * fw) {
-        static ImVec2 openPopupPosition;
 
-        bool open = false;
-        ed::Suspend();
-
-        if (ed::ShowBackgroundContextMenu()) {
-            open = true;
-            ImGui::OpenPopup("Create New Node");
-        }
-
-        ed::Resume();
-
-        if(open) openPopupPosition = ImGui::GetMousePos();
-
-
-        ed::Suspend();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        if (ImGui::BeginPopup("Create New Node")) {
-
-            ImGui::InputText("##edit", buffer, 127);
-            std::map<std::string,//namespace
-                    std::map<std::string,//class name
-                            std::map<std::string,//templatename
-                                    assist::core::ClassEntry> > >  mapfactory = getFactoryMap(std::string(buffer));
-
-            for (auto it = mapfactory.cbegin();it!=mapfactory.cend();it++) {
-                if (it->second.empty()) continue;
-
-                if (ImGui::BeginMenu(it->first.c_str()))
-				{
-
-                    for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-
-                        if ((it2->second.size()==1) && (it2->second.cbegin()->second._classname!=std::string("DataNode"))) {
-                            core::ClassEntry entry = it2->second.cbegin()->second;
-
-                            if (ImGui::MenuItem(entry._classname.c_str())) {
-
-								core::BaseNode * node = fw->getContext()->createObject(entry);
-
-                                core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
-                                core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
-                                if((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
-                                {
-                                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
-                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                                    taskNode->internalData().set<BaseNodeGui>(gui);
-                                }
-                                else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
-                                {
-                                    DataNodeGui* gui = new DataNodeGui(dataNode);
-                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                                    dataNode->internalData().set<BaseNodeGui>(gui);
-                                }
-                            }
-                        } else {
-                            if (ImGui::BeginMenu(it2->first.c_str())) {
-                                for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
-                                    core::ClassEntry entry = it3->second;
-                                    if (ImGui::MenuItem(entry._templateName.c_str()))
-									{
-                                        core::BaseNode * node = fw->getContext()->createObject(entry);
-
-                                        core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
-                                        core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
-
-                                        if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
-                                        {
-                                            NodeTaskGui* gui = new NodeTaskGui(taskNode);
-                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                                            taskNode->internalData().set<BaseNodeGui>(gui);
-                                        }
-                                        else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
-                                        {
-                                            DataNodeGui* gui = new DataNodeGui(dataNode);
-                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                                            dataNode->internalData().set<BaseNodeGui>(gui);
-                                        }
-									}
-                                }
-                                ImGui::EndMenu();
-                            }
-                        }
-                    }
-                    ImGui::EndMenu();
-                }
-            }
-
-//            if (ImGui::MenuItem("Comment")) {
-//                CommentGui * comment = new CommentGui();
-//                fw->getComments().insert(std::shared_ptr<CommentGui>(comment));
-//                ed::SetNodePosition(comment->getId(), newNodePostion);
-//            }
-
-            ImGui::EndPopup();
-        } else strcpy(buffer,"");
-
-        ImGui::PopStyleVar();
-
-        ed::Resume();
     }
+	virtual void newObjectCreated(FlowView* fw, core::BaseNode* node)
+	{
+		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+		core::TaskNode* taskNode;
+		core::BaseDataNode* dataNode;
+		if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
+		{
+			NodeTaskGui* gui = new NodeTaskGui(taskNode);
+			gui->setPosition(viewRect.GetCenter());
+			taskNode->internalData().set<BaseNodeGui>(gui);
+		}
+		else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
+		{
+			DataNodeGui* gui = new DataNodeGui(dataNode);
+			gui->setPosition(viewRect.GetCenter());
+			dataNode->internalData().set<BaseNodeGui>(gui);
+		}
+
+	}
 
     virtual void nodesDuplicated(FlowView* fw,
                                  std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
