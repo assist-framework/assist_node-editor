@@ -159,7 +159,10 @@ public:
                         m_startLinkPin = startPin;
                         m_endLinkPin = endPin;
                     } else {
-                        showLabel("x Incompatible Pin Type", ImColor(45, 32, 32, 180));
+                        std::string error_msg("x Incompatible Pin Type :\n");
+                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
+                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
+                        showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;
                         m_endLinkPin = nullptr;

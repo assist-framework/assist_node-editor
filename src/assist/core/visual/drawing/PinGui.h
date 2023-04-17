@@ -48,6 +48,8 @@ public:
 
     std::string getInternalDataName() { return "GuiPinData"; }
 
+    const std::type_info & getTypeInfo() { return m_info; }
+
 protected:
     virtual bool type() = 0; // true input / false output
 
