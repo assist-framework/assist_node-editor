@@ -214,7 +214,7 @@ public:
 
                     for (auto localTask: *tasks)
                     {
-                        msg << " - " << (localTask.getName().size() ? localTask.getName() : "no_name") << std::endl;
+                        msg << "-" << (localTask.getName().size() ? localTask.getName() : "no_name") << std::endl;
                     }
                 }
                 else
