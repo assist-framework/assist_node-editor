@@ -16,6 +16,7 @@
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 #include <assist/core/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
 #include <imgui_node_editor_internal.h>
 
 
@@ -85,6 +86,30 @@ public:
 	{
 		return std::string("NodeView");
 	}
+
+
+    void mouseDoubleClick(FlowView * fw)
+    {
+
+        if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        {
+            if(ed::IsNodeSelected(ed::GetHoveredNode()))
+            {
+                auto obj = ed::GetHoveredNode().AsPointer<BaseNodeGui>()->getNode();
+                fw->addPopUp(std::bind([obj]()
+                                       {
+                                           if (core::Context::getRootContext()->isObjectInContext(obj))
+                                           {
+                                               visual::parametrize(obj);
+                                               return true;
+                                           }
+                                           else
+                                               return false;
+                                       }), obj->getName() + std::string(" parametrization"));
+            }
+
+        }
+    }
 
 
     void mouseClickPorts(FlowView * /*fw*/) {
@@ -311,14 +336,15 @@ public:
         }
 
         mouseClickPorts(fw);
+        mouseDoubleClick(fw);
         menuDelete(fw);
         contextMenu(fw);
 
 
 
 
-        ed::End();
 
+        ed::End();
         processActions(fw);
 
         //Report the selected nodes to Flow view
@@ -335,11 +361,12 @@ public:
                 selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
         }
 
+
 		core::helper::AdvancedTimer::stepEnd("Node view");
 
     }
 
-    void processActions(FlowView * /*fw*/) {
+    void processActions(FlowView * fw) {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
 
@@ -351,12 +378,7 @@ public:
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<BaseNodeGui>();
             obj->resizeAction(this);
-        } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
-            for (unsigned i=0;i<a->m_CandidateObjects.size();i++) {
-                auto obj = a->m_CandidateObjects[i]->ID().AsPointer<BaseNodeGui>();
-                obj->selectAction(fw);
-            }
-        }*/
+        }
     }
 
 	float & getAlpha() { return m_alpha; }

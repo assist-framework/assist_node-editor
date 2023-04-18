@@ -88,18 +88,57 @@ void DataNodeGui::draw(NodeView * fw)
 
 	//pins
 	pin_in->draw(fw);
+    ImGui::SameLine();
+    float x_min = ImGui::GetCursorPosX();
 	ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.width() - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
+    float x_max = ImGui::GetCursorPosX();
+
 	pin_out->draw(fw);
 
 	//text
-	ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - name_size * 0.5 - RESIZE_PADDING,pos.y));
-	ImGui::TextUnformatted(m_data->getName().c_str());
-	ImGui::SetCursorPos(ImVec2(pos.x + m_resize.width() * 0.5 - class_template_size * 0.5 - RESIZE_PADDING,pos.y+15));
-    ImGui::TextUnformatted((m_data->getClassName()+templateName).c_str());
+    if((x_max-x_min)>=(class_template_size + 20 ))
+    {
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5 - 20),pos.y));
+        ImGui::TextUnformatted(m_data->getName().c_str());
+
+        ImGui::SetCursorPos(
+                ImVec2(fmax(x_min,x_min + (x_max - x_min - class_template_size)*0.5  - 20 ), pos.y + 15));
+        ImGui::TextUnformatted((m_data->getClassName() + templateName).c_str());
+    }
+    else
+    {
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y+ImGui::GetTextLineHeight()*0.5));
+        ImGui::TextUnformatted(m_data->getName().c_str());
+
+        ImGui::SetCursorPos(
+                ImVec2(pos.x, pos.y + 15 ));
+        ImGui::TextUnformatted("");
+    }
+
+    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",getNode()->getParams()));
+    ImVec2 tempPose = ImGui::GetCursorPos();
+    ImGui::PushID((getNode()->getName() + "saveButton").c_str());
+
+    if((x_max-x_min) > (ImGui::CalcTextSize(" Save ").x + fmax(name_size,class_template_size) + 20))
+    {
+        ImGui::SetCursorPos(ImVec2(x_max - 20 - ImGui::CalcTextSize("Save ").x, pos.y + ImGui::GetTextLineHeight() * 0.4));
+        ImGui::TextUnformatted("Save:");
+        ImGui::SetCursorPos(ImVec2(x_max - 20, pos.y + ImGui::GetTextLineHeight() * 0.2));
+        ImGui::Checkbox("", &(save->beginEdit()));
+    }
+    else
+    {
+        ImGui::SetCursorPos(ImVec2(x_max - 20, pos.y + ImGui::GetTextLineHeight() * 0.2));
+        ImGui::Checkbox("", &(save->beginEdit()));
+    }
+    ImGui::PopID();
+
+    ImGui::SetCursorPos(tempPose);
 
 
 
-	ImGui::GetWindowDrawList()->AddRectFilled(
+
+    ImGui::GetWindowDrawList()->AddRectFilled(
 			ImGui::GetCursorScreenPos(),
 			ImGui::GetCursorScreenPos() + ImVec2(m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING, 0),
 	ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
@@ -112,7 +151,7 @@ void DataNodeGui::draw(NodeView * fw)
 	double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 
-	double padding_width = std::max(class_template_size,name_size) + 80 - NODE_PADDING.x - NODE_PADDING.z;
+	double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
 	double padding_height = m_resize.height() - (header_height + 16);
 
 	m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
