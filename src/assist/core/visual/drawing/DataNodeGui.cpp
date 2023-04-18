@@ -157,7 +157,7 @@ void DataNodeGui::draw(NodeView * fw)
 	m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
 	ImGui::Dummy(ImVec2(m_resize.width()-RESIZE_PADDING-RESIZE_PADDING- NODE_PADDING.x - NODE_PADDING.z,padding_height));
 
-	if (padding_height > 0)
+	if (padding_height > ImGui::GetTextLineHeightWithSpacing())
 	{
 		auto widget = m_data->internalData().get<WidgetData>();
 
@@ -174,14 +174,19 @@ void DataNodeGui::draw(NodeView * fw)
 		ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(rect_width, widget_height),
 		ImColor(250, 0, 50), ImGui::GetTextLineHeight() * 0.25f);
 
-		ImGui::SetCursorPos(posWidgetHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
-		//            ImGui::BeginChild("widget",ImVec2(widget_width,widget_height),true);
-		widget->draw(widget_width,widget_height);
-		//            ImGui::EndChild();
+        ImGui::SetCursorPos(posWidgetHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
+
+        ImVec2 childPose = ImGui::GetCursorScreenPos();
+        ImGui::SetCursorScreenPos(childPose);
+        widget->draw(widget_width,widget_height);
+
 	}
 
 
 	ed::EndNode();
+
+
+
 	ImGui::PopStyleVar();
 	ed::PopStyleColor();
 
