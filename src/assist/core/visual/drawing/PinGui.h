@@ -50,10 +50,10 @@ public:
 
     const std::type_info & getTypeInfo() { return m_info; }
 
-protected:
-    virtual bool type() = 0; // true input / false output
-
     inline Connectable * getOwner() { return m_owner; }
+protected:
+
+    virtual bool type() = 0; // true input / false output
 
     ed::PinId m_ID;
     Connectable * m_owner;
@@ -145,6 +145,18 @@ public :
 	virtual float draw(NodeView * fw,unsigned size) = 0;
 
     virtual std::string getInternalDataName() { return "DataLinkGui"; }
+
+
+};
+
+class DataLinkInput
+{
+public :
+
+	virtual ~DataLinkInput() = default;
+
+
+    core::BaseDataLink* m_link;
 
 };
 

@@ -168,6 +168,77 @@ public:
         ed::EndCreate();
     }
 
+    void showTaskInsights(FlowView * fw)
+    {
+        static std::chrono::system_clock::time_point s_beginHoover;
+
+        GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
+
+        if(pin == NULL)
+        {
+            s_beginHoover = std::chrono::system_clock::now();
+            return;
+        }
+
+        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - s_beginHoover).count() > 500)
+        {
+            core::BaseLink * baseLink;
+
+            DataLinkInput *linkIn;
+            SignalPinGui *signalIn;
+            if (linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))
+            {
+                baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
+            }
+            else if (signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))
+            {
+                baseLink = dynamic_cast<core::BaseLink*>(signalIn->getOwner());
+            }
+            else
+            {
+                return;
+            }
+            core::TaskNode *taskNode = dynamic_cast<core::TaskNode *>(baseLink->getOwner());
+
+            if (taskNode)
+            {
+                ImVec2 initCursor = ImGui::GetCursorPos();
+                ImGui::SetCursorPos(ImGui::GetMousePos());
+                ImVec2 currCursor = ImGui::GetCursorPos();
+                const auto * tasks = taskNode->getRegisteredTask(baseLink);
+                std::stringstream msg;
+
+                if(tasks)
+                {
+                    msg << "Callback on :" << std::endl;
+
+                    for (auto localTask: *tasks)
+                    {
+                        msg << " - " << (localTask.getName().size() ? localTask.getName() : "no_name") << std::endl;
+                    }
+                }
+                else
+                {
+                    msg <<"No callback"<<std::endl;
+                }
+                ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+                float padding = ImGui::GetTextLineHeight() ;
+
+
+                ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                                          ImColor(102, 126, 153), padding*0.2);
+                ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+//                ImGui::TextUnformatted(msg.str().c_str());
+
+                ImGui::SetCursorPos(initCursor);
+            }
+
+        }
+    }
+
+
+
+
     void menuDelete(FlowView * fw) {
         if (ed::BeginDelete())
         {
@@ -339,6 +410,7 @@ public:
         mouseDoubleClick(fw);
         menuDelete(fw);
         contextMenu(fw);
+        showTaskInsights(fw);
 
 
 

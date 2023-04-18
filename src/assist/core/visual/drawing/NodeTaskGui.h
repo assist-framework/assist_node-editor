@@ -8,12 +8,11 @@
 namespace assist::visual {
 
 
-class DataLinkInOut : public DataLinkGui {
+class DataLinkInOut : public DataLinkGui, public DataLinkInput {
 public:
 
 	DataLinkInOut(core::BaseDataLinkInOut * l)
-			: m_link(l)
-			, m_linkID(this) {}
+			: m_linkID(this) { m_link = l; }
 
 
 	virtual ~DataLinkInOut () = default;
@@ -75,7 +74,7 @@ public:
 		m_link->disconnect();
 	}
 
-	core::BaseDataLinkInOut* getLink()
+	core::BaseDataLink* getLink()
 	{
 		return m_link;
 	}
@@ -83,17 +82,15 @@ public:
 	const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
-	core::BaseDataLinkInOut * m_link;
 	ed::LinkId m_linkID;
 };
 
 
-class DataLinkIn : public DataLinkGui {
+class DataLinkIn : public DataLinkGui, public DataLinkInput {
 public:
 
     DataLinkIn(core::BaseDataLinkIn * l)
-    : m_link(l)
-    , m_linkID(this) {}
+    : m_linkID(this) { m_link = l;}
 
 	virtual ~DataLinkIn () = default;
 
@@ -161,7 +158,6 @@ public:
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
 private:
-    core::BaseDataLinkIn * m_link;
     ed::LinkId m_linkID;
 };
 
@@ -169,8 +165,7 @@ class DataLinkOut : public DataLinkGui {
 public:
 
     DataLinkOut(core::BaseDataLinkOut * l)
-    : m_link(l)
-    , m_linkID(this) {}
+    : m_linkID(this) {  m_link = l; }
 
 	virtual ~DataLinkOut () = default;
 

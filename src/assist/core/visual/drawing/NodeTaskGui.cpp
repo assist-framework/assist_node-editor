@@ -8,7 +8,7 @@ bool DataLinkIn::canConnect(Connectable * c) {
     if (auto node = dynamic_cast<DataNodeGui*>(c)) {
         return m_link->canConnect(node->getDataNode());
     } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        return m_link->canConnect(link_inout->getLink());
+        return m_link->canConnect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
     } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
         return m_link->canConnect(link_inout->getData());
     }
@@ -20,7 +20,7 @@ void DataLinkIn::connect(Connectable * c) {
     if (auto node = dynamic_cast<DataNodeGui*>(c)) {
         m_link->connect(node->getDataNode());
     } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        m_link->connect(link_inout->getLink());
+        m_link->connect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
     } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
         m_link->connect(link_inout->getData());
     }
@@ -30,7 +30,7 @@ bool DataLinkInOut::canConnect(Connectable * c) {
     if (auto node = dynamic_cast<DataNodeGui*>(c)) {
         return m_link->canConnect(node->getDataNode());
     } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        return m_link->canConnect(link_inout->m_link);
+        return m_link->canConnect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
     } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
         return m_link->canConnect(link_inout->getData());
     }
@@ -41,7 +41,7 @@ void DataLinkInOut::connect(Connectable * c) {
     if (auto node = dynamic_cast<DataNodeGui*>(c)) {
         m_link->connect(node->getDataNode());
     } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        m_link->connect(link_inout->m_link);
+        m_link->connect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
     } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
         m_link->connect(link_inout->getData());
     }
