@@ -8,8 +8,8 @@
 #include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/PinGui.h>
 #include <assist/core/visual/widget/WidgetFactory.h>
-#include <imgui_node_editor_internal.h>
-#include <imgui_node_editor_internal.inl>
+#include <assist/core/visual/node-editor.h>
+
 
 
 namespace assist::visual {

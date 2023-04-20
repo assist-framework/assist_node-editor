@@ -3,8 +3,8 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/type/Vec.h>
-#include <imgui_node_editor_internal.h>
-#include <external_imgui-node-editor.h>
+#include <assist/core/visual/node-editor.h>
+#include <assist/core/visual/node-editor.h>
 
 namespace assist::visual {
 

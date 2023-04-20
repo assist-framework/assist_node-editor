@@ -2,7 +2,7 @@
 
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
-#include <imgui_node_editor_internal.h>
+#include <assist/core/visual/node-editor.h>
 
 
 namespace assist::visual {
@@ -296,11 +296,8 @@ public:
 	SignalPinIn(core::SignalIn * l)
 			: SignalPinGui(l) {}
 
-	float draw(NodeView * fw,unsigned size ) override {
+    float draw(NodeView * fw,unsigned /*size*/) override {
 		float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
-
-
-
 
 		SigPinIn * pin_in = m_owner->internalData().get_or_create<SigPinIn>(this);
 

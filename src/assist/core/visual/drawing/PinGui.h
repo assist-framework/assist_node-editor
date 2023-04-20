@@ -2,7 +2,7 @@
 
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
-#include <external_imgui-node-editor.h>
+#include <assist/core/visual/node-editor.h>
 
 namespace assist::visual {
 

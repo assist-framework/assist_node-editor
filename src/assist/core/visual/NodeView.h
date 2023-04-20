@@ -17,7 +17,7 @@
 #include <assist/core/visual/drawing/DataNodeGui.h>
 #include <assist/core/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
-#include <imgui_node_editor_internal.h>
+#include <assist/core/visual/node-editor.h>
 
 
 
@@ -168,7 +168,7 @@ public:
         ed::EndCreate();
     }
 
-    void showTaskInsights(FlowView * fw)
+    void showTaskInsights(FlowView * /*fw*/)
     {
         static std::chrono::system_clock::time_point s_beginHoover;
 
@@ -186,16 +186,11 @@ public:
 
             DataLinkInput *linkIn;
             SignalPinGui *signalIn;
-            if (linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))
-            {
+            if ((linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))) {
                 baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
-            }
-            else if (signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))
-            {
+            } else if ((signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))) {
                 baseLink = dynamic_cast<core::BaseLink*>(signalIn->getOwner());
-            }
-            else
-            {
+            } else {
                 return;
             }
             core::TaskNode *taskNode = dynamic_cast<core::TaskNode *>(baseLink->getOwner());
@@ -268,10 +263,11 @@ public:
         ed::EndDelete();
     }
 
-    void contextMenu(FlowView * fw) {
+    void contextMenu(FlowView * /*fw*/) {
 
     }
-	virtual void newObjectCreated(FlowView* fw, core::BaseNode* node)
+
+    virtual void newObjectCreated(FlowView* /*fw*/, core::BaseNode* node)
 	{
 		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 		core::TaskNode* taskNode;
@@ -438,7 +434,7 @@ public:
 
     }
 
-    void processActions(FlowView * fw) {
+    void processActions(FlowView * /*fw*/) {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
 
