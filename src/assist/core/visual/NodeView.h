@@ -18,8 +18,7 @@
 #include <assist/core/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
 #include <assist/core/visual/node-editor.h>
-
-
+#include <assist/core/ObjectFactory.h>
 
 std::istream& operator>>(std::istream& in ,ImRect& cam);
 
@@ -71,6 +70,8 @@ public:
 		m_resize_padding = 2.0;
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
+
+        m_showStyleEditor = false;
     }
 
     ~NodeView()
@@ -263,7 +264,140 @@ public:
         ed::EndDelete();
     }
 
-    void contextMenu(FlowView * /*fw*/) {
+
+    std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > getFactoryMap(const std::string & /*buffer*/) {
+//		std::string filter = toLower(buffer);
+
+        auto & entries = core::ObjectFactory::getInstance()->getEntries();
+        std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > mapfactory;
+
+        for (auto it=entries.cbegin();it!=entries.cend();it++) {
+            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+                const core::ClassEntry & entry = it2->second;
+
+//				if (! filter.empty()) {
+//					std::string lowerclass = toLower(entry._classname);
+//					if (lowerclass.find(filter) == std::string::npos) continue;
+//				}
+
+//				if((entry._classname == std::string("DataNode"))&&(entry._templateName.size()>6))
+//				{
+//					if(entry._templateName.substr(0,6)==std::string("ros2::"))
+//					{
+//						mapfactory[entry._templateName.substr(0,entry._templateName.find("::",7))][entry._classname][entry._templateName] = entry;
+//						continue;
+//					}
+//				}
+
+                mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
+
+            }
+        }
+        return mapfactory;
+    }
+
+    void contextMenu(FlowView * fw) {
+        static ImVec2 openPopupPosition;
+
+        bool open = false;
+        ed::Suspend();
+
+        if (ed::ShowBackgroundContextMenu()) {
+            open = true;
+            ImGui::OpenPopup("Create New Node");
+        }
+
+        ed::Resume();
+
+        if(open) openPopupPosition = ImGui::GetMousePos();
+
+
+        ed::Suspend();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
+        if (ImGui::BeginPopup("Create New Node")) {
+
+            ImGui::InputText("##edit", buffer, 127);
+            std::map<std::string,//namespace
+                    std::map<std::string,//class name
+                            std::map<std::string,//templatename
+                                    assist::core::ClassEntry> > >  mapfactory = getFactoryMap(std::string(buffer));
+
+            for (auto it = mapfactory.cbegin();it!=mapfactory.cend();it++) {
+                if (it->second.empty()) continue;
+
+                if (ImGui::BeginMenu(it->first.c_str()))
+                {
+
+                    for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
+
+                        if ((it2->second.size()==1) && (it2->second.cbegin()->second._classname!=std::string("DataNode"))) {
+                            core::ClassEntry entry = it2->second.cbegin()->second;
+
+                            if (ImGui::MenuItem(entry._classname.c_str())) {
+
+                                core::BaseNode * node = fw->getContext()->createObject(entry);
+
+                                core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
+                                core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
+                                if((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
+                                {
+                                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
+                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                    taskNode->internalData().set<BaseNodeGui>(gui);
+                                }
+                                else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
+                                {
+                                    DataNodeGui* gui = new DataNodeGui(dataNode);
+                                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                    dataNode->internalData().set<BaseNodeGui>(gui);
+                                }
+                            }
+                        } else {
+                            if (ImGui::BeginMenu(it2->first.c_str())) {
+                                for (auto it3=it2->second.cbegin();it3!=it2->second.cend();it3++) {
+                                    core::ClassEntry entry = it3->second;
+                                    if (ImGui::MenuItem(entry._templateName.c_str()))
+                                    {
+                                        core::BaseNode * node = fw->getContext()->createObject(entry);
+
+                                        core::TaskNode * taskNode;// = dynamic_cast<core::TaskNode*>(node) ;
+                                        core::BaseDataNode * dataNode;// = dynamic_cast<core::BaseDataNode*>(node);
+
+                                        if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
+                                        {
+                                            NodeTaskGui* gui = new NodeTaskGui(taskNode);
+                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                            taskNode->internalData().set<BaseNodeGui>(gui);
+                                        }
+                                        else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
+                                        {
+                                            DataNodeGui* gui = new DataNodeGui(dataNode);
+                                            gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                                            dataNode->internalData().set<BaseNodeGui>(gui);
+                                        }
+                                    }
+                                }
+                                ImGui::EndMenu();
+                            }
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
+            }
+
+//            if (ImGui::MenuItem("Comment")) {
+//                CommentGui * comment = new CommentGui();
+//                fw->getComments().insert(std::shared_ptr<CommentGui>(comment));
+//                ed::SetNodePosition(comment->getId(), newNodePostion);
+//            }
+
+            ImGui::EndPopup();
+        } else strcpy(buffer,"");
+
+        ImGui::PopStyleVar();
+
+        ed::Resume();
 
     }
 
@@ -334,10 +468,170 @@ public:
 
     }
 
+    void ShowStyleEditor() {
+        if (!m_showStyleEditor) return;
+
+        if (!ImGui::Begin("Style", &m_showStyleEditor))
+        {
+            ImGui::End();
+            return;
+        }
+
+        auto& editorStyle = ed::GetStyle();
+        ImGui::TextUnformatted("Values");
+
+        if (ImGui::Button("Reset to defaults"))
+            editorStyle = ed::Style();
+
+        ImGui::Spacing();
+        ImGui::DragFloat("Alpha", &m_alpha, 0.01f, 0.0f, 1.0f);
+        ImGui::DragFloat("Resize Padding", &m_resize_padding, 0.1f, 0.0f, 40.0f);
+        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
+        ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
+        ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
+        ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
+        ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
+        ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
+        ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
+        ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
+        //ImVec2  SourceDirection;
+        //ImVec2  TargetDirection;
+        ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
+        ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
+        ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
+        ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
+        //ImVec2  PivotAlignment;
+        //ImVec2  PivotSize;
+        //ImVec2  PivotScale;
+        //float   PinCorners;
+        //float   PinRadius;
+        //float   PinArrowSize;
+        //float   PinArrowWidth;
+        ImGui::DragFloat("Group Rounding", &editorStyle.GroupRounding, 0.1f, 0.0f, 40.0f);
+        ImGui::DragFloat("Group Border Width", &editorStyle.GroupBorderWidth, 0.1f, 0.0f, 15.0f);
+
+        ImGui::Separator();
+
+//        static ImGuiTextFilter filter;
+//        filter.Draw("", 0);
+
+        ImGui::Spacing();
+
+        ImGui::PushItemWidth(-160);
+        for (int i = 0; i < ed::StyleColor_Count; ++i)
+        {
+            auto name = ed::GetStyleColorName((ed::StyleColor)i);
+//            if (!filter.PassFilter(name))
+//                continue;
+
+            ImGui::ColorEdit4(name, &editorStyle.Colors[i].x);
+        }
+        ImGui::PopItemWidth();
+
+        ImGui::End();
+    }
+
+//    void ShowStyleEditor(bool* show = nullptr)
+//        {
+//            if (!ImGui::Begin("Style", show))
+//            {
+//                ImGui::End();
+//                return;
+//            }
+
+//            auto paneWidth = ImGui::GetContentRegionAvail().x;
+
+//            auto& editorStyle = ed::GetStyle();
+//            ImGui::BeginHorizontal("Style buttons", ImVec2(paneWidth, 0), 1.0f);
+//            ImGui::TextUnformatted("Values");
+//            ImGui::Spring();
+//            if (ImGui::Button("Reset to defaults"))
+//                editorStyle = ed::Style();
+//            ImGui::EndHorizontal();
+//            ImGui::Spacing();
+//            ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
+//            ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
+//            ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
+//            ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
+//            ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
+//            ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
+//            ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
+//            ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
+//            //ImVec2  SourceDirection;
+//            //ImVec2  TargetDirection;
+//            ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
+//            ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
+//            ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
+//            ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
+//            //ImVec2  PivotAlignment;
+//            //ImVec2  PivotSize;
+//            //ImVec2  PivotScale;
+//            //float   PinCorners;
+//            //float   PinRadius;
+//            //float   PinArrowSize;
+//            //float   PinArrowWidth;
+//            ImGui::DragFloat("Group Rounding", &editorStyle.GroupRounding, 0.1f, 0.0f, 40.0f);
+//            ImGui::DragFloat("Group Border Width", &editorStyle.GroupBorderWidth, 0.1f, 0.0f, 15.0f);
+
+//            ImGui::Separator();
+
+//            static ImGuiColorEditFlags edit_mode = ImGuiColorEditFlags_DisplayRGB;
+//            ImGui::BeginHorizontal("Color Mode", ImVec2(paneWidth, 0), 1.0f);
+//            ImGui::TextUnformatted("Filter Colors");
+//            ImGui::Spring();
+//            ImGui::RadioButton("RGB", &edit_mode, ImGuiColorEditFlags_DisplayRGB);
+//            ImGui::Spring(0);
+//            ImGui::RadioButton("HSV", &edit_mode, ImGuiColorEditFlags_DisplayHSV);
+//            ImGui::Spring(0);
+//            ImGui::RadioButton("HEX", &edit_mode, ImGuiColorEditFlags_DisplayHex);
+//            ImGui::EndHorizontal();
+
+//            static ImGuiTextFilter filter;
+//            filter.Draw("", paneWidth);
+
+//            ImGui::Spacing();
+
+//            ImGui::PushItemWidth(-160);
+//            for (int i = 0; i < ed::StyleColor_Count; ++i)
+//            {
+//                auto name = ed::GetStyleColorName((ed::StyleColor)i);
+//                if (!filter.PassFilter(name))
+//                    continue;
+
+//                ImGui::ColorEdit4(name, &editorStyle.Colors[i].x, edit_mode);
+//            }
+//            ImGui::PopItemWidth();
+
+//            ImGui::End();
+//        }
+
     void draw(FlowView * fw) override {
+
+
+
 
 		core::helper::AdvancedTimer::stepBegin("Node view");
 		ed::SetCurrentEditor(m_Editor);
+
+        if(ImGui::Button("ResetView")) {
+            ed::NavigateToContent();
+        }
+
+        ImGui::SameLine();
+        if(ImGui::Button("Edit Style")) {
+            m_showStyleEditor = true;
+        }
+
+        ShowStyleEditor();
+
+//        ImGui::SameLine();
+//        if(ImGui::Button("ReloadView")) {
+////            m_rendering_opengl.setCameraPos(d_camera_position.getValue());
+////            m_rendering_opengl.setCameraOri(d_camera_orientation.getValue());
+//        }
+
+//        ImGui::SameLine();
+
 
         //Gather the selected nodes from flow view
         auto & selectedNodes = fw->getSelectedNodes();
@@ -463,6 +757,8 @@ private:
     char buffer[128];
 	float m_alpha;
 	float m_resize_padding;
+
+    bool m_showStyleEditor;
 };
 
 }
