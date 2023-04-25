@@ -33,50 +33,20 @@ std::ostream& operator<<(std::ostream& out ,const ImColor& cam);
 
 namespace assist::visual {
 
-
-class GuiLocation : public core::InternalDataContainer::InternalDataWithParams
-{
-public:
-	core::Params <ImRect> d_viewLocation;
-
-	GuiLocation()
-			: d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location")), hasBeenApplied(false)
-	{}
-
-	bool applySavedLocationIfFirstTime(ax::NodeEditor::Detail::EditorContext *editor)
-	{
-		static int nbCalls = 0;
-		if (nbCalls <
-			4) //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
-		{
-			++nbCalls;
-			editor->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
-
-			return false;
-		}
-		return true;
-
-	}
-
-	bool hasBeenApplied;
-
-};
-
-
-
-
 class NodeView : public BaseCustomGUI {
 public:
 
     Params<float> p_alpha;
     Params<ImColor> p_task_color;
     Params<ImColor> p_data_color;
+    Params <ImRect> d_viewLocation;
 
     NodeView()
     : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
     , p_task_color(initParams(&p_task_color,ImColor(40, 40, 40), "task_color","Task color"))
     , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
-	{
+    , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
+    , m_reset_view_later(0) {
 		m_Editor = ed::CreateEditor(NULL);
 
 //		m_alpha = 0.95;
@@ -85,6 +55,9 @@ public:
         m_endLinkPin = NULL;
 
         m_showStyleEditor = false;
+
+        //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
+        m_reset_view_later = 3;
     }
 
     ~NodeView()
@@ -492,7 +465,7 @@ public:
             p_data_color.endEdit();
 
         ImGui::DragFloat("Resize Padding", &m_resize_padding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
+//        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
         ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
@@ -570,7 +543,7 @@ public:
 		core::helper::AdvancedTimer::stepBegin("Node view");
 		ed::SetCurrentEditor(m_Editor);
 
-        if(ImGui::Button("ResetView")) {
+        if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
         }
 
@@ -579,17 +552,18 @@ public:
             m_showStyleEditor = true;
         }
 
+        ImGui::SameLine();
+        if(ImGui::Button("Set view")) {
+            d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
+        }
+
+        ImGui::SameLine();
+        if(ImGui::Button("Reload view")) {
+            m_reset_view_later = 1;
+        }
+
         ShowStyleEditor();
         showPopup();
-
-//        ImGui::SameLine();
-//        if(ImGui::Button("ReloadView")) {
-////            m_rendering_opengl.setCameraPos(d_camera_position.getValue());
-////            m_rendering_opengl.setCameraOri(d_camera_orientation.getValue());
-//        }
-
-//        ImGui::SameLine();
-
 
         //Gather the selected nodes from flow view
         auto & selectedNodes = fw->getSelectedNodes();
@@ -621,11 +595,17 @@ public:
 
 		ed::Begin("Node editor", ImVec2(0, 0));
 
+//        if (m_hasBeenApplied == 4)
+//        m_editor->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
 
+//		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
+//			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
 
-		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
-			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
+        if (m_reset_view_later==1)
+            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
 
+        if (m_reset_view_later>0)
+            m_reset_view_later--;
 
 		for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
 			DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -717,6 +697,8 @@ private:
     bool m_showStyleEditor;
 
     std::set<assist::core::BaseNode*> m_popup;
+
+    unsigned m_reset_view_later;
 };
 
 }
