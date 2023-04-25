@@ -62,11 +62,14 @@ public:
 class NodeView : public BaseCustomGUI {
 public:
 
+    Params<float> p_alpha;
+
     NodeView()
+    : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
 	{
 		m_Editor = ed::CreateEditor(NULL);
 
-		m_alpha = 0.95;
+//		m_alpha = 0.95;
 		m_resize_padding = 2.0;
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
@@ -97,18 +100,8 @@ public:
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
             {
                 auto obj = ed::GetHoveredNode().AsPointer<BaseNodeGui>()->getNode();
-                fw->addPopUp(std::bind([obj]()
-                                       {
-                                           if (core::Context::getRootContext()->isObjectInContext(obj))
-                                           {
-                                               visual::parametrize(obj);
-                                               return true;
-                                           }
-                                           else
-                                               return false;
-                                       }), obj->getName() + std::string(" parametrization"));
+                m_popup.insert(obj);
             }
-
         }
     }
 
@@ -484,7 +477,10 @@ public:
             editorStyle = ed::Style();
 
         ImGui::Spacing();
-        ImGui::DragFloat("Alpha", &m_alpha, 0.01f, 0.0f, 1.0f);
+
+        if (ImGui::DragFloat("Alpha", &p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f));
+            p_alpha.endEdit();
+
         ImGui::DragFloat("Resize Padding", &m_resize_padding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
@@ -531,85 +527,34 @@ public:
         ImGui::End();
     }
 
-//    void ShowStyleEditor(bool* show = nullptr)
-//        {
-//            if (!ImGui::Begin("Style", show))
-//            {
-//                ImGui::End();
-//                return;
-//            }
+    void showPopup() {
+        std::set<assist::core::BaseNode*> popup = m_popup;
 
-//            auto paneWidth = ImGui::GetContentRegionAvail().x;
+        for (auto it=popup.cbegin();it!=popup.cend();it++) {
+            bool draw = true;
+            if (!ImGui::Begin((*it)->getName().c_str(), &draw))
+            {
+                m_popup.erase(*it);
+                ImGui::End();
+                return;
+            }
 
-//            auto& editorStyle = ed::GetStyle();
-//            ImGui::BeginHorizontal("Style buttons", ImVec2(paneWidth, 0), 1.0f);
-//            ImGui::TextUnformatted("Values");
-//            ImGui::Spring();
-//            if (ImGui::Button("Reset to defaults"))
-//                editorStyle = ed::Style();
-//            ImGui::EndHorizontal();
-//            ImGui::Spacing();
-//            ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
-//            ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
-//            ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
-//            ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-//            ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-//            ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
-//            ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
-//            ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
-//            //ImVec2  SourceDirection;
-//            //ImVec2  TargetDirection;
-//            ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
-//            ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
-//            ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
-//            ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
-//            //ImVec2  PivotAlignment;
-//            //ImVec2  PivotSize;
-//            //ImVec2  PivotScale;
-//            //float   PinCorners;
-//            //float   PinRadius;
-//            //float   PinArrowSize;
-//            //float   PinArrowWidth;
-//            ImGui::DragFloat("Group Rounding", &editorStyle.GroupRounding, 0.1f, 0.0f, 40.0f);
-//            ImGui::DragFloat("Group Border Width", &editorStyle.GroupBorderWidth, 0.1f, 0.0f, 15.0f);
+            if (!draw) {
+                m_popup.erase(*it);
+                ImGui::End();
+                return;
+            }
 
-//            ImGui::Separator();
+            if (core::Context::getRootContext()->isObjectInContext(*it))
+               visual::parametrize(*it);
 
-//            static ImGuiColorEditFlags edit_mode = ImGuiColorEditFlags_DisplayRGB;
-//            ImGui::BeginHorizontal("Color Mode", ImVec2(paneWidth, 0), 1.0f);
-//            ImGui::TextUnformatted("Filter Colors");
-//            ImGui::Spring();
-//            ImGui::RadioButton("RGB", &edit_mode, ImGuiColorEditFlags_DisplayRGB);
-//            ImGui::Spring(0);
-//            ImGui::RadioButton("HSV", &edit_mode, ImGuiColorEditFlags_DisplayHSV);
-//            ImGui::Spring(0);
-//            ImGui::RadioButton("HEX", &edit_mode, ImGuiColorEditFlags_DisplayHex);
-//            ImGui::EndHorizontal();
-
-//            static ImGuiTextFilter filter;
-//            filter.Draw("", paneWidth);
-
-//            ImGui::Spacing();
-
-//            ImGui::PushItemWidth(-160);
-//            for (int i = 0; i < ed::StyleColor_Count; ++i)
-//            {
-//                auto name = ed::GetStyleColorName((ed::StyleColor)i);
-//                if (!filter.PassFilter(name))
-//                    continue;
-
-//                ImGui::ColorEdit4(name, &editorStyle.Colors[i].x, edit_mode);
-//            }
-//            ImGui::PopItemWidth();
-
-//            ImGui::End();
-//        }
+            ImGui::End();
+        }
+//        m_draw &= m_drawFunction();
+//        ImGui::End();
+    }
 
     void draw(FlowView * fw) override {
-
-
-
-
 		core::helper::AdvancedTimer::stepBegin("Node view");
 		ed::SetCurrentEditor(m_Editor);
 
@@ -623,6 +568,7 @@ public:
         }
 
         ShowStyleEditor();
+        showPopup();
 
 //        ImGui::SameLine();
 //        if(ImGui::Button("ReloadView")) {
@@ -743,10 +689,8 @@ public:
         }
     }
 
-	float & getAlpha() { return m_alpha; }
-
-	float & getResizePadding() { return m_resize_padding; }
-	ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
+    float & getResizePadding() { return m_resize_padding; }
+    ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
 private:
     GuiPinData * m_startLinkPin;
@@ -755,10 +699,12 @@ private:
     ax::NodeEditor::EditorContext* m_Editor;
 
     char buffer[128];
-	float m_alpha;
+//	float m_alpha;
 	float m_resize_padding;
 
     bool m_showStyleEditor;
+
+    std::set<assist::core::BaseNode*> m_popup;
 };
 
 }

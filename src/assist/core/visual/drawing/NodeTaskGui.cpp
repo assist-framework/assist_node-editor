@@ -52,7 +52,7 @@ void NodeTaskGui::draw(NodeView * fw)
 {
 	auto size = ed::GetNodeSize(getId());
 
-	auto alpha = fw->getAlpha();
+    auto alpha = fw->p_alpha.getValue();
 //        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 

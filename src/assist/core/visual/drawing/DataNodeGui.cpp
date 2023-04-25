@@ -57,7 +57,7 @@ std::string decodeClassName(std::string realname) {
 
 void DataNodeGui::draw(NodeView * fw)
 {
-	auto alpha = fw->getAlpha();
+    auto alpha = fw->p_alpha.getValue();
 	ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
