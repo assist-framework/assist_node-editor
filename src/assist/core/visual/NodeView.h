@@ -256,7 +256,7 @@ public:
                 {
                     BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
                     if (node_gui)
-                        core::helper::Scheduler::executeAsync([fw,node_gui](){fw->getContext()->delObject(node_gui->getNode());});
+                        core::helper::Scheduler::executeLater([fw,node_gui](){fw->getContext()->delObject(node_gui->getNode());});
                 }
             }
         }

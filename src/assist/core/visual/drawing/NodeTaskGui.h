@@ -378,7 +378,7 @@ public:
 
 	void removeLink(SignalLinkGui* id)
 	{
-		core::helper::Scheduler::executeAsync([this,id]()
+		core::helper::Scheduler::executeLater([this,id]()
 	  	{;
 			m_linkGui.erase(id);
 			delete id;
