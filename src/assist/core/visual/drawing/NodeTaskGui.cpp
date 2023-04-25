@@ -53,7 +53,7 @@ void NodeTaskGui::draw(NodeView * fw)
 	auto size = ed::GetNodeSize(getId());
 
     auto alpha = fw->p_alpha.getValue();
-//        ed::PushStyleColor(ed::StyleColor_NodeBg, Color);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, fw->p_task_color.getValue());
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
 	NodeTaskGui* data = m_node->internalData().get<BaseNodeGui,NodeTaskGui>();
@@ -74,7 +74,7 @@ void NodeTaskGui::draw(NodeView * fw)
 	ImGui::GetWindowDrawList()->AddRectFilled(
 			ImGui::GetCursorScreenPos(),
 			ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-			ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+            fw->p_alpha.getValue(), ImGui::GetTextLineHeight() * 0.25f);
 
 	ImGui::Spacing();
 
@@ -176,5 +176,6 @@ void NodeTaskGui::draw(NodeView * fw)
 	ed::EndNode();
 
 	ImGui::PopStyleVar();
+    ed::PopStyleColor();
 }
 }

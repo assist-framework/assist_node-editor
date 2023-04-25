@@ -25,6 +25,12 @@ std::istream& operator>>(std::istream& in ,ImRect& cam);
 std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
 
 
+std::istream& operator>>(std::istream& in ,ImColor& cam);
+
+std::ostream& operator<<(std::ostream& out ,const ImColor& cam);
+
+
+
 namespace assist::visual {
 
 
@@ -63,9 +69,13 @@ class NodeView : public BaseCustomGUI {
 public:
 
     Params<float> p_alpha;
+    Params<ImColor> p_task_color;
+    Params<ImColor> p_data_color;
 
     NodeView()
     : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
+    , p_task_color(initParams(&p_task_color,ImColor(40, 40, 40), "task_color","Task color"))
+    , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
 	{
 		m_Editor = ed::CreateEditor(NULL);
 
@@ -92,9 +102,7 @@ public:
 	}
 
 
-    void mouseDoubleClick(FlowView * fw)
-    {
-
+    void mouseDoubleClick(FlowView * fw) {
         if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
@@ -225,9 +233,6 @@ public:
         }
     }
 
-
-
-
     void menuDelete(FlowView * fw) {
         if (ed::BeginDelete())
         {
@@ -256,7 +261,6 @@ public:
         }
         ed::EndDelete();
     }
-
 
     std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > getFactoryMap(const std::string & /*buffer*/) {
 //		std::string filter = toLower(buffer);
@@ -481,6 +485,12 @@ public:
         if (ImGui::DragFloat("Alpha", &p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f));
             p_alpha.endEdit();
 
+        if (ImGui::ColorEdit4("Task Color", &p_task_color.beginEdit().Value.x))
+            p_task_color.endEdit();
+
+        if (ImGui::ColorEdit4("Data Color", &p_data_color.beginEdit().Value.x))
+            p_data_color.endEdit();
+
         ImGui::DragFloat("Resize Padding", &m_resize_padding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
@@ -547,6 +557,8 @@ public:
 
             if (core::Context::getRootContext()->isObjectInContext(*it))
                visual::parametrize(*it);
+            else
+               m_popup.erase(*it);
 
             ImGui::End();
         }

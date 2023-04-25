@@ -103,12 +103,11 @@ public:
 		Vec2d m_size;
     };
 
-    DataNodeGui(core::BaseDataNode * node, ImColor color = ImColor(100, 20, 20))
+    DataNodeGui(core::BaseDataNode * node)
     : m_data(node)
 //    , m_input(this)
 //    , m_output(this)
     , m_resize(this)
-    , Color(color)
 	, d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
 	{}
 
@@ -163,7 +162,6 @@ private:
 //    PinIn m_input;
 //    PinOut m_output;
     ResizeArea m_resize;
-    ImColor Color;
 	core::Params<Vec2d> d_size;
 
 };
