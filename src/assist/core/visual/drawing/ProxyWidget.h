@@ -23,7 +23,9 @@ public:
     , m_need_draw(false) {}
 
     void renderToTexture() {
-        if (!m_need_draw) return;
+
+
+		if (!m_need_draw) return;
         if (m_width<=0) return;
         if (m_height<=0) return;
 
@@ -45,8 +47,8 @@ public:
              (m_pos_y+m_height>view_rect.Min.y) &&
              (m_pos_y+m_height<view_rect.Max.y))) {
 
-            double pos_x = (m_pos_x+4-view_rect.Min.x)/ed::GetCurrentZoom();
-            double pos_y = ed::CanvasToScreen(ImVec2(m_pos_x,m_pos_y+4)).y;
+            double pos_x = (m_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
+            double pos_y = ed::CanvasToScreen(ImVec2(m_pos_x,m_pos_y)).y ;
             double width = m_width/ed::GetCurrentZoom();
             double height = m_height/ed::GetCurrentZoom();
 
@@ -54,7 +56,12 @@ public:
             ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
             std::string child_name = m_node->getName() + std::string("Proxy");
             ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
+
+			ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
+
             widget->draw(width,height);
+			ImGui::SetWindowFontScale(1);
+
             ImGui::EndChild();
             ImGui::SetCursorPos(posNow) ;
         }
