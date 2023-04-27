@@ -20,6 +20,7 @@
 #include <assist/core/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 
+
 std::istream& operator>>(std::istream& in ,ImRect& cam);
 
 std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
@@ -40,17 +41,17 @@ public:
     Params<ImColor> p_task_color;
     Params<ImColor> p_data_color;
     Params <ImRect> d_viewLocation;
+    Params <float> p_resizePadding;
 
     NodeView()
     : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
     , p_task_color(initParams(&p_task_color,ImColor(40, 40, 40), "task_color","Task color"))
     , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
+    , p_resizePadding(initParams(&p_resizePadding, 2.0f, "resizePadding", "Resize padding"))
     , m_reset_view_later(0) {
 		m_Editor = ed::CreateEditor(NULL);
 
-//		m_alpha = 0.95;
-		m_resize_padding = 2.0;
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
 
@@ -464,7 +465,9 @@ public:
         if (ImGui::ColorEdit4("Data Color", &p_data_color.beginEdit().Value.x))
             p_data_color.endEdit();
 
-        ImGui::DragFloat("Resize Padding", &m_resize_padding, 0.1f, 0.0f, 40.0f);
+        if (ImGui::DragFloat("Resize Padding", &p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f))
+            p_resizePadding.endEdit();
+
 //        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
@@ -539,10 +542,11 @@ public:
 //        ImGui::End();
     }
 
-    void draw(FlowView * fw) override {
-		core::helper::AdvancedTimer::stepBegin("Node view");
-		ed::SetCurrentEditor(m_Editor);
+    const ImRect& getClipRect() {
+        return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+    }
 
+    inline void ShowMenu() {
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
         }
@@ -554,7 +558,7 @@ public:
 
         ImGui::SameLine();
         if(ImGui::Button("Set view")) {
-            d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
+            d_viewLocation.setValue(getClipRect());
         }
 
         ImGui::SameLine();
@@ -562,9 +566,14 @@ public:
             m_reset_view_later = 1;
         }
 
-        ShowStyleEditor();
-        showPopup();
+        if (m_reset_view_later==1)
+            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
 
+        if (m_reset_view_later>0)
+            m_reset_view_later--;
+    }
+
+    inline void ShowSelection(FlowView * fw) {
         //Gather the selected nodes from flow view
         auto & selectedNodes = fw->getSelectedNodes();
         for(auto data : core::Context::getRootContext()->getData())
@@ -591,24 +600,11 @@ public:
             else
                 ed::DeselectNode(nodeGui->getId());
         }
+    }
 
-
-		ed::Begin("Node editor", ImVec2(0, 0));
-
-//        if (m_hasBeenApplied == 4)
-//        m_editor->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
-
-//		if(fw->getContext()->internalData().get_or_create<GuiLocation>()->applySavedLocationIfFirstTime(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())))
-//			fw->getContext()->internalData().get_or_create<GuiLocation>()->d_viewLocation.setValue(reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect());
-
-        if (m_reset_view_later==1)
-            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
-
-        if (m_reset_view_later>0)
-            m_reset_view_later--;
-
-		for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
-			DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+    inline void showNodes(FlowView * fw) {
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) {
                 gui = new DataNodeGui(*it);
@@ -619,7 +615,7 @@ public:
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-			NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
 
             if (! gui) {
                 gui = new NodeTaskGui(*it);
@@ -630,23 +626,60 @@ public:
         }
 
         for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
-			NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
             if (gui) gui->draw_links(this);
         }
-
-        mouseClickPorts(fw);
-        mouseDoubleClick(fw);
-        menuDelete(fw);
-        contextMenu(fw);
-        showTaskInsights(fw);
+    }
 
 
 
+    void draw(FlowView * fw) override {
+		core::helper::AdvancedTimer::stepBegin("Node view");
+
+        ed::SetCurrentEditor(m_Editor);
+
+        ShowMenu();
+        ShowStyleEditor();
+        showPopup();
+        ShowSelection(fw);
+        processWidgetsTexture();
 
 
+		ed::Begin("Node editor", ImVec2(0, 0));
+            showNodes(fw);
+            mouseClickPorts(fw);
+            mouseDoubleClick(fw);
+            menuDelete(fw);
+            contextMenu(fw);
+            showTaskInsights(fw);
         ed::End();
-        processActions(fw);
 
+        processActions(fw);
+        processSelection(fw);
+
+		core::helper::AdvancedTimer::stepEnd("Node view");
+    }
+
+    inline void addRenderTextureNode(core::BaseDataNode * dn,double x,double y, double w,double h) {
+        auto proxy = dn->internalData().get_or_create<ProxyWidget>(dn);
+        if (proxy) {
+            proxy->setPos(x,y);
+            proxy->setSize(w,h);
+            m_proxyRenderWidgets.insert(proxy);
+        }
+    }
+
+    inline void processWidgetsTexture() {
+        for (auto it=m_proxyRenderWidgets.cbegin();it!=m_proxyRenderWidgets.cend();it++) {
+            (*it)->renderToTexture();
+        }
+
+        //we clear the vector each time the node render will tell us which texture we have to render
+        m_proxyRenderWidgets.clear();
+    }
+
+    void processSelection(FlowView * fw) {
+        auto & selectedNodes = fw->getSelectedNodes();
         //Report the selected nodes to Flow view
         for(auto data : core::Context::getRootContext()->getData())
         {
@@ -660,10 +693,6 @@ public:
             if(nodeGui)
                 selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
         }
-
-
-		core::helper::AdvancedTimer::stepEnd("Node view");
-
     }
 
     void processActions(FlowView * /*fw*/) {
@@ -681,7 +710,6 @@ public:
         }
     }
 
-    float & getResizePadding() { return m_resize_padding; }
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
 private:
@@ -691,14 +719,14 @@ private:
     ax::NodeEditor::EditorContext* m_Editor;
 
     char buffer[128];
-//	float m_alpha;
-	float m_resize_padding;
 
     bool m_showStyleEditor;
 
     std::set<assist::core::BaseNode*> m_popup;
 
     unsigned m_reset_view_later;
+
+    std::set<ProxyWidget * > m_proxyRenderWidgets;
 };
 
 }

@@ -11,7 +11,7 @@ namespace assist::visual {
 class DataLinkInOut : public DataLinkGui, public DataLinkInput {
 public:
 
-	DataLinkInOut(core::BaseDataLinkInOut * l)
+    DataLinkInOut(core::BaseDataLinkInOut * l)
 			: m_linkID(this) { m_link = l; }
 
 

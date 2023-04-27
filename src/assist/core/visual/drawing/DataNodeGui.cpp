@@ -7,12 +7,12 @@ namespace assist::visual
 
 void DataNodeGui::ResizeArea::draw(NodeView * fw)
 {
-	const float RESIZE_PADDING = fw->getResizePadding();
+    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
 
 	ed::SetNodePosition(getId(), ed::GetNodePosition(m_node->getId())+ ImVec2(-RESIZE_PADDING,-RESIZE_PADDING));
 
-	ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0));
-	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
 	ed::BeginNode(m_ID);
 
 	auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
@@ -71,7 +71,7 @@ void DataNodeGui::draw(NodeView * fw)
 	auto& editorStyle = ed::GetStyle();
 	const ImVec4 & NODE_PADDING = editorStyle.NodePadding;
 
-	const float RESIZE_PADDING = fw->getResizePadding();
+    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
 
 	ed::BeginNode(m_ID);
 
@@ -147,51 +147,65 @@ void DataNodeGui::draw(NodeView * fw)
 
 
 	ImVec2 posHeader = ImGui::GetCursorScreenPos();
-	ImVec2 posWidgetHeader = ImGui::GetCursorPos();
+//	ImVec2 posWidgetHeader = ImGui::GetCursorPos();
 	double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 
 	double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
 	double padding_height = m_resize.height() - (header_height + 16);
 
-	m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
-	ImGui::Dummy(ImVec2(m_resize.width()-RESIZE_PADDING-RESIZE_PADDING- NODE_PADDING.x - NODE_PADDING.z,padding_height));
 
-	if (padding_height > ImGui::GetTextLineHeightWithSpacing())
-	{
-		auto widget = m_data->internalData().get<WidgetData>();
+    if (padding_height > ImGui::GetTextLineHeightWithSpacing()) {
+        m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
 
-		if (widget==NULL)
-		{
-			widget = WidgetFactory::getFactory()->create(m_data);
-			m_data->internalData().set<WidgetData>(widget);
-		}
+        double widget_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
+        double widget_height = padding_height;
 
+        ImVec2 posWidgetHeader = ImGui::GetCursorPos();
+        ImGui::Dummy(ImVec2(m_resize.width()-RESIZE_PADDING-RESIZE_PADDING- NODE_PADDING.x - NODE_PADDING.z,padding_height));
 
-		double widget_width = m_resize.width() - 24 - ImGui::CalcTextSize("  ").x - RESIZE_PADDING - RESIZE_PADDING;
-		double rect_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
-		double widget_height = padding_height;
-		ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(rect_width, widget_height),
-		ImColor(250, 0, 50), ImGui::GetTextLineHeight() * 0.25f);
+        ImGui::SetCursorPos(posWidgetHeader) ;
 
-        ImGui::SetCursorPos(posWidgetHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
+        ProxyWidget* proxy = m_data->internalData().get<ProxyWidget>();
+        if (proxy==NULL) {
+            // no proxy create
+            ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(widget_width, widget_height), ImColor(250, 0, 50), 0);
+        }
+//        else {
+//            ImVec2 textureSize;
+//            textureSize.x = proxy->getTextureWidth();
+//            textureSize.y = proxy->getTextureHeight();
 
-        ImVec2 childPose = ImGui::GetCursorScreenPos();
-        ImGui::SetCursorScreenPos(childPose);
-        widget->draw(widget_width,widget_height);
+//            if (proxy->getTextureId()!=0) {
+//                ImGui::Image((void*)(intptr_t) proxy->getTextureId(), textureSize); //Draw opengl texture
+//            } else {
+//                // no proxy create
+//                ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + textureSize, ImColor(250, 0, 50), 0);
+//            }
+//        }
 
-	}
+        auto view_rect = fw->getClipRect();
+        if ((posHeader.x>view_rect.Min.x) &&
+            (posHeader.x<view_rect.Max.x) &&
+            (posHeader.y>view_rect.Min.y) &&
+            (posHeader.y<view_rect.Max.y)) {
 
+            double pos_x = (posHeader.x+4-view_rect.Min.x)/ed::GetCurrentZoom();
+            double pos_y = ed::CanvasToScreen(posHeader+ImVec2(0,4)).y;
+            double width = widget_width/ed::GetCurrentZoom();
+            double height = widget_height/ed::GetCurrentZoom();
+
+            //next time we render the widget in a texture
+            fw->addRenderTextureNode(m_data,pos_x,pos_y,width,height);
+        }
+    }
 
 	ed::EndNode();
-
-
 
 	ImGui::PopStyleVar();
 	ed::PopStyleColor();
 
-
-	m_resize.draw(fw);
-
+    m_resize.draw(fw);
 }
+
 }

@@ -10,7 +10,7 @@
 #include <assist/core/visual/widget/WidgetFactory.h>
 #include <assist/core/visual/node-editor.h>
 
-
+#include <assist/core/visual/drawing/ProxyWidget.h>
 
 namespace assist::visual {
 
