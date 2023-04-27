@@ -19,33 +19,14 @@ class ProxyWidget : public core::InternalDataContainer::InternalData {
 public:
 
     ProxyWidget(core::BaseDataNode * node)
-    : m_node(node) {
-//        glGenTextures(1, &m_imageTexture);
-    }
-
-    virtual ~ProxyWidget() {
-//        glDeleteTextures(1,{&m_imageTexture});
-    }
-
-//    void drawAsTexture(double w,double h) {
-//        double rect_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
-//        widget = WidgetFactory::getFactory()->create(m_data);
-//        m_data->internalData().set<WidgetData>(widget);
-
-//		double widget_width = m_resize.width() - 24 - ImGui::CalcTextSize("  ").x - RESIZE_PADDING - RESIZE_PADDING;
-//		double rect_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
-//		double widget_height = padding_height;
-//		ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(rect_width, widget_height),
-//		ImColor(250, 0, 50), ImGui::GetTextLineHeight() * 0.25f);
-
-//        ImGui::SetCursorPos(posWidgetHeader+ImVec2(ImGui::CalcTextSize(" ").x+4,0)) ;
-
-//        ImVec2 childPose = ImGui::GetCursorScreenPos();
-//        ImGui::SetCursorScreenPos(childPose);
-//        widget->draw(widget_width,widget_height);
-//    }
+    : m_node(node)
+    , m_need_draw(false) {}
 
     void renderToTexture() {
+        if (!m_need_draw) return;
+        if (m_width<=0) return;
+        if (m_height<=0) return;
+
         auto widget = m_node->internalData().get<WidgetData>();
         if (widget==NULL) {
             widget = WidgetFactory::getFactory()->create(m_node);
@@ -53,42 +34,29 @@ public:
             m_node->internalData().set<WidgetData>(widget);
         }
 
-        if (m_width<=0) return;
-        if (m_height<=0) return;
+        auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 
-        std::string child_name = m_node->getName() + std::string("Proxy");
-
-
-
-//        glBindTexture(GL_TEXTURE_2D, m_imageTexture);
-
-//        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB,  m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-
-//        // Setup filtering parameters for display
-//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-//        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-////        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); // This is required on WebGL for non power-of-two textures
-////        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); // Same
+        if ((m_pos_x>view_rect.Min.x) &&
+            (m_pos_x<view_rect.Max.x) &&
+            (m_pos_y>view_rect.Min.y) &&
+            (m_pos_y<view_rect.Max.y)) {
 
 
-//        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_imageTexture, 0);
+            double pos_x = (m_pos_x+4-view_rect.Min.x)/ed::GetCurrentZoom();
+            double pos_y = ed::CanvasToScreen(ImVec2(m_pos_x,m_pos_y+4)).y;
+            double width = m_width/ed::GetCurrentZoom();
+            double height = m_height/ed::GetCurrentZoom();
 
-//        GLubyte clearColorByte[3] = {(unsigned char) 0,(unsigned char) 0,(unsigned char) 0};
-//        GLuint clearColor[4] = {0,0,0,std::numeric_limits<GLuint>::max()};
+            ImVec2 posNow = ImGui::GetCursorPos();
+            ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
+            std::string child_name = m_node->getName() + std::string("Proxy");
+            ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
+            widget->draw(width,height);
+            ImGui::EndChild();
+            ImGui::SetCursorPos(posNow) ;
+        }
 
-//        glClearBufferuiv(GL_COLOR, 0, clearColor);
-//        glClearTexImage(m_imageTexture, 0, GL_RGB, GL_UNSIGNED_BYTE, &clearColorByte);
-
-//        std::cout << "RENDER " << m_node->getName() << " To texture with size = " << m_width << " " << m_height << std::endl;
-
-        ImVec2 posNow = ImGui::GetCursorPos();
-        ImGui::SetCursorPos(ImVec2(m_pos_x,m_pos_y));
-        ImGui::BeginChild(child_name.c_str(), ImVec2(m_width,m_height));
-        widget->draw(m_width,m_height);
-        ImGui::EndChild();
-        ImGui::SetCursorPos(posNow) ;
-
-//        glBindTexture(GL_TEXTURE_2D, 0);
+        m_need_draw = false;
     }
 
     void setPos(double x,double y) {
@@ -101,18 +69,15 @@ public:
         m_height = h;
     }
 
-//    inline unsigned getTextureWidth() { return m_width;}
-
-//    inline unsigned getTextureHeight() { return m_height;}
-
-//    inline GLuint getTextureId() { return m_imageTexture; }
-
+    inline void activate() {
+        m_need_draw = true;
+    }
 
 private:
     core::BaseDataNode * m_node;
-//    GLuint m_imageTexture;
     double m_pos_x,m_pos_y;
     double m_width,m_height;
+    bool m_need_draw;
 };
 
 }

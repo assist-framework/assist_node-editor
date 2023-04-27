@@ -147,57 +147,26 @@ void DataNodeGui::draw(NodeView * fw)
 
 
 	ImVec2 posHeader = ImGui::GetCursorScreenPos();
-//	ImVec2 posWidgetHeader = ImGui::GetCursorPos();
 	double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
-
 
 	double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
 	double padding_height = m_resize.height() - (header_height + 16);
+    m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
 
 
     if (padding_height > ImGui::GetTextLineHeightWithSpacing()) {
-        m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
-
         double widget_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
         double widget_height = padding_height;
 
-        ImVec2 posWidgetHeader = ImGui::GetCursorPos();
-        ImGui::Dummy(ImVec2(m_resize.width()-RESIZE_PADDING-RESIZE_PADDING- NODE_PADDING.x - NODE_PADDING.z,padding_height));
+        //these infos should not depend on the view since they may be shared byu other node editors
+        double pos_x = posHeader.x;
+        double pos_y = posHeader.y;
+        double width = widget_width;
+        double height = widget_height;
 
-        ImGui::SetCursorPos(posWidgetHeader) ;
-
-        ProxyWidget* proxy = m_data->internalData().get<ProxyWidget>();
-        if (proxy==NULL) {
-            // no proxy create
-            ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + ImVec2(widget_width, widget_height), ImColor(250, 0, 50), 0);
-        }
-//        else {
-//            ImVec2 textureSize;
-//            textureSize.x = proxy->getTextureWidth();
-//            textureSize.y = proxy->getTextureHeight();
-
-//            if (proxy->getTextureId()!=0) {
-//                ImGui::Image((void*)(intptr_t) proxy->getTextureId(), textureSize); //Draw opengl texture
-//            } else {
-//                // no proxy create
-//                ImGui::GetWindowDrawList()->AddRectFilled(posHeader,posHeader + textureSize, ImColor(250, 0, 50), 0);
-//            }
-//        }
-
-        auto view_rect = fw->getClipRect();
-        if ((posHeader.x>view_rect.Min.x) &&
-            (posHeader.x<view_rect.Max.x) &&
-            (posHeader.y>view_rect.Min.y) &&
-            (posHeader.y<view_rect.Max.y)) {
-
-            double pos_x = (posHeader.x+4-view_rect.Min.x)/ed::GetCurrentZoom();
-            double pos_y = ed::CanvasToScreen(posHeader+ImVec2(0,4)).y;
-            double width = widget_width/ed::GetCurrentZoom();
-            double height = widget_height/ed::GetCurrentZoom();
-
-            //next time we render the widget in a texture
-            fw->addRenderTextureNode(m_data,pos_x,pos_y,width,height);
-        }
+        //next time we render the widget in a texture
+        fw->addRenderTextureNode(m_data,pos_x,pos_y,width,height);
+        ImGui::Dummy(ImVec2(widget_width,widget_height));
     }
 
 	ed::EndNode();

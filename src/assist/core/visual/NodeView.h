@@ -76,7 +76,7 @@ public:
 	}
 
 
-    void mouseDoubleClick(FlowView * fw) {
+    void mouseDoubleClick(FlowView * /*fw*/) {
         if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
@@ -642,7 +642,7 @@ public:
         ShowStyleEditor();
         showPopup();
         ShowSelection(fw);
-        processWidgetsTexture();
+        processWidgetsTexture(fw);
 
 
 		ed::Begin("Node editor", ImVec2(0, 0));
@@ -665,17 +665,15 @@ public:
         if (proxy) {
             proxy->setPos(x,y);
             proxy->setSize(w,h);
-            m_proxyRenderWidgets.insert(proxy);
+            proxy->activate();
         }
     }
 
-    inline void processWidgetsTexture() {
-        for (auto it=m_proxyRenderWidgets.cbegin();it!=m_proxyRenderWidgets.cend();it++) {
-            (*it)->renderToTexture();
+    inline void processWidgetsTexture(FlowView * fw) {
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            auto proxy = (*it)->internalData().get<ProxyWidget>();
+            if (proxy) proxy->renderToTexture();
         }
-
-        //we clear the vector each time the node render will tell us which texture we have to render
-        m_proxyRenderWidgets.clear();
     }
 
     void processSelection(FlowView * fw) {
@@ -725,8 +723,6 @@ private:
     std::set<assist::core::BaseNode*> m_popup;
 
     unsigned m_reset_view_later;
-
-    std::set<ProxyWidget * > m_proxyRenderWidgets;
 };
 
 }
