@@ -50,7 +50,10 @@ public:
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
     , p_resizePadding(initParams(&p_resizePadding, 2.0f, "resizePadding", "Resize padding"))
     , m_reset_view_later(0) {
-		m_Editor = ed::CreateEditor(NULL);
+        ed::Config config;
+        config.SettingsFile = NULL;
+
+        m_Editor = ed::CreateEditor(&config);
 
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
