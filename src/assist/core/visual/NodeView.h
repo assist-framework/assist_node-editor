@@ -48,7 +48,7 @@ public:
     , p_task_color(initParams(&p_task_color,ImColor(40, 40, 40), "task_color","Task color"))
     , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
-    , p_resizePadding(initParams(&p_resizePadding, 2.0f, "resizePadding", "Resize padding"))
+    , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , m_reset_view_later(0) {
         ed::Config config;
         config.SettingsFile = NULL;
