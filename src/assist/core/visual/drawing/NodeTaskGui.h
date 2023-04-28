@@ -269,17 +269,45 @@ public:
     bool canConnect(Connectable * c) override {
         if (dynamic_cast<DataLinkIn*>(c))
             return c->canConnect(this);
+
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            return m_link->canConnect(node->getDataNode());
+        }
+
         return false;
     }
 
     void connect(Connectable * c) override {
         if (dynamic_cast<DataLinkIn*>(c))
             return c->connect(this);
+
+        if (auto node = dynamic_cast<DataNodeGui*>(c)) {
+            m_link->connect(node->getDataNode());
+        }
     }
 
-    void disconnect() override {}
+    void disconnect() override {
+        m_link->disconnect();
+    }
 
-    void draw_links(NodeView * ) override {}
+    void draw_links(NodeView * ) override {
+        if (m_link->getLinked() == NULL) return;
+
+        GuiPinData * pin_out = m_link->internalData().get<PinOut>();
+
+        if (pin_out == NULL) return;
+
+        PinIn * pin_in = m_link->getLinked()->internalData().get<PinIn>();
+
+        if (pin_in == NULL) return;
+
+        ImColor color_link(255,255,255);
+        ImColor color_link_noCallBack(100,100,100);
+//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+            ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+//		else
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+    }
 
     const std::type_info & getTypeInfo() const { return m_link->getTypeInfo(); }
 
@@ -442,7 +470,13 @@ public:
 
         for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
            core::BaseDataLinkOut * link = *it;
-            DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
+            data_link->draw_links(fw);
+        }
+
+        for (auto it=m_node->getOutputData().cbegin();it!=m_node->getOutputData().cend();it++) {
+            core::BaseDataLinkContainer * link = *it;
+            DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataOut>(link);
             data_link->draw_links(fw);
         }
 
