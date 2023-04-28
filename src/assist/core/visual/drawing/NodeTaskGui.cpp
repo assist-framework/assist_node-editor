@@ -306,17 +306,27 @@ public:
     }
 
     void draw_links(NodeView * n) override {
-        for (unsigned i=0;i<m_internal_link.size();i++) {
-            m_internal_link[i].set_links(NULL,NULL);
+        std::set<core::BaseDataContainer*> toerase;
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            if (!m_owner->isConnected(it->first))
+                toerase.insert(it->first);
         }
 
-        m_internal_link.resize(m_owner->getLinked().size());
+        for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
+            m_internal_link.erase(*it);
+        }
 
-        unsigned i=0;
         for (auto it=m_owner->getLinked().cbegin();it!=m_owner->getLinked().cend();it++) {
-            m_internal_link[i].set_links(m_owner,*it);
-            m_internal_link[i].draw_link(n);
-            i++;
+            auto link = m_internal_link.find(*it);
+            if (link == m_internal_link.cend()) {
+                std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
+                sptr->set_links(m_owner,*it);
+                sptr->draw_link(n);
+                m_internal_link[*it] = sptr;
+            } else {
+                link->second->set_links(m_owner,*it);
+                link->second->draw_link(n);
+            }
         }
     }
 
@@ -328,7 +338,7 @@ public:
 
 private:
     Signal * m_owner;
-    std::vector<LinkGui> m_internal_link;
+    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
 void NodeTaskGui::draw(NodeView * fw) {
