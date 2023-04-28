@@ -9,7 +9,6 @@
 #include <assist/core/visual/drawing/PinGui.h>
 #include <assist/core/visual/widget/WidgetFactory.h>
 #include <assist/core/visual/node-editor.h>
-
 #include <assist/core/visual/drawing/ProxyWidget.h>
 
 namespace assist::visual {
@@ -77,16 +76,18 @@ public:
 
     void selectAction(NodeView * /*fw*/) override {}
 
+    core::BaseDataContainer* getData() override { return m_data; }
+
     bool canConnect(Connectable * c) override {
-        if (dynamic_cast<DataLinkGui*>(c))
-            return c->canConnect(this);
-        return false;
+        if (c->getData() != NULL) return false;
+        return c->canConnect(this);
     }
 
     void connect(Connectable * c) override {
-        if (dynamic_cast<DataLinkGui*>(c))
-            c->connect(this);
+        c->connect(this);
     }
+
+    void disconnect(Connectable * ) override {}
 
     const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
 

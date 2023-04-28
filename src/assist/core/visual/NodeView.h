@@ -158,7 +158,7 @@ public:
             s_beginHoover = std::chrono::system_clock::now();
             return;
         }
-
+/*
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - s_beginHoover).count() > 500)
         {
             core::BaseLink * baseLink;
@@ -168,7 +168,7 @@ public:
             if ((linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))) {
                 baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
             } else if ((signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))) {
-                baseLink = dynamic_cast<core::BaseLink*>(signalIn->getOwner());
+                baseLink = dynamic_cast<core::Signal*>(signalIn->getOwner());
             } else {
                 return;
             }
@@ -208,6 +208,7 @@ public:
             }
 
         }
+        */
     }
 
     void menuDelete(FlowView * fw) {
@@ -215,12 +216,10 @@ public:
         {
             ed::LinkId linkId = 0;
 
-            while (ed::QueryDeletedLink(&linkId))
-            {
+            while (ed::QueryDeletedLink(&linkId)) {
 				if (ed::AcceptDeletedItem()) {
 					LinkGui * data = linkId.AsPointer<LinkGui>();
 //					DataLinkGui * data = reinterpret_cast<DataLinkGui*>(linkId.AsPointer<LinkGui>());
-
                     data->disconnect();
                 }
             }

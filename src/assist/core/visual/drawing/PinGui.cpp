@@ -4,17 +4,6 @@
 
 namespace assist::visual {
 
-
-
-
-void SignalLinkGui::disconnect()
-{
-
-	m_out->disconnect(m_in);
-	m_out->internalData().get<SignalPinGui,SignalPinOut>()->removeLink(this);
-
-}
-
 static void DrawPinIcon(const std::type_info & type_info, bool hasCallBack = false, int alpha = 255) {
 	ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 	//        ImColor  color = GetIconColor(pin.Type);
@@ -55,7 +44,7 @@ void PinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::EndPin();
 }
 
-void DataPinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
+void PinDataOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
 
@@ -74,7 +63,7 @@ void DataPinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::EndPin();
 }
 
-void SigPinIn::draw(NodeView * /*fw*/, bool connected,int alpha) {
+void PinSig::draw(NodeView * /*fw*/, bool connected,int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
 
 	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -87,23 +76,6 @@ void SigPinIn::draw(NodeView * /*fw*/, bool connected,int alpha) {
 
     ed::EndPin();
 }
-
-void SigPinOut::draw(NodeView * /*fw*/, bool connected,int alpha) {
-    ed::BeginPin(m_ID, ed::PinKind::Output);
-	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
-
-	const int s_PinIconSize = 24;
-	ImColor color(153, 102, 51);
-	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
-
-	ed::EndPin();
-}
-//
-//void CompositePinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
-//	ed::BeginPin(m_ID, ed::PinKind::Input);
-//	DrawPinIcon(m_info,callBack,alpha);
-//	ed::EndPin();
-//}
 
 }
 

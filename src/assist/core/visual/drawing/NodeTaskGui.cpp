@@ -4,52 +4,334 @@
 
 namespace assist::visual {
 
-bool DataLinkIn::canConnect(Connectable * c) {
-    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-        return m_link->canConnect(node->getDataNode());
-    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        return m_link->canConnect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
-    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
-        return m_link->canConnect(link_inout->getData());
+class TaskPinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
+public :
+
+    virtual ~TaskPinGui() {}
+
+    virtual float draw(NodeView * fw,unsigned size) = 0;
+
+    virtual void draw_links(NodeView * ) = 0;
+
+    virtual std::string getInternalDataName() { return "TaskPinGui"; }
+};
+
+class DataLinkInOutPin : public TaskPinGui {
+public:
+
+    DataLinkInOutPin(core::BaseDataLinkInOut * l)
+    : m_owner(l) {}
+
+    virtual ~DataLinkInOutPin () = default;
+
+    float draw(NodeView * fw,unsigned size) override {
+        PinIn * pin_in = m_owner->internalData().get_or_create<PinIn>(this);
+        PinOut * pin_out = m_owner->internalData().get_or_create<PinOut>(this);
+
+//        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
+
+        float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+
+        float posX = ImGui::GetCursorPosX();
+        pin_in->draw(fw,true);
+        ImGui::SameLine(0);
+
+
+        ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+        ImGui::Text("%s",m_owner->getName().c_str());
+        ImGui::SameLine(0);
+
+        ImGui::SetCursorPosY(initY);
+        ImGui::SetCursorPosX(posX + size - 42);
+        pin_out->draw(fw,m_owner->isConnected());
+
+        return calc;
     }
-    return false;
-}
 
+    core::BaseDataContainer * getData() override { return m_owner; }
 
-void DataLinkIn::connect(Connectable * c) {
-    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-        m_link->connect(node->getDataNode());
-    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        m_link->connect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
-    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
-        m_link->connect(link_inout->getData());
+    bool canConnect(Connectable * c) override {
+        if (c->getData()==NULL) return false;
+        return m_owner->canConnect(c->getData());
     }
-}
 
-bool DataLinkInOut::canConnect(Connectable * c) {
-    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-        return m_link->canConnect(node->getDataNode());
-    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        return m_link->canConnect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
-    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
-        return m_link->canConnect(link_inout->getData());
+    void connect(Connectable * c) override {
+        m_owner->connect(c->getData());
     }
-    return false;
-}
 
-void DataLinkInOut::connect(Connectable * c) {
-    if (auto node = dynamic_cast<DataNodeGui*>(c)) {
-        m_link->connect(node->getDataNode());
-    } else if (auto link_inout = dynamic_cast<DataLinkInOut*>(c)) {
-        m_link->connect(static_cast<core::BaseDataLinkInOut*>(link_inout->getLink()));
-    } else if (auto link_inout = dynamic_cast<DataOut*>(c)) {
-        m_link->connect(link_inout->getData());
+    void disconnect(Connectable * ) {
+        m_owner->disconnect();
     }
-}
+
+    void draw_links(NodeView * n) override {
+        m_internal_link.set_links(m_owner,m_owner->getLinked());
+        m_internal_link.draw_link(n);
+    }
+
+    const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+    LinkGui m_internal_link;
+    core::BaseDataLinkInOut * m_owner;
+};
+
+class DataLinkInPin : public TaskPinGui {
+public:
+
+    DataLinkInPin(core::BaseDataLinkIn * l)
+    : m_owner(l) {}
+
+    virtual ~DataLinkInPin () = default;
+
+    core::BaseDataContainer * getData() override { return NULL; }
+
+    float draw(NodeView * fw,unsigned ) override {
+        float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+
+        PinIn * pin_in = m_owner->internalData().get_or_create<PinIn>(this);
+
+        core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_owner->getOwner());
+        if(taskOwner )
+        {
+            pin_in->draw(fw,m_owner->isConnected(),(taskOwner->getExecuteMap().find(m_owner) != taskOwner->getExecuteMap().cend()) ? 255 : 150);
+        }
+        else
+            pin_in->draw(fw,m_owner->isConnected());
 
 
-void NodeTaskGui::draw(NodeView * fw)
-{
+        ImGui::SameLine(0);
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+
+        ImGui::Text("%s",m_owner->getName().c_str());
+
+        return calc;
+    }
+
+    void draw_links(NodeView * n) override {
+//        if (m_link->getLinked() == NULL) return;
+
+//        GuiPinData * pin_in = m_link->internalData().get<PinIn>();
+
+//        if (pin_in == NULL) return;
+
+//        PinOut * pin_out = m_link->getLinked()->internalData().get<PinOut>();
+
+//        if (pin_out == NULL) return;
+
+
+//        ImColor color_link(255,255,255);
+//        ImColor color_link_noCallBack(100,100,100);
+////		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
+
+//		core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_link->getOwner());
+//		if((taskOwner && (taskOwner->getExecuteMap().find(m_link)!=taskOwner->getExecuteMap().cend())) || !taskOwner)
+//		{
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+//		}
+//		else
+//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
+////		else
+////			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+
+        m_internal_link.set_links(m_owner,m_owner->getLinked());
+        m_internal_link.draw_link(n);
+    }
+
+    bool canConnect(Connectable * c) override {
+        if (c->getData()==NULL) return false;
+        return m_owner->canConnect(c->getData());
+    }
+
+    void connect(Connectable * c) override {
+        m_owner->connect(c->getData());
+    }
+
+    void disconnect(Connectable * ) {
+        m_owner->disconnect();
+    }
+
+    const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+    LinkGui m_internal_link;
+    core::BaseDataLinkIn * m_owner;
+};
+
+class DataLinkOutPin : public TaskPinGui {
+public:
+
+    DataLinkOutPin(core::BaseDataLinkOut * l)
+    : m_owner(l) {}
+
+    virtual ~DataLinkOutPin () {}
+
+    core::BaseDataContainer * getData() override { return NULL; }
+
+    float draw(NodeView * fw,unsigned size) override {
+        float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+        PinOut * pin_out = m_owner->internalData().get_or_create<PinOut>(this);
+
+        ImGui::Text("%s",m_owner->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+        pin_out->draw(fw,m_owner->isConnected());
+
+        return calc;
+    }
+
+    bool canConnect(Connectable * c) override {
+        if (c->getData()==NULL) return false;
+        return m_owner->canConnect(c->getData());
+    }
+
+    void connect(Connectable * c) override {
+        m_owner->connect(c->getData());
+    }
+
+    void disconnect(Connectable * ) override {
+        m_owner->disconnect();
+    }
+
+    void draw_links(NodeView * n) override {
+        m_internal_link.set_links(m_owner->getLinked(),m_owner);
+        m_internal_link.draw_link(n);
+    }
+
+    const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+    core::BaseDataLinkOut * m_owner;
+    LinkGui m_internal_link;
+};
+
+class DataOutPin : public TaskPinGui {
+public:
+
+    DataOutPin(core::BaseDataLinkContainer * l)
+    : m_owner(l) {}
+
+    virtual ~DataOutPin () = default;
+
+    float draw(NodeView * fw,unsigned size) override {
+        float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+        PinDataOut * pin_out = m_owner->internalData().get_or_create<PinOut,PinDataOut>(this);
+
+        ImGui::Text("%s",m_owner->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+        pin_out->draw(fw,false);
+
+        return calc;
+    }
+
+    core::BaseDataContainer * getData() override { return m_owner; }
+
+    bool canConnect(Connectable * c) override {
+        if (c->getData()!=NULL) return false;
+        return c->canConnect(this);
+    }
+
+    void connect(Connectable * c) override {
+        c->connect(this);
+    }
+
+    void disconnect(Connectable *) override {}
+
+    //Only pins are resposible for draw connection no data
+    void draw_links(NodeView * ) override {}
+
+    const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+//    core::BaseDataLinkContainer * getData() { return m_link; }
+
+private:
+    core::BaseDataLinkContainer * m_owner;
+};
+
+class SignalPin : public TaskPinGui {
+public:
+
+    SignalPin(core::Signal * l)
+    : m_owner(l) {}
+
+    float draw(NodeView * fw,unsigned /*size*/) override {
+        float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+
+        PinSig * pin_in = m_owner->internalData().get_or_create<PinIn,PinSig>(this);
+
+        pin_in->draw(fw,m_owner->getLinked().size());
+        ImGui::SameLine(0);
+
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+        ImGui::Text("%s",m_owner->getName().c_str());
+//		ImGui::SetCursorPosY(initY);
+
+        return calc;
+    }
+
+    core::BaseDataContainer * getData() override { return NULL; }
+
+    bool canConnect(Connectable * c) override {
+        return c->getData()!=NULL;
+    }
+
+    void connect(Connectable * c) override {
+        m_owner->connect(c->getData());
+    }
+
+    void draw_links(NodeView * n) override {
+        for (unsigned i=0;i<m_internal_link.size();i++) {
+            m_internal_link[i].set_links(NULL,NULL);
+        }
+
+        m_internal_link.resize(m_owner->getLinked().size());
+
+        unsigned i=0;
+        for (auto it=m_owner->getLinked().cbegin();it!=m_owner->getLinked().cend();it++) {
+            m_internal_link[i].set_links(m_owner,*it);
+            m_internal_link[i].draw_link(n);
+            i++;
+        }
+    }
+
+    void disconnect(Connectable * c) override {
+        m_owner->disconnect(c->getData());
+    }
+
+    const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+    Signal * m_owner;
+    std::vector<LinkGui> m_internal_link;
+};
+
+void NodeTaskGui::draw(NodeView * fw) {
 	auto size = ed::GetNodeSize(getId());
 
     auto alpha = fw->p_alpha.getValue();
@@ -83,51 +365,41 @@ void NodeTaskGui::draw(NodeView * fw)
 	float sz_signals_in = 0;
 	float sz_signals_out = 0;
 
-	ImVec2 pos ;
+    ImVec2 pos = ImGui::GetCursorPos();;
+
+//	float signalMaxY = ImGui::GetCursorPosY();
+
+//	ImGui::SetCursorPosY(pos.y);
+
+//	for (auto it = m_node->getSignalOut().cbegin(); it != m_node->getSignalOut().cend(); it++)
+//	{
+//		core::SignalOut *link = *it;
+//		SignalPinGui *data_link = link->internalData().get_or_create<SignalPinGui, SignalPinOut>(link);
+//		float calc = data_link->draw(fw, size.x);
+//		sz_signals_out = std::max(sz_signals_out, calc);
+
+//	}
+
+//	signalMaxY = std::max(signalMaxY, ImGui::GetCursorPosY());
+//	ImGui::SetCursorPosY(signalMaxY);
 
 
-	pos = ImGui::GetCursorPos();;
-	for (auto it = m_node->getSignaIn().cbegin(); it != m_node->getSignaIn().cend(); it++)
-	{
-		core::SignalIn *link = *it;
-		SignalPinGui *data_link = link->internalData().get_or_create<SignalPinGui, SignalPinIn>(link); //!SEG FAULT
-		float calc = data_link->draw(fw, size.x);
-		sz_signals_in = std::max(sz_signals_in, calc);
+//	if((m_node->getSignalOut().size() + m_node->getSignaIn().size()) && (m_node->getInOutputLinks().size() || (m_node->getInputLinks().size() + m_node->getOutputLinks().size())))
+//	{
+//		ImGui::GetWindowDrawList()->AddRectFilled(
+//				ImGui::GetCursorScreenPos(),
+//				ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+//				ImColor(100, 100, 100), ImGui::GetTextLineHeight() * 0.1f);
 
-	}
-	float signalMaxY = ImGui::GetCursorPosY();
-
-	ImGui::SetCursorPosY(pos.y);
-
-	for (auto it = m_node->getSignalOut().cbegin(); it != m_node->getSignalOut().cend(); it++)
-	{
-		core::SignalOut *link = *it;
-		SignalPinGui *data_link = link->internalData().get_or_create<SignalPinGui, SignalPinOut>(link);
-		float calc = data_link->draw(fw, size.x);
-		sz_signals_out = std::max(sz_signals_out, calc);
-
-	}
-
-	signalMaxY = std::max(signalMaxY, ImGui::GetCursorPosY());
-	ImGui::SetCursorPosY(signalMaxY);
-
-
-	if((m_node->getSignalOut().size() + m_node->getSignaIn().size()) && (m_node->getInOutputLinks().size() || (m_node->getInputLinks().size() + m_node->getOutputLinks().size())))
-	{
-		ImGui::GetWindowDrawList()->AddRectFilled(
-				ImGui::GetCursorScreenPos(),
-				ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-				ImColor(100, 100, 100), ImGui::GetTextLineHeight() * 0.1f);
-
-		ImGui::Spacing();
-	}
+//		ImGui::Spacing();
+//	}
 
 
 	float sz_inout = 0;
 
 	for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
 		core::BaseDataLinkInOut * link = *it;
-		DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkInOut>(link); //!SEG FAULT
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInOutPin>(link); //!SEG FAULT
 		float calc = data_link->draw(fw,size.x);
 		sz_inout = std::max(sz_inout,calc);
 	}
@@ -145,10 +417,18 @@ void NodeTaskGui::draw(NodeView * fw)
 
 	pos = ImGui::GetCursorPos();
 
-	float sz_in = 0;
-	for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
+    float sz_in = 0;
+
+    for (auto it = m_node->getSignal().cbegin(); it != m_node->getSignal().cend(); it++) {
+        core::Signal *link = *it;
+        TaskPinGui *data_link = link->internalData().get_or_create<TaskPinGui, SignalPin>(link); //!SEG FAULT
+        float calc = data_link->draw(fw, size.x);
+        sz_in = std::max(sz_in, calc);
+    }
+
+    for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
 		core::BaseDataLinkIn * link = *it;
-		DataLinkGui * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkIn>(link);
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInPin>(link);
 		float calc = data_link->draw(fw,size.x);
 		sz_in = std::max(sz_in,calc);
 	}
@@ -158,14 +438,14 @@ void NodeTaskGui::draw(NodeView * fw)
 
     for (auto it=m_node->getOutputData().cbegin();it!=m_node->getOutputData().cend();it++) {
         core::BaseDataLinkContainer * data = *it;
-        DataOut * data_link = data->internalData().get_or_create<DataLinkGui,DataOut>(data);
+        TaskPinGui * data_link = data->internalData().get_or_create<TaskPinGui,DataOutPin>(data);
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
     }
 
     for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
         core::BaseDataLinkOut * link = *it;
-        DataLinkOut * data_link = link->internalData().get_or_create<DataLinkGui,DataLinkOut>(link);
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkOutPin>(link);
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
     }
@@ -178,4 +458,37 @@ void NodeTaskGui::draw(NodeView * fw)
 	ImGui::PopStyleVar();
     ed::PopStyleColor();
 }
+
+void NodeTaskGui::draw_links(NodeView * fw) {
+    for (auto it=m_node->getInOutputLinks().cbegin();it!=m_node->getInOutputLinks().cend();it++) {
+        core::BaseDataLinkInOut * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInOutPin>(link);
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
+        core::BaseDataLinkIn * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInPin>(link); //!SEG FAULT
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=m_node->getOutputLinks().cbegin();it!=m_node->getOutputLinks().cend();it++) {
+       core::BaseDataLinkOut * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkOutPin>(link);
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=m_node->getOutputData().cbegin();it!=m_node->getOutputData().cend();it++) {
+        core::BaseDataLinkContainer * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataOutPin>(link);
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=m_node->getSignal().cbegin();it!=m_node->getSignal().cend();it++) {
+        core::Signal * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,SignalPin>(link); //!SEG FAULT
+        data_link->draw_links(fw);
+    }
+}
+
 }
