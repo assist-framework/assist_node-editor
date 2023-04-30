@@ -458,7 +458,7 @@ public:
 
         ImGui::Spacing();
 
-        if (ImGui::DragFloat("Alpha", &p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f));
+        if (ImGui::DragFloat("Alpha", &p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f))
             p_alpha.endEdit();
 
         if (ImGui::ColorEdit4("Task Color", &p_task_color.beginEdit().Value.x))
