@@ -43,17 +43,7 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	this->resize(ed::GetNodeSize(m_ID));
 }
 
-/// Decode the template name (removing namespaces and class name)
-std::string decodeClassName(std::string realname) {
-    size_t ntemplate = realname.find_first_of('<');
-    if (ntemplate!=std::string::npos) {
-        realname = realname.substr(0,ntemplate);
-    }
 
-    size_t npos = realname.find_last_of(':');
-    if (npos==std::string::npos) return realname;
-    else return realname.substr(npos+1,realname.size());
-}
 
 void DataNodeGui::draw(NodeView * fw)
 {
@@ -78,8 +68,10 @@ void DataNodeGui::draw(NodeView * fw)
 	ed::SetNodePosition(getId(), ImVec2(getPosition()[0],getPosition()[1]));
 	ImVec2 pos = ImGui::GetCursorPos();
 
-    std::string templateName = "<" + decodeClassName(m_data->getTemplateName()) + ">";
-    double class_template_size = ImGui::CalcTextSize(m_data->getClassName().c_str()).x + ImGui::CalcTextSize(templateName.c_str()).x;
+    std::string fullName = m_data->getClassName();
+    if (m_data->getTemplateName().size()) fullName += "<" + m_data->getTemplateName() + ">";
+
+    double class_template_size = ImGui::CalcTextSize(fullName.c_str()).x;
 
 	double name_size = ImGui::CalcTextSize(m_data->getName().c_str()).x;
 
@@ -103,16 +95,15 @@ void DataNodeGui::draw(NodeView * fw)
 
         ImGui::SetCursorPos(
                 ImVec2(fmax(x_min,x_min + (x_max - x_min - class_template_size)*0.5  - 20 ), pos.y + 15));
-        ImGui::TextUnformatted((m_data->getClassName() + templateName).c_str());
+        ImGui::TextUnformatted(fullName.c_str());
     }
     else
     {
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y+ImGui::GetTextLineHeight()*0.5));
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y));
         ImGui::TextUnformatted(m_data->getName().c_str());
 
-        ImGui::SetCursorPos(
-                ImVec2(pos.x, pos.y + 15 ));
-        ImGui::TextUnformatted("");
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20), pos.y + 15 ));
+        ImGui::TextUnformatted((m_data->getClassName() + std::string("<...>")).c_str());
     }
 
     core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",getNode()->getParams()));
