@@ -292,7 +292,7 @@ public:
             ImGui::InputText("##edit", buffer, 127);
 
             core::BaseObjectDescription arg_data;
-            if (draw_menu_tree("Data", core::factory::DataFactory::getEntries(), arg_data)) {
+            if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data)) {
                 core::BaseDataNode * dataNode = fw->getContext()->createData(&arg_data);
                 DataNodeGui* gui = new DataNodeGui(dataNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -300,7 +300,7 @@ public:
             }
 
             core::BaseObjectDescription arg_task;
-            if (draw_menu_tree("Task", core::factory::TaskFactory::getEntries(), arg_task)) {
+            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task)) {
                 core::TaskNode * taskNode = fw->getContext()->createTask(&arg_task);
                 NodeTaskGui* gui = new NodeTaskGui(taskNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
