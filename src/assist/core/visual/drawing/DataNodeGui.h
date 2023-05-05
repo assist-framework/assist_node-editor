@@ -58,6 +58,7 @@ public:
 	, d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
 	{}
 
+	virtual ~DataNodeGui() { }
 
 	void draw(NodeView * fw) override;
 

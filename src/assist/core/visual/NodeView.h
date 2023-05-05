@@ -42,6 +42,8 @@ public:
     Params<ImColor> p_data_color;
     Params <ImRect> d_viewLocation;
     Params <float> p_resizePadding;
+    Params <float> p_nodeRounding;
+    Params <float> p_borderWidth;
 
     NodeView()
     : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
@@ -49,6 +51,8 @@ public:
     , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
+    , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
+    , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
     , m_reset_view_later(0) {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -62,6 +66,16 @@ public:
 
         //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
         m_reset_view_later = 3;
+
+		p_nodeRounding.addCallback([this](){
+			m_styleEditorChanded = true;
+		});
+		p_borderWidth.addCallback([this](){
+			m_styleEditorChanded = true;
+		});
+		d_viewLocation.addCallback([this](){
+			m_reset_view_later = true;
+		});
     }
 
     ~NodeView()
@@ -231,7 +245,10 @@ public:
                 {
                     BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
                     if (node_gui)
-                        core::helper::Scheduler::executeLater([fw,node_gui](){fw->getContext()->delObject(node_gui->getNode());});
+					{
+						core::BaseNode* delNode = node_gui->getNode();
+						core::helper::Scheduler::executeLater([fw,delNode](){fw->getContext()->delObject(delNode);});
+					}
                 }
             }
         }
@@ -385,7 +402,15 @@ public:
     }
 
     void ShowStyleEditor() {
-        if (!m_showStyleEditor) return;
+		auto& editorStyle = ed::GetStyle();
+		if(m_styleEditorChanded)
+		{
+			editorStyle.NodeBorderWidth = p_borderWidth.getValue();
+			editorStyle.NodeRounding = p_nodeRounding.getValue();
+			m_styleEditorChanded = false;
+		}
+
+		if (!m_showStyleEditor) return;
 
         if (!ImGui::Begin("Style", &m_showStyleEditor))
         {
@@ -393,7 +418,6 @@ public:
             return;
         }
 
-        auto& editorStyle = ed::GetStyle();
         ImGui::TextUnformatted("Values");
 
         if (ImGui::Button("Reset to defaults"))
@@ -413,9 +437,13 @@ public:
         if (ImGui::DragFloat("Resize Padding", &p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f))
             p_resizePadding.endEdit();
 
+        if (ImGui::DragFloat("Node Rounding", &p_nodeRounding.beginEdit(), 0.1f, 0.0f, 40.0f))
+			p_nodeRounding.endEdit();
+
+        if (ImGui::DragFloat("Border Width", &p_borderWidth.beginEdit(), 0.02f, 0.0f, 15.0f))
+			p_borderWidth.endEdit();
+
 //        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Node Border Width", &editorStyle.NodeBorderWidth, 0.1f, 0.0f, 15.0f);
         ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
         ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
         ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
@@ -594,10 +622,10 @@ public:
             showNodes(fw);
             mouseClickPorts(fw);
             mouseDoubleClick(fw);
-            menuDelete(fw);
             contextMenu(fw);
-            showTaskInsights(fw);
-        ed::End();
+			showTaskInsights(fw);
+			menuDelete(fw);
+		ed::End();
 
         processActions(fw);
         processSelection(fw);
@@ -664,6 +692,7 @@ private:
     char buffer[128];
 
     bool m_showStyleEditor;
+    bool m_styleEditorChanded;
 
     std::set<assist::core::BaseNode*> m_popup;
 
