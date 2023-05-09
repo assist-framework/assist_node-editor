@@ -366,7 +366,7 @@ void NodeTaskGui::draw(NodeView * fw) {
 	ImGui::GetWindowDrawList()->AddRectFilled(
 			ImGui::GetCursorScreenPos(),
 			ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-            fw->p_alpha.getValue(), ImGui::GetTextLineHeight() * 0.25f);
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
 	ImGui::Spacing();
 
