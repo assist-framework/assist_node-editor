@@ -38,14 +38,7 @@ public:
 
         auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 
-        if (((m_pos_x>view_rect.Min.x) &&
-             (m_pos_x<view_rect.Max.x) &&
-             (m_pos_y>view_rect.Min.y) &&
-             (m_pos_y<view_rect.Max.y)) ||
-            ((m_pos_x+m_width>view_rect.Min.x) &&
-             (m_pos_x+m_width<view_rect.Max.x) &&
-             (m_pos_y+m_height>view_rect.Min.y) &&
-             (m_pos_y+m_height<view_rect.Max.y))) {
+        if (view_rect.Overlaps(ImRect(m_pos_x,m_pos_y,m_pos_x+m_width,m_pos_y+m_height))) {
 
             double pos_x = (m_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
             double pos_y = ed::CanvasToScreen(ImVec2(m_pos_x,m_pos_y)).y ;
