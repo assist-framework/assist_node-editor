@@ -615,7 +615,10 @@ public:
         ShowStyleEditor();
         showPopup();
         ShowSelection(fw);
+
+        ImGui::PushClipRect(ImGui::GetCursorScreenPos(),ImGui::GetContentRegionMaxAbs(),false);
         processWidgetsTexture(fw);
+        ImGui::PopClipRect();
 
 
 		ed::Begin("Node editor", ImVec2(0, 0));
@@ -626,7 +629,6 @@ public:
 			showTaskInsights(fw);
 			menuDelete(fw);
 		ed::End();
-
         processActions(fw);
         processSelection(fw);
 
