@@ -354,7 +354,10 @@ void NodeTaskGui::draw(NodeView * fw) {
 	ed::BeginNode(m_ID);
 
 
-	std::string taskType = std::string("TaskNode<") + m_node->getClassName() + std::string(">");
+    std::string taskType = //std::string("TaskNode<") +
+                           m_node->getClassName()
+                           //+ std::string(">")
+                           ;
 
 
 	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(m_node->getName().c_str()).x * 0.5 - 10);
