@@ -71,7 +71,10 @@ void DataNodeGui::draw(NodeView * fw)
     std::string fullName = m_data->getClassName();
     if (m_data->getTemplateName().size()) fullName += "<" + m_data->getTemplateName() + ">";
 
+    std::string short_template_name = m_data->getClassName() + std::string("<...>");
+
     double class_template_size = ImGui::CalcTextSize(fullName.c_str()).x;
+    double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
 	double name_size = ImGui::CalcTextSize(m_data->getName().c_str()).x;
 
@@ -96,14 +99,18 @@ void DataNodeGui::draw(NodeView * fw)
         ImGui::SetCursorPos(
                 ImVec2(fmax(x_min,x_min + (x_max - x_min - class_template_size)*0.5  - 20 ), pos.y + 15));
         ImGui::TextUnformatted(fullName.c_str());
-    }
-    else
-    {
+    } else if((x_max-x_min)>=(short_template_size + 20 )) {
         ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y));
         ImGui::TextUnformatted(m_data->getName().c_str());
 
         ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20), pos.y + 15 ));
         ImGui::TextUnformatted((m_data->getClassName() + std::string("<...>")).c_str());
+    } else {
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y));
+        ImGui::TextUnformatted(m_data->getName().c_str());
+
+        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20), pos.y + 15 ));
+        ImGui::TextUnformatted(std::string("...").c_str());
     }
 
     core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",getNode()->getParams()));
