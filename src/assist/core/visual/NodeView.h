@@ -20,17 +20,33 @@
 #include <assist/core/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 
+inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
+    double mx,my,Mx,My;
+    in >> mx;
+    in >> my;
+    in >> Mx;
+    in >> My;
+    cam = ImRect(mx,my,Mx,My);
+    return in;
+}
 
-std::istream& operator>>(std::istream& in ,ImRect& cam);
+inline std::ostream& operator<<(std::ostream& out ,const ImRect& cam) {
+    return out<<cam.Min.x<<" "<<cam.Min.y<<" "<<cam.Max.x<<" "<<cam.Max.y;
+}
 
-std::ostream& operator<<(std::ostream& out ,const ImRect& cam);
+inline std::istream& operator>>(std::istream& in ,ImColor& c) {
+    float r,g,b,a;
+    in >> r;
+    in >> g;
+    in >> b;
+    in >> a;
+    c = ImColor(r,g,b,a);
+    return in;
+}
 
-
-std::istream& operator>>(std::istream& in ,ImColor& cam);
-
-std::ostream& operator<<(std::ostream& out ,const ImColor& cam);
-
-
+inline std::ostream& operator<<(std::ostream& out ,const ImColor& c) {
+    return out<<c.Value.x<<" "<<c.Value.y<<" "<<c.Value.z<<" "<<c.Value.w;
+}
 
 namespace assist::visual {
 
@@ -53,7 +69,8 @@ public:
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
     , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
-    , m_reset_view_later(0) {
+    , m_reset_view_later(0)
+    , m_save_view(true) {
         ed::Config config;
         config.SettingsFile = NULL;
 
@@ -65,7 +82,7 @@ public:
         m_showStyleEditor = false;
 
         //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
-        m_reset_view_later = 3;
+        m_reset_view_later = 5;
 
 		p_nodeRounding.addCallback([this](){
 			m_styleEditorChanded = true;
@@ -73,9 +90,8 @@ public:
 		p_borderWidth.addCallback([this](){
 			m_styleEditorChanded = true;
 		});
-		d_viewLocation.addCallback([this](){
-			m_reset_view_later = true;
-		});
+//        d_viewLocation.addCallback([this](){
+//        });
     }
 
     ~NodeView()
@@ -530,14 +546,22 @@ public:
         }
 
         ImGui::SameLine();
-        if(ImGui::Button("Set view")) {
+        if(ImGui::Button("Reload view")) {
+            m_reset_view_later = 1;
+        }
+
+        ImGui::SameLine();
+        ImGui::Checkbox("Save view",&m_save_view);
+
+        if (m_reset_view_later == 0 && m_save_view) {
             d_viewLocation.setValue(getClipRect());
         }
 
         ImGui::SameLine();
-        if(ImGui::Button("Reload view")) {
-            m_reset_view_later = 1;
-        }
+        ImGui::Text(": %f %f %f %f", d_viewLocation.getValue().Min.x,
+                                   d_viewLocation.getValue().Min.y,
+                                   d_viewLocation.getValue().Max.x,
+                                   d_viewLocation.getValue().Max.y);
 
         if (m_reset_view_later==1)
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
@@ -699,6 +723,8 @@ private:
     std::set<assist::core::BaseNode*> m_popup;
 
     unsigned m_reset_view_later;
+
+    bool m_save_view;
 };
 
 }
