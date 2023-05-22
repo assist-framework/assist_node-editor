@@ -52,7 +52,7 @@ public:
 
 			ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
 
-            widget->draw(width,height);
+            widget->draw(width-10,height-10);
 			ImGui::SetWindowFontScale(1);
 
             ImGui::EndChild();
