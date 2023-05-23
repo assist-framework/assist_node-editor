@@ -52,7 +52,8 @@ public:
 
 			ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
 
-            widget->draw(width-10,height-10);
+            ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
+            widget->draw(width-6,height-6);
 			ImGui::SetWindowFontScale(1);
 
             ImGui::EndChild();
