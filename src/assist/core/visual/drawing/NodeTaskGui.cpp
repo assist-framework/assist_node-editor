@@ -341,6 +341,79 @@ private:
     std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
+
+class DataListInputPin : public TaskPinGui {
+public:
+
+   DataListInputPin(core::BaseDataListInput * l)
+   : m_owner(l) {}
+
+   float draw(NodeView * fw,unsigned /*size*/) override {
+       float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
+
+       PinList * pin_in = m_owner->internalData().get_or_create<PinIn,PinList>(this);
+
+       pin_in->draw(fw,m_owner->getLinked().size());
+       ImGui::SameLine(0);
+
+
+       const int s_PinIconSize = 24;
+       float initY = ImGui::GetCursorPosY() ;
+       ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(m_owner->getName().c_str()).y)/2);
+
+       ImGui::Text("%s",m_owner->getName().c_str());
+//		ImGui::SetCursorPosY(initY);
+
+       return calc;
+   }
+
+   core::BaseDataContainer * getData() override { return NULL; }
+
+   bool canConnect(Connectable * c) override {
+       if (c->getData()==NULL) return false;
+       return m_owner->canConnect(c->getData());
+   }
+
+   void connect(Connectable * c) override {
+       m_owner->connect(c->getData());
+   }
+
+   void draw_links(NodeView * n) override {
+       std::set<core::BaseDataContainer*> toerase;
+       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+           if (!m_owner->isConnected(it->first))
+               toerase.insert(it->first);
+       }
+
+       for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
+           m_internal_link.erase(*it);
+       }
+
+       for (auto it=m_owner->getLinked().cbegin();it!=m_owner->getLinked().cend();it++) {
+           auto link = m_internal_link.find(*it);
+           if (link == m_internal_link.cend()) {
+               std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
+               sptr->set_links(m_owner,*it);
+               sptr->draw_link(n);
+               m_internal_link[*it] = sptr;
+           } else {
+               link->second->set_links(m_owner,*it);
+               link->second->draw_link(n);
+           }
+       }
+   }
+
+   void disconnect(Connectable * c) override {
+       m_owner->disconnect(c->getData());
+   }
+
+   const std::type_info & getTypeInfo() const { return m_owner->getTypeInfo(); }
+
+private:
+   BaseDataListInput * m_owner;
+   std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
+};
+
 void NodeTaskGui::draw(NodeView * fw) {
 	auto size = ed::GetNodeSize(getId());
 
@@ -439,6 +512,13 @@ void NodeTaskGui::draw(NodeView * fw) {
         sz_in = std::max(sz_in, calc);
     }
 
+    for (auto it = m_node->getDataListInput().cbegin(); it != m_node->getDataListInput().cend(); it++) {
+        core::BaseDataListInput *link = *it;
+        TaskPinGui *data_link = link->internalData().get_or_create<TaskPinGui, DataListInputPin>(link); //!SEG FAULT
+        float calc = data_link->draw(fw, size.x);
+        sz_in = std::max(sz_in, calc);
+    }
+
     for (auto it=m_node->getInputLinks().cbegin();it!=m_node->getInputLinks().cend();it++) {
 		core::BaseDataLinkIn * link = *it;
         TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInPin>(link);
@@ -500,6 +580,12 @@ void NodeTaskGui::draw_links(NodeView * fw) {
     for (auto it=m_node->getSignal().cbegin();it!=m_node->getSignal().cend();it++) {
         core::Signal * link = *it;
         TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,SignalPin>(link); //!SEG FAULT
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=m_node->getDataListInput().cbegin();it!=m_node->getDataListInput().cend();it++) {
+        core::BaseDataListInput * link = *it;
+        TaskPinGui * data_link = link->internalData().get_or_create<TaskPinGui,DataListInputPin>(link); //!SEG FAULT
         data_link->draw_links(fw);
     }
 }

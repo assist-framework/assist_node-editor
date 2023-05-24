@@ -113,6 +113,16 @@ public:
 
 };
 
+class PinList : public PinIn {
+public:
+
+    PinList(Connectable * owner)
+    : PinIn(owner) {}
+
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
+
+};
+
 class LinkGui {
 public:
 

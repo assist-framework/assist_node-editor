@@ -77,5 +77,26 @@ void PinSig::draw(NodeView * /*fw*/, bool connected,int alpha) {
     ed::EndPin();
 }
 
+
+void PinList::draw(NodeView * /*fw*/, bool connected,int alpha) {
+    ed::BeginPin(m_ID, ed::PinKind::Input);
+
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;
+
+    int type = m_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+
+    const int s_PinIconSize = 24;
+    ImColor color(R, G, B);
+
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+
+
+
+    ed::EndPin();
+}
+
 }
 
