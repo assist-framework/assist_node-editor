@@ -47,7 +47,7 @@ public:
 
             ImVec2 posNow = ImGui::GetCursorPos();
             ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
-            std::string child_name = m_node->getName() + std::string("Proxy");
+            std::string child_name = std::to_string(m_node->getId()) + std::string("Proxy");
             ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
 
 			ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());

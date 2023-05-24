@@ -115,7 +115,7 @@ void DataNodeGui::draw(NodeView * fw)
 
     core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",getNode()->getParams()));
     ImVec2 tempPose = ImGui::GetCursorPos();
-    ImGui::PushID((getNode()->getName() + "saveButton").c_str());
+    ImGui::PushID(save);
 
     if((x_max-x_min) > (ImGui::CalcTextSize(" Save ").x + fmax(name_size,class_template_size) + 20))
     {
