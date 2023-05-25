@@ -23,19 +23,17 @@ public:
     , m_need_draw(false) {}
 
     void renderToTexture() {
-
-
 		if (!m_need_draw) return;
         if (m_width<=0) return;
-        if (m_height<=0) return;
-
         auto widget = m_node->internalData().get<WidgetData>();
+
         if (widget==NULL) {
             widget = WidgetFactory::getFactory()->create(m_node);
             if (widget == NULL) return;
             m_node->internalData().set<WidgetData>(widget);
         }
 
+        if (m_height<=widget->getMinimumHeight()) return;
         auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 
         if (view_rect.Overlaps(ImRect(m_pos_x,m_pos_y,m_pos_x+m_width,m_pos_y+m_height))) {
