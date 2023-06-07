@@ -49,7 +49,7 @@ public:
 
     inline void disconnect(GuiPinData * p) {
         m_owner->disconnect(p->getOwner());
-        p->getOwner()->disconnect(m_owner);
+//        p->getOwner()->disconnect(m_owner);
     }
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) = 0;
@@ -159,7 +159,10 @@ public:
         PinOut * pin_out = m_out->internalData().get<PinOut>();
         if (pin_out == NULL) return;
 
-        pin_in->disconnect(pin_out);
+        if(dynamic_cast<core::BaseDataLinkOut*>(m_out))
+            pin_out->disconnect(pin_in);
+        else
+            pin_in->disconnect(pin_out);
     }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {
