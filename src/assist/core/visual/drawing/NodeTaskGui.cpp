@@ -2,6 +2,7 @@
 #include <assist/core/visual/NodeView.h>
 
 
+
 namespace assist::visual {
 
 class TaskPinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
@@ -26,14 +27,18 @@ public:
 
     float draw(NodeView * fw,unsigned size) override {
         PinIn * pin_in = m_owner->internalData().get_or_create<PinIn>(this);
-        PinOut * pin_out = m_owner->internalData().get_or_create<PinOut>(this);
+        PinDataOut * pin_out = m_owner->internalData().get_or_create<PinOut,PinDataOut>(this);
 
 //        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
 
         float calc = ImGui::CalcTextSize(m_owner->getName().c_str()).x;
 
+        bool connected = m_owner->isConnected();
+        int alpha = INVALID_ALPHA;
+        if (m_owner->isConnectedToData() && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+
         float posX = ImGui::GetCursorPosX();
-        pin_in->draw(fw,true);
+        pin_in->draw(fw,connected,alpha);
         ImGui::SameLine(0);
 
 
@@ -48,7 +53,7 @@ public:
 
         ImGui::SetCursorPosY(initY);
         ImGui::SetCursorPosX(posX + size - 42);
-        pin_out->draw(fw,m_owner->isConnected());
+        pin_out->draw(fw,m_owner->isConnectedToData(),alpha);
 
         return calc;
     }
@@ -95,14 +100,10 @@ public:
 
         PinIn * pin_in = m_owner->internalData().get_or_create<PinIn>(this);
 
-        core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_owner->getOwner());
-        if(taskOwner )
-        {
-            pin_in->draw(fw,m_owner->isConnected(),(taskOwner->getExecuteMap().find(m_owner) != taskOwner->getExecuteMap().cend()) ? 255 : 150);
-        }
-        else
-            pin_in->draw(fw,m_owner->isConnected());
-
+        bool connected = m_owner->isConnected();
+        int alpha = INVALID_ALPHA;
+        if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+        pin_in->draw(fw,m_owner->isConnected(),alpha);
 
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
@@ -189,7 +190,11 @@ public:
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
-        pin_out->draw(fw,m_owner->isConnected());
+        bool connected = m_owner->isConnected();
+        int alpha = INVALID_ALPHA;
+        if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+
+        pin_out->draw(fw,connected,alpha);
 
         return calc;
     }
@@ -241,7 +246,10 @@ public:
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
-        pin_out->draw(fw,false);
+        int alpha = INVALID_ALPHA;
+        if (m_owner->isValid()) alpha = VALID_ALPHA;
+
+        pin_out->draw(fw,true,alpha);
 
         return calc;
     }

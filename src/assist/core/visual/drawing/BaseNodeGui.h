@@ -7,6 +7,8 @@
 #include <assist/core/visual/node-editor.h>
 
 namespace assist::visual {
+#define VALID_ALPHA 255
+#define INVALID_ALPHA 150
 
 class NodeView;
 /// Base class to draw a node

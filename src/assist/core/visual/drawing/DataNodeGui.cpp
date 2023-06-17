@@ -49,8 +49,17 @@ void DataNodeGui::draw(NodeView * fw)
 {
     auto alpha = fw->p_alpha.getValue();
     ed::PushStyleColor(ed::StyleColor_NodeBg, fw->p_data_color.getValue());
-	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
+//    int type = m_data->getTypeInfo().hash_code();
+//    unsigned char R = (type & 0xff);
+//    unsigned char G = (type & 0xff00) >> 8;
+//    unsigned char B = (type & 0xff0000) >> 16;
+//    unsigned char A = alpha / 255;
+//    ImColor color(R,G,B,255);
+
+//    ed::PushStyleColor(ed::StyleColor_NodeBg, color);
+//	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
 	if (ed::IsNodeSelected(m_resize.getId()))
 	{
@@ -81,14 +90,16 @@ void DataNodeGui::draw(NodeView * fw)
 	PinIn * pin_in = m_data->internalData().get_or_create<PinIn>(this);
 	PinOut * pin_out = m_data->internalData().get_or_create<PinOut>(this);
 
+    bool valid = m_data->isValid();
+    int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
+
 	//pins
-	pin_in->draw(fw);
+    pin_in->draw(fw,valid,valid_alpha);
     ImGui::SameLine();
     float x_min = ImGui::GetCursorPosX();
 	ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.width() - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
     float x_max = ImGui::GetCursorPosX();
-
-	pin_out->draw(fw);
+    pin_out->draw(fw,valid,valid_alpha);
 
 	//text
     if((x_max-x_min)>=(class_template_size + 20 ))
@@ -169,7 +180,7 @@ void DataNodeGui::draw(NodeView * fw)
 
 	ed::EndNode();
 
-	ImGui::PopStyleVar();
+    ImGui::PopStyleVar();
 	ed::PopStyleColor();
 
     m_resize.draw(fw);
