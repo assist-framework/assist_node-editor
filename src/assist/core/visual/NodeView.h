@@ -618,7 +618,7 @@ public:
     inline void ShowSelection(FlowView * fw) {
         //Gather the selected nodes from flow view
         auto & selectedNodes = fw->getSelectedNodes();
-        for(auto data : core::Context::getRootContext()->getData())
+        for(auto data : core::Context::getRootContext()->getDatas())
         {
             BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
             if(!nodeGui)
@@ -651,7 +651,7 @@ public:
         ImVec2 posNow = ImGui::GetCursorPos();
 
 //        ImGui::BeginChild("WidgetChild");
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+        for (auto it=fw->getContext()->getDatas().cbegin();it!=fw->getContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) continue;
@@ -663,7 +663,7 @@ public:
     }
 
     inline void showNodes(FlowView * fw) {
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+        for (auto it=fw->getContext()->getDatas().cbegin();it!=fw->getContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) {
@@ -725,7 +725,7 @@ public:
     void processSelection(FlowView * fw) {
         auto & selectedNodes = fw->getSelectedNodes();
         //Report the selected nodes to Flow view
-        for(auto data : core::Context::getRootContext()->getData())
+        for(auto data : core::Context::getRootContext()->getDatas())
         {
             BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
             if(nodeGui)
