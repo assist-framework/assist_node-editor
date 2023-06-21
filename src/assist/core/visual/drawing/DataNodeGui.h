@@ -9,13 +9,10 @@
 #include <assist/core/visual/drawing/PinGui.h>
 #include <assist/core/visual/widget/WidgetFactory.h>
 #include <assist/core/visual/node-editor.h>
-#include <assist/core/visual/drawing/ProxyWidget.h>
 
 namespace assist::visual {
 
 class NodeView;
-
-
 
 class DataNodeGui : public BaseNodeGui, public Connectable {
 public:
@@ -25,7 +22,6 @@ public:
 
         ResizeArea(DataNodeGui * node)
         : m_node(node)
-		, m_savedSizeApplied(false)
 		{}
 
         virtual core::BaseNode * getNode() { return m_node->m_data; }
@@ -38,25 +34,38 @@ public:
 
         void draw_links(NodeView * ) {}
 
-		void resize(ImVec2 size) {
-			m_size = Vec2d(size.x,size.y);
-		}
+        void resize(Vec2d size) {
+            m_size = size;
+        }
 
-		double width() { return m_size[0]; }
+//		double width() { return m_size[0]; }
 
-		double height() { return m_size[1]; }
+//		double height() { return m_size[1]; }
+
+
+        void resizeAction(NodeView * /*fw*/) override {
+            m_node->resize(ed::GetNodeSize(m_ID));
+        }
+
+        void selectAction(NodeView * /*fw*/) override {
+        //	if (ed::IsNodeSelected(m_resize.getId()))
+        //	{
+            ed::SelectNode(m_node->getId(),true);
+            ed::DeselectNode(getId());
+        }
 
         DataNodeGui * m_node;
         ImVec2 m_minimum_size;
-		bool m_savedSizeApplied;
-		Vec2d m_size;
+        Vec2d m_size;
     };
 
     DataNodeGui(core::BaseDataNode * node)
     : m_data(node)
     , m_resize(this)
 	, d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
-	{}
+    {
+        m_resize.resize(d_size.getValue());
+    }
 
 	virtual ~DataNodeGui() { }
 
@@ -73,9 +82,9 @@ public:
         setPosition(pos.x,pos.y);
     }
 
-    void resizeAction(NodeView * /*fw*/) override {}
+//    void resizeAction(NodeView * /*fw*/) override {}
 
-    void selectAction(NodeView * /*fw*/) override {}
+//    void selectAction(NodeView * /*fw*/) override {}
 
     core::BaseDataContainer* getData() override { return m_data; }
 
@@ -93,6 +102,7 @@ public:
     const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
 
 	void resize(double w,double h) {
+        std::cout << "resize" << std::endl;
 		d_size.setValue(Vec2d(w,h));
 	}
 
@@ -103,10 +113,12 @@ public:
 	double width() { return d_size.getValue()[0]; }
 
 	double height() { return d_size.getValue()[1]; }
+
 	const Vec2d & getSize() {
 		return d_size.getValue();
 	}
 
+    void renderWidget();
 
 private:
     core::BaseDataNode * m_data;
@@ -114,6 +126,9 @@ private:
 //    PinOut m_output;
     ResizeArea m_resize;
 	core::Params<Vec2d> d_size;
+    bool m_need_draw;
+    double m_widget_pos_x,m_widget_pos_y;
+    double m_widget_width,m_widget_height;
 
 };
 

@@ -21,12 +21,14 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	double w = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().x,m_minimum_size.x + 20);
 	double h = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().y,m_minimum_size.y );
 
-	if(!m_savedSizeApplied) //To apply saved size if loaded from view file
-	{
-		w = std::max(w, m_node->getSize()[0]);
-		h = std::max(h, m_node->getSize()[1]);
-		m_savedSizeApplied = true;
-	}
+//    w = std::min(m_size[0],w);
+//    h = std::min(m_size[1],h);
+//	if(!m_savedSizeApplied) //To apply saved size if loaded from view file
+//	{
+//		w = std::max(w, m_node->getSize()[0]);
+//		h = std::max(h, m_node->getSize()[1]);
+//		m_savedSizeApplied = true;
+//	}
 
 	ImVec2 size_resize(w ,h);
 
@@ -39,8 +41,8 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	ImGui::PopStyleVar();
 	ed::PopStyleColor();
 
-	m_node->resize(w,h);
-	this->resize(ed::GetNodeSize(m_ID));
+//	m_node->resize(w,h);
+//    this->resize(ed::GetNodeSize(m_ID));
 }
 
 
@@ -61,11 +63,11 @@ void DataNodeGui::draw(NodeView * fw)
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, color);
 //	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
-	if (ed::IsNodeSelected(m_resize.getId()))
-	{
-		ed::SelectNode(getId(),true);
-		ed::DeselectNode(m_resize.getId());
-	}
+//	if (ed::IsNodeSelected(m_resize.getId()))
+//	{
+//		ed::SelectNode(getId(),true);
+//		ed::DeselectNode(m_resize.getId());
+//	}
 
 	auto& editorStyle = ed::GetStyle();
 	const ImVec4 & NODE_PADDING = editorStyle.NodePadding;
@@ -97,7 +99,7 @@ void DataNodeGui::draw(NodeView * fw)
     pin_in->draw(fw,valid,valid_alpha);
     ImGui::SameLine();
     float x_min = ImGui::GetCursorPosX();
-	ImGui::SetCursorPos(ImVec2(pos.x + (m_resize.width() - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
+    ImGui::SetCursorPos(ImVec2(pos.x + (width() - 40 - RESIZE_PADDING - NODE_PADDING.z),pos.y));
     float x_max = ImGui::GetCursorPosX();
     pin_out->draw(fw,valid,valid_alpha);
 
@@ -149,7 +151,7 @@ void DataNodeGui::draw(NodeView * fw)
 
     ImGui::GetWindowDrawList()->AddRectFilled(
 			ImGui::GetCursorScreenPos(),
-			ImGui::GetCursorScreenPos() + ImVec2(m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(width() - 16 - RESIZE_PADDING - RESIZE_PADDING, 0),
 	ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
 	ImGui::Spacing();
@@ -159,24 +161,25 @@ void DataNodeGui::draw(NodeView * fw)
 	double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 	double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
-	double padding_height = m_resize.height() - (header_height + 16);
+    double padding_height = height() - (header_height + 16);
     m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
 
 
     if (padding_height > ImGui::GetTextLineHeightWithSpacing()) {
-        double widget_width = m_resize.width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
+        double widget_width = width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
         double widget_height = padding_height;
 
         //these infos should not depend on the view since they may be shared byu other node editors
-        double pos_x = posHeader.x;
-        double pos_y = posHeader.y;
-        double width = widget_width;
-        double height = widget_height;
+        m_widget_pos_x = posHeader.x;
+        m_widget_pos_y = posHeader.y;
+        m_widget_width = widget_width;
+        m_widget_height = widget_height;
 
         //next time we render the widget in a texture
-        fw->addRenderTextureNode(m_data,pos_x,pos_y,width,height);
+        m_need_draw = true;
+
         ImGui::Dummy(ImVec2(widget_width,widget_height));
-    }
+    } else m_need_draw = false;
 
 	ed::EndNode();
 
@@ -184,6 +187,44 @@ void DataNodeGui::draw(NodeView * fw)
 	ed::PopStyleColor();
 
     m_resize.draw(fw);
+}
+
+
+void DataNodeGui::renderWidget() {
+    if (!m_need_draw) return;
+    if (m_widget_width<=0) return;
+    auto widget = m_data->internalData().get<WidgetData>();
+
+    if (widget==NULL) {
+        widget = WidgetFactory::getFactory()->create(m_data);
+        if (widget == NULL) return;
+        m_data->internalData().set<WidgetData>(widget);
+    }
+
+    if (m_widget_height<=widget->getMinimumHeight()) return;
+    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+
+    if (view_rect.Overlaps(ImRect(m_widget_pos_x,m_widget_pos_y,m_widget_pos_x+m_widget_width,m_widget_pos_y+m_widget_height))) {
+
+        double pos_x = (m_widget_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
+        double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y ;
+        double width = m_widget_width/ed::GetCurrentZoom();
+        double height = m_widget_height/ed::GetCurrentZoom();
+
+        ImVec2 posNow = ImGui::GetCursorPos();
+        ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
+        std::string child_name = std::to_string(m_data->getId()) + std::string("Widget");
+        ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
+
+        ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
+
+        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
+        widget->draw(width-6,height-6);
+        ImGui::SetWindowFontScale(1);
+
+        ImGui::EndChild();
+        ImGui::SetCursorPos(posNow) ;
+    }
 }
 
 }

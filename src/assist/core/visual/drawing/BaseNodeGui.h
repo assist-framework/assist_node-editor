@@ -70,8 +70,6 @@ public:
 		d_position.setValue(Vec2d(size.x,size.y));
 	}
 
-
-
 protected:
 
 	core::Params<Vec2d> d_position;

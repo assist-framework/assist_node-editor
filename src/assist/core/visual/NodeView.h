@@ -644,6 +644,24 @@ public:
         }
     }
 
+
+    inline void showWidgets(FlowView * fw) {
+
+
+        ImVec2 posNow = ImGui::GetCursorPos();
+
+//        ImGui::BeginChild("WidgetChild");
+        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
+            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+
+            if (! gui) continue;
+
+            gui->renderWidget();
+        }
+//        ImGui::EndChild();
+        ImGui::SetCursorPos(posNow);
+    }
+
     inline void showNodes(FlowView * fw) {
         for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -680,17 +698,16 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
+        ImGui::PushClipRect(ImGui::GetCursorScreenPos(),ImGui::GetContentRegionMaxAbs(),false);
+            showWidgets(fw);
+        ImGui::PopClipRect();
+
         ShowMenu();
         ShowStyleEditor();
         showPopup();
         ShowSelection(fw);
 
-        ImGui::PushClipRect(ImGui::GetCursorScreenPos(),ImGui::GetContentRegionMaxAbs(),false);
-        processWidgetsTexture(fw);
-        ImGui::PopClipRect();
-
-
-		ed::Begin("Node editor", ImVec2(0, 0));
+        ed::Begin("Node editor", ImVec2(0, 0));
             showNodes(fw);
             mouseClickPorts(fw);
             mouseDoubleClick(fw);
@@ -698,26 +715,11 @@ public:
 			showTaskInsights(fw);
 			menuDelete(fw);
 		ed::End();
+
         processActions(fw);
         processSelection(fw);
 
 		core::helper::AdvancedTimer::stepEnd("Node view");
-    }
-
-    inline void addRenderTextureNode(core::BaseDataNode * dn,double x,double y, double w,double h) {
-        auto proxy = dn->internalData().get_or_create<ProxyWidget>(dn);
-        if (proxy) {
-            proxy->setPos(x,y);
-            proxy->setSize(w,h);
-            proxy->activate();
-        }
-    }
-
-    inline void processWidgetsTexture(FlowView * fw) {
-        for (auto it=fw->getContext()->getData().cbegin();it!=fw->getContext()->getData().cend();it++) {
-            auto proxy = (*it)->internalData().get<ProxyWidget>();
-            if (proxy) proxy->renderToTexture();
-        }
     }
 
     void processSelection(FlowView * fw) {
