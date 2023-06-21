@@ -543,7 +543,7 @@ public:
         for (auto it=popup.cbegin();it!=popup.cend();it++)
 		{
 
-			if (!core::Context::getRootContext()->isObjectInContext(it->first))
+			if (!core::Context::getRootContext()->isObjectInGlobalContext(it->first))
 			{
 				deleted.push_back(it->first);
 				continue;
