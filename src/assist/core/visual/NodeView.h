@@ -114,8 +114,42 @@ public:
         {
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
             {
-                auto obj = ed::GetHoveredNode().AsPointer<BaseNodeGui>()->getNode();
-                m_popup.insert(obj);
+				auto* obj = ed::GetHoveredNode().AsPointer<BaseNodeGui>()->getNode();
+				if(core::TaskNode * taskNode = dynamic_cast<core::TaskNode*>(obj))
+				{
+					auto widget_drawInternal = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInternalTasks(taskNode));
+					auto widget_drawInfo = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInfos(&(taskNode->getInternalStream())));
+
+					m_popup[obj] = [obj,widget_drawInternal,widget_drawInfo]()
+					{
+						ImGui::BeginTabBar(obj->getName().c_str());
+						if (ImGui::BeginTabItem("Prametrize"))
+						{
+							visual::parametrize(obj);
+							ImGui::EndTabItem();
+						}
+						if (ImGui::BeginTabItem("InternalTasks"))
+						{
+							widget_drawInternal->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+							ImGui::EndTabItem();
+						}
+						if (ImGui::BeginTabItem("Infos"))
+						{
+							widget_drawInfo->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+							ImGui::EndTabItem();
+						}
+						ImGui::EndTabBar();
+					};
+
+
+				}
+				else
+				{
+					m_popup[obj] = [obj](){visual::parametrize(obj);};
+				}
+
+
+
             }
         }
     }
@@ -503,30 +537,41 @@ public:
     }
 
     void showPopup() {
-        std::set<assist::core::BaseNode*> popup = m_popup;
+		std::map<assist::core::BaseNode*,std::function<void()> > popup = m_popup;
 
-        for (auto it=popup.cbegin();it!=popup.cend();it++) {
+		std::vector<assist::core::BaseNode*> deleted;
+        for (auto it=popup.cbegin();it!=popup.cend();it++)
+		{
+
+			if (!core::Context::getRootContext()->isObjectInContext(it->first))
+			{
+				deleted.push_back(it->first);
+				continue;
+			}
+
             bool draw = true;
-            if (!ImGui::Begin((*it)->getName().c_str(), &draw))
+            if (!ImGui::Begin((*it).first->getName().c_str(), &draw))
             {
-                m_popup.erase(*it);
+				deleted.push_back(it->first);
                 ImGui::End();
-                return;
+                continue;
             }
 
             if (!draw) {
-                m_popup.erase(*it);
+				deleted.push_back(it->first);
                 ImGui::End();
-                return;
+				continue;
             }
 
-            if (core::Context::getRootContext()->isObjectInContext(*it))
-               visual::parametrize(*it);
-            else
-               m_popup.erase(*it);
+			it->second();
 
             ImGui::End();
         }
+		for (auto node : deleted)
+		{
+			m_popup.erase(node);
+		}
+
 //        m_draw &= m_drawFunction();
 //        ImGui::End();
     }
@@ -720,7 +765,7 @@ private:
     bool m_showStyleEditor;
     bool m_styleEditorChanded;
 
-    std::set<assist::core::BaseNode*> m_popup;
+    std::map<assist::core::BaseNode*,std::function<void()> > m_popup;
 
     unsigned m_reset_view_later;
 
