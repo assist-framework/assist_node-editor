@@ -713,13 +713,14 @@ public:
         ImGui::PopClipRect();
         ImGui::EndChild();
 
-//        ImGui::SetCursorPos(posNow);
         ImGui::BeginChild("NodeView");
+//        auto posNow = ImGui::GetCursorPos();
         ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
                                    d_viewLocation.getValue().Min.y,
                                    d_viewLocation.getValue().Max.x,
                                    d_viewLocation.getValue().Max.y);
 
+//        ImGui::SetCursorPos(posNow);
         if (m_reset_view_later == 0 && m_save_view) {
             d_viewLocation.setValue(getClipRect());
         }
