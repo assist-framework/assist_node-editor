@@ -193,18 +193,19 @@ void DataNodeGui::renderWidget() {
 
     if (m_widget_height<=widget->getMinimumHeight()) return;
 
-    double pos_x = (m_widget_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
-    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y ;
+    ImVec2 posNow = ImGui::GetCursorPos();
+
+    double pos_x = (posNow.x + m_widget_pos_x - view_rect.Min.x)/ed::GetCurrentZoom();
+    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y;
     double width = m_widget_width/ed::GetCurrentZoom();
     double height = m_widget_height/ed::GetCurrentZoom();
 
-    ImVec2 posNow = ImGui::GetCursorPos();
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
     std::string child_name = std::to_string(m_data->getId()) + std::string("Widget");
     ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
+//        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
         widget->draw(width-6,height-6);
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
