@@ -48,10 +48,7 @@ public:
         }
 
         void selectAction(NodeView * /*fw*/) override {
-        //	if (ed::IsNodeSelected(m_resize.getId()))
-        //	{
-            ed::SelectNode(m_node->getId(),true);
-            ed::DeselectNode(getId());
+
         }
 
         DataNodeGui * m_node;
@@ -64,7 +61,7 @@ public:
     , m_resize(this)
 	, d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
     {
-        m_resize.resize(d_size.getValue());
+        d_size.addCallback([=]() { m_resize.resize(d_size.getValue()); });
     }
 
 	virtual ~DataNodeGui() { }
@@ -102,8 +99,7 @@ public:
     const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
 
 	void resize(double w,double h) {
-        std::cout << "resize" << std::endl;
-		d_size.setValue(Vec2d(w,h));
+        d_size.setValue(Vec2d(w,h));
 	}
 
 	void resize(ImVec2 size) {

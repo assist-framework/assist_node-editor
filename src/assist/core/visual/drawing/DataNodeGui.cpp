@@ -7,6 +7,11 @@ namespace assist::visual
 
 void DataNodeGui::ResizeArea::draw(NodeView * fw)
 {
+    if (ed::IsNodeSelected(getId())) {
+        ed::SelectNode(m_node->getId(),true);
+        ed::DeselectNode(getId());
+    }
+
     const float RESIZE_PADDING = fw->p_resizePadding.getValue();
 
 	ed::SetNodePosition(getId(), ed::GetNodePosition(m_node->getId())+ ImVec2(-RESIZE_PADDING,-RESIZE_PADDING));
@@ -18,17 +23,8 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
 	builder.m_IsGroup = true;
 
-	double w = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().x,m_minimum_size.x + 20);
-	double h = std::max(builder.m_CurrentNode->m_GroupBounds.GetSize().y,m_minimum_size.y );
-
-//    w = std::min(m_size[0],w);
-//    h = std::min(m_size[1],h);
-//	if(!m_savedSizeApplied) //To apply saved size if loaded from view file
-//	{
-//		w = std::max(w, m_node->getSize()[0]);
-//		h = std::max(h, m_node->getSize()[1]);
-//		m_savedSizeApplied = true;
-//	}
+    double w = std::max((float) m_size[0]-16,m_minimum_size.x);
+    double h = std::max((float) m_size[1]-16,m_minimum_size.y);
 
 	ImVec2 size_resize(w ,h);
 
@@ -40,9 +36,6 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	ed::EndNode();
 	ImGui::PopStyleVar();
 	ed::PopStyleColor();
-
-//	m_node->resize(w,h);
-//    this->resize(ed::GetNodeSize(m_ID));
 }
 
 
@@ -103,26 +96,18 @@ void DataNodeGui::draw(NodeView * fw)
     float x_max = ImGui::GetCursorPosX();
     pin_out->draw(fw,valid,valid_alpha);
 
-	//text
-    if((x_max-x_min)>=(class_template_size + 20 ))
-    {
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5 - 20),pos.y));
-        ImGui::TextUnformatted(m_data->getName().c_str());
+    ImGui::SetCursorPos(ImVec2(x_min, pos.y));
+    ImGui::TextUnformatted(m_data->getName().c_str());
 
-        ImGui::SetCursorPos(
-                ImVec2(fmax(x_min,x_min + (x_max - x_min - class_template_size)*0.5  - 20 ), pos.y + 15));
+	//text
+    if((x_max-x_min)>=(class_template_size + 20 )) {
+        ImGui::SetCursorPos(ImVec2(x_min,pos.y + 15));
         ImGui::TextUnformatted(fullName.c_str());
     } else if((x_max-x_min)>=(short_template_size + 20 )) {
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y));
-        ImGui::TextUnformatted(m_data->getName().c_str());
-
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20), pos.y + 15 ));
+        ImGui::SetCursorPos(ImVec2(x_min,pos.y + 15));
         ImGui::TextUnformatted((m_data->getClassName() + std::string("<...>")).c_str());
     } else {
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20),pos.y));
-        ImGui::TextUnformatted(m_data->getName().c_str());
-
-        ImGui::SetCursorPos(ImVec2(fmax(x_min,x_min + (x_max - x_min - name_size)*0.5  - 20), pos.y + 15 ));
+        ImGui::SetCursorPos(ImVec2(x_min, pos.y + 15));
         ImGui::TextUnformatted(std::string("...").c_str());
     }
 
@@ -186,6 +171,7 @@ void DataNodeGui::draw(NodeView * fw)
     ImGui::PopStyleVar();
 	ed::PopStyleColor();
 
+//    m_resize.resize(d_size.getValue());
     m_resize.draw(fw);
 }
 
@@ -193,6 +179,10 @@ void DataNodeGui::draw(NodeView * fw)
 void DataNodeGui::renderWidget() {
     if (!m_need_draw) return;
     if (m_widget_width<=0) return;
+
+    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+    if (! view_rect.Overlaps(ImRect(m_widget_pos_x,m_widget_pos_y,m_widget_pos_x+m_widget_width,m_widget_pos_y+m_widget_height))) return;
+
     auto widget = m_data->internalData().get<WidgetData>();
 
     if (widget==NULL) {
@@ -202,29 +192,24 @@ void DataNodeGui::renderWidget() {
     }
 
     if (m_widget_height<=widget->getMinimumHeight()) return;
-    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 
-    if (view_rect.Overlaps(ImRect(m_widget_pos_x,m_widget_pos_y,m_widget_pos_x+m_widget_width,m_widget_pos_y+m_widget_height))) {
+    double pos_x = (m_widget_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
+    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y ;
+    double width = m_widget_width/ed::GetCurrentZoom();
+    double height = m_widget_height/ed::GetCurrentZoom();
 
-        double pos_x = (m_widget_pos_x-view_rect.Min.x)/ed::GetCurrentZoom()+8;
-        double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y ;
-        double width = m_widget_width/ed::GetCurrentZoom();
-        double height = m_widget_height/ed::GetCurrentZoom();
+    ImVec2 posNow = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-        ImVec2 posNow = ImGui::GetCursorPos();
-        ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
-        std::string child_name = std::to_string(m_data->getId()) + std::string("Widget");
-        ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
-
+    std::string child_name = std::to_string(m_data->getId()) + std::string("Widget");
+    ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-
         ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
         widget->draw(width-6,height-6);
         ImGui::SetWindowFontScale(1);
+    ImGui::EndChild();
 
-        ImGui::EndChild();
-        ImGui::SetCursorPos(posNow) ;
-    }
+    ImGui::SetCursorPos(posNow) ;
 }
 
 }
