@@ -143,16 +143,16 @@ void DataNodeGui::draw(NodeView * fw)
 
 
 	ImVec2 posHeader = ImGui::GetCursorScreenPos();
-	double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
+    double header_height = posHeader.y - pos.y + RESIZE_PADDING + RESIZE_PADDING;
 
 	double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
-    double padding_height = height() - (header_height + 16);
+    double padding_height = height() - (header_height);
     m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height));
 
 
     if (padding_height > ImGui::GetTextLineHeightWithSpacing()) {
         double widget_width = width() - 16 - RESIZE_PADDING - RESIZE_PADDING;
-        double widget_height = padding_height;
+        double widget_height = padding_height - 16;
 
         //these infos should not depend on the view since they may be shared byu other node editors
         m_widget_pos_x = posHeader.x;
