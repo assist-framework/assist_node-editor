@@ -66,7 +66,7 @@ public:
 
 	virtual ~DataNodeGui() { }
 
-	void draw(NodeView * fw) override;
+    void draw(NodeView * fw) override;
 
     void draw_links(NodeView * ) {}
 
