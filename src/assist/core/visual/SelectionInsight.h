@@ -8,8 +8,6 @@
 #include <utility>
 
 #include <assist/core/model/Base.h>
-
-#include <assist/core/visual/FlowView.h>
 #include <assist/core/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/core/visual/widget/WidgetFactory.h>
 #include <assist/core/helper/BackTrace.h>
@@ -29,9 +27,9 @@ public:
     , m_widget_draw(NULL)
 	{}
 
-    void draw(FlowView * fw) {
-        auto it_widget=fw->getSelectedNodes().find(m_widget_node);
-        if (it_widget==fw->getSelectedNodes().cend()) {
+    void draw() {
+        auto it_widget=getSelectedNodes().find(m_widget_node);
+        if (it_widget==getSelectedNodes().cend()) {
             m_widget_node = NULL;
             m_widget_draw = NULL;
         } else if (it_widget->second == false) {
@@ -45,21 +43,21 @@ public:
             Splitter("##Selection_Splitter", false, 4.0f, &m_height, &m_bottom_height, 200.0f, 100.0f);
             m_bottom_height=ImGui::GetWindowSize().y - m_height - 70;
             ImGui::BeginChild("SelectionInsight", ImVec2(0, m_height),true);
-                showSelection(fw);
+                showSelection();
             ImGui::EndChild();
 
             ImGui::BeginChild("WidgetInsight", ImVec2(0, m_bottom_height),true);
-                showWidget(fw);
+                showWidget();
             ImGui::EndChild();
 
         } else {
             ImGui::BeginChild("SelectionInsight", ImVec2(0, 0),true);
-                showSelection(fw);
+                showSelection();
             ImGui::EndChild();
         }
 	}
 
-    void showSelection(FlowView * fw) {
+    void showSelection() {
         double paneWidth = ImGui::GetWindowSize().x;
 		ImGui::GetWindowDrawList()->AddRectFilled(
 				ImGui::GetCursorScreenPos(),
@@ -69,10 +67,10 @@ public:
 		ImGui::Spacing(); ImGui::SameLine();
 		ImGui::TextUnformatted("Selection");
 
-        for (auto it = fw->getSelectedNodes().begin(); it != fw->getSelectedNodes().end(); ++it) {
+        for (auto it = getSelectedNodes().begin(); it != getSelectedNodes().end(); ++it) {
             if(it->second) {
 				core::BaseNode *node = it->first;
-                drawSelectedNode(fw,node);
+                drawSelectedNode(node);
 			}
         }
 	}
@@ -81,7 +79,7 @@ public:
             return ImGui::Selectable(name, (m_widget_draw!=NULL && m_widget_draw->getVoid() == data),ImGuiSelectableFlags_AllowDoubleClick);
     }
 
-    void drawSelectedNode(FlowView * fw,core::BaseNode * node) {
+    void drawSelectedNode(core::BaseNode * node) {
 		if (ImGui::TreeNode(node->getName().c_str())) {
             if (core::BaseDataContainer * dn = dynamic_cast<core::BaseDataContainer*>(node)) {
                 if (MenuSelect("Value",dn)) {
@@ -195,7 +193,7 @@ public:
 		}
 	}
 
-    void showWidget(FlowView * /*fw*/) {
+    void showWidget() {
         if (m_widget_node==NULL) return;
 
         std::string name = m_widget_node->getName() + "::" + m_widget_draw->getName();
@@ -204,10 +202,14 @@ public:
         m_widget_draw->draw(ImGui::GetWindowSize().x,m_bottom_height);
     }
 
+    std::map<core::BaseNode *, bool> & getSelectedNodes() { return m_selectedNodes; }
+
 private:
     float m_height,m_bottom_height;
     core::BaseNode * m_widget_node;
     BaseWidgetSplitDrawer::SPtr m_widget_draw;
+
+    std::map<core::BaseNode *, bool> m_selectedNodes;
 
 };
 

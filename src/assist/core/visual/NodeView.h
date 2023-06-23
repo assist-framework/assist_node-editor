@@ -1,7 +1,5 @@
 #pragma once
 
-#include <assist/core/visual/FlowView.h>
-
 #include <string>
 #include <vector>
 #include <map>
@@ -115,7 +113,7 @@ public:
 	}
 
 
-    void mouseDoubleClick(FlowView * /*fw*/) {
+    void mouseDoubleClick() {
         if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
@@ -161,7 +159,7 @@ public:
     }
 
 
-    void mouseClickPorts(FlowView * /*fw*/) {
+    void mouseClickPorts() {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             auto showLabel = [](const char* label, ImColor color)
             {
@@ -217,7 +215,7 @@ public:
         ed::EndCreate();
     }
 
-    void showTaskInsights(FlowView * /*fw*/)
+    void showTaskInsights()
     {
         static std::chrono::system_clock::time_point s_beginHoover;
 
@@ -281,7 +279,7 @@ public:
         */
     }
 
-    void menuDelete(FlowView * fw) {
+    void menuDelete() {
         if (ed::BeginDelete())
         {
             ed::LinkId linkId = 0;
@@ -303,7 +301,9 @@ public:
                     if (node_gui)
 					{
 						core::BaseNode* delNode = node_gui->getNode();
-						core::helper::Scheduler::executeLater([fw,delNode](){fw->getContext()->delObject(delNode);});
+                        core::helper::Scheduler::executeLater([delNode](){
+                            core::Context::getRootContext()->delObject(delNode);
+                        });
 					}
                 }
             }
@@ -342,7 +342,7 @@ public:
 //        return mapfactory;
 //    }
 
-    void contextMenu(FlowView * fw) {
+    void contextMenu() {
         static ImVec2 openPopupPosition;
 
         bool open = false;
@@ -366,7 +366,7 @@ public:
 
             core::BaseObjectDescription arg_data;
             if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data)) {
-                core::BaseDataNode * dataNode = fw->getContext()->createData(&arg_data);
+                core::BaseDataNode * dataNode = core::Context::getRootContext()->createData(&arg_data);
                 DataNodeGui* gui = new DataNodeGui(dataNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                 dataNode->internalData().set<BaseNodeGui>(gui);
@@ -374,7 +374,7 @@ public:
 
             core::BaseObjectDescription arg_task;
             if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task)) {
-                core::TaskNode * taskNode = fw->getContext()->createTask(&arg_task);
+                core::TaskNode * taskNode = core::Context::getRootContext()->createTask(&arg_task);
                 NodeTaskGui* gui = new NodeTaskGui(taskNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                 taskNode->internalData().set<BaseNodeGui>(gui);
@@ -390,7 +390,7 @@ public:
 
     }
 
-    virtual void newObjectCreated(FlowView* /*fw*/, core::BaseNode* node)
+    virtual void newObjectCreated(core::BaseNode* node)
 	{
 		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
 		core::TaskNode* taskNode;
@@ -410,11 +410,10 @@ public:
 
 	}
 
-    virtual void nodesDuplicated(FlowView* fw,
-                                 std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
+    virtual void nodesDuplicated(std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
                                  std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap) override
     {
-        auto & copiedNodes = fw->getSelectedNodes();
+        auto & copiedNodes = m_selectionPane.getSelectedNodes();
 
 		ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
 		ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
@@ -606,14 +605,11 @@ public:
 
 
 //        ImGui::SameLine();
-
-
-
     }
 
-    inline void ShowSelection(FlowView * fw) {
+    inline void ShowSelection() {
         //Gather the selected nodes from flow view
-        auto & selectedNodes = fw->getSelectedNodes();
+        auto & selectedNodes = m_selectionPane.getSelectedNodes();
         for(auto data : core::Context::getRootContext()->getDatas())
         {
             BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
@@ -641,11 +637,12 @@ public:
     }
 
 
-    inline void showWidgets(FlowView * fw) {
+    inline void showWidgets() {
 //        ImVec2 posNow = ImGui::GetCursorPos();
 
 //        ImGui::BeginChild("WidgetChild");
-        for (auto it=fw->getContext()->getDatas().cbegin();it!=fw->getContext()->getDatas().cend();it++) {
+
+        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) continue;
@@ -656,8 +653,8 @@ public:
 //        ImGui::SetCursorPos(posNow);
     }
 
-    inline void showNodes(FlowView * fw) {
-        for (auto it=fw->getContext()->getDatas().cbegin();it!=fw->getContext()->getDatas().cend();it++) {
+    inline void showNodes() {
+        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) {
@@ -668,7 +665,7 @@ public:
             gui->draw(this);
         }
 
-        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
             NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
 
             if (! gui) {
@@ -679,7 +676,7 @@ public:
             gui->draw(this);
         }
 
-        for (auto it=fw->getContext()->getTasks().cbegin();it!=fw->getContext()->getTasks().cend();it++) {
+        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
             NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
             if (gui) gui->draw_links(this);
         }
@@ -687,7 +684,7 @@ public:
 
 
 
-    void draw(FlowView * fw) override {
+    void draw() override {
         core::helper::AdvancedTimer::stepBegin("Node view");
 
         ImGui::BeginChild("NodeView");
@@ -702,14 +699,14 @@ public:
             ShowMenu();
             ShowStyleEditor();
             showPopup();
-            m_selectionPane.draw(fw);
+            m_selectionPane.draw();
         }
         ImGui::EndChild();
         ImGui::SameLine();
 
         ImGui::BeginChild("NodeView");
         ImGui::PushClipRect(ImGui::GetCursorScreenPos(),ImGui::GetContentRegionMaxAbs(),false);
-            showWidgets(fw);
+            showWidgets();
         ImGui::PopClipRect();
         ImGui::EndChild();
 
@@ -732,16 +729,16 @@ public:
             m_reset_view_later--;
 
         ed::Begin("Node editor");
-            showNodes(fw);
-            mouseClickPorts(fw);
-            mouseDoubleClick(fw);
-            contextMenu(fw);
-			showTaskInsights(fw);
-			menuDelete(fw);
+            showNodes();
+            mouseClickPorts();
+            mouseDoubleClick();
+            contextMenu();
+            showTaskInsights();
+            menuDelete();
 		ed::End();
 
-        processActions(fw);
-        processSelection(fw);
+        processActions();
+        processSelection();
 
         ImGui::EndChild();
 
@@ -750,8 +747,8 @@ public:
 		core::helper::AdvancedTimer::stepEnd("Node view");
     }
 
-    void processSelection(FlowView * fw) {
-        auto & selectedNodes = fw->getSelectedNodes();
+    void processSelection() {
+        auto & selectedNodes = m_selectionPane.getSelectedNodes();
         //Report the selected nodes to Flow view
         for(auto data : core::Context::getRootContext()->getDatas())
         {
@@ -767,7 +764,7 @@ public:
         }
     }
 
-    void processActions(FlowView * /*fw*/) {
+    void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
 
@@ -783,6 +780,8 @@ public:
     }
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
+
+
 
 private:
     GuiPinData * m_startLinkPin;
@@ -804,6 +803,8 @@ private:
     float m_rightPaneWidth;
 
     SelectionInsight m_selectionPane;
+
+
 };
 
 }
