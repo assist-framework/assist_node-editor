@@ -94,8 +94,9 @@ public:
 		p_borderWidth.addCallback([this](){
 			m_styleEditorChanded = true;
 		});
-//        d_viewLocation.addCallback([this](){
-//        });
+
+
+        memset(m_buffer,0,256);
     }
 
     ~NodeView()
@@ -363,11 +364,12 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
         if (ImGui::BeginPopup("Create New Node")) {
-            std::vector<char> buffer(256);
-            ImGui::InputText("##edit", buffer.data(), buffer.size());
+
+            ImGui::InputText("##edit", m_buffer, 256);
+            auto filter = to_lower(m_buffer);
 
             core::BaseObjectDescription arg_data;
-            if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data)) {
+            if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data, filter.c_str())) {
                 core::BaseDataNode * dataNode = core::Context::getRootContext()->createData(&arg_data);
                 DataNodeGui* gui = new DataNodeGui(dataNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -375,7 +377,7 @@ public:
             }
 
             core::BaseObjectDescription arg_task;
-            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task)) {
+            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task, filter.c_str())) {
                 core::TaskNode * taskNode = core::Context::getRootContext()->createTask(&arg_task);
                 NodeTaskGui* gui = new NodeTaskGui(taskNode);
                 gui->setPosition(openPopupPosition.x,openPopupPosition.y);
@@ -384,7 +386,7 @@ public:
 
 
             ImGui::EndPopup();
-        }
+        } else memset(m_buffer,0,256);
 
         ImGui::PopStyleVar();
 
@@ -812,7 +814,7 @@ private:
     SelectionInsight m_selectionPane;
 
     ImVec2 openPopupPosition;
-
+    char m_buffer[256];
 };
 
 }
