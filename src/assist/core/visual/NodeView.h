@@ -19,7 +19,7 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/visual/SelectionInsight.h>
 
-#define MINIMUM_SELECTION_WIDTH 5
+#define MINIMUM_SELECTION_WIDTH 1
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -343,7 +343,7 @@ public:
 //    }
 
     void contextMenu() {
-        static ImVec2 openPopupPosition;
+
 
         bool open = false;
         ed::Suspend();
@@ -355,14 +355,16 @@ public:
 
         ed::Resume();
 
-        if(open) openPopupPosition = ImGui::GetMousePos();
+        if(open)
+            openPopupPosition = ImGui::GetMousePos();
 
 
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
         if (ImGui::BeginPopup("Create New Node")) {
-            ImGui::InputText("##edit", buffer, 127);
+            std::vector<char> buffer(256);
+            ImGui::InputText("##edit", buffer.data(), buffer.size());
 
             core::BaseObjectDescription arg_data;
             if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data)) {
@@ -382,7 +384,7 @@ public:
 
 
             ImGui::EndPopup();
-        } else strcpy(buffer,"");
+        }
 
         ImGui::PopStyleVar();
 
@@ -586,8 +588,8 @@ public:
     }
 
     inline void ShowMenu() {
-        if(ImGui::Button("Fit View")) {
-            ed::NavigateToContent();
+        if(ImGui::Button("Hide")) {
+            p_selectionWidth.setValue(MINIMUM_SELECTION_WIDTH);
         }
 
         ImGui::SameLine();
@@ -595,12 +597,16 @@ public:
             m_showStyleEditor = true;
         }
 
-//        ImGui::SameLine();
+        if(ImGui::Button("Fit View")) {
+            ed::NavigateToContent();
+        }
+
+        ImGui::SameLine();
         if(ImGui::Button("Reload view")) {
             m_reset_view_later = 1;
         }
 
-        ImGui::SameLine();
+//        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
 
 
@@ -694,48 +700,39 @@ public:
         m_rightPaneWidth = ImGui::GetWindowWidth()-100-p_selectionWidth.getValue();
         Splitter("##Splitter", true, 4.0f, &(p_selectionWidth.beginEdit()), &m_rightPaneWidth, MINIMUM_SELECTION_WIDTH, MINIMUM_SELECTION_WIDTH);
 
-        ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), true);
+        ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
         if (p_selectionWidth.getValue()>MINIMUM_SELECTION_WIDTH) {
             ShowMenu();
             ShowStyleEditor();
-            showPopup();
             m_selectionPane.draw();
         }
         ImGui::EndChild();
         ImGui::SameLine();
 
-        ImGui::BeginChild("NodeView");
-        ImGui::PushClipRect(ImGui::GetCursorScreenPos(),ImGui::GetContentRegionMaxAbs(),false);
-            showWidgets();
-        ImGui::PopClipRect();
-        ImGui::EndChild();
+        ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
-        ImGui::BeginChild("NodeView");
-//        auto posNow = ImGui::GetCursorPos();
+        handleViewResetPosition();
+        showPopup();
+
+        auto posNow = ImGui::GetCursorPos();
+
+        showWidgets();
+
+//        ImGui::Text("Node View");
         ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
                                    d_viewLocation.getValue().Min.y,
                                    d_viewLocation.getValue().Max.x,
                                    d_viewLocation.getValue().Max.y);
-
-//        ImGui::SetCursorPos(posNow);
-        if (m_reset_view_later == 0 && m_save_view) {
-            d_viewLocation.setValue(getClipRect());
-        }
-
-        if (m_reset_view_later==1)
-            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
-
-        if (m_reset_view_later>0)
-            m_reset_view_later--;
+        ImGui::SetCursorPos(posNow);
 
         ed::Begin("Node editor");
             showNodes();
+            contextMenu();
             mouseClickPorts();
             mouseDoubleClick();
-            contextMenu();
             showTaskInsights();
             menuDelete();
-		ed::End();
+        ed::End();
 
         processActions();
         processSelection();
@@ -745,6 +742,18 @@ public:
         ImGui::EndChild();
 
 		core::helper::AdvancedTimer::stepEnd("Node view");
+    }
+
+    void handleViewResetPosition() {
+        if (m_reset_view_later == 0 && m_save_view) {
+            d_viewLocation.setValue(getClipRect());
+        }
+
+        if (m_reset_view_later==1)
+            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
+
+        if (m_reset_view_later>0)
+            m_reset_view_later--;
     }
 
     void processSelection() {
@@ -789,8 +798,6 @@ private:
 
     ax::NodeEditor::EditorContext* m_Editor;
 
-    char buffer[128];
-
     bool m_showStyleEditor;
     bool m_styleEditorChanded;
 
@@ -804,6 +811,7 @@ private:
 
     SelectionInsight m_selectionPane;
 
+    ImVec2 openPopupPosition;
 
 };
 

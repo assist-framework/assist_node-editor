@@ -39,6 +39,8 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 //	ImGui::PopStyleVar();
     ed::PopStyleColor();
     ed::PopStyleColor();
+
+//    m_size = m_node->d_size.getValue();
 }
 
 
@@ -147,14 +149,19 @@ void DataNodeGui::draw(NodeView * fw)
 
     double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
     double padding_height = height() - header_height;
-    m_resize.setMinimumSize(ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height + RESIZE_PADDING + RESIZE_PADDING));
+
+
+    ImVec2 minimumSize = ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height + RESIZE_PADDING + RESIZE_PADDING);
+    m_resize.setMinimumSize(minimumSize);
+    if (width()<minimumSize[0] || height()<minimumSize[1])
+        resize(minimumSize[0]+16,minimumSize[1]+22);
 
     double widget_width = width() - 16 - RESIZE_PADDING * 0.5;
     double widget_height = padding_height - 28 - RESIZE_PADDING * 0.5;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     m_widget_pos_x = posHeader.x + 6;
-    m_widget_pos_y = posHeader.y + header_height*ed::GetCurrentZoom() + 40;
+    m_widget_pos_y = posHeader.y + header_height + 20;
     m_widget_width = widget_width + 6 - RESIZE_PADDING * 0.5;
     m_widget_height = widget_height + 6 - RESIZE_PADDING * 0.5;
 

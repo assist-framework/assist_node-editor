@@ -56,11 +56,12 @@ public:
         Vec2d m_size;
     };
 
+    core::Params<Vec2d> d_size;
+
     DataNodeGui(core::BaseDataNode * node)
     : m_data(node)
     , m_resize(this)
-	, d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
-    {
+    , d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node")) {
         d_size.addCallback([=]() { m_resize.resize(d_size.getValue()); });
     }
 
@@ -118,10 +119,8 @@ public:
 
 private:
     core::BaseDataNode * m_data;
-//    PinIn m_input;
-//    PinOut m_output;
     ResizeArea m_resize;
-	core::Params<Vec2d> d_size;
+
     bool m_need_draw;
     double m_widget_pos_x,m_widget_pos_y;
     double m_widget_width,m_widget_height;
