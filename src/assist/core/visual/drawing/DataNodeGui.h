@@ -59,9 +59,9 @@ public:
     core::Params<Vec2d> d_size;
 
     DataNodeGui(core::BaseDataNode * node)
-    : m_data(node)
-    , m_resize(this)
-    , d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node")) {
+    : d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
+    , m_data(node)
+    , m_resize(this) {
         d_size.addCallback([=]() { m_resize.resize(d_size.getValue()); });
     }
 
