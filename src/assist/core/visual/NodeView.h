@@ -159,7 +159,118 @@ public:
     }
 
 
-    void mouseClickPorts() {
+	void testKeys()
+	{
+		//Ctrl+D
+		if(testCtrl_plus_Key(ImGuiKey_D))
+		{
+			std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap;
+			std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap;
+			auto & selectedNodes = m_selectionPane.getSelectedNodes();
+
+
+			//Node creation
+			for(auto node: selectedNodes)
+			{
+				if(!node.second) continue;
+
+				core::BaseNode* copiedNode = node.first->duplicateToContext();
+
+
+				core::TaskNode *copiedTaskNode;
+				core::BaseDataNode *copiedDataNode;
+				if ((copiedTaskNode = dynamic_cast<core::TaskNode *>(copiedNode))) {
+					taskParentChildMap[dynamic_cast<core::TaskNode *>(node.first)] = copiedTaskNode;
+				} else if ((copiedDataNode = dynamic_cast<core::BaseDataNode *>(copiedNode))) {
+					dataParentChildMap[dynamic_cast<core::BaseDataNode *>(node.first)] = copiedDataNode;
+				}
+			}
+
+			//link creation
+			for(std::pair<const core::TaskNode*,core::TaskNode*> currPC : taskParentChildMap)
+			{
+				for(auto & link : currPC.first->getInputLinks())
+				{
+					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+						core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
+
+					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+					if(! linkedInout) continue;
+					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
+					if (! tn) continue;
+
+					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
+						core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[tn]->getInOutputLinks()));
+
+				}
+				for(auto & link : currPC.first->getOutputLinks())
+				{
+					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+						core::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
+				}
+
+				for(auto & link : currPC.first->getInOutputLinks())
+				{
+					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+					{
+						core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
+						continue;
+					}
+
+					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+					if(! linkedInout) continue;
+					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
+					if (! tn) continue;
+
+					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
+						core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[tn]->getInOutputLinks()));
+					}
+				}
+
+//            for(auto & link : currPC.first->getSignal())
+//			{
+//                const std::set<core::BaseDataContainer*> linkedData = link->getLinked();
+//				for(auto linkedSignal : linkedData)
+//				{
+//                    std::cerr << "I DON'T KNOW HOW TO DUPLICATE SIGNALS .... PAUL ??? " << std::endl;
+//					auto destOwner = taskParentChildMap.find(dynamic_cast<core::TaskNode*>(linkedSignal->getOwner()));
+//					if( destOwner != taskParentChildMap.end())
+//						core::utils::getObjectFromName(link->getName(),currPC.second->getSignaIn())->connect(core::utils::getObjectFromName(linkedSignal->getName(),destOwner->second->getSignalOut()));
+
+//				}
+
+//			}
+			}
+
+			nodesDuplicated(taskParentChildMap,dataParentChildMap);
+
+			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
+												  {
+													  auto & selectedNodes = m_selectionPane.getSelectedNodes();
+													  //Select newly created nodes
+													  for(auto node : taskParentChildMap)
+													  {
+														  selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+														  selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+													  }
+													  for(auto node : dataParentChildMap)
+													  {
+														  selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+														  selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+													  }
+												  });
+		}
+
+
+
+	}
+
+
+
+	void mouseClickPorts() {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             auto showLabel = [](const char* label, ImColor color)
             {
@@ -727,11 +838,12 @@ public:
         ImGui::SetCursorPos(posNow);
 
         ed::Begin("Node editor");
-            showNodes();
-            contextMenu();
-            mouseClickPorts();
-            mouseDoubleClick();
-            showTaskInsights();
+			testKeys();
+			showNodes();
+			contextMenu();
+			mouseClickPorts();
+			mouseDoubleClick();
+			showTaskInsights();
             menuDelete();
         ed::End();
 
