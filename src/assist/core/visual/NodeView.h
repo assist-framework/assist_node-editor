@@ -14,6 +14,7 @@
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
 #include <assist/core/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/core/visual/BaseImWindow.h>
 #include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
 #include <assist/core/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
@@ -162,7 +163,7 @@ public:
 	void testKeys()
 	{
 		//Ctrl+D
-		if(testCtrl_plus_Key(ImGuiKey_D))
+		if(BaseImWindow::testCtrl_plus_Key(ImGuiKey_D))
 		{
 			std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap;
 			std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap;
