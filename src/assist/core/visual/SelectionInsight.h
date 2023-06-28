@@ -17,7 +17,7 @@
 
 namespace assist::visual {
 
-class SelectionInsight {
+class SelectionInsight : public WidgetSplitterContainer {
 public:
 
 	SelectionInsight()
@@ -26,6 +26,11 @@ public:
     , m_widget_node(NULL)
     , m_widget_draw(NULL)
 	{}
+
+    void deselectWidget() override {
+        m_widget_node = NULL;
+        m_widget_draw = NULL;
+    }
 
     void draw() {
         auto it_widget=getSelectedNodes().find(m_widget_node);
@@ -84,7 +89,7 @@ public:
             if (core::BaseDataContainer * dn = dynamic_cast<core::BaseDataContainer*>(node)) {
                 if (MenuSelect("Value",dn)) {
                     m_widget_node = node;
-                    auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitValueDrawer(dn));
+                    auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitValueDrawer(this,dn));
                     m_widget_draw = widget_draw;
 
 					if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
@@ -105,7 +110,7 @@ public:
 
                 if (MenuSelect(params->getName().c_str(),params)) {
                     m_widget_node = node;
-					auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitParamsDrawer(params));
+                    auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitParamsDrawer(this,params));
                     m_widget_draw = widget_draw;
 
 					if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
@@ -131,7 +136,7 @@ public:
                         if (MenuSelect(dataOut->getName().c_str(),dataOut))
 						{
                             m_widget_node = node;
-                            auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitDaraOutDrawer(dataOut));
+                            auto widget_draw = BaseWidgetSplitDrawer::SPtr(new WidgetSplitDataOutDrawer(this,dataOut));
                             m_widget_draw = widget_draw;
 
 							std::cout<<"Drawing dataout : "<<dataOut->getName()<<std::endl;
