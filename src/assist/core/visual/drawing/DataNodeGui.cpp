@@ -47,6 +47,9 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 
 void DataNodeGui::draw(NodeView * fw)
 {
+    auto data = m_data.lock();
+    if (!data) return;
+
     auto alpha = fw->p_alpha.getValue();
     ed::PushStyleColor(ed::StyleColor_NodeBg, fw->p_data_color.getValue());
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
@@ -77,20 +80,20 @@ void DataNodeGui::draw(NodeView * fw)
 	ed::SetNodePosition(getId(), ImVec2(getPosition()[0],getPosition()[1]));
     ImVec2 posc = ImGui::GetCursorPos();
 
-    std::string fullName = m_data->getClassName();
-    if (m_data->getTemplateName().size()) fullName += "<" + m_data->getTemplateName() + ">";
+    std::string fullName = data->getClassName();
+    if (data->getTemplateName().size()) fullName += "<" + data->getTemplateName() + ">";
 
-    std::string short_template_name = m_data->getClassName() + std::string("<...>");
+    std::string short_template_name = data->getClassName() + std::string("<...>");
 
     double class_template_size = ImGui::CalcTextSize(fullName.c_str()).x;
     double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
-	double name_size = ImGui::CalcTextSize(m_data->getName().c_str()).x;
+    double name_size = ImGui::CalcTextSize(data->getName().c_str()).x;
 
-	PinIn * pin_in = m_data->internalData().get_or_create<PinIn>(this);
-	PinOut * pin_out = m_data->internalData().get_or_create<PinOut>(this);
+    PinIn * pin_in = data->internalData().get_or_create<PinIn>(this);
+    PinOut * pin_out = data->internalData().get_or_create<PinOut>(this);
 
-    bool valid = m_data->isValid();
+    bool valid = data->isValid();
     int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
 
 	//pins
@@ -102,7 +105,7 @@ void DataNodeGui::draw(NodeView * fw)
     pin_out->draw(fw,valid,valid_alpha);
 
     ImGui::SetCursorPos(ImVec2(x_min, posc.y));
-    ImGui::TextUnformatted(m_data->getName().c_str());
+    ImGui::TextUnformatted(data->getName().c_str());
 
 	//text
     if((x_max-x_min)>=(class_template_size + 20 )) {
@@ -110,13 +113,13 @@ void DataNodeGui::draw(NodeView * fw)
         ImGui::TextUnformatted(fullName.c_str());
     } else if((x_max-x_min)>=(short_template_size + 20 )) {
         ImGui::SetCursorPos(ImVec2(x_min,posc.y + 15));
-        ImGui::TextUnformatted((m_data->getClassName() + std::string("<...>")).c_str());
+        ImGui::TextUnformatted((data->getClassName() + std::string("<...>")).c_str());
     } else {
         ImGui::SetCursorPos(ImVec2(x_min, posc.y + 15));
         ImGui::TextUnformatted(std::string("...").c_str());
     }
 
-    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",getNode()->getParams()));
+    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",data->getParams()));
     ImVec2 tempPose = ImGui::GetCursorPos();
     ImGui::PushID(save);
 
@@ -180,18 +183,21 @@ void DataNodeGui::draw(NodeView * fw)
 
 
 void DataNodeGui::renderWidget() {
+    auto data = m_data.lock();
+    if (!data) return;
+
     if (!m_need_draw) return;
     if (m_widget_width<=0) return;
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(m_widget_pos_x,m_widget_pos_y,m_widget_pos_x+m_widget_width,m_widget_pos_y+m_widget_height))) return;
 
-    auto widget = m_data->internalData().get<WidgetData>();
+    auto widget = data->internalData().get<WidgetData>();
 
     if (widget==NULL) {
-        widget = WidgetFactory::getFactory()->create(m_data);
+        widget = WidgetFactory::getFactory()->create(data.get());
         if (widget == NULL) return;
-        m_data->internalData().set<WidgetData>(widget);
+        data->internalData().set<WidgetData>(widget);
     }
 
     if (m_widget_height<=widget->getMinimumHeight()) return;
@@ -208,7 +214,7 @@ void DataNodeGui::renderWidget() {
 
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-    std::string child_name = std::to_string(m_data->getId()) + std::string("Widget");
+    std::string child_name = std::to_string(data->getId()) + std::string("Widget");
     ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
 //        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));

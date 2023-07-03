@@ -119,38 +119,74 @@ public:
         {
             if(ed::IsNodeSelected(ed::GetHoveredNode()))
             {
-				auto* obj = ed::GetHoveredNode().AsPointer<BaseNodeGui>()->getNode();
-				if(core::TaskNode * taskNode = dynamic_cast<core::TaskNode*>(obj))
+                BaseNodeGui * nodegui = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
+                core::BaseNode::WPtr obj = nodegui->getNode();
+                auto o = obj.lock();
+                if (! o) return;
+                void * addrpopup = o.get();
+
+                if(core::TaskNode::SPtr taskNode = std::dynamic_pointer_cast<core::TaskNode>(o))
 				{
 					auto widget_drawInternal = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInternalTasks(taskNode));
 					auto widget_drawInfo = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInfos(&(taskNode->getInternalStream())));
 
-					m_popup[obj] = [obj,widget_drawInternal,widget_drawInfo]()
+                    m_popup[addrpopup] = [this,obj,addrpopup,widget_drawInternal,widget_drawInfo]()
 					{
-						ImGui::BeginTabBar(obj->getName().c_str());
-						if (ImGui::BeginTabItem("Prametrize"))
-						{
-							visual::parametrize(obj);
-							ImGui::EndTabItem();
-						}
-						if (ImGui::BeginTabItem("InternalTasks"))
-						{
-							widget_drawInternal->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-							ImGui::EndTabItem();
-						}
-						if (ImGui::BeginTabItem("Infos"))
-						{
-							widget_drawInfo->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-							ImGui::EndTabItem();
-						}
-						ImGui::EndTabBar();
+                        auto o = obj.lock();
+                        if (! o) {
+                            m_popup.erase(addrpopup);
+                            return;
+                        }
+
+                        bool draw = true;
+                        if (ImGui::Begin(o->getName().c_str(), &draw))
+                        {
+                            ImGui::BeginTabBar(o->getName().c_str());
+                            if (ImGui::BeginTabItem("Prametrize"))
+                            {
+                                visual::parametrize(o.get());
+                                ImGui::EndTabItem();
+                            }
+                            if (ImGui::BeginTabItem("InternalTasks"))
+                            {
+                                widget_drawInternal->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+                                ImGui::EndTabItem();
+                            }
+                            if (ImGui::BeginTabItem("Infos"))
+                            {
+                                widget_drawInfo->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+                                ImGui::EndTabItem();
+                            }
+                            ImGui::EndTabBar();
+                        }
+                        ImGui::End();
+
+                        if (!draw) {
+                            m_popup.erase(addrpopup);
+                        }
 					};
 
 
-				}
-				else
-				{
-					m_popup[obj] = [obj](){visual::parametrize(obj);};
+                } else {
+                    m_popup[addrpopup] = [this,addrpopup,obj](){
+                        auto o = obj.lock();
+                        if (! o) {
+                            m_popup.erase(addrpopup);
+                            return;
+                        }
+
+                        bool draw = true;
+                        if (ImGui::Begin(o->getName().c_str(), &draw))
+                        {
+                            visual::parametrize(o.get());
+                        }
+
+                        ImGui::End();
+
+                        if (!draw) {
+                            m_popup.erase(addrpopup);
+                        }
+                    };
 				}
 
 
@@ -165,36 +201,46 @@ public:
 		//Ctrl+D
 		if(BaseImWindow::testCtrl_plus_Key(ImGuiKey_D))
 		{
-			std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap;
-			std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap;
-			auto & selectedNodes = m_selectionPane.getSelectedNodes();
+
+
+            std::unordered_map<core::TaskNode*,core::TaskNode::SPtr> taskParentChildMap;
+            std::unordered_map<core::BaseDataNode*,core::BaseDataNode::SPtr> dataParentChildMap;
+
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
 
 
 			//Node creation
-			for(auto node: selectedNodes)
-			{
-				if(!node.second) continue;
+            for(auto node: selectedNodes) {
+                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                if (!nodegui) continue;
 
-				core::BaseNode* copiedNode = node.first->duplicateToContext();
+                auto n = nodegui->getNode().lock();
+                if (!n) continue;
+
+                core::BaseNode::SPtr copiedNode = n->duplicateToContext().lock();
 
 
-				core::TaskNode *copiedTaskNode;
-				core::BaseDataNode *copiedDataNode;
-				if ((copiedTaskNode = dynamic_cast<core::TaskNode *>(copiedNode))) {
-					taskParentChildMap[dynamic_cast<core::TaskNode *>(node.first)] = copiedTaskNode;
-				} else if ((copiedDataNode = dynamic_cast<core::BaseDataNode *>(copiedNode))) {
-					dataParentChildMap[dynamic_cast<core::BaseDataNode *>(node.first)] = copiedDataNode;
+                core::TaskNode::SPtr copiedTaskNode;
+                core::BaseDataNode::SPtr copiedDataNode;
+                if ((copiedTaskNode = std::dynamic_pointer_cast<core::TaskNode>(copiedNode))) {
+                    taskParentChildMap[dynamic_cast<core::TaskNode *>(n.get())] = copiedTaskNode;
+                } else if ((copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(copiedNode))) {
+                    dataParentChildMap[dynamic_cast<core::BaseDataNode *>(n.get())] = copiedDataNode;
 				}
 			}
 
 			//link creation
-			for(std::pair<const core::TaskNode*,core::TaskNode*> currPC : taskParentChildMap)
+            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
 			{
 				for(auto & link : currPC.first->getInputLinks())
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-						core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData]);
+                        core::utils::getObjectFromName(link->getName(),
+                                                       currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData].get());
 
 					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
 					if(! linkedInout) continue;
@@ -209,7 +255,8 @@ public:
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-						core::utils::getObjectFromName(link->getName(),currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData]);
+                        core::utils::getObjectFromName(link->getName(),
+                                                       currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData].get());
 				}
 
 				for(auto & link : currPC.first->getInOutputLinks())
@@ -217,7 +264,7 @@ public:
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 					{
-						core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData]);
+                        core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData].get());
 						continue;
 					}
 
@@ -246,28 +293,25 @@ public:
 //			}
 			}
 
-			nodesDuplicated(taskParentChildMap,dataParentChildMap);
+//			nodesDuplicated(taskParentChildMap,dataParentChildMap);
 
-			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
-												  {
-													  auto & selectedNodes = m_selectionPane.getSelectedNodes();
-													  //Select newly created nodes
-													  for(auto node : taskParentChildMap)
-													  {
-														  selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-														  selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-													  }
-													  for(auto node : dataParentChildMap)
-													  {
-														  selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-														  selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-													  }
-												  });
-		}
-
-
-
-	}
+//			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
+//              {
+//                  auto & selectedNodes = m_selectionPane.getSelectedNodes();
+//                  //Select newly created nodes
+//                  for(auto node : taskParentChildMap)
+//                  {
+//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+//                  }
+//                  for(auto node : dataParentChildMap)
+//                  {
+//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+//                  }
+//              });
+        }
+    }
 
 
 
@@ -412,9 +456,13 @@ public:
                     BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
                     if (node_gui)
 					{
-						core::BaseNode* delNode = node_gui->getNode();
+                        core::BaseNode::WPtr delNode = node_gui->getNode();
+
                         core::helper::Scheduler::executeLater([delNode](){
-                            core::Context::getRootContext()->delObject(delNode);
+                            auto n = delNode.lock();
+                            if (!n) return;
+
+                            core::Context::getRootContext()->delObject(n);
                         });
 					}
                 }
@@ -481,18 +529,24 @@ public:
 
             core::BaseObjectDescription arg_data;
             if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data, filter.c_str())) {
-                core::BaseDataNode * dataNode = core::Context::getRootContext()->createData(&arg_data);
-                DataNodeGui* gui = new DataNodeGui(dataNode);
-                gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                dataNode->internalData().set<BaseNodeGui>(gui);
+                core::BaseDataNode::WPtr dataNode = core::Context::getRootContext()->createData(&arg_data);
+                auto n = dataNode.lock();
+                if (n) {
+                    DataNodeGui* gui = new DataNodeGui(dataNode);
+                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                    n->internalData().set<BaseNodeGui>(gui);
+                }
             }
 
             core::BaseObjectDescription arg_task;
             if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task, filter.c_str())) {
-                core::TaskNode * taskNode = core::Context::getRootContext()->createTask(&arg_task);
-                NodeTaskGui* gui = new NodeTaskGui(taskNode);
-                gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                taskNode->internalData().set<BaseNodeGui>(gui);
+                core::TaskNode::WPtr taskNode = core::Context::getRootContext()->createTask(&arg_task);
+                auto t = taskNode.lock();
+                if (t) {
+                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
+                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                    t->internalData().set<BaseNodeGui>(gui);
+                }
             }
 
 
@@ -505,71 +559,71 @@ public:
 
     }
 
-    virtual void newObjectCreated(core::BaseNode* node)
-	{
-		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-		core::TaskNode* taskNode;
-		core::BaseDataNode* dataNode;
-		if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
-		{
-			NodeTaskGui* gui = new NodeTaskGui(taskNode);
-			gui->setPosition(viewRect.GetCenter());
-			taskNode->internalData().set<BaseNodeGui>(gui);
-		}
-		else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
-		{
-			DataNodeGui* gui = new DataNodeGui(dataNode);
-			gui->setPosition(viewRect.GetCenter());
-			dataNode->internalData().set<BaseNodeGui>(gui);
-		}
+//    virtual void newObjectCreated(core::BaseNode* node)
+//	{
+//		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+//		core::TaskNode* taskNode;
+//		core::BaseDataNode* dataNode;
+//		if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
+//		{
+//			NodeTaskGui* gui = new NodeTaskGui(taskNode);
+//			gui->setPosition(viewRect.GetCenter());
+//			taskNode->internalData().set<BaseNodeGui>(gui);
+//		}
+//		else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
+//		{
+//			DataNodeGui* gui = new DataNodeGui(dataNode);
+//			gui->setPosition(viewRect.GetCenter());
+//			dataNode->internalData().set<BaseNodeGui>(gui);
+//		}
 
-	}
+//	}
 
-    virtual void nodesDuplicated(std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
-                                 std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap) override
-    {
-        auto & copiedNodes = m_selectionPane.getSelectedNodes();
+//    virtual void nodesDuplicated(std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
+//                                 std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap) override
+//    {
+//        auto & copiedNodes = m_selectionPane.getSelectedNodes();
 
-		ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
-		ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
-		for(auto node : copiedNodes)
-		{
-            if(!node.second) continue;
+//		ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
+//		ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
+//		for(auto node : copiedNodes)
+//		{
+//            if(!node.second) continue;
 
-			BaseNodeGui* nodeGui = node.first->internalData().get<BaseNodeGui>();
-			ImVec2 NodePose = ImVec2(nodeGui->getPosition().x(),nodeGui->getPosition().y());
-			ImVec2 NodeSize = ed::GetNodeSize(nodeGui->getId());
-			if(nodeGui)
-			{
-				if(NodePose.x<topLeft.x)
-					topLeft.x = NodePose.x;
-				if(NodePose.y<topLeft.y)
-					topLeft.y = NodePose.y;
+//			BaseNodeGui* nodeGui = node.first->internalData().get<BaseNodeGui>();
+//			ImVec2 NodePose = ImVec2(nodeGui->getPosition().x(),nodeGui->getPosition().y());
+//			ImVec2 NodeSize = ed::GetNodeSize(nodeGui->getId());
+//			if(nodeGui)
+//			{
+//				if(NodePose.x<topLeft.x)
+//					topLeft.x = NodePose.x;
+//				if(NodePose.y<topLeft.y)
+//					topLeft.y = NodePose.y;
 
-				if((NodePose+NodeSize).x>bottomRight.x)
-					bottomRight.x = (NodePose+NodeSize).x;
-				if((NodePose+NodeSize).y>bottomRight.y)
-					bottomRight.y = (NodePose+NodeSize).y;
-			}
+//				if((NodePose+NodeSize).x>bottomRight.x)
+//					bottomRight.x = (NodePose+NodeSize).x;
+//				if((NodePose+NodeSize).y>bottomRight.y)
+//					bottomRight.y = (NodePose+NodeSize).y;
+//			}
 
-		}
+//		}
 
 
-		ImVec2 copiedTopLeft = ImVec2(bottomRight.x,topLeft.y /*+ 0.2*(bottomRight.y-topLeft.y)*/);
+//		ImVec2 copiedTopLeft = ImVec2(bottomRight.x,topLeft.y /*+ 0.2*(bottomRight.y-topLeft.y)*/);
 
-		//Node creation
-		for(auto node : taskParentChildMap)
-		{
-            node.second->internalData().set<BaseNodeGui>(new NodeTaskGui(node.second));
-            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
-        }
-		for(auto node : dataParentChildMap)
-		{
-            node.second->internalData().set<BaseNodeGui>(new DataNodeGui(node.second));
-            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
-        }
+//		//Node creation
+//		for(auto node : taskParentChildMap)
+//		{
+//            node.second->internalData().set<BaseNodeGui>(new NodeTaskGui(node.second));
+//            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
+//        }
+//		for(auto node : dataParentChildMap)
+//		{
+//            node.second->internalData().set<BaseNodeGui>(new DataNodeGui(node.second));
+//            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
+//        }
 
-    }
+//    }
 
     void ShowStyleEditor() {
 		auto& editorStyle = ed::GetStyle();
@@ -657,43 +711,10 @@ public:
     }
 
     void showPopup() {
-		std::map<assist::core::BaseNode*,std::function<void()> > popup = m_popup;
-
-		std::vector<assist::core::BaseNode*> deleted;
-        for (auto it=popup.cbegin();it!=popup.cend();it++)
-		{
-
-			if (!core::Context::getRootContext()->isObjectInGlobalContext(it->first))
-			{
-				deleted.push_back(it->first);
-				continue;
-			}
-
-            bool draw = true;
-            if (!ImGui::Begin((*it).first->getName().c_str(), &draw))
-            {
-				deleted.push_back(it->first);
-                ImGui::End();
-                continue;
-            }
-
-            if (!draw) {
-				deleted.push_back(it->first);
-                ImGui::End();
-				continue;
-            }
-
-			it->second();
-
-            ImGui::End();
+        std::map<void*,std::function<void()> > popup = m_popup;
+        for (auto it=popup.cbegin();it!=popup.cend();it++) {
+            it->second();
         }
-		for (auto node : deleted)
-		{
-			m_popup.erase(node);
-		}
-
-//        m_draw &= m_drawFunction();
-//        ImGui::End();
     }
 
     const ImRect& getClipRect() {
@@ -726,34 +747,34 @@ public:
 //        ImGui::SameLine();
     }
 
-    inline void ShowSelection() {
-        //Gather the selected nodes from flow view
-        auto & selectedNodes = m_selectionPane.getSelectedNodes();
-        for(auto data : core::Context::getRootContext()->getDatas())
-        {
-            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
-            if(!nodeGui)
-                continue;
-            if(selectedNodes[data] )
-            {
-                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true); //If you select the object every time, a segfault happends when deleting the node.
-            }
-            else
-                ed::DeselectNode(nodeGui->getId());
-        }
-        for(auto task : core::Context::getRootContext()->getTasks())
-        {
-            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
-            if(!nodeGui)
-                continue;
-            if(selectedNodes[task])
-            {
-                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true);
-            }
-            else
-                ed::DeselectNode(nodeGui->getId());
-        }
-    }
+//    inline void ShowSelection() {
+//        //Gather the selected nodes from flow view
+//        auto & selectedNodes = m_selectionPane.getSelectedNodes();
+//        for(auto data : core::Context::getRootContext()->getDatas())
+//        {
+//            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
+//            if(!nodeGui)
+//                continue;
+//            if(selectedNodes[data] )
+//            {
+//                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true); //If you select the object every time, a segfault happends when deleting the node.
+//            }
+//            else
+//                ed::DeselectNode(nodeGui->getId());
+//        }
+//        for(auto task : core::Context::getRootContext()->getTasks())
+//        {
+//            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
+//            if(!nodeGui)
+//                continue;
+//            if(selectedNodes[task])
+//            {
+//                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true);
+//            }
+//            else
+//                ed::DeselectNode(nodeGui->getId());
+//        }
+//    }
 
 
     inline void showWidgets() {
@@ -849,7 +870,7 @@ public:
         ed::End();
 
         processActions();
-        processSelection();
+//        processSelection();
 
         ImGui::EndChild();
 
@@ -870,22 +891,22 @@ public:
             m_reset_view_later--;
     }
 
-    void processSelection() {
-        auto & selectedNodes = m_selectionPane.getSelectedNodes();
-        //Report the selected nodes to Flow view
-        for(auto data : core::Context::getRootContext()->getDatas())
-        {
-            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
-            if(nodeGui)
-                selectedNodes[data] = ed::IsNodeSelected(nodeGui->getId());
-        }
-        for(auto task : core::Context::getRootContext()->getTasks())
-        {
-            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
-            if(nodeGui)
-                selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
-        }
-    }
+//    void processSelection() {
+//        auto & selectedNodes = m_selectionPane.getSelectedNodes();
+//        //Report the selected nodes to Flow view
+//        for(auto data : core::Context::getRootContext()->getDatas())
+//        {
+//            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
+//            if(nodeGui)
+//                selectedNodes[data] = ed::IsNodeSelected(nodeGui->getId());
+//        }
+//        for(auto task : core::Context::getRootContext()->getTasks())
+//        {
+//            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
+//            if(nodeGui)
+//                selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
+//        }
+//    }
 
     void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
@@ -915,7 +936,7 @@ private:
     bool m_showStyleEditor;
     bool m_styleEditorChanded;
 
-    std::map<assist::core::BaseNode*,std::function<void()> > m_popup;
+    std::map<void* ,std::function<void()> > m_popup;
 
     unsigned m_reset_view_later;
 

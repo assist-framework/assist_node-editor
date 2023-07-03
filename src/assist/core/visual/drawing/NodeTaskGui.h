@@ -12,7 +12,7 @@ namespace assist::visual {
 class NodeTaskGui : public BaseNodeGui {
 public:
 
-    NodeTaskGui(core::TaskNode * node)
+    NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node) {
         m_show_temrinal = false;
     }
@@ -37,10 +37,10 @@ public:
         setPosition(pos.x,pos.y);
     }
 
-    core::BaseNode * getNode() override { return m_node; }
+    core::BaseNode::WPtr getNode() override { return m_node; }
 
 private:
-    core::TaskNode * m_node;
+    core::TaskNode::WPtr m_node;
     float m_right_column;
     bool m_show_temrinal;
 };

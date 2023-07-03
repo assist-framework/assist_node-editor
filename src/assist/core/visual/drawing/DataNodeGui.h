@@ -24,7 +24,7 @@ public:
         : m_node(node)
 		{}
 
-        virtual core::BaseNode * getNode() { return m_node->m_data; }
+        virtual core::BaseNode::WPtr getNode() { return m_node->m_data; }
 
         void draw(NodeView * fw) override ;
 
@@ -58,7 +58,7 @@ public:
 
     core::Params<Vec2d> d_size;
 
-    DataNodeGui(core::BaseDataNode * node)
+    DataNodeGui(core::BaseDataNode::WPtr node)
     : d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
     , m_data(node)
     , m_resize(this) {
@@ -71,9 +71,9 @@ public:
 
     void draw_links(NodeView * ) {}
 
-    core::BaseNode * getNode() override { return m_data; }
+    core::BaseNode::WPtr getNode() override { return m_data; }
 
-    core::BaseDataNode * getDataNode() { return m_data; }
+    core::BaseDataNode::WPtr getDataNode() { return m_data; }
 
     void dragAction(NodeView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
@@ -84,10 +84,14 @@ public:
 
 //    void selectAction(NodeView * /*fw*/) override {}
 
-    core::BaseDataContainer* getData() override { return m_data; }
+    core::BaseDataContainer * getData() override {
+        auto data = m_data.lock();
+        if (data) return data.get();
+        return NULL;
+    }
 
     bool canConnect(Connectable * c) override {
-        if (c->getData() != NULL) return false;
+        if (! c->getData()) return false;
         return c->canConnect(this);
     }
 
@@ -97,7 +101,10 @@ public:
 
     void disconnect(Connectable * ) override {}
 
-    const std::type_info & getTypeInfo() const { return m_data->getTypeInfo(); }
+    const std::type_info & getTypeInfo() const {
+        if (!m_data.lock()) return typeid(NULL);
+        return m_data.lock()->getTypeInfo();
+    }
 
 	void resize(double w,double h) {
         d_size.setValue(Vec2d(w,h));
@@ -118,7 +125,7 @@ public:
     void renderWidget();
 
 private:
-    core::BaseDataNode * m_data;
+    core::BaseDataNode::WPtr m_data;
     ResizeArea m_resize;
 
     bool m_need_draw;

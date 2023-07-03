@@ -28,7 +28,7 @@ public:
 
 //    virtual std::string getName() = 0;
 
-    virtual core::BaseNode * getNode() = 0;
+    virtual core::BaseNode::WPtr getNode() = 0;
 
 
     inline ed::NodeId getId() { return m_ID; }
