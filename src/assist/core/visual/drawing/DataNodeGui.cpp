@@ -119,7 +119,7 @@ void DataNodeGui::draw(NodeView * fw)
         ImGui::TextUnformatted(std::string("...").c_str());
     }
 
-    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(core::utils::getObjectFromName("saveValue",data->getParams()));
+    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(data->getParam("saveValue"));
     ImVec2 tempPose = ImGui::GetCursorPos();
     ImGui::PushID(save);
 

@@ -250,8 +250,7 @@ public:
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        core::utils::getObjectFromName(link->getName(),
-                                                       currPC.second->getInputLinks())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getInputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
 
 					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
 					if(! linkedInout) continue;
@@ -259,15 +258,14 @@ public:
 					if (! tn) continue;
 
 					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
-						core::utils::getObjectFromName(link->getName(),currPC.second->getInputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[tn]->getInOutputLinks()));
+                        currPC.second->getInputLink(link->getName())->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()));
 
 				}
 				for(auto & link : currPC.first->getOutputLinks())
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        core::utils::getObjectFromName(link->getName(),
-                                                       currPC.second->getOutputLinks())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getOutputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
 				}
 
 				for(auto & link : currPC.first->getInOutputLinks())
@@ -275,7 +273,7 @@ public:
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 					{
-                        core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getInOutputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
 						continue;
 					}
 
@@ -285,7 +283,7 @@ public:
 					if (! tn) continue;
 
 					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
-						core::utils::getObjectFromName(link->getName(),currPC.second->getInOutputLinks())->connect(core::utils::getObjectFromName(linkedInout->getName(),taskParentChildMap[tn]->getInOutputLinks()));
+                        currPC.second->getInOutputLink(link->getName())->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()));
 					}
 				}
 
