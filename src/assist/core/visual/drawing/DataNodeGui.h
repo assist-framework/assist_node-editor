@@ -84,14 +84,11 @@ public:
 
 //    void selectAction(NodeView * /*fw*/) override {}
 
-    core::BaseDataContainer * getData() override {
-        auto data = m_data.lock();
-        if (data) return data.get();
-        return NULL;
+    core::BaseDataContainer::WPtr getData() override {
+        return m_data;
     }
 
     bool canConnect(Connectable * c) override {
-        if (! c->getData()) return false;
         return c->canConnect(this);
     }
 

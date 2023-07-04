@@ -119,9 +119,11 @@ void DataNodeGui::draw(NodeView * fw)
         ImGui::TextUnformatted(std::string("...").c_str());
     }
 
-    core::Params<bool>* save = dynamic_cast<core::Params<bool>*>(data->getParam("saveValue"));
+    auto p = data->getParam("saveValue").lock();
+    core::Params<bool>::SPtr save = std::dynamic_pointer_cast<core::Params<bool>>(p);
+
     ImVec2 tempPose = ImGui::GetCursorPos();
-    ImGui::PushID(save);
+    ImGui::PushID(save.get());
 
     if((x_max-x_min) > (ImGui::CalcTextSize(" Save ").x + fmax(name_size,class_template_size) + 20))
     {
@@ -195,7 +197,7 @@ void DataNodeGui::renderWidget() {
     auto widget = data->internalData().get<WidgetData>();
 
     if (widget==NULL) {
-        widget = WidgetFactory::getFactory()->create(data.get());
+        widget = WidgetFactory::getFactory()->create(data);
         if (widget == NULL) return;
         data->internalData().set<WidgetData>(widget);
     }

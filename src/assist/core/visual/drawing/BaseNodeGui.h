@@ -56,12 +56,9 @@ public:
 
     std::string getInternalDataName() { return "BaseNodeGui"; }
 
-
 	const Vec2d & getPosition() {
 		return d_position.getValue();
 	}
-
-
 
 	inline void setPosition(double x,double y) {
 		d_position.setValue(Vec2d(x,y));

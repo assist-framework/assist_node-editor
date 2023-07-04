@@ -144,7 +144,7 @@ public:
                             ImGui::BeginTabBar(o->getName().c_str());
                             if (ImGui::BeginTabItem("Prametrize"))
                             {
-                                visual::parametrize(o.get());
+                                visual::parametrize(o);
                                 ImGui::EndTabItem();
                             }
                             if (ImGui::BeginTabItem("InternalTasks"))
@@ -178,7 +178,7 @@ public:
                         bool draw = true;
                         if (ImGui::Begin(o->getName().c_str(), &draw))
                         {
-                            visual::parametrize(o.get());
+                            visual::parametrize(o);
                         }
 
                         ImGui::End();
@@ -250,7 +250,7 @@ public:
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        currPC.second->getInputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
 
 					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
 					if(! linkedInout) continue;
@@ -258,14 +258,14 @@ public:
 					if (! tn) continue;
 
 					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
-                        currPC.second->getInputLink(link->getName())->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()));
+                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
 
 				}
 				for(auto & link : currPC.first->getOutputLinks())
 				{
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        currPC.second->getOutputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
 				}
 
 				for(auto & link : currPC.first->getInOutputLinks())
@@ -273,7 +273,7 @@ public:
 					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
 					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
 					{
-                        currPC.second->getInOutputLink(link->getName())->connect(dataParentChildMap[linkedData].get());
+                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
 						continue;
 					}
 
@@ -283,7 +283,7 @@ public:
 					if (! tn) continue;
 
 					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
-                        currPC.second->getInOutputLink(link->getName())->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()));
+                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
 					}
 				}
 
@@ -357,8 +357,8 @@ public:
                         m_endLinkPin = endPin;
                     } else {
                         std::string error_msg("x Incompatible Pin Type :\n");
-                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
-                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
+                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string(":") + std::to_string(startPin->type()) + std::string("\n");
+                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string(":") + std::to_string(endPin->type()) + std::string("\n");
                         showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;

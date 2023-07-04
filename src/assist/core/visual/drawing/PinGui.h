@@ -11,7 +11,7 @@ class NodeView;
 class Connectable : public core::Base {
 public:
 
-    virtual core::BaseDataContainer * getData() = 0;
+    virtual core::BaseDataContainer::WPtr getData() = 0;
 
     virtual bool canConnect(Connectable * c) = 0;
 
@@ -59,10 +59,10 @@ public:
     const std::type_info & getTypeInfo() { return m_info; }
 
     inline Connectable * getOwner() { return m_owner; }
-protected:
 
     virtual bool type() = 0; // true input / false output
 
+protected:
     ed::PinId m_ID;
     Connectable * m_owner;
 
