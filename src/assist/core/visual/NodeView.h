@@ -386,48 +386,57 @@ public:
 
         GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
 
-        if(pin == NULL)
-        {
+        if(pin == NULL) {
             s_beginHoover = std::chrono::system_clock::now();
             return;
         }
-/*
+
+        if (pin->type()) return;
+
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - s_beginHoover).count() > 500)
         {
-            core::BaseLink * baseLink;
+            core::BaseDataContainer::SPtr data = pin->getOwner()->getData().lock();
+            if (! data) return;
 
-            DataLinkInput *linkIn;
-            SignalPinGui *signalIn;
-            if ((linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))) {
-                baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
-            } else if ((signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))) {
-                baseLink = dynamic_cast<core::Signal*>(signalIn->getOwner());
-            } else {
-                return;
-            }
-            core::TaskNode *taskNode = dynamic_cast<core::TaskNode *>(baseLink->getOwner());
+//            core::BaseLink * baseLink;
+//            DataLinkInput *linkIn;
+//            SignalPinGui *signalIn;
+//            if ((linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))) {
+//                baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
+//            } else if ((signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))) {
+//                baseLink = dynamic_cast<core::Signal*>(signalIn->getOwner());
+//            } else {
+//                return;
+//            }
+//            core::TaskNode *taskNode = dynamic_cast<core::TaskNode *>(baseLink->getOwner());
 
-            if (taskNode)
-            {
+//            if (taskNode)
+//            {
                 ImVec2 initCursor = ImGui::GetCursorPos();
                 ImGui::SetCursorPos(ImGui::GetMousePos());
                 ImVec2 currCursor = ImGui::GetCursorPos();
-                const auto * tasks = taskNode->getRegisteredTask(baseLink);
+//                const auto * tasks = taskNode->getRegisteredTask(baseLink);
                 std::stringstream msg;
 
-                if(tasks)
-                {
+//                if(tasks)
+//                {
                     msg << "Callback on :" << std::endl;
-
-                    for (auto localTask: *tasks)
+                    std::cout << "DRAW TASK SIZE = " << data->getTasks().size() << std::endl;
+                    for (auto execmap: data->getTasks())
                     {
-                        msg << "-" << (localTask.getName().size() ? localTask.getName() : "no_name") << std::endl;
+                        msg << "*" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
+                        for (auto link: execmap.second) {
+                            for (auto task: link.second) {
+                                msg << "--" << link.first->getName() << "=>" << task->getName() << std::endl;
+                            }
+                        }
+
                     }
-                }
-                else
-                {
-                    msg <<"No callback"<<std::endl;
-                }
+//                }
+//                else
+//                {
+//                    msg <<"No callback"<<std::endl;
+//                }
                 ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
                 float padding = ImGui::GetTextLineHeight() ;
 
@@ -435,13 +444,12 @@ public:
                 ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
                                                           ImColor(102, 126, 153), padding*0.2);
                 ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-//                ImGui::TextUnformatted(msg.str().c_str());
+////                ImGui::TextUnformatted(msg.str().c_str());
 
                 ImGui::SetCursorPos(initCursor);
-            }
+//            }
 
         }
-        */
     }
 
     void menuDelete() {
@@ -870,14 +878,14 @@ public:
 
         ed::Begin("Node editor");
 			testKeys();
-			showNodes();
-			contextMenu();
-			mouseClickPorts();
-			mouseDoubleClick();
-			showTaskInsights();
+            showNodes();
+            contextMenu();
+            mouseClickPorts();
+            mouseDoubleClick();
             menuDelete();
         ed::End();
 
+        showTaskInsights();
         processActions();
 //        processSelection();
 
