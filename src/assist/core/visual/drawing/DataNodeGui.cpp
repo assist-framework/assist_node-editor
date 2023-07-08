@@ -157,7 +157,7 @@ void DataNodeGui::draw(NodeView * fw)
 
 
     ImVec2 minimumSize = ImVec2(name_size + 32 + RESIZE_PADDING,
-                                header_height + 12 + RESIZE_PADDING);
+                                header_height + 11 + RESIZE_PADDING);
     m_resize.setMinimumSize(minimumSize);
 
     if (width()<minimumSize[0] || height()<minimumSize[1])

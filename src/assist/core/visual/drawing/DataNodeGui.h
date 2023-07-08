@@ -51,7 +51,7 @@ public:
 
             if (m_click_time!=io.MouseClickedTime[0]) {
                 ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
-                const int CLICK_THRESHOLD = 4;
+                const int CLICK_THRESHOLD = 5;
 
                 ImVec2 nodePos = ed::GetNodePosition(m_ID);
                 ImVec2 nodeSize = ed::GetNodeSize(m_ID);
