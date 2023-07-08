@@ -152,17 +152,19 @@ void DataNodeGui::draw(NodeView * fw)
 
     ImVec2 posHeader = ImVec2(getPosition()[0],getPosition()[1]);//ImGui::GetCursorPos();
 
-    double padding_width = name_size +  80 - NODE_PADDING.x - NODE_PADDING.z;
-    double padding_height = height() - header_height;
+//    double padding_width = name_size  - NODE_PADDING.x - NODE_PADDING.z;
+//    double padding_height = ;
 
 
-    ImVec2 minimumSize = ImVec2(padding_width+RESIZE_PADDING+RESIZE_PADDING,header_height + RESIZE_PADDING + RESIZE_PADDING);
+    ImVec2 minimumSize = ImVec2(name_size + 32 + RESIZE_PADDING,
+                                header_height + 12 + RESIZE_PADDING);
     m_resize.setMinimumSize(minimumSize);
+
     if (width()<minimumSize[0] || height()<minimumSize[1])
-        resize(minimumSize[0]+16,minimumSize[1]+22);
+        resize(minimumSize[0],minimumSize[1]);
 
     double widget_width = width() - 16 - RESIZE_PADDING * 0.5;
-    double widget_height = padding_height - 28 - RESIZE_PADDING * 0.5;
+    double widget_height = height() - header_height - 28 - RESIZE_PADDING * 0.5;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     m_widget_pos_x = posHeader.x + 6;
@@ -172,7 +174,7 @@ void DataNodeGui::draw(NodeView * fw)
 
     ImGui::Dummy(ImVec2(widget_width - RESIZE_PADDING * 0.5,widget_height- RESIZE_PADDING * 0.5));
 
-    m_need_draw = padding_height>50;
+    m_need_draw = (height() - header_height)>50;
 
 	ed::EndNode();
 

@@ -13,11 +13,14 @@ public:
 
     virtual core::BaseDataContainer::WPtr getData() = 0;
 
-    virtual bool canConnect(Connectable * c) = 0;
+    //data cannot handle connections
+    virtual bool canHandleConnection() = 0;
 
-    virtual void connect(Connectable * c) = 0;
+    virtual bool canConnect(bool type, Connectable * c) = 0;
 
-    virtual void disconnect(Connectable * c) = 0;
+    virtual void connect(bool type, Connectable * c) = 0;
+
+    virtual void disconnect(bool type, Connectable * c) = 0;
 
 };
 
@@ -34,22 +37,18 @@ public:
     inline ed::PinId getId() const { return m_ID; }
 
     inline bool canConnect(GuiPinData * p) {
-        if (p->type() == type()) return false;
-
-        if (type()) return m_owner->canConnect(p->getOwner());
-        else return p->getOwner()->canConnect(m_owner);
+        if (type() == p->type()) return false;
+        return m_owner->canConnect(type(), p->getOwner());
     }
 
     virtual inline void connect(GuiPinData * p) {
-        if (p->type() == type()) return;
-
-        if (type()) m_owner->connect(p->getOwner());
-        else p->getOwner()->connect(m_owner);
+        if (type() == p->type()) return;
+        m_owner->connect(type(), p->getOwner());
     }
 
     inline void disconnect(GuiPinData * p) {
-        m_owner->disconnect(p->getOwner());
-//        p->getOwner()->disconnect(m_owner);
+        if (type() == p->type()) return;
+        m_owner->disconnect(type(), p->getOwner());
     }
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) = 0;

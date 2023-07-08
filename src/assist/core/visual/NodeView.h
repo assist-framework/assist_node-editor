@@ -421,13 +421,12 @@ public:
 //                if(tasks)
 //                {
                     msg << "Callback on :" << std::endl;
-                    std::cout << "DRAW TASK SIZE = " << data->getTasks().size() << std::endl;
                     for (auto execmap: data->getTasks())
                     {
-                        msg << "*" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
+                        msg << "=" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << "=" << std::endl;
                         for (auto link: execmap.second) {
                             for (auto task: link.second) {
-                                msg << "--" << link.first->getName() << "=>" << task->getName() << std::endl;
+                                msg << "   -" << link.first->getName() << "=>" << task->getName() << std::endl;
                             }
                         }
 

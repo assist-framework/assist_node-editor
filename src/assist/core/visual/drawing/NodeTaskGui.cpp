@@ -61,26 +61,44 @@ public:
         return m_owner;
     }
 
-    bool canConnect(Connectable * c) override {
-        auto d = c->getData().lock();
-        if (! d) return false;
-        auto owner = m_owner.lock();
-        if(!owner) return false;
-        return owner->canConnect(d.get());
+    bool canHandleConnection() override { return true; }
+
+    bool canConnect(bool type, Connectable * c) override {
+        if (type) {
+            auto d = c->getData().lock();
+            if (! d) return false;
+            auto owner = m_owner.lock();
+            if(!owner) return false;
+            return owner->canConnect(d.get());
+        } else {
+            if (c->canHandleConnection())
+                return c->canConnect(!type, this);
+            return false;
+        }
     }
 
-    void connect(Connectable * c) override {
-        auto d = c->getData().lock();
-        if(!d) return ;
-        auto owner = m_owner.lock();
-        if(!owner) return ;
-        owner->connect(d.get());
+    void connect(bool type, Connectable * c) override {
+        if (type) {
+            auto d = c->getData().lock();
+            if(!d) return ;
+            auto owner = m_owner.lock();
+            if(!owner) return ;
+            owner->connect(d.get());
+        } else {
+            if (c->canHandleConnection())
+                c->connect(!type, this);
+        }
     }
 
-    void disconnect(Connectable * ) {
-        auto owner = m_owner.lock();
-        if(!owner) return ;
-        owner->disconnect();
+    void disconnect(bool type, Connectable * c) {
+        if (type) {
+            auto owner = m_owner.lock();
+            if(!owner) return ;
+            owner->disconnect();
+        } else {
+            if (c->canHandleConnection())
+                c->disconnect(!type, this);
+        }
     }
 
     void draw_links(NodeView * n) override {
@@ -168,7 +186,10 @@ public:
         m_internal_link.draw_link(n);
     }
 
-    bool canConnect(Connectable * c) override {
+    bool canHandleConnection() override { return true; }
+
+    bool canConnect(bool type,Connectable * c) override {
+        if (! type) return false;
         auto d = c->getData().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
@@ -176,7 +197,8 @@ public:
         return owner->canConnect(d.get());
     }
 
-    void connect(Connectable * c) override {
+    void connect(bool type,Connectable * c) override {
+        if (! type) return;
         auto d = c->getData().lock();
         if (! d) return ;
         auto owner = m_owner.lock();
@@ -184,7 +206,8 @@ public:
         owner->connect(d.get());
     }
 
-    void disconnect(Connectable * ) {
+    void disconnect(bool type,Connectable * ) {
+        if (! type) return;
         auto owner = m_owner.lock();
         if(!owner) return ;
         owner->disconnect();
@@ -239,7 +262,8 @@ public:
         return calc;
     }
 
-    bool canConnect(Connectable * c) override {
+    bool canConnect(bool type, Connectable * c) override {
+        if (type) return false;
         auto d = c->getData().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
@@ -247,7 +271,10 @@ public:
         return owner->canConnect(d.get());
     }
 
-    void connect(Connectable * c) override {
+    bool canHandleConnection() override { return true; }
+
+    void connect(bool type, Connectable * c) override {
+        if (type) return;
         auto d = c->getData().lock();
         if (! d) return ;
         auto owner = m_owner.lock();
@@ -255,7 +282,8 @@ public:
         owner->connect(d.get());
     }
 
-    void disconnect(Connectable * ) override {
+    void disconnect(bool type, Connectable * ) override {
+        if (type) return;
         auto owner = m_owner.lock();
         if(!owner) return ;
         owner->disconnect();
@@ -317,15 +345,23 @@ public:
         return m_owner;
     }
 
-    bool canConnect(Connectable * c) override {
-        return c->canConnect(this);
+    bool canHandleConnection() override { return false; }
+
+    bool canConnect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            return c->canConnect(!type, this);
+        return false;
     }
 
-    void connect(Connectable * c) override {
-        c->connect(this);
+    void connect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            c->connect(!type, this);
     }
 
-    void disconnect(Connectable *) override {}
+    void disconnect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            c->disconnect(!type, this);
+    }
 
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
@@ -374,7 +410,10 @@ public:
         return core::BaseDataContainer::WPtr();
     }
 
-    bool canConnect(Connectable * c) override {
+    bool canHandleConnection() override { return true; }
+
+    bool canConnect(bool type, Connectable * c) override {
+        if (!type) return false;
         auto d = c->getData().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
@@ -382,12 +421,22 @@ public:
         return true;
     }
 
-    void connect(Connectable * c) override {
+    void connect(bool type, Connectable * c) override {
+        if (!type) return;
         auto d = c->getData().lock();
         if (! d) return ;
         auto owner = m_owner.lock();
         if(!owner) return ;
         owner->connect(d.get());
+    }
+
+    void disconnect(bool type, Connectable * c) override {
+        if (!type) return;
+        auto d = c->getData().lock();
+        if (! d) return ;
+        auto owner = m_owner.lock();
+        if(!owner) return ;
+        owner->disconnect(d.get());
     }
 
     void draw_links(NodeView * n) override {
@@ -416,14 +465,6 @@ public:
                 link->second->draw_link(n);
             }
         }
-    }
-
-    void disconnect(Connectable * c) override {
-        auto d = c->getData().lock();
-        if (! d) return ;
-        auto owner = m_owner.lock();
-        if(!owner) return ;
-        owner->disconnect(d.get());
     }
 
     const std::type_info & getTypeInfo() const {
@@ -470,7 +511,10 @@ public:
        return core::BaseDataContainer::WPtr();
    }
 
-   bool canConnect(Connectable * c) override {
+   bool canHandleConnection() override { return true; }
+
+   bool canConnect(bool type, Connectable * c) override {
+       if (!type) return false;
        auto d = c->getData().lock();
        if (! d) return false;
        auto owner = m_owner.lock();
@@ -478,12 +522,22 @@ public:
        return owner->canConnect(d.get());
    }
 
-   void connect(Connectable * c) override {
+   void connect(bool type, Connectable * c) override {
+       if (!type) return;
        auto d = c->getData().lock();
        if (! d) return ;
        auto owner = m_owner.lock();
        if(!owner) return ;
        owner->connect(d.get());
+   }
+
+   void disconnect(bool type, Connectable * c) override {
+       if (!type) return;
+       auto d = c->getData().lock();
+       if (! d) return ;
+       auto owner = m_owner.lock();
+       if(!owner) return ;
+       owner->disconnect(d.get());
    }
 
    void draw_links(NodeView * n) override {
@@ -512,14 +566,6 @@ public:
                link->second->draw_link(n);
            }
        }
-   }
-
-   void disconnect(Connectable * c) override {
-       auto d = c->getData().lock();
-       if (! d) return ;
-       auto owner = m_owner.lock();
-       if(!owner) return ;
-       owner->disconnect(d.get());
    }
 
    const std::type_info & getTypeInfo() const {

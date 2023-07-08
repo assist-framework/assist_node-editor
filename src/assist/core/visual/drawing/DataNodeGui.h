@@ -44,7 +44,47 @@ public:
 
 
         void resizeAction(NodeView * /*fw*/) override {
-            m_node->resize(ed::GetNodeSize(m_ID));
+            ImGuiIO& io = ImGui::GetIO();
+            Vec2d pos = m_node->getPosition();
+            Vec2d size = m_node->getSize();
+            ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+            if (m_click_time!=io.MouseClickedTime[0]) {
+                ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
+                const int CLICK_THRESHOLD = 4;
+
+                ImVec2 nodePos = ed::GetNodePosition(m_ID);
+                ImVec2 nodeSize = ed::GetNodeSize(m_ID);
+
+                m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
+                m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
+                m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
+                m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
+                m_click_time = io.MouseClickedTime[0];
+            }
+
+            if (m_resizing[0]) {
+                m_node->setPosition(mouse_pos[0],pos[1]);
+                size[0] = pos[0] - mouse_pos[0]  + size[0];
+
+            }
+
+            if (m_resizing[1]) {
+                m_node->setPosition(pos[0],mouse_pos[1]);
+                size[1] = pos[1] - mouse_pos[1] + size[1];
+            }
+
+            if (m_resizing[2]) {
+                size[0] = mouse_pos[0] - pos[0];
+            }
+
+            if (m_resizing[3]) {
+                size[1] = mouse_pos[1] - pos[1];
+            }
+
+            if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
+            if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
+            m_node->resize(size[0], size[1]);
         }
 
         void selectAction(NodeView * /*fw*/) override {
@@ -54,6 +94,8 @@ public:
         DataNodeGui * m_node;
         ImVec2 m_minimum_size;
         Vec2d m_size;
+        double m_click_time;
+        bool m_resizing[4];
     };
 
     core::Params<Vec2d> d_size;
@@ -88,15 +130,25 @@ public:
         return m_data;
     }
 
-    bool canConnect(Connectable * c) override {
-        return c->canConnect(this);
+    //data cannot handle connections
+    bool canHandleConnection() override { return false; }
+
+    bool canConnect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            return c->canConnect(!type, this);
+
+        return false;
     }
 
-    void connect(Connectable * c) override {
-        c->connect(this);
+    void connect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            c->connect(!type, this);
     }
 
-    void disconnect(Connectable * ) override {}
+    void disconnect(bool type, Connectable * c) override {
+        if (c->canHandleConnection())
+            c->disconnect(!type, c);
+    }
 
     const std::type_info & getTypeInfo() const {
         if (!m_data.lock()) return typeid(NULL);
