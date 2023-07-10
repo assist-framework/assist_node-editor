@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <algorithm>
 
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/DataNode.h>
@@ -19,7 +18,7 @@
 #include <assist/core/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/visual/SelectionInsight.h>
-
+#include <assist/core/visual/NodePopup.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -112,89 +111,6 @@ public:
 	{
 		return std::string("NodeView");
 	}
-
-
-    void mouseDoubleClick() {
-        if(ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-        {
-            if(ed::IsNodeSelected(ed::GetHoveredNode()))
-            {
-                BaseNodeGui * nodegui = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
-                core::BaseNode::WPtr obj = nodegui->getNode();
-                auto o = obj.lock();
-                if (! o) return;
-                void * addrpopup = o.get();
-
-                if(core::TaskNode::SPtr taskNode = std::dynamic_pointer_cast<core::TaskNode>(o))
-				{
-					auto widget_drawInternal = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInternalTasks(taskNode));
-					auto widget_drawInfo = BaseWidgetSplitDrawer::SPtr(new WidgetSplitInfos(&(taskNode->getInternalStream())));
-
-                    m_popup[addrpopup] = [this,obj,addrpopup,widget_drawInternal,widget_drawInfo]()
-					{
-                        auto o = obj.lock();
-                        if (! o) {
-                            m_popup.erase(addrpopup);
-                            return;
-                        }
-
-                        bool draw = true;
-                        if (ImGui::Begin(o->getName().c_str(), &draw))
-                        {
-                            ImGui::BeginTabBar(o->getName().c_str());
-                            if (ImGui::BeginTabItem("Prametrize"))
-                            {
-                                visual::parametrize(o);
-                                ImGui::EndTabItem();
-                            }
-                            if (ImGui::BeginTabItem("InternalTasks"))
-                            {
-                                widget_drawInternal->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-                                ImGui::EndTabItem();
-                            }
-                            if (ImGui::BeginTabItem("Infos"))
-                            {
-                                widget_drawInfo->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-                                ImGui::EndTabItem();
-                            }
-                            ImGui::EndTabBar();
-                        }
-                        ImGui::End();
-
-                        if (!draw) {
-                            m_popup.erase(addrpopup);
-                        }
-					};
-
-
-                } else {
-                    m_popup[addrpopup] = [this,addrpopup,obj](){
-                        auto o = obj.lock();
-                        if (! o) {
-                            m_popup.erase(addrpopup);
-                            return;
-                        }
-
-                        bool draw = true;
-                        if (ImGui::Begin(o->getName().c_str(), &draw))
-                        {
-                            visual::parametrize(o);
-                        }
-
-                        ImGui::End();
-
-                        if (!draw) {
-                            m_popup.erase(addrpopup);
-                        }
-                    };
-				}
-
-
-
-            }
-        }
-    }
-
 
 	void testKeys()
 	{
@@ -322,8 +238,6 @@ public:
         }
     }
 
-
-
 	void mouseClickPorts() {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             auto showLabel = [](const char* label, ImColor color)
@@ -380,77 +294,6 @@ public:
         ed::EndCreate();
     }
 
-    void showTaskInsights()
-    {
-        static std::chrono::system_clock::time_point s_beginHoover;
-
-        GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
-
-        if(pin == NULL) {
-            s_beginHoover = std::chrono::system_clock::now();
-            return;
-        }
-
-        if (pin->type()) return;
-
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - s_beginHoover).count() > 500)
-        {
-            core::BaseDataContainer::SPtr data = pin->getOwner()->getData().lock();
-            if (! data) return;
-
-//            core::BaseLink * baseLink;
-//            DataLinkInput *linkIn;
-//            SignalPinGui *signalIn;
-//            if ((linkIn = dynamic_cast<DataLinkInput *>(pin->getOwner()))) {
-//                baseLink = dynamic_cast<core::BaseLink*>(linkIn->m_link);
-//            } else if ((signalIn = dynamic_cast<SignalPinGui *>(pin->getOwner()))) {
-//                baseLink = dynamic_cast<core::Signal*>(signalIn->getOwner());
-//            } else {
-//                return;
-//            }
-//            core::TaskNode *taskNode = dynamic_cast<core::TaskNode *>(baseLink->getOwner());
-
-//            if (taskNode)
-//            {
-                ImVec2 initCursor = ImGui::GetCursorPos();
-                ImGui::SetCursorPos(ImGui::GetMousePos());
-                ImVec2 currCursor = ImGui::GetCursorPos();
-//                const auto * tasks = taskNode->getRegisteredTask(baseLink);
-                std::stringstream msg;
-
-//                if(tasks)
-//                {
-                    msg << "Callback on :" << std::endl;
-                    for (auto execmap: data->getTasks())
-                    {
-                        msg << "=" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << "=" << std::endl;
-                        for (auto link: execmap.second) {
-                            for (auto task: link.second) {
-                                msg << "   -" << link.first->getName() << "=>" << task->getName() << std::endl;
-                            }
-                        }
-
-                    }
-//                }
-//                else
-//                {
-//                    msg <<"No callback"<<std::endl;
-//                }
-                ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-                float padding = ImGui::GetTextLineHeight() ;
-
-
-                ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                                          ImColor(102, 126, 153), padding*0.2);
-                ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-////                ImGui::TextUnformatted(msg.str().c_str());
-
-                ImGui::SetCursorPos(initCursor);
-//            }
-
-        }
-    }
-
     void menuDelete() {
         if (ed::BeginDelete())
         {
@@ -487,40 +330,7 @@ public:
         ed::EndDelete();
     }
 
-//    std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > getFactoryMap(const std::string & /*buffer*/) {
-////		std::string filter = toLower(buffer);
-
-//        auto & entries = core::ObjectFactory::getInstance()->getEntries();
-//        std::map<std::string,std::map<std::string,std::map<std::string,assist::core::ClassEntry> > > mapfactory;
-
-//        for (auto it=entries.cbegin();it!=entries.cend();it++) {
-//            for (auto it2=it->second.cbegin();it2!=it->second.cend();it2++) {
-//                const core::ClassEntry & entry = it2->second;
-
-////				if (! filter.empty()) {
-////					std::string lowerclass = toLower(entry._classname);
-////					if (lowerclass.find(filter) == std::string::npos) continue;
-////				}
-
-////				if((entry._classname == std::string("DataNode"))&&(entry._templateName.size()>6))
-////				{
-////					if(entry._templateName.substr(0,6)==std::string("ros2::"))
-////					{
-////						mapfactory[entry._templateName.substr(0,entry._templateName.find("::",7))][entry._classname][entry._templateName] = entry;
-////						continue;
-////					}
-////				}
-
-//                mapfactory[entry._namespace][entry._classname][entry._templateName] = entry;
-
-//            }
-//        }
-//        return mapfactory;
-//    }
-
     void contextMenu() {
-
-
         bool open = false;
         ed::Suspend();
 
@@ -572,74 +382,7 @@ public:
         ImGui::PopStyleVar();
 
         ed::Resume();
-
     }
-
-//    virtual void newObjectCreated(core::BaseNode* node)
-//	{
-//		ImRect viewRect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-//		core::TaskNode* taskNode;
-//		core::BaseDataNode* dataNode;
-//		if ((taskNode = dynamic_cast<core::TaskNode*>(node))) //If it's a task
-//		{
-//			NodeTaskGui* gui = new NodeTaskGui(taskNode);
-//			gui->setPosition(viewRect.GetCenter());
-//			taskNode->internalData().set<BaseNodeGui>(gui);
-//		}
-//		else if ((dataNode = dynamic_cast<core::BaseDataNode*>(node)))
-//		{
-//			DataNodeGui* gui = new DataNodeGui(dataNode);
-//			gui->setPosition(viewRect.GetCenter());
-//			dataNode->internalData().set<BaseNodeGui>(gui);
-//		}
-
-//	}
-
-//    virtual void nodesDuplicated(std::unordered_map<core::TaskNode*,core::TaskNode*> taskParentChildMap,
-//                                 std::unordered_map<core::BaseDataNode*,core::BaseDataNode*> dataParentChildMap) override
-//    {
-//        auto & copiedNodes = m_selectionPane.getSelectedNodes();
-
-//		ImVec2 topLeft(std::numeric_limits<float>::max(),std::numeric_limits<float>::max());
-//		ImVec2 bottomRight(-std::numeric_limits<float>::max(),-std::numeric_limits<float>::max());
-//		for(auto node : copiedNodes)
-//		{
-//            if(!node.second) continue;
-
-//			BaseNodeGui* nodeGui = node.first->internalData().get<BaseNodeGui>();
-//			ImVec2 NodePose = ImVec2(nodeGui->getPosition().x(),nodeGui->getPosition().y());
-//			ImVec2 NodeSize = ed::GetNodeSize(nodeGui->getId());
-//			if(nodeGui)
-//			{
-//				if(NodePose.x<topLeft.x)
-//					topLeft.x = NodePose.x;
-//				if(NodePose.y<topLeft.y)
-//					topLeft.y = NodePose.y;
-
-//				if((NodePose+NodeSize).x>bottomRight.x)
-//					bottomRight.x = (NodePose+NodeSize).x;
-//				if((NodePose+NodeSize).y>bottomRight.y)
-//					bottomRight.y = (NodePose+NodeSize).y;
-//			}
-
-//		}
-
-
-//		ImVec2 copiedTopLeft = ImVec2(bottomRight.x,topLeft.y /*+ 0.2*(bottomRight.y-topLeft.y)*/);
-
-//		//Node creation
-//		for(auto node : taskParentChildMap)
-//		{
-//            node.second->internalData().set<BaseNodeGui>(new NodeTaskGui(node.second));
-//            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
-//        }
-//		for(auto node : dataParentChildMap)
-//		{
-//            node.second->internalData().set<BaseNodeGui>(new DataNodeGui(node.second));
-//            node.second->internalData().get<BaseNodeGui>()->setPosition(ImVec2(node.first->internalData().get<BaseNodeGui>()->getPosition().x(),node.first->internalData().get<BaseNodeGui>()->getPosition().y())-topLeft + copiedTopLeft);
-//        }
-
-//    }
 
     void ShowStyleEditor() {
 		auto& editorStyle = ed::GetStyle();
@@ -726,13 +469,6 @@ public:
         ImGui::End();
     }
 
-    void showPopup() {
-        std::map<void*,std::function<void()> > popup = m_popup;
-        for (auto it=popup.cbegin();it!=popup.cend();it++) {
-            it->second();
-        }
-    }
-
     const ImRect& getClipRect() {
         return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     }
@@ -763,41 +499,7 @@ public:
 //        ImGui::SameLine();
     }
 
-//    inline void ShowSelection() {
-//        //Gather the selected nodes from flow view
-//        auto & selectedNodes = m_selectionPane.getSelectedNodes();
-//        for(auto data : core::Context::getRootContext()->getDatas())
-//        {
-//            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
-//            if(!nodeGui)
-//                continue;
-//            if(selectedNodes[data] )
-//            {
-//                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true); //If you select the object every time, a segfault happends when deleting the node.
-//            }
-//            else
-//                ed::DeselectNode(nodeGui->getId());
-//        }
-//        for(auto task : core::Context::getRootContext()->getTasks())
-//        {
-//            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
-//            if(!nodeGui)
-//                continue;
-//            if(selectedNodes[task])
-//            {
-//                if(!ed::IsNodeSelected( nodeGui->getId() )) ed::SelectNode(nodeGui->getId(),true);
-//            }
-//            else
-//                ed::DeselectNode(nodeGui->getId());
-//        }
-//    }
-
-
     inline void showWidgets() {
-//        ImVec2 posNow = ImGui::GetCursorPos();
-
-//        ImGui::BeginChild("WidgetChild");
-
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
@@ -805,8 +507,6 @@ public:
 
             gui->renderWidget();
         }
-//        ImGui::EndChild();
-//        ImGui::SetCursorPos(posNow);
     }
 
     inline void showNodes() {
@@ -862,7 +562,6 @@ public:
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
         handleViewResetPosition();
-        showPopup();
 
         auto posNow = ImGui::GetCursorPos();
 
@@ -880,13 +579,11 @@ public:
             showNodes();
             contextMenu();
             mouseClickPorts();
-            mouseDoubleClick();
             menuDelete();
         ed::End();
 
-        showTaskInsights();
+        m_popup.draw();
         processActions();
-//        processSelection();
 
         ImGui::EndChild();
 
@@ -952,8 +649,6 @@ private:
     bool m_showStyleEditor;
     bool m_styleEditorChanded;
 
-    std::map<void* ,std::function<void()> > m_popup;
-
     unsigned m_reset_view_later;
 
     bool m_save_view;
@@ -961,6 +656,7 @@ private:
     float m_rightPaneWidth;
 
     SelectionInsight m_selectionPane;
+    NodePopup m_popup;
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
