@@ -12,7 +12,9 @@ public:
     void draw() {
         showPopup();
         mouseDoubleClick();
-        showTaskInsights();
+
+        if (ed::GetHoveredPin()) showPinInsights();
+        else showTaskInsights();
     }
 
     void showPopup() {
@@ -132,27 +134,64 @@ public:
         }*/
     }
 
-    void showTaskInsights()
-    {
-        static std::chrono::system_clock::time_point s_beginHoover;
+    void showTaskInsights() {
+//        BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
+//        if(node == NULL) {
+//            m_beginNodeHoover = std::chrono::system_clock::now();
+//            return;
+//        }
 
+//        core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
+
+//        if(task == NULL) {
+//            m_beginNodeHoover = std::chrono::system_clock::now();
+//            return;
+//        }
+
+//        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginNodeHoover).count() > 500)
+//        {
+//            std::stringstream msg;
+//            msg << "Tasks callback on :" << std::endl;
+//            for (auto execmap: task->getExecTasks()) {
+//                msg << "=" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << "=" << std::endl;
+//                for (auto task: execmap.second) {
+//                    msg << "   -" << task->getName() << std::endl;
+//                }
+//            }
+
+//            ImVec2 initCursor = ImGui::GetCursorPos();
+//            ImGui::SetCursorPos(ImGui::GetMousePos());
+//            ImVec2 currCursor = ImGui::GetCursorPos();
+
+//            ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+//            float padding = ImGui::GetTextLineHeight() ;
+
+//            ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+//                                                      ImColor(102, 126, 153), padding*0.2);
+//            ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+//            ImGui::SetCursorPos(initCursor);
+//        }
+    }
+
+    void showPinInsights() {
         GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
 
         if(pin == NULL) {
-            s_beginHoover = std::chrono::system_clock::now();
+            m_beginPinHoover = std::chrono::system_clock::now();
             return;
         }
 
         if (pin->type()) return;
 
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - s_beginHoover).count() > 500)
+        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginPinHoover).count() > 500)
         {
             core::BaseDataContainer::SPtr data = pin->getOwner()->getData().lock();
             if (! data) return;
 
             std::stringstream msg;
             msg << "Callbacks on :" << std::endl;
-            for (auto execmap: data->getTasks()) {
+            for (auto execmap: data->getExecTasks()) {
                 msg << "=" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << "=" << std::endl;
                 for (auto link: execmap.second) {
                     for (auto task: link.second) {
@@ -176,10 +215,10 @@ public:
         }
     }
 
-
-
 private:
     std::map<void* ,std::function<void()> > m_popup;
+    std::chrono::system_clock::time_point m_beginPinHoover;
+    std::chrono::system_clock::time_point m_beginNodeHoover;
 };
 
 }
