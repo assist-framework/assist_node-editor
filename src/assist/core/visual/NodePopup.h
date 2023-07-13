@@ -150,6 +150,8 @@ public:
 
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginNodeHoover).count() > 500)
         {
+            if (task->getInputTasks().empty() && task->getRequirementTasks().empty()) return;
+
             std::stringstream msg;
             if (task->getRequirementTasks().size()) {
                 msg << "Requirement on :" << std::endl;
