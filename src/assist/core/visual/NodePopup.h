@@ -155,11 +155,11 @@ public:
             std::stringstream msg;
             if (task->getRequirementTasks().size()) {
                 msg << "Requirement on :" << std::endl;
-                for (auto execmap: task->getRequirementTasks()) {
-                    msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
-                    for (auto task: execmap.second) {
-                        msg << "   * " << task->getName() << std::endl;
-                    }
+                for (auto req: task->getRequirementTasks()) {
+                    msg << "-" << core::helper::NameDecoder::decodeClassName(req.first.type) << std::endl;
+//                    for (auto task: execmap.second) {
+//                        msg << "   * " << task->getName() << std::endl;
+//                    }
                 }
             }
 
@@ -169,9 +169,9 @@ public:
                 msg << "Input on :" << std::endl;
                 for (auto execmap: task->getInputTasks()) {
                     msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
-                    for (auto task: execmap.second) {
-                        msg << "   * " << task->getName() << std::endl;
-                    }
+//                    for (auto task: execmap.second) {
+//                        msg << "   * " << task->getName() << std::endl;
+//                    }
                 }
             }
 
@@ -212,9 +212,11 @@ public:
                 for (auto execmap: data->getRequirementTasks()) {
                     msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
                     for (auto link: execmap.second) {
-                        for (auto task: link.second) {
-                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>" << task->getName() << std::endl;
-                        }
+//                        for (auto task: link.second) {
+                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>"
+//                                << task->getName()
+                            << std::endl;
+//                        }
                     }
                 }
             }
@@ -226,9 +228,11 @@ public:
                 for (auto execmap: data->getInputTasks()) {
                     msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
                     for (auto link: execmap.second) {
-                        for (auto task: link.second) {
-                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>" << task->getName() << std::endl;
-                        }
+//                        for (auto task: link.second) {
+                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>"
+//                                << task->getName()
+                                << std::endl;
+//                        }
                     }
                 }
             }
