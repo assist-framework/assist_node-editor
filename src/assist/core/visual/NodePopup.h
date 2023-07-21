@@ -206,7 +206,18 @@ public:
                 msg << std::endl;
             }
 
-
+            if (task->getExecMap().size()) {
+                msg << "Exec on :" << std::endl;
+                for (auto it: task->getExecMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        for (auto t : in.second) {
+                            msg << " *" << decodeFullClassName(typeid(*t)) << std::endl;
+                        }
+                    }
+                }
+                msg << std::endl;
+            }
 
             ImVec2 initCursor = ImGui::GetCursorPos();
             ImGui::SetCursorPos(ImGui::GetMousePos());
@@ -262,6 +273,18 @@ public:
                 msg << std::endl;
             }
 
+            if (data->getExecMap().size()) {
+                msg << "Exec on :" << std::endl;
+                for (auto it: data->getExecMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        for (auto t : in.second) {
+                            msg << " *" << t->getName() << std::endl;
+                        }
+                    }
+                }
+                msg << std::endl;
+            }
 
             ImVec2 initCursor = ImGui::GetCursorPos();
             ImGui::SetCursorPos(ImGui::GetMousePos());
