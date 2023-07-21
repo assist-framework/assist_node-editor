@@ -216,6 +216,14 @@ public:
 				}
 			}
 
+//            if (core::BaseDataContainer::SPtr dn = std::dynamic_pointer_cast<core::BaseDataContainer>(node)) {
+//                if (dn->isValid())
+//                    ImGui::MenuItem("valid");
+//                else
+//                    ImGui::MenuItem("invalid");
+//            }
+
+
 			ImGui::TreePop();
 		}
 	}

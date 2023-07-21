@@ -134,6 +134,37 @@ public:
         }*/
     }
 
+    /// Extract the class name (removing namespaces and templates)
+    std::string decodeFullClassName(const std::type_info& t) {
+        std::string full_name = core::helper::NameDecoder::decodeFullName(t);
+        std::string class_name = full_name;
+        std::string template_name = "";
+
+
+        size_t ntemplate = class_name.find_first_of('<');
+        if (ntemplate!=std::string::npos) {
+            template_name = class_name.substr(ntemplate,class_name.size()-1);
+            size_t npos = template_name.find_last_of(':');
+            if (npos!=std::string::npos) {
+                template_name = template_name.substr(npos+1,template_name.size());
+            }
+
+            class_name = class_name.substr(0,ntemplate);
+        }
+
+        size_t npos = class_name.find_last_of(':');
+        if (npos!=std::string::npos) {
+            class_name = class_name.substr(npos+1,full_name.size());
+        }
+
+        if (template_name.empty()) {
+            return class_name;
+        } else {
+            return class_name + "<" + template_name + ">";
+        }
+    }
+
+
     void showTaskInsights() {
         BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
         if(node == NULL) {
@@ -150,30 +181,32 @@ public:
 
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginNodeHoover).count() > 500)
         {
-            if (task->getInputTasks().empty() && task->getRequirementTasks().empty()) return;
+            if (task->getInputsMap().empty() && task->getRequirementsMap().empty() && task->getExecMap().empty()) return;
 
             std::stringstream msg;
-            if (task->getRequirementTasks().size()) {
+            if (task->getRequirementsMap().size()) {
                 msg << "Requirement on :" << std::endl;
-                for (auto req: task->getRequirementTasks()) {
-                    msg << "-" << core::helper::NameDecoder::decodeClassName(req.first.type) << std::endl;
-//                    for (auto task: execmap.second) {
-//                        msg << "   * " << task->getName() << std::endl;
-//                    }
+                for (auto it : task->getRequirementsMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto req: it.second) {
+                        msg << " *" << decodeFullClassName(typeid(*req)) << std::endl;
+                    }
                 }
+                msg << std::endl;
             }
 
-            if (task->getInputTasks().size()) {
-                if (task->getRequirementTasks().size()) msg << std::endl;
-
+            if (task->getInputsMap().size()) {
                 msg << "Input on :" << std::endl;
-                for (auto execmap: task->getInputTasks()) {
-                    msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
-//                    for (auto task: execmap.second) {
-//                        msg << "   * " << task->getName() << std::endl;
-//                    }
+                for (auto it: task->getInputsMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        msg << " *" << decodeFullClassName(typeid(*in)) << std::endl;
+                    }
                 }
+                msg << std::endl;
             }
+
+
 
             ImVec2 initCursor = ImGui::GetCursorPos();
             ImGui::SetCursorPos(ImGui::GetMousePos());
@@ -204,38 +237,31 @@ public:
         {
             core::BaseDataContainer::SPtr data = pin->getOwner()->getData().lock();
             if (! data) return;
-            if (data->getInputTasks().empty() && data->getRequirementTasks().empty()) return;
+            if (data->getInputsMap().empty() && data->getRequirementsMap().empty() && data->getExecMap().empty()) return;
 
             std::stringstream msg;
-            if (data->getRequirementTasks().size()) {
+            if (data->getRequirementsMap().size()) {
                 msg << "Requirement on :" << std::endl;
-                for (auto execmap: data->getRequirementTasks()) {
-                    msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
-                    for (auto link: execmap.second) {
-//                        for (auto task: link.second) {
-                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>"
-//                                << task->getName()
-                            << std::endl;
-//                        }
+                for (auto it : data->getRequirementsMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto req: it.second) {
+                        msg << " *" << decodeFullClassName(typeid(*req)) << std::endl;
                     }
                 }
+                msg << std::endl;
             }
 
-            if (data->getInputTasks().size()) {
-                if (data->getRequirementTasks().size()) msg << std::endl;
-
+            if (data->getInputsMap().size()) {
                 msg << "Input on :" << std::endl;
-                for (auto execmap: data->getInputTasks()) {
-                    msg << "-" << core::helper::NameDecoder::decodeClassName(execmap.first.type) << std::endl;
-                    for (auto link: execmap.second) {
-//                        for (auto task: link.second) {
-                            msg << "   * " << link.first->getOwner()->getName() << "::" << link.first->getName() << "=>"
-//                                << task->getName()
-                                << std::endl;
-//                        }
+                for (auto it: data->getInputsMap()) {
+                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        msg << " *" << decodeFullClassName(typeid(*in)) << std::endl;
                     }
                 }
+                msg << std::endl;
             }
+
 
             ImVec2 initCursor = ImGui::GetCursorPos();
             ImGui::SetCursorPos(ImGui::GetMousePos());
