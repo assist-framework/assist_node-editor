@@ -34,7 +34,7 @@ public:
 
         bool connected = owner->isConnected();
         int alpha = INVALID_ALPHA;
-        if (owner->isConnectedToData() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
         float posX = ImGui::GetCursorPosX();
         pin_in->draw(fw,connected,alpha);
@@ -52,7 +52,7 @@ public:
 
         ImGui::SetCursorPosY(initY);
         ImGui::SetCursorPosX(posX + size - 42);
-        pin_out->draw(fw,owner->isConnectedToData(),alpha);
+        pin_out->draw(fw,owner->isConnected(),alpha);
 
         return calc;
     }
