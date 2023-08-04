@@ -20,7 +20,9 @@ public:
     : d_position(initParams(&d_position,Vec2d(0,0),"position","Position of the gui node"))
 	, m_ID(this) {}
 
-    virtual ~BaseNodeGui() { }
+    virtual ~BaseNodeGui() {
+        ed::DeselectNode(m_ID);
+    }
 
     virtual void draw(NodeView * fw) = 0;
 
