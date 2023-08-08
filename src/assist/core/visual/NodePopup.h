@@ -3,6 +3,7 @@
 #include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/helper/NameDecoder.h>
 
 namespace assist::visual {
 
@@ -134,37 +135,6 @@ public:
         }*/
     }
 
-    /// Extract the class name (removing namespaces and templates)
-    std::string decodeFullClassName(const std::type_info& t) {
-        std::string full_name = core::helper::NameDecoder::decodeFullName(t);
-        std::string class_name = full_name;
-        std::string template_name = "";
-
-
-        size_t ntemplate = class_name.find_first_of('<');
-        if (ntemplate!=std::string::npos) {
-            template_name = class_name.substr(ntemplate,class_name.size()-1);
-            size_t npos = template_name.find_last_of(':');
-            if (npos!=std::string::npos) {
-                template_name = template_name.substr(npos+1,template_name.size());
-            }
-
-            class_name = class_name.substr(0,ntemplate);
-        }
-
-        size_t npos = class_name.find_last_of(':');
-        if (npos!=std::string::npos) {
-            class_name = class_name.substr(npos+1,full_name.size());
-        }
-
-        if (template_name.empty()) {
-            return class_name;
-        } else {
-            return class_name + "<" + template_name + ">";
-        }
-    }
-
-
     void showTaskInsights() {
         BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
         if(node == NULL) {
@@ -187,9 +157,9 @@ public:
             if (task->getRequirementsMap().size()) {
                 msg << "Requirement on :" << std::endl;
                 for (auto it : task->getRequirementsMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto req: it.second) {
-                        msg << " *" << decodeFullClassName(typeid(*req)) << std::endl;
+                        msg << " *" << req->getClassName() << std::endl;
                     }
                 }
                 msg << std::endl;
@@ -198,9 +168,9 @@ public:
             if (task->getInputsMap().size()) {
                 msg << "Input on :" << std::endl;
                 for (auto it: task->getInputsMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto in: it.second) {
-                        msg << " *" << decodeFullClassName(typeid(*in)) << std::endl;
+                        msg << " *" << in->getClassName() << std::endl;
                     }
                 }
                 msg << std::endl;
@@ -209,10 +179,10 @@ public:
             if (task->getExecMap().size()) {
                 msg << "Exec on :" << std::endl;
                 for (auto it: task->getExecMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto in: it.second) {
                         for (auto t : in.second) {
-                            msg << " *" << decodeFullClassName(typeid(*t)) << std::endl;
+                            msg << " *" << t->getName() << std::endl;
                         }
                     }
                 }
@@ -254,9 +224,9 @@ public:
             if (data->getRequirementsMap().size()) {
                 msg << "Requirement on :" << std::endl;
                 for (auto it : data->getRequirementsMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto req: it.second) {
-                        msg << " *" << decodeFullClassName(typeid(*req)) << std::endl;
+                        msg << " *" << req->getClassName() << std::endl;
                     }
                 }
                 msg << std::endl;
@@ -265,9 +235,9 @@ public:
             if (data->getInputsMap().size()) {
                 msg << "Input on :" << std::endl;
                 for (auto it: data->getInputsMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto in: it.second) {
-                        msg << " *" << decodeFullClassName(typeid(*in)) << std::endl;
+                        msg << " *" << in->getClassName() << std::endl;
                     }
                 }
                 msg << std::endl;
@@ -276,7 +246,7 @@ public:
             if (data->getExecMap().size()) {
                 msg << "Exec on :" << std::endl;
                 for (auto it: data->getExecMap()) {
-                    msg << "-" << decodeFullClassName(it.first.type) << std::endl;
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
                     for (auto in: it.second) {
                         for (auto t : in.second) {
                             msg << " *" << t->getName() << std::endl;
