@@ -354,26 +354,36 @@ public:
             auto filter = to_lower(m_buffer);
 
             core::BaseObjectDescription arg_data;
-            if (draw_menu_tree("Data", NamespaceMapEntries::parse(core::factory::DataFactory::getEntries()), arg_data, filter.c_str())) {
-                core::BaseDataNode::WPtr dataNode = core::Context::getRootContext()->createData(&arg_data);
-                auto n = dataNode.lock();
-                if (n) {
-                    DataNodeGui* gui = new DataNodeGui(dataNode);
-                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                    n->internalData().set<BaseNodeGui>(gui);
+
+            for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+                const core::ObjectFactory * factory = it->second;
+
+                if (draw_menu_tree(factory->getName().c_str(),
+                                   NamespaceMapEntries::parse(factory), arg_data, filter.c_str())) {
+
+                    core::BaseNode::SPtr node = core::Context::getRootContext()->createObject(&arg_data).lock();
+                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
+                        DataNodeGui* gui = new DataNodeGui(n);
+                        gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                        n->internalData().set<BaseNodeGui>(gui);
+                    } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
+                        NodeTaskGui* gui = new NodeTaskGui(t);
+                        gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+                        t->internalData().set<BaseNodeGui>(gui);
+                    }
                 }
             }
 
-            core::BaseObjectDescription arg_task;
-            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task, filter.c_str())) {
-                core::TaskNode::WPtr taskNode = core::Context::getRootContext()->createTask(&arg_task);
-                auto t = taskNode.lock();
-                if (t) {
-                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
-                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                    t->internalData().set<BaseNodeGui>(gui);
-                }
-            }
+//            core::BaseObjectDescription arg_task;
+//            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task, filter.c_str())) {
+//                core::TaskNode::WPtr taskNode = core::Context::getRootContext()->createTask(&arg_task);
+//                auto t = taskNode.lock();
+//                if (t) {
+//                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
+//                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
+//                    t->internalData().set<BaseNodeGui>(gui);
+//                }
+//            }
 
 
             ImGui::EndPopup();
