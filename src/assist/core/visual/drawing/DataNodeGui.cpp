@@ -130,12 +130,16 @@ void DataNodeGui::draw(NodeView * fw)
         ImGui::SetCursorPos(ImVec2(x_max - 20 - ImGui::CalcTextSize("Save ").x, posc.y + ImGui::GetTextLineHeight() * 0.4));
         ImGui::TextUnformatted("Save:");
         ImGui::SetCursorPos(ImVec2(x_max - 20, posc.y + ImGui::GetTextLineHeight() * 0.2));
-        ImGui::Checkbox("", &(save->beginEdit()));
+
+        bool b = save->getValue();
+        if (ImGui::Checkbox("", &b)) save->setValue(b);
     }
     else
     {
         ImGui::SetCursorPos(ImVec2(x_max - 20, posc.y + ImGui::GetTextLineHeight() * 0.2));
-        ImGui::Checkbox("", &(save->beginEdit()));
+
+        bool b = save->getValue();
+        if (ImGui::Checkbox("", &b)) save->setValue(b);
     }
     ImGui::PopID();
 
