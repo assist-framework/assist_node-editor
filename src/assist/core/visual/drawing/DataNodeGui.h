@@ -100,9 +100,10 @@ public:
 
     core::Params<Vec2d> d_size;
 
-    DataNodeGui(core::BaseDataNode::WPtr node)
+    DataNodeGui(core::BaseDataNode::SPtr node)
     : d_size(initParams(&d_size,Vec2d(0,0),"size","Position of the gui node"))
     , m_data(node)
+    , m_data_type(node->getTypeInfo())
     , m_resize(this) {
         d_size.addCallback([=]() { m_resize.resize(d_size.getValue()); });
     }
@@ -126,34 +127,38 @@ public:
 
 //    void selectAction(NodeView * /*fw*/) override {}
 
-    core::BaseDataContainer::WPtr getData() override {
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return m_data;
     }
 
-    //data cannot handle connections
-    bool canHandleConnection() override { return false; }
+    const std::type_info & getTypeInfo() const override {
+        return m_data_type;
+    }
 
-    bool canConnect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            return c->canConnect(!type, this);
+    //data cannot handle connections
+//    bool canHandleConnection() override { return false; }
+
+    bool canConnect(bool /*type*/, Connectable * /*c*/) override {
+//        if (c->canHandleConnection())
+//            return c->canConnect(!type, this);
 
         return false;
     }
 
-    void connect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            c->connect(!type, this);
+    void connect(bool /*type*/, Connectable * /*c*/) override {
+//        if (c->canHandleConnection())
+//            c->connect(!type, this);
     }
 
-    void disconnect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            c->disconnect(!type, c);
+    void disconnect(bool /*type*/, Connectable * /*c*/) override {
+//        if (c->canHandleConnection())
+//            c->disconnect(!type, c);
     }
 
-    const std::type_info & getTypeInfo() const {
-        if (!m_data.lock()) return typeid(NULL);
-        return m_data.lock()->getTypeInfo();
-    }
+//    const std::type_info & getTypeInfo() const {
+//        if (!m_data.lock()) return typeid(NULL);
+//        return m_data.lock()->getTypeInfo();
+//    }
 
 	void resize(double w,double h) {
         d_size.setValue(Vec2d(w,h));
@@ -175,6 +180,7 @@ public:
 
 private:
     core::BaseDataNode::WPtr m_data;
+    const std::type_info &  m_data_type;
     ResizeArea m_resize;
 
     bool m_need_draw;

@@ -216,7 +216,7 @@ public:
 
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginPinHoover).count() > 500)
         {
-            core::BaseDataContainer::SPtr data = pin->getOwner()->getData().lock();
+            core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
             if (! data) return;
             if (data->getInputsMap().empty() && data->getRequirementsMap().empty() && data->getExecMap().empty()) return;
 

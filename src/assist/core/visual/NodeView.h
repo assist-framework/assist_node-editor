@@ -264,7 +264,7 @@ public:
                 GuiPinData * endPin   = endPinId.AsPointer<GuiPinData>(); //cast pointer address to basedata
 
                 if (startPin && endPin) {
-                    if (startPin!=endPin && startPin->canConnect(endPin)) {
+                    if (startPin!=endPin && (startPin->canConnect(endPin) || endPin->canConnect(startPin))) {
                         showLabel("+ Create Link", ImColor(32, 45, 32, 180));
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
                         m_startLinkPin = startPin;
@@ -296,6 +296,7 @@ public:
         } else {
             if (m_startLinkPin && m_endLinkPin) {
                 m_startLinkPin->connect(m_endLinkPin);
+                m_endLinkPin->connect(m_startLinkPin);
             }
             m_startLinkPin = nullptr;
             m_endLinkPin = nullptr;

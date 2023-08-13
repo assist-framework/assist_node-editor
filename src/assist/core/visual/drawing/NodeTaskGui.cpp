@@ -18,8 +18,9 @@ public :
 class DataLinkInOutPin : public TaskPinGui {
 public:
 
-    DataLinkInOutPin(core::BaseDataLinkInOut::WPtr l)
-    : m_owner(l) {}
+    DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l)
+    : m_owner(l)
+    , m_type_info(l->getTypeInfo()) {}
 
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
@@ -57,36 +58,34 @@ public:
         return calc;
     }
 
-    core::BaseDataContainer::WPtr getData() override {
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return m_owner;
     }
 
-    bool canHandleConnection() override { return true; }
-
     bool canConnect(bool type, Connectable * c) override {
         if (type) {
-            auto d = c->getData().lock();
-            if (! d) return false;
             auto owner = m_owner.lock();
             if(!owner) return false;
-            return owner->canConnect(d.get());
+            return owner->canConnect(c->getTypeInfo());
         } else {
-            if (c->canHandleConnection())
-                return c->canConnect(!type, this);
             return false;
         }
     }
 
     void connect(bool type, Connectable * c) override {
         if (type) {
-            auto d = c->getData().lock();
-            if(!d) return ;
             auto owner = m_owner.lock();
             if(!owner) return ;
-            owner->connect(d.get());
+
+            auto d = c->getDataContainer().lock();
+            if(d) owner->connect(d.get());
         } else {
-            if (c->canHandleConnection())
-                c->connect(!type, this);
+//            if (c->canHandleConnection())
+//                c->connect(!type, this);
         }
     }
 
@@ -94,10 +93,12 @@ public:
         if (type) {
             auto owner = m_owner.lock();
             if(!owner) return ;
-            owner->disconnect();
+            auto d = c->getDataContainer().lock();
+
+            if (d) owner->disconnect(d.get());
         } else {
-            if (c->canHandleConnection())
-                c->disconnect(!type, this);
+//            if (c->canHandleConnection())
+//                c->disconnect(!type, this);
         }
     }
 
@@ -109,24 +110,24 @@ public:
         m_internal_link.draw_link(n);
     }
 
-    const std::type_info & getTypeInfo() const {
-        auto owner = m_owner.lock();
-        if(! owner) return typeid(NULL);
-        return owner->getTypeInfo();
-    }
-
 private:
     LinkGui m_internal_link;
     core::BaseDataLinkInOut::WPtr m_owner;
+    const std::type_info & m_type_info;
 };
 
 class DataLinkInPin : public TaskPinGui {
 public:
 
-    DataLinkInPin(core::BaseDataLinkIn::WPtr l)
-    : m_owner(l) {}
+    DataLinkInPin(core::BaseDataLinkIn::SPtr l)
+    : m_owner(l)
+    , m_type_info(l->getTypeInfo()) {}
 
-    core::BaseDataContainer::WPtr getData() override {
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return core::BaseDataContainer::WPtr();
     }
 
@@ -186,53 +187,55 @@ public:
         m_internal_link.draw_link(n);
     }
 
-    bool canHandleConnection() override { return true; }
-
     bool canConnect(bool type,Connectable * c) override {
         if (! type) return false;
-        auto d = c->getData().lock();
+        auto d = c->getDataContainer().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
-        return owner->canConnect(d.get());
+        return owner->canConnect(c->getTypeInfo());
     }
 
     void connect(bool type,Connectable * c) override {
         if (! type) return;
-        auto d = c->getData().lock();
-        if (! d) return ;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->connect(d.get());
+
+        auto d = c->getDataContainer().lock();
+        if (d) owner->connect(d.get());
     }
 
-    void disconnect(bool type,Connectable * ) {
+    void disconnect(bool type,Connectable * c) {
         if (! type) return;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->disconnect();
-    }
 
-    const std::type_info & getTypeInfo() const {
-        auto owner = m_owner.lock();
-        if(! owner) return typeid(NULL);
-        return owner->getTypeInfo();
+        auto d = c->getDataContainer().lock();
+        if (d) owner->disconnect(d.get());
     }
 
 private:
     LinkGui m_internal_link;
     core::BaseDataLinkIn::WPtr m_owner;
+    const std::type_info & m_type_info;
 };
 
 class DataLinkOutPin : public TaskPinGui {
 public:
 
-    DataLinkOutPin(core::BaseDataLinkOut::WPtr l)
-    : m_owner(l) {}
+    DataLinkOutPin(core::BaseDataLinkOut::SPtr l)
+    : m_owner(l)
+    , m_type_info(l->getTypeInfo()) {}
 
     virtual ~DataLinkOutPin () {}
 
-    core::BaseDataContainer::WPtr getData() override {
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return core::BaseDataContainer::WPtr();
     }
 
@@ -264,29 +267,31 @@ public:
 
     bool canConnect(bool type, Connectable * c) override {
         if (type) return false;
-        auto d = c->getData().lock();
+        auto d = c->getDataContainer().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
-        return owner->canConnect(d.get());
+        return owner->canConnect(c->getTypeInfo());
     }
-
-    bool canHandleConnection() override { return true; }
 
     void connect(bool type, Connectable * c) override {
         if (type) return;
-        auto d = c->getData().lock();
-        if (! d) return ;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->connect(d.get());
+
+        auto d = c->getDataContainer().lock();
+        if (d) owner->connect(d.get());
     }
 
-    void disconnect(bool type, Connectable * ) override {
+    void disconnect(bool type, Connectable * c) override {
         if (type) return;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->disconnect();
+
+        auto d = c->getDataContainer().lock();
+        if (d) owner->disconnect(d.get());
     }
 
     void draw_links(NodeView * n) override {
@@ -297,24 +302,20 @@ public:
         m_internal_link.draw_link(n);
     }
 
-    const std::type_info & getTypeInfo() const {
-        auto owner = m_owner.lock();
-        if(! owner) return typeid(NULL);
-        return owner->getTypeInfo();
-    }
-
 private:
     core::BaseDataLinkOut::WPtr m_owner;
+    const std::type_info & m_type_info;
     LinkGui m_internal_link;
 };
 
 class DataOutPin : public TaskPinGui {
 public:
 
-    DataOutPin(core::BaseDataLinkContainer::WPtr l)
-    : m_owner(l) {}
+    DataOutPin(core::BaseDataLinkContainer::SPtr l)
+    : m_owner(l)
+    , m_type_info(l->getTypeInfo()){}
 
-    virtual ~DataOutPin () = default;
+    virtual ~DataOutPin () {}
 
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
@@ -341,48 +342,34 @@ public:
         return calc;
     }
 
-    core::BaseDataContainer::WPtr getData() override {
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return m_owner;
     }
 
-    bool canHandleConnection() override { return false; }
+    bool canConnect(bool /*type*/, Connectable * /*c*/) override { return false; }
 
-    bool canConnect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            return c->canConnect(!type, this);
-        return false;
-    }
+    void connect(bool /*type*/, Connectable * /*c*/) override {}
 
-    void connect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            c->connect(!type, this);
-    }
-
-    void disconnect(bool type, Connectable * c) override {
-        if (c->canHandleConnection())
-            c->disconnect(!type, this);
-    }
+    void disconnect(bool /*type*/, Connectable * /*c*/) override {}
 
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
 
-    const std::type_info & getTypeInfo() const {
-        auto owner = m_owner.lock();
-        if(! owner) return typeid(NULL);
-        return owner->getTypeInfo();
-    }
-
-//    core::BaseDataLinkContainer * getData() { return m_link; }
-
 private:
     core::BaseDataLinkContainer::WPtr m_owner;
+    const std::type_info & m_type_info;
 };
 
 class SignalPin : public TaskPinGui {
 public:
 
-    SignalPin(core::Signal::WPtr l)
-    : m_owner(l) {}
+    SignalPin(core::Signal::SPtr l)
+    : m_owner(l)
+    , m_type_info(l->getTypeInfo()){}
 
     float draw(NodeView * fw,unsigned /*size*/) override {
         auto owner = m_owner.lock();
@@ -406,37 +393,42 @@ public:
         return calc;
     }
 
-    core::BaseDataContainer::WPtr getData() override {
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
         return core::BaseDataContainer::WPtr();
     }
 
-    bool canHandleConnection() override { return true; }
-
     bool canConnect(bool type, Connectable * c) override {
         if (!type) return false;
-        auto d = c->getData().lock();
-        if (! d) return false;
+//        auto d = c->getData().lock();
+//        if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
-        return true;
+        return owner->canConnect(c->getTypeInfo());
     }
 
     void connect(bool type, Connectable * c) override {
         if (!type) return;
-        auto d = c->getData().lock();
-        if (! d) return ;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->connect(d.get());
+
+        auto d = c->getDataContainer().lock();
+        if (d) owner->connect(d.get());
     }
 
     void disconnect(bool type, Connectable * c) override {
         if (!type) return;
-        auto d = c->getData().lock();
-        if (! d) return ;
+
         auto owner = m_owner.lock();
         if(!owner) return ;
-        owner->disconnect(d.get());
+
+        auto d = c->getDataContainer().lock();
+        if (d) owner->disconnect(d.get());
+        else owner->disconnect(NULL);
     }
 
     void draw_links(NodeView * n) override {
@@ -467,23 +459,18 @@ public:
         }
     }
 
-    const std::type_info & getTypeInfo() const {
-        auto owner = m_owner.lock();
-        if(! owner) return typeid(NULL);
-        return owner->getTypeInfo();
-    }
-
 private:
     Signal::WPtr m_owner;
+    const std::type_info & m_type_info;
     std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
-
 
 class DataListInputPin : public TaskPinGui {
 public:
 
-   DataListInputPin(core::BaseDataListInput::WPtr l)
-   : m_owner(l) {}
+   DataListInputPin(core::BaseDataListInput::SPtr l)
+   : m_owner(l)
+   , m_type_info(l->getTypeInfo()){}
 
    float draw(NodeView * fw,unsigned /*size*/) override {
        auto owner = m_owner.lock();
@@ -507,37 +494,43 @@ public:
        return calc;
    }
 
-   core::BaseDataContainer::WPtr getData() override {
+   const std::type_info & getTypeInfo() const override {
+       return m_type_info;
+   }
+
+   core::BaseDataContainer::WPtr getDataContainer() override {
        return core::BaseDataContainer::WPtr();
    }
 
-   bool canHandleConnection() override { return true; }
-
    bool canConnect(bool type, Connectable * c) override {
        if (!type) return false;
-       auto d = c->getData().lock();
-       if (! d) return false;
+//       auto d = c->getDataContainer().lock();
+//       if (! d) return false;
        auto owner = m_owner.lock();
        if(!owner) return false;
-       return owner->canConnect(d.get());
+
+       return owner->canConnect(c->getTypeInfo());
    }
 
    void connect(bool type, Connectable * c) override {
        if (!type) return;
-       auto d = c->getData().lock();
-       if (! d) return ;
+
        auto owner = m_owner.lock();
        if(!owner) return ;
-       owner->connect(d.get());
+
+       auto d = c->getDataContainer().lock();
+       if (d) owner->connect(d.get());
    }
 
    void disconnect(bool type, Connectable * c) override {
        if (!type) return;
-       auto d = c->getData().lock();
-       if (! d) return ;
+
        auto owner = m_owner.lock();
        if(!owner) return ;
-       owner->disconnect(d.get());
+
+       auto d = c->getDataContainer().lock();
+       if (d) owner->disconnect(d.get());
+       owner->disconnect(NULL);
    }
 
    void draw_links(NodeView * n) override {
@@ -568,14 +561,9 @@ public:
        }
    }
 
-   const std::type_info & getTypeInfo() const {
-       auto owner = m_owner.lock();
-       if(! owner) return typeid(NULL);
-       return owner->getTypeInfo();
-   }
-
 private:
    BaseDataListInput::WPtr m_owner;
+   const std::type_info & m_type_info;
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 

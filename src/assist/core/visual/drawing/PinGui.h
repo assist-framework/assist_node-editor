@@ -11,10 +11,7 @@ class NodeView;
 class Connectable : public core::Base {
 public:
 
-    virtual core::BaseDataContainer::WPtr getData() = 0;
-
-    //data cannot handle connections
-    virtual bool canHandleConnection() = 0;
+    virtual core::BaseDataContainer::WPtr getDataContainer() = 0;
 
     virtual bool canConnect(bool type, Connectable * c) = 0;
 
@@ -158,10 +155,10 @@ public:
         PinOut * pin_out = m_out->internalData().get<PinOut>();
         if (pin_out == NULL) return;
 
-        if(dynamic_cast<core::BaseDataLinkOut*>(m_out))
-            pin_out->disconnect(pin_in);
-        else
-            pin_in->disconnect(pin_out);
+//        if(dynamic_cast<core::BaseDataLinkOut*>(m_out))
+        pin_out->disconnect(pin_in);
+//        else
+        pin_in->disconnect(pin_out);
     }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {
@@ -174,151 +171,6 @@ private:
     core::InternalDataOwner* m_in;
     core::InternalDataOwner* m_out;
 };
-
-
-
-//class DataLinkInput
-//{
-//public :
-
-//    virtual ~DataLinkInput() = default;
-
-
-//    core::BaseDataLink* m_link;
-
-//};
-
-//class SignalPinGui {
-//public :
-
-////    SignalPinGui(core::Signal* owner)
-////    : m_owner(owner) {}
-
-////    virtual float draw(NodeView * fw,unsigned sizes) = 0;
-
-////    virtual void draw_links(NodeView * fw) = 0;
-
-//    virtual core::Signal* getOwner() = 0;
-
-////protected:
-////    core::Signal* m_owner;
-
-//};
-
-//class SignalLinkGui : public LinkGui
-//{
-//public :
-
-//	SignalLinkGui(core::BaseSignal * in, core::BaseSignal * out)
-//	: m_in(in)
-//	, m_out(out)
-//	, m_ID(this)
-//	{	}
-
-//    virtual void draw_links(NodeView * ) override
-//	{
-//		GuiPinData *pin_in = m_in->internalData().get<SigPinIn>();
-//		GuiPinData *pin_out = m_out->internalData().get<SigPinOut>();
-
-//		if ((pin_in == NULL) || (pin_out == NULL)) return;
-
-//		if (pin_out == NULL) return;
-
-
-//		ImColor color_link(153, 102, 51);
-////		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-//		ed::Link(m_ID, pin_in->getId(), pin_out->getId(), color_link, 2.0f);
-
-//	}
-
-//	virtual void disconnect() override;
-
-//	core::BaseSignal * getDest() {return m_in;};
-
-
-//protected:
-//	core::BaseSignal * m_in;
-//	core::BaseSignal * m_out;
-
-//	ed::LinkId m_ID;
-//};
-
-//
-//
-//class CompoPinIn : public GuiPinData {
-//public:
-//
-//	CompoPinIn(Connectable * owner)
-//			: GuiPinData(owner) {}
-//
-//	void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
-//
-//	virtual inline void connect(GuiPinData * p) override
-//	{
-//		p->connect(this);
-//	}
-//
-//	bool type() override { return true; }
-//
-//};
-//
-//
-//class CompositePinGui : public core::InternalDataContainer::InternalData, public Connectable
-//{
-//public :
-//
-//	CompositePinGui(core::BaseDataComposite* owner) : m_owner(owner) {};
-//
-//	virtual float draw(NodeView * fw,unsigned sizes) = 0;
-//
-//	virtual void draw_links(NodeView * fw) = 0;
-//
-//	core::BaseDataComposite* getOwner() { return m_owner; }
-//
-//protected:
-//	core::BaseDataComposite* m_owner;
-//
-//};
-//
-//
-//class CompositeLinkGui : public LinkGui
-//{
-//public :
-//
-//	CompositeLinkGui(core::BaseDataComposite * in, core::BaseDataComposite * out)
-//			: m_in(in)
-//			, m_out(out)
-//			, m_ID(this)
-//	{	}
-//
-//	virtual void draw_links(NodeView * ) override
-//	{
-//		GuiPinData *pin_in = m_in->internalData().get<SigPinIn>();
-//		GuiPinData *pin_out = m_out->internalData().get<SigPinOut>();
-//
-//		if ((pin_in == NULL) || (pin_out == NULL)) return;
-//
-//		if (pin_out == NULL) return;
-//
-//
-//		ImColor color_link(153, 102, 51);
-////		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-//		ed::Link(m_ID, pin_in->getId(), pin_out->getId(), color_link, 2.0f);
-//
-//	}
-//
-//	virtual void disconnect() override;
-//
-//	core::BaseDataComposite * getDest() {return m_in;};
-//
-//
-//protected:
-//	core::BaseDataComposite * m_in;
-//	core::BaseDataComposite * m_out;
-//
-//	ed::LinkId m_ID;
-//};
-
 
 }
 
