@@ -271,8 +271,18 @@ public:
                         m_endLinkPin = endPin;
                     } else {
                         std::string error_msg("x Incompatible Pin Type :\n");
-                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string(":") + std::to_string(startPin->type()) + std::string("\n");
-                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string(":") + std::to_string(endPin->type()) + std::string("\n");
+
+                        if (startPin->type())
+                            error_msg+="src:";
+                        else
+                            error_msg+="dst:";
+                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
+
+                        if (endPin->type())
+                            error_msg+="src:";
+                        else
+                            error_msg+="dst:";
+                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
                         showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;
