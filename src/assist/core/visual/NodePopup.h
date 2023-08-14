@@ -59,7 +59,7 @@ public:
                         }
                         if (ImGui::BeginTabItem("Infos"))
                         {
-                            WidgetSplitInfos info(&(taskNode->getInternalStream()));
+                            WidgetSplitInfos info(taskNode,&(taskNode->getInternalStream()));
                             info.draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
                             ImGui::EndTabItem();
                         }
