@@ -29,15 +29,21 @@ public:
     , m_bottom_height(0)
     , m_widget_node(core::BaseNode::WPtr())
     , m_widget_draw(NULL)
+    , m_context_id(0)
 	{}
 
     void draw() {
 //		double paneWidth = ImGui::GetWindowSize().x;
 
+        ImGui::BeginChild("ContextInsight", ImVec2(0, 100),true);
+            showContext();
+        ImGui::EndChild();
+
         auto node = m_widget_node.lock();
         if (node) {
             Splitter("##Selection_Splitter", false, 4.0f, &m_height, &m_bottom_height, 200.0f, 100.0f);
             m_bottom_height=ImGui::GetWindowSize().y - m_height - 70;
+
             ImGui::BeginChild("SelectionInsight", ImVec2(0, m_height),true);
                 showSelection();
             ImGui::EndChild();
@@ -95,6 +101,72 @@ public:
         m_widget_draw = NULL;
 	}
 
+
+    void showContext() {
+//        ImGui::BeginChild("Selection", ImVec2(0, 0),true );
+
+        core::Context * ctx = core::Context::getRootContext();
+
+//        ImGui::GetWindowDrawList()->AddRectFilled(
+//                ImGui::GetCursorScreenPos(),
+//                ImGui::GetCursorScreenPos() + ImVec2(ImGui::GetWindowSize().x, ImGui::GetTextLineHeight()),
+//                ImColor(150,50,100), ImGui::GetTextLineHeight() * 0.25f);
+
+        int cid = m_context_id;
+        if (ImGui::InputInt("Context",&cid)) {
+            if (cid<0) cid=0;
+            m_context_id = cid;
+        }
+//        ImGui::Text("Context");
+//        if (ImGui::TreeNode("Context")) {
+            for (auto it = ctx->getTasks().cbegin(); it != ctx->getTasks().cend(); it++)
+            {
+                core::TaskNode::SPtr tn = (*it);
+
+                NodeTaskGui * nodegui = tn->internalData().get<BaseNodeGui,NodeTaskGui>();
+                if (!nodegui) continue;
+
+                ImGui::PushID(nodegui);
+                std::stringstream ss;
+                ss << "##" << nodegui;
+                bool b = nodegui->isInContext(m_context_id);
+                if (ImGui::Checkbox(ss.str().c_str(), &b)) {
+                    if (b) nodegui->addToContext(m_context_id);
+                    else nodegui->delToContext(m_context_id);
+                }
+
+                ImGui::SameLine();
+                ImGui::Text("%s",tn->getName().c_str());
+                ImGui::PopID();
+//                drawSelectedNode(tn,m_widget_node,m_widget_draw);
+            }
+
+            for (auto it=ctx->getDatas().cbegin();it!=ctx->getDatas().cend();it++) {
+                core::BaseDataNode::SPtr bn = (*it);
+
+                DataNodeGui * nodegui = bn->internalData().get<BaseNodeGui,DataNodeGui>();
+                if (!nodegui) continue;
+
+                ImGui::PushID(nodegui);
+                std::stringstream ss;
+                ss << "##" << nodegui;
+                bool b = nodegui->isInContext(m_context_id);
+                if (ImGui::Checkbox(ss.str().c_str(), &b)) {
+                    if (b) nodegui->addToContext(m_context_id);
+                    else nodegui->delToContext(m_context_id);
+                }
+
+                ImGui::SameLine();
+                ImGui::Text("%s",bn->getName().c_str());
+                ImGui::PopID();
+
+//                drawSelectedNode(bn, m_widget_node,m_widget_draw);
+            }
+
+//            ImGui::TreePop();
+//        }
+    }
+
     void showWidget() {
         auto node = m_widget_node.lock();
         if (! node) return;
@@ -105,10 +177,13 @@ public:
         m_widget_draw->draw(ImGui::GetWindowSize().x,m_bottom_height);
     }
 
+    unsigned getCid() { return m_context_id; }
+
 private:
     float m_height,m_bottom_height;
     core::BaseNode::WPtr m_widget_node;
     BaseWidgetSplitDrawer::SPtr m_widget_draw;
+    unsigned m_context_id;
 
 };
 

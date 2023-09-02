@@ -567,7 +567,7 @@ private:
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
-void NodeTaskGui::draw(NodeView * fw) {
+void NodeTaskGui::draw(unsigned cid,NodeView * fw) {
     auto node = m_node.lock();
     if (!node) return;
 
@@ -578,7 +578,7 @@ void NodeTaskGui::draw(NodeView * fw) {
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
 
     NodeTaskGui* data = node->internalData().get<BaseNodeGui,NodeTaskGui>();
-    ed::SetNodePosition(getId(),ImVec2(data->getPosition()[0],data->getPosition()[1]));
+    ed::SetNodePosition(getId(),ImVec2(data->getPosition(cid)[0],data->getPosition(cid)[1]));
 
     ed::BeginNode(m_ID);
 
@@ -708,7 +708,7 @@ void NodeTaskGui::draw(NodeView * fw) {
     ed::PopStyleColor();
 }
 
-void NodeTaskGui::draw_links(NodeView * fw) {
+void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
     auto node = m_node.lock();
     if (!node) return;
 

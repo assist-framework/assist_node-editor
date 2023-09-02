@@ -5,7 +5,7 @@
 namespace assist::visual
 {
 
-void DataNodeGui::ResizeArea::draw(NodeView * fw)
+void DataNodeGui::ResizeArea::draw(unsigned cid, NodeView * fw)
 {
     if (ed::IsNodeSelected(getId())) {
         ed::SelectNode(m_node->getId(),true);
@@ -25,8 +25,11 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 	auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
 	builder.m_IsGroup = true;
 
-    double w = std::max((float) m_size[0]-16,m_minimum_size.x);
-    double h = std::max((float) m_size[1]-16,m_minimum_size.y);
+
+    Vec2d size = m_node->getSize(cid);
+
+    double w = std::max((float) size[0]-16,m_minimum_size.x);
+    double h = std::max((float) size[1]-16,m_minimum_size.y);
 
     ImVec2 size_resize(w ,h );
 
@@ -45,7 +48,7 @@ void DataNodeGui::ResizeArea::draw(NodeView * fw)
 
 
 
-void DataNodeGui::draw(NodeView * fw)
+void DataNodeGui::draw(unsigned cid,NodeView * fw)
 {
     auto data = m_data.lock();
     if (!data) return;
@@ -77,7 +80,7 @@ void DataNodeGui::draw(NodeView * fw)
 
 	ed::BeginNode(m_ID);
 
-	ed::SetNodePosition(getId(), ImVec2(getPosition()[0],getPosition()[1]));
+    ed::SetNodePosition(getId(), ImVec2(getPosition(cid)[0],getPosition(cid)[1]));
     ImVec2 posc = ImGui::GetCursorPos();
 
     std::string fullName = data->getClassName();
@@ -100,7 +103,7 @@ void DataNodeGui::draw(NodeView * fw)
     pin_in->draw(fw,valid,valid_alpha);
     ImGui::SameLine();
     float x_min = ImGui::GetCursorPosX();
-    ImGui::SetCursorPos(ImVec2(posc.x + (width() - 40 - RESIZE_PADDING - NODE_PADDING.z),posc.y));
+    ImGui::SetCursorPos(ImVec2(posc.x + (width(cid) - 40 - RESIZE_PADDING - NODE_PADDING.z),posc.y));
     float x_max = ImGui::GetCursorPosX();
     pin_out->draw(fw,valid,valid_alpha);
 
@@ -149,12 +152,12 @@ void DataNodeGui::draw(NodeView * fw)
 
     ImGui::GetWindowDrawList()->AddRectFilled(
 			ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(width() - 16 - RESIZE_PADDING, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(width(cid) - 16 - RESIZE_PADDING, 0),
 	ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
 	ImGui::Spacing();
 
-    ImVec2 posHeader = ImVec2(getPosition()[0],getPosition()[1]);//ImGui::GetCursorPos();
+    ImVec2 posHeader = ImVec2(getPosition(cid)[0],getPosition(cid)[1]);//ImGui::GetCursorPos();
 
 //    double padding_width = name_size  - NODE_PADDING.x - NODE_PADDING.z;
 //    double padding_height = ;
@@ -164,11 +167,11 @@ void DataNodeGui::draw(NodeView * fw)
                                 header_height + 11 + RESIZE_PADDING);
     m_resize.setMinimumSize(minimumSize);
 
-    if (width()<minimumSize[0] || height()<minimumSize[1])
-        resize(minimumSize[0],minimumSize[1]);
+    if (width(cid)<minimumSize[0] || height(cid)<minimumSize[1])
+        resize(cid,minimumSize[0],minimumSize[1]);
 
-    double widget_width = width() - 16 - RESIZE_PADDING * 0.5;
-    double widget_height = height() - header_height - 28 - RESIZE_PADDING * 0.5;
+    double widget_width = width(cid) - 16 - RESIZE_PADDING * 0.5;
+    double widget_height = height(cid) - header_height - 28 - RESIZE_PADDING * 0.5;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     m_widget_pos_x = posHeader.x + 6;
@@ -178,7 +181,7 @@ void DataNodeGui::draw(NodeView * fw)
 
     ImGui::Dummy(ImVec2(widget_width - RESIZE_PADDING * 0.5,widget_height- RESIZE_PADDING * 0.5));
 
-    m_need_draw = (height() - header_height)>50;
+    m_need_draw = (height(cid) - header_height)>50;
 
 	ed::EndNode();
 
@@ -186,7 +189,7 @@ void DataNodeGui::draw(NodeView * fw)
 	ed::PopStyleColor();
 
 //    m_resize.resize(d_size.getValue());
-    m_resize.draw(fw);
+    m_resize.draw(cid,fw);
 }
 
 

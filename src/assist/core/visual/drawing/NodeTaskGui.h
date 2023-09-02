@@ -19,9 +19,9 @@ public:
 
     virtual ~NodeTaskGui() { }
 
-    void draw(NodeView * fw) override;
+    void draw(unsigned cid,NodeView * fw) override;
 
-    void draw_links(NodeView * fw) override;
+    void draw_links(unsigned cid,NodeView * fw) override;
 
     void show_terminal() {
         if (!ImGui::Begin("Terminal", &m_show_temrinal)) {
@@ -32,15 +32,68 @@ public:
         ImGui::End();
     }
 
-    void dragAction(NodeView * /*fw*/) override {
+    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            auto view_node = core::helper::TreeElement::create("NodeTaskGui");
+            view_node->setAttribute("context",it->first);
+            view_node->setAttribute("position",it->second);
+            currXmlElem->insertEndChild(view_node);
+        }
+    }
+
+    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
+        unsigned cid = 0;
+        loadedInternalData->getAttribute("context",cid);
+        std::cout << "LOAD CONTEXT " << cid << std::endl;
+
+        for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
+            Vec2d pos;;
+            loadedInternalData->getAttribute("position",pos);
+
+            m_params[cid] = pos;
+        }
+
+    }
+
+    void dragAction(unsigned cid,NodeView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
-        setPosition(pos.x,pos.y);
+        setPosition(cid,pos.x,pos.y);
+    }
+
+    inline Vec2d getPosition(unsigned cid) const {
+        auto it=m_params.find(cid);
+        if (it==m_params.cend()) return Vec2d();
+        return it->second;
+    }
+
+    inline void setPosition(unsigned cid,double x,double y) {
+        m_params[cid] = Vec2d(x,y);
+    }
+
+    inline void setPosition(unsigned cid,ImVec2 size) {
+        setPosition(cid,size.x,size.y);
     }
 
     core::BaseNode::WPtr getNode() override { return m_node; }
 
+    inline bool isInContext(unsigned cid) const {
+        auto it=m_params.find(cid);
+        return it!=m_params.cend();
+    }
+
+    inline void addToContext(unsigned cid) {
+        if (isInContext(cid)) return;
+        m_params[cid] = m_params[0];
+    }
+
+    inline void delToContext(unsigned cid) {
+        if (cid == 0) return;
+        m_params.erase(cid);
+    }
+
 private:
     core::TaskNode::WPtr m_node;
+    std::map<unsigned,Vec2d > m_params;
     float m_right_column;
     bool m_show_temrinal;
 };
