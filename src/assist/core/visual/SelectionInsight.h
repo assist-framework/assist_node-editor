@@ -25,8 +25,10 @@ class SelectionInsight {
 public:
 
 	SelectionInsight()
-    : m_height(400)
-    , m_bottom_height(0)
+    : m_height_cid(400)
+    , m_bottom_height_cid(0)
+    , m_height_selection(400)
+    , m_bottom_height_selection(0)
     , m_widget_node(core::BaseNode::WPtr())
     , m_widget_draw(NULL)
     , m_context_id(0)
@@ -35,20 +37,23 @@ public:
     void draw() {
 //		double paneWidth = ImGui::GetWindowSize().x;
 
-        ImGui::BeginChild("ContextInsight", ImVec2(0, 100),true);
+        Splitter("##CID_Splitter", false, 4.0f, &m_height_cid, &m_bottom_height_cid, 50.0f, 50.0f);
+        m_bottom_height_cid=ImGui::GetContentRegionAvail().y - m_height_cid;
+
+        ImGui::BeginChild("ContextInsight", ImVec2(0, m_height_cid),true);
             showContext();
         ImGui::EndChild();
 
         auto node = m_widget_node.lock();
         if (node) {
-            Splitter("##Selection_Splitter", false, 4.0f, &m_height, &m_bottom_height, 200.0f, 100.0f);
-            m_bottom_height=ImGui::GetWindowSize().y - m_height - 70;
+            Splitter("##Selection_Splitter", false, 4.0f, &m_height_selection, &m_bottom_height_selection, 200.0f, 100.0f);
+            m_bottom_height_selection=m_bottom_height_cid - m_height_selection - 10;
 
-            ImGui::BeginChild("SelectionInsight", ImVec2(0, m_height),true);
+            ImGui::BeginChild("SelectionInsight", ImVec2(0, m_height_selection),true);
                 showSelection();
             ImGui::EndChild();
 
-            ImGui::BeginChild("WidgetInsight", ImVec2(0, m_bottom_height),true);
+            ImGui::BeginChild("WidgetInsight", ImVec2(0, m_bottom_height_selection),true);
                 showWidget();
             ImGui::EndChild();
 
@@ -174,13 +179,14 @@ public:
         std::string name = node->getName() + "::" + m_widget_draw->getName();
         ImGui::Text("%s",name.c_str());
 
-        m_widget_draw->draw(ImGui::GetWindowSize().x,m_bottom_height);
+        m_widget_draw->draw(ImGui::GetWindowSize().x,m_bottom_height_selection);
     }
 
     unsigned getCid() { return m_context_id; }
 
 private:
-    float m_height,m_bottom_height;
+    float m_height_cid,m_bottom_height_cid;
+    float m_height_selection,m_bottom_height_selection;
     core::BaseNode::WPtr m_widget_node;
     BaseWidgetSplitDrawer::SPtr m_widget_draw;
     unsigned m_context_id;
