@@ -112,15 +112,14 @@ public:
 
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
         unsigned cid = 0;
-        loadedInternalData->getAttribute("context",cid);
+        Vec2d pos;
+        Vec2d size;
 
-        for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
-            Vec2d pos;
-            Vec2d size;
-            loadedInternalData->getAttribute("position",pos);
-            loadedInternalData->getAttribute("size",size);
-            m_params[cid] = std::pair<Vec2d,Vec2d>(pos,size);
-        }
+        loadedInternalData->getAttribute("context",cid);
+        loadedInternalData->getAttribute("position",pos);
+        loadedInternalData->getAttribute("size",size);
+
+        m_params[cid] = std::pair<Vec2d,Vec2d>(pos,size);
     }
 
 

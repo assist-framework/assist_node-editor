@@ -25,7 +25,7 @@ class SelectionInsight {
 public:
 
 	SelectionInsight()
-    : m_height_cid(400)
+    : m_height_cid(50)
     , m_bottom_height_cid(0)
     , m_height_selection(400)
     , m_bottom_height_selection(0)
@@ -122,6 +122,8 @@ public:
             if (cid<0) cid=0;
             m_context_id = cid;
         }
+
+        if (m_context_id!=0) {
 //        ImGui::Text("Context");
 //        if (ImGui::TreeNode("Context")) {
             for (auto it = ctx->getTasks().cbegin(); it != ctx->getTasks().cend(); it++)
@@ -169,7 +171,7 @@ public:
             }
 
 //            ImGui::TreePop();
-//        }
+        }
     }
 
     void showWidget() {

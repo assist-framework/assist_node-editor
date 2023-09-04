@@ -43,16 +43,12 @@ public:
 
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
         unsigned cid = 0;
+        Vec2d pos;
+
         loadedInternalData->getAttribute("context",cid);
-        std::cout << "LOAD CONTEXT " << cid << std::endl;
+        loadedInternalData->getAttribute("position",pos);
 
-        for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
-            Vec2d pos;;
-            loadedInternalData->getAttribute("position",pos);
-
-            m_params[cid] = pos;
-        }
-
+        m_params[cid] = pos;
     }
 
     void dragAction(unsigned cid,NodeView * /*fw*/) override {
