@@ -140,22 +140,36 @@ public:
                 core::BaseObjectDescription currObject;
                 currObject.className = n->getClassName();
                 currObject.templateName = n->getTemplateName();
-                for(auto param : n->getParams()) {
-                    if (param->getName()!=std::string("name"))
-                        currObject.setAttribute(param->getName(),param->getValueString());
-                }
+//                for(auto param : n->getParams()) {
+//                    if (param->getName()!=std::string("name"))
+//                        currObject.setAttribute(param->getName(),param->getValueString());
+//                }
 
                 core::TaskNode::SPtr copiedTaskNode;
                 core::BaseDataNode::SPtr copiedDataNode;
                 if ((copiedTaskNode = std::dynamic_pointer_cast<core::TaskNode>(n))) {
                     core::TaskNode::SPtr newTask = core::Context::getRootContext()->createTask(&currObject).lock();
-                    if (newTask)
+                    if (newTask) {
                         taskParentChildMap[copiedTaskNode.get()] = newTask;
+
+                        //copy params
+                        for(auto param : n->getParams()) {
+                            if (param->getName()!=std::string("name"))
+                                newTask->setAttribute(param->getName(),param->getValueString());
+                        }
+                    }
 
                 } else if ((copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n))) {
                     core::BaseDataNode::SPtr newData = core::Context::getRootContext()->createData(&currObject).lock();
-                    if (newData)
+                    if (newData) {
                         dataParentChildMap[copiedDataNode.get()] = newData;
+
+                        //copy params
+                        for(auto param : n->getParams()) {
+                            if (param->getName()!=std::string("name"))
+                                newData->setAttribute(param->getName(),param->getValueString());
+                        }
+                    }
                 }
 			}
 
