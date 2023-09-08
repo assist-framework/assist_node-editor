@@ -567,22 +567,22 @@ public:
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
-            if (gui->isInContext(getContextId()))
+            if (getContextId() == 0 || gui->isInContext(getContextId()))
                 gui->draw(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
             if (! gui) continue;
-            if (! gui->isInContext(getContextId())) continue;
-            gui->draw_links(getContextId(),this);
+            if (getContextId() == 0) gui->draw_links(getContextId(),this);
+            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
             NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
             if (! gui) continue;
-            if (! gui->isInContext(getContextId())) continue;
-            gui->draw_links(getContextId(),this);
+            if (getContextId() == 0) gui->draw_links(getContextId(),this);
+            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
     }
 
