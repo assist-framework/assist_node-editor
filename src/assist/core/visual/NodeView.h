@@ -89,7 +89,8 @@ public:
     , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
     , p_selectionWidth(initParams(&p_selectionWidth, 200.0f, "selectionWidth", "Resize padding"))
     , m_reset_view_later(0)
-    , m_save_view(true) {
+    , m_save_view(true)
+    , m_scale(1.0) {
         ed::Config config;
         config.SettingsFile = NULL;
 
@@ -549,6 +550,8 @@ public:
         if(ImGui::Button("Compute Graph Position")) {
             doGraphPlanar();
         }
+        ImGui::SameLine();
+        ImGui::InputDouble("##Scale",&m_scale);
 
 
 //        ImGui::SameLine();
@@ -718,7 +721,8 @@ public:
     };
 
     void doGraphPlanar() {
-        std::map<Connectable*,std::pair<BaseNodeGui*,unsigned > > map_graph_pin_owner;
+        std::map<unsigned,BaseNodeGui*> map_graph_nodes_id;
+        std::map<Connectable*,unsigned> map_graph_pin_owner;
         std::vector<LinkGui*> m_links;
         unsigned global_id = 0;
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
@@ -726,7 +730,9 @@ public:
             if (! gui) continue;
 
             unsigned my_id = global_id++;
-            map_graph_pin_owner[gui] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+
+            map_graph_nodes_id[my_id] = gui;
+            map_graph_pin_owner[gui] = my_id;
 
             gui->getLinks(m_links);
         }
@@ -741,41 +747,48 @@ public:
             for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
+                data_link->getLinks(m_links);
             }
 
             for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
                 data_link->getLinks(m_links);
             }
 
             for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
                 data_link->getLinks(m_links);
             }
 
             for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
                 data_link->getLinks(m_links);
             }
 
             for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
                 data_link->getLinks(m_links);
             }
 
             for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
-                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                map_graph_nodes_id[my_id] = gui;
+                map_graph_pin_owner[data_link] = my_id;
                 data_link->getLinks(m_links);
             }
         }
@@ -791,14 +804,7 @@ public:
 
 //        typedef adjacency_list < vecS,vecS,undirectedS, property<vertex_index_t, int> > graph;
 
-        typedef adjacency_list
-          < vecS,
-            vecS,
-            undirectedS,
-            property<vertex_index_t, int>,
-            property<edge_index_t, int>
-          >
-          graph;
+        typedef adjacency_list< vecS,vecS,undirectedS,property<vertex_index_t, int>,property<edge_index_t, int> > graph;
 
         //Define the storage type for the planar embedding
         typedef std::vector< std::vector< graph_traits<graph>::edge_descriptor > > embedding_storage_t;
@@ -819,47 +825,73 @@ public:
             if (it1 == map_graph_pin_owner.cend()) continue;
             if (it2 == map_graph_pin_owner.cend()) continue;
 
-            unsigned id1 = it1->second.second;
-            unsigned id2 = it2->second.second;
+            unsigned id1 = it1->second;
+            unsigned id2 = it2->second;
 
             std::cout << "ADD EDGE " << id1 << ", " << id2 << std::endl;
             add_edge(id1,id2,g);
         }
 
 
-        // Create the planar embedding
-        embedding_storage_t embedding_storage(num_vertices(g));
-        embedding_t embedding(embedding_storage.begin(), get(vertex_index,g));
+        std::cout << "Since the input graph is planar with " << num_vertices(g)
+                    << " vertices," << std::endl
+                    << "The output graph should be planar with "
+                    << 3*num_vertices(g) - 6 << " edges and "
+                    << 2*num_vertices(g) - 4 << " faces." << std::endl;
 
-        make_connected(g);
-        make_biconnected_planar(g,&embedding[0]);
-        make_maximal_planar(g,&embedding[0]);
+          //Initialize the interior edge index
+          property_map<graph, edge_index_t>::type e_index = get(edge_index, g);
+          graph_traits<graph>::edges_size_type edge_count = 0;
+          graph_traits<graph>::edge_iterator ei, ei_end;
+          for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
+            put(e_index, *ei, edge_count++);
 
-        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                     boyer_myrvold_params::embedding = embedding
-                                     );
 
+          //Test for planarity; compute the planar embedding as a side-effect
+          typedef std::vector< graph_traits<graph>::edge_descriptor > vec_t;
+          std::vector<vec_t> embedding(num_vertices(g));
+          if (boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                           boyer_myrvold_params::embedding =
+                                               &embedding[0]
+                                           )
+              )
+            std::cout << "Input graph is planar" << std::endl;
+          else
+            std::cout << "Input graph is not planar" << std::endl;
+
+          make_biconnected_planar(g, &embedding[0]);
+          // Re-initialize the edge index, since we just added a few edges
+            edge_count = 0;
+            for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
+              put(e_index, *ei, edge_count++);
+
+
+            //Test for planarity again; compute the planar embedding as a side-effect
+            if (boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                             boyer_myrvold_params::embedding =
+                                                 &embedding[0]
+                                             )
+                )
+              std::cout << "After calling make_biconnected, the graph is still planar"
+                        << std::endl;
+            else
+              std::cout << "After calling make_biconnected, the graph is not planar"
+                        << std::endl;
+
+            make_maximal_planar(g, &embedding[0]);
 
 
         // Find a canonical ordering
         std::vector<graph_traits<graph>::vertex_descriptor> ordering;
-        planar_canonical_ordering(g, embedding, std::back_inserter(ordering));
+        planar_canonical_ordering(g, &embedding[0], std::back_inserter(ordering));
 
 
         //Set up a property map to hold the mapping from vertices to coord_t's
         typedef std::vector< coord_t > straight_line_drawing_storage_t;
-        typedef boost::iterator_property_map
-          < straight_line_drawing_storage_t::iterator,
-            property_map<graph, vertex_index_t>::type
-          >
-          straight_line_drawing_t;
+        typedef boost::iterator_property_map < straight_line_drawing_storage_t::iterator, property_map<graph, vertex_index_t>::type > straight_line_drawing_t;
 
-        straight_line_drawing_storage_t straight_line_drawing_storage
-          (num_vertices(g));
-        straight_line_drawing_t straight_line_drawing
-          (straight_line_drawing_storage.begin(),
-           get(vertex_index,g)
-           );
+        straight_line_drawing_storage_t straight_line_drawing_storage (num_vertices(g));
+        straight_line_drawing_t straight_line_drawing (straight_line_drawing_storage.begin(), get(vertex_index,g) );
 
 
 
@@ -873,20 +905,21 @@ public:
 
 
 
-        std::cout << "The straight line drawing is: " << std::endl;
         graph_traits<graph>::vertex_iterator vi, vi_end;
-        for(tie(vi,vi_end) = vertices(g); vi != vi_end; ++vi)
-          {
+        for(tie(vi,vi_end) = vertices(g); vi != vi_end; ++vi) {
+            unsigned nodeid = *vi;
+            auto it = map_graph_nodes_id.find(nodeid);
+            if (it==map_graph_nodes_id.cend()) continue;
+
             coord_t coord(get(straight_line_drawing,*vi));
+
+            BaseNodeGui * node = it->second;
+            node->setPosition(getContextId(), coord.x*m_scale,coord.y*m_scale);
+
             std::cout << *vi << " -> (" << coord.x << ", " << coord.y << ")"
                       << std::endl;
-          }
 
-        // Verify that the drawing is actually a plane drawing
-        if (is_straight_line_drawing(g, straight_line_drawing))
-          std::cout << "Is a plane drawing." << std::endl;
-        else
-          std::cout << "Is not a plane drawing." << std::endl;
+        }
     }
 
 private:
@@ -909,6 +942,7 @@ private:
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
+    double m_scale;
 
 
 };

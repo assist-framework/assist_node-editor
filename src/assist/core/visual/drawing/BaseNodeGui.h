@@ -41,6 +41,8 @@ public:
 
     virtual void validateConnections(NodeView * /*c*/) {}
 
+    virtual void setPosition(unsigned cid,double x,double y) = 0;
+
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }

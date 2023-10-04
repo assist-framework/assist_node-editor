@@ -74,7 +74,7 @@ public:
         return it->second;
     }
 
-    inline void setPosition(unsigned cid,double x,double y) {
+    inline void setPosition(unsigned cid,double x,double y) override {
         m_params[cid] = Vec2d(x,y);
     }
 
