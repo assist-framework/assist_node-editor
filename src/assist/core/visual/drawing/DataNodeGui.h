@@ -83,6 +83,9 @@ public:
 //            m_node->resize(cid, size[0], size[1]);
         }
 
+        void setPosition(unsigned ,double ,double ) override {}
+
+
         void selectAction(NodeView * /*fw*/) override {
 
         }
@@ -122,13 +125,13 @@ public:
         m_params[cid] = std::pair<Vec2d,Vec2d>(pos,size);
     }
 
-
-
 	virtual ~DataNodeGui() { }
 
     void draw(unsigned cid,NodeView * fw) override;
 
     void draw_links(unsigned, NodeView * ) override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override {}
 
     core::BaseNode::WPtr getNode() override { return m_data; }
 
@@ -210,7 +213,7 @@ public:
         return it->second.first;
     }
 
-    inline void setPosition(unsigned cid,double x,double y) {
+    inline void setPosition(unsigned cid,double x,double y) override {
         m_params[cid].first = Vec2d(x,y);
     }
 

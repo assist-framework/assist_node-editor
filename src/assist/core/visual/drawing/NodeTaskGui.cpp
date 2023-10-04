@@ -3,18 +3,6 @@
 
 namespace assist::visual {
 
-class TaskPinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
-public :
-
-    virtual ~TaskPinGui() {}
-
-    virtual float draw(NodeView * fw,unsigned size) = 0;
-
-    virtual void draw_links(NodeView * ) = 0;
-
-    virtual std::string getInternalDataName() { return "TaskPinGui"; }
-};
-
 class DataLinkInOutPin : public TaskPinGui {
 public:
 
@@ -110,6 +98,10 @@ public:
         m_internal_link.draw_link(n);
     }
 
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
 private:
     LinkGui m_internal_link;
     core::BaseDataLinkInOut::WPtr m_owner;
@@ -185,6 +177,10 @@ public:
 
         m_internal_link.set_links(owner.get(),owner->getLinked());
         m_internal_link.draw_link(n);
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
     }
 
     bool canConnect(bool type,Connectable * c) override {
@@ -302,6 +298,10 @@ public:
         m_internal_link.draw_link(n);
     }
 
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
 private:
     core::BaseDataLinkOut::WPtr m_owner;
     const std::type_info & m_type_info;
@@ -358,6 +358,8 @@ public:
 
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override {}
 
 private:
     core::BaseDataLinkContainer::WPtr m_owner;
@@ -456,6 +458,12 @@ public:
                 link->second->set_links(owner.get(),*it);
                 link->second->draw_link(n);
             }
+        }
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            links.push_back(it->second.get());
         }
     }
 
@@ -558,6 +566,12 @@ public:
                link->second->set_links(owner.get(),*it);
                link->second->draw_link(n);
            }
+       }
+   }
+
+   void getLinks(std::vector<LinkGui*> & links) override {
+       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+           links.push_back(it->second.get());
        }
    }
 

@@ -20,6 +20,7 @@ find_package(imgui-node-editor REQUIRED)
 find_package(assist_core REQUIRED)
 find_package(assist_glfw REQUIRED)
 find_package(assist_imgui REQUIRED)
+find_package(Boost COMPONENTS thread REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
            
@@ -28,6 +29,7 @@ target_link_libraries(${PROJECT_NAME}
                       assist_glfw
                       assist_imgui
                       imgui-node-editor
+                      ${Boost_LIBRARIES}
                       )
 
                       
