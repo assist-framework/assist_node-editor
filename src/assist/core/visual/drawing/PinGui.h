@@ -131,9 +131,6 @@ public:
     , m_out(NULL) {}
 
     inline void draw_link(NodeView * /*fw*/) {
-        if (m_in == NULL) return;
-        if (m_out == NULL) return;
-
         PinIn * pin_in = getPinIn();
         if (pin_in == NULL) return;
 
@@ -149,9 +146,6 @@ public:
     }
 
     inline void disconnect() {
-        if (m_in==NULL) return;
-        if (m_out==NULL) return;
-
         PinIn * pin_in = getPinIn();
         if (pin_in == NULL) return;
 
@@ -163,9 +157,15 @@ public:
     }
 
 
-    PinIn * getPinIn() { return m_in->internalData().get<PinIn>(); }
+    PinIn * getPinIn() {
+        if (m_in==NULL) return NULL;
+        return m_in->internalData().get<PinIn>();
+    }
 
-    PinOut * getPinOut() { return m_out->internalData().get<PinOut>(); }
+    PinOut * getPinOut() {
+        if (m_out == NULL) return NULL;
+        return m_out->internalData().get<PinOut>();
+    }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {
         m_in = in;

@@ -25,9 +25,14 @@
 #include <boost/graph/properties.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <boost/graph/planar_canonical_ordering.hpp>
+#include <boost/graph/make_biconnected_planar.hpp>
 #include <boost/graph/is_straight_line_drawing.hpp>
 #include <boost/graph/chrobak_payne_drawing.hpp>
 #include <boost/graph/boyer_myrvold_planar_test.hpp>
+#include <boost/graph/make_connected.hpp>
+#include <boost/graph/make_maximal_planar.hpp>
+
+
 using namespace boost;
 
 
@@ -713,36 +718,6 @@ public:
     };
 
     void doGraphPlanar() {
-        typedef adjacency_list
-          < vecS,
-            vecS,
-            undirectedS,
-            property<vertex_index_t, int>
-          > graph;
-
-
-
-        //Define the storage type for the planar embedding
-        typedef std::vector< std::vector< graph_traits<graph>::edge_descriptor > >
-          embedding_storage_t;
-        typedef boost::iterator_property_map
-          < embedding_storage_t::iterator,
-            property_map<graph, vertex_index_t>::type
-          >
-          embedding_t;
-
-
-
-        // Create the graph - a maximal planar graph on 7 vertices. The functions
-        // planar_canonical_ordering and chrobak_payne_straight_line_drawing both
-        // require a maximal planar graph. If you start with a graph that isn't
-        // maximal planar (or you're not sure), you can use the functions
-        // make_connected, make_biconnected_planar, and make_maximal planar in
-        // sequence to add a set of edges to any undirected planar graph to make
-        // it maximal planar.
-
-
-
         std::map<Connectable*,std::pair<BaseNodeGui*,unsigned > > map_graph_pin_owner;
         std::vector<LinkGui*> m_links;
         unsigned global_id = 0;
@@ -805,10 +780,41 @@ public:
             }
         }
 
+
+        // Create the graph - a maximal planar graph on 7 vertices. The functions
+        // planar_canonical_ordering and chrobak_payne_straight_line_drawing both
+        // require a maximal planar graph. If you start with a graph that isn't
+        // maximal planar (or you're not sure), you can use the functions
+        // make_connected, make_biconnected_planar, and make_maximal_planar in
+        // sequence to add a set of edges to any undirected planar graph to make
+        // it maximal planar.
+
+//        typedef adjacency_list < vecS,vecS,undirectedS, property<vertex_index_t, int> > graph;
+
+        typedef adjacency_list
+          < vecS,
+            vecS,
+            undirectedS,
+            property<vertex_index_t, int>,
+            property<edge_index_t, int>
+          >
+          graph;
+
+        //Define the storage type for the planar embedding
+        typedef std::vector< std::vector< graph_traits<graph>::edge_descriptor > > embedding_storage_t;
+        typedef boost::iterator_property_map < embedding_storage_t::iterator, property_map<graph, vertex_index_t>::type > embedding_t;
+
         graph g(global_id);
+        std::cout << "SIZE GRAPH = " << global_id << std::endl;
         for (unsigned i=0;i<m_links.size();i++) {
-            auto it1 = map_graph_pin_owner.find(m_links[i]->getPinIn()->getOwner());
-            auto it2 = map_graph_pin_owner.find(m_links[i]->getPinOut()->getOwner());
+            auto pin_in = m_links[i]->getPinIn();
+            auto pin_out = m_links[i]->getPinOut();
+
+            if (pin_in == NULL) continue;
+            if (pin_out == NULL) continue;
+
+            auto it1 = map_graph_pin_owner.find(pin_in->getOwner());
+            auto it2 = map_graph_pin_owner.find(pin_out->getOwner());
 
             if (it1 == map_graph_pin_owner.cend()) continue;
             if (it2 == map_graph_pin_owner.cend()) continue;
@@ -824,6 +830,10 @@ public:
         // Create the planar embedding
         embedding_storage_t embedding_storage(num_vertices(g));
         embedding_t embedding(embedding_storage.begin(), get(vertex_index,g));
+
+        make_connected(g);
+        make_biconnected_planar(g,&embedding[0]);
+        make_maximal_planar(g,&embedding[0]);
 
         boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
                                      boyer_myrvold_params::embedding = embedding
