@@ -90,7 +90,8 @@ public:
     , p_selectionWidth(initParams(&p_selectionWidth, 200.0f, "selectionWidth", "Resize padding"))
     , m_reset_view_later(0)
     , m_save_view(true)
-    , m_scale(1.0) {
+    , m_scale_x(1.0)
+    , m_scale_y(1.0) {
         ed::Config config;
         config.SettingsFile = NULL;
 
@@ -550,10 +551,14 @@ public:
         if(ImGui::Button("Compute Graph Position")) {
             doGraphPlanar();
         }
+
+        if(ImGui::InputDouble("ScaleX",&m_scale_x)) {
+            doGraphPlanar();
+        }
         ImGui::SameLine();
-        ImGui::InputDouble("##Scale",&m_scale);
-
-
+        if(ImGui::InputDouble("ScaleY",&m_scale_y)) {
+            doGraphPlanar();
+        }
 //        ImGui::SameLine();
     }
 
@@ -802,13 +807,14 @@ public:
         // sequence to add a set of edges to any undirected planar graph to make
         // it maximal planar.
 
-//        typedef adjacency_list < vecS,vecS,undirectedS, property<vertex_index_t, int> > graph;
-
-        typedef adjacency_list< vecS,vecS,undirectedS,property<vertex_index_t, int>,property<edge_index_t, int> > graph;
-
-        //Define the storage type for the planar embedding
-        typedef std::vector< std::vector< graph_traits<graph>::edge_descriptor > > embedding_storage_t;
-        typedef boost::iterator_property_map < embedding_storage_t::iterator, property_map<graph, vertex_index_t>::type > embedding_t;
+        typedef adjacency_list
+          < vecS,
+            vecS,
+            undirectedS,
+            property<vertex_index_t, int>,
+            property<edge_index_t, int>
+          >
+          graph;
 
         graph g(global_id);
         std::cout << "SIZE GRAPH = " << global_id << std::endl;
@@ -840,53 +846,47 @@ public:
         }
 
 
-        std::cout << "Since the input graph is planar with " << num_vertices(g)
-                    << " vertices," << std::endl
-                    << "The output graph should be planar with "
-                    << 3*num_vertices(g) - 6 << " edges and "
-                    << 2*num_vertices(g) - 4 << " faces." << std::endl;
-
-          //Initialize the interior edge index
-          property_map<graph, edge_index_t>::type e_index = get(edge_index, g);
-          graph_traits<graph>::edges_size_type edge_count = 0;
-          graph_traits<graph>::edge_iterator ei, ei_end;
-          for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
-            put(e_index, *ei, edge_count++);
+        //Initialize the interior edge index
+        property_map<graph, edge_index_t>::type e_index = get(edge_index, g);
+        graph_traits<graph>::edges_size_type edge_count = 0;
+        graph_traits<graph>::edge_iterator ei, ei_end;
+        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
+          put(e_index, *ei, edge_count++);
 
 
-          //Test for planarity; compute the planar embedding as a side-effect
-          typedef std::vector< graph_traits<graph>::edge_descriptor > vec_t;
-          std::vector<vec_t> embedding(num_vertices(g));
-          if (boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                           boyer_myrvold_params::embedding =
-                                               &embedding[0]
-                                           )
-              )
-            std::cout << "Input graph is planar" << std::endl;
-          else
-            std::cout << "Input graph is not planar" << std::endl;
+        //Test for planarity; compute the planar embedding as a side-effect
+        typedef std::vector< graph_traits<graph>::edge_descriptor > vec_t;
+        std::vector<vec_t> embedding(num_vertices(g));
+        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                         boyer_myrvold_params::embedding =
+                                             &embedding[0]
+                                         );
 
-          make_biconnected_planar(g, &embedding[0]);
-          // Re-initialize the edge index, since we just added a few edges
-            edge_count = 0;
-            for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
-              put(e_index, *ei, edge_count++);
+        make_biconnected_planar(g, &embedding[0]);
+
+        // Re-initialize the edge index, since we just added a few edges
+        edge_count = 0;
+        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
+          put(e_index, *ei, edge_count++);
 
 
-            //Test for planarity again; compute the planar embedding as a side-effect
-            if (boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                             boyer_myrvold_params::embedding =
-                                                 &embedding[0]
-                                             )
-                )
-              std::cout << "After calling make_biconnected, the graph is still planar"
-                        << std::endl;
-            else
-              std::cout << "After calling make_biconnected, the graph is not planar"
-                        << std::endl;
+        //Test for planarity again; compute the planar embedding as a side-effect
+        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                         boyer_myrvold_params::embedding =
+                                             &embedding[0]
+                                         );
 
-            make_maximal_planar(g, &embedding[0]);
+        make_maximal_planar(g, &embedding[0]);
 
+        // Re-initialize the edge index, since we just added a few edges
+        edge_count = 0;
+        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
+          put(e_index, *ei, edge_count++);
+
+        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                         boyer_myrvold_params::embedding =
+                                             &embedding[0]
+                                         );
 
         // Find a canonical ordering
         std::vector<graph_traits<graph>::vertex_descriptor> ordering;
@@ -895,10 +895,18 @@ public:
 
         //Set up a property map to hold the mapping from vertices to coord_t's
         typedef std::vector< coord_t > straight_line_drawing_storage_t;
-        typedef boost::iterator_property_map < straight_line_drawing_storage_t::iterator, property_map<graph, vertex_index_t>::type > straight_line_drawing_t;
+        typedef boost::iterator_property_map
+          < straight_line_drawing_storage_t::iterator,
+            property_map<graph, vertex_index_t>::type
+          >
+          straight_line_drawing_t;
 
-        straight_line_drawing_storage_t straight_line_drawing_storage (num_vertices(g));
-        straight_line_drawing_t straight_line_drawing (straight_line_drawing_storage.begin(), get(vertex_index,g) );
+        straight_line_drawing_storage_t straight_line_drawing_storage
+          (num_vertices(g));
+        straight_line_drawing_t straight_line_drawing
+          (straight_line_drawing_storage.begin(),
+           get(vertex_index,g)
+           );
 
 
 
@@ -921,7 +929,7 @@ public:
             coord_t coord(get(straight_line_drawing,*vi));
 
             BaseNodeGui * node = it->second;
-            node->setPosition(getContextId(), coord.x*m_scale,coord.y*m_scale);
+            node->setPosition(getContextId(), coord.y*m_scale_x,coord.x*m_scale_y);
 
             std::cout << *vi << " -> (" << coord.x << ", " << coord.y << ")"
                       << std::endl;
@@ -949,7 +957,7 @@ private:
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
-    double m_scale;
+    double m_scale_x,m_scale_y;
 
 
 };
