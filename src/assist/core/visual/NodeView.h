@@ -31,6 +31,14 @@
 #include <boost/graph/boyer_myrvold_planar_test.hpp>
 #include <boost/graph/make_connected.hpp>
 #include <boost/graph/make_maximal_planar.hpp>
+#include <boost/graph/fruchterman_reingold.hpp>
+#include <boost/graph/random_layout.hpp>
+#include <boost/graph/adjacency_list.hpp>
+#include <boost/graph/topology.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/random/linear_congruential.hpp>
+#include <boost/progress.hpp>
+#include <boost/shared_ptr.hpp>
 
 
 using namespace boost;
@@ -90,8 +98,15 @@ public:
     , p_selectionWidth(initParams(&p_selectionWidth, 200.0f, "selectionWidth", "Resize padding"))
     , m_reset_view_later(0)
     , m_save_view(true)
-    , m_scale_x(1.0)
-    , m_scale_y(1.0) {
+    , m_scale_x(50.0)
+    , m_scale_y(50.0)
+    , m_attraction(0.5)
+    , m_attractionPower(2)
+    , m_repulsion(0.6)
+    , m_repulsionPower(3)
+    , m_coolingIterations(100)
+    , m_coolingTemp(5.0)
+{
         ed::Config config;
         config.SettingsFile = NULL;
 
@@ -101,6 +116,7 @@ public:
         m_endLinkPin = NULL;
 
         m_showStyleEditor = false;
+        m_showGraphEdit = false;
 
         //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
         m_reset_view_later = 5;
@@ -536,6 +552,11 @@ public:
             m_showStyleEditor = true;
         }
 
+        ImGui::SameLine();
+        if(ImGui::Button("Graph")) {
+            m_showGraphEdit = true;
+        }
+
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
         }
@@ -547,19 +568,31 @@ public:
 
 //        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
+    }
+
+    inline void ShowGraphEdit() {
+        if (!m_showGraphEdit) return;
+
+        if (!ImGui::Begin("GraphEdit", &m_showGraphEdit))
+        {
+            ImGui::End();
+            return;
+        }
+
+        ImGui::InputDouble("ScaleX",&m_scale_x);
+        ImGui::InputDouble("ScaleY",&m_scale_y);
+        ImGui::InputFloat("attraction",&m_attraction);
+        ImGui::InputInt("attractionPower",&m_attractionPower);
+        ImGui::InputFloat("repulsion",&m_repulsion);
+        ImGui::InputInt("repulsionPower",&m_repulsionPower);
+        ImGui::InputInt("coolingIterations",&m_coolingIterations);
+        ImGui::InputDouble("coolingTemp",&m_coolingTemp);
 
         if(ImGui::Button("Compute Graph Position")) {
             doGraphPlanar();
         }
 
-        if(ImGui::InputDouble("ScaleX",&m_scale_x)) {
-            doGraphPlanar();
-        }
-        ImGui::SameLine();
-        if(ImGui::InputDouble("ScaleY",&m_scale_y)) {
-            doGraphPlanar();
-        }
-//        ImGui::SameLine();
+        ImGui::End();
     }
 
     inline void showWidgets() {
@@ -625,13 +658,17 @@ public:
         m_rightPaneWidth = ImGui::GetWindowWidth()-100-p_selectionWidth.getValue();
         Splitter("##Splitter", true, 4.0f, &(p_selectionWidth.beginEdit()), &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
 
+
         ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
         if (p_selectionWidth.getValue()>MINIMUM_SPLITTER_WIDTH) {
             ShowMenu();
-            ShowStyleEditor();
             m_selectionPane.draw();
         }
         ImGui::EndChild();
+
+        ShowStyleEditor();
+        ShowGraphEdit();
+
         ImGui::SameLine();
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
@@ -717,14 +754,6 @@ public:
         return m_selectionPane.getCid();
     }
 
-
-    //a class to hold the coordinates of the straight line embedding
-    struct coord_t
-    {
-      std::size_t x;
-      std::size_t y;
-    };
-
     void doGraphPlanar() {
         std::map<unsigned,BaseNodeGui*> map_graph_nodes_id;
         std::map<Connectable*,unsigned> map_graph_pin_owner;
@@ -807,17 +836,14 @@ public:
         // sequence to add a set of edges to any undirected planar graph to make
         // it maximal planar.
 
-        typedef adjacency_list
-          < vecS,
-            vecS,
-            undirectedS,
-            property<vertex_index_t, int>,
-            property<edge_index_t, int>
-          >
-          graph;
+        typedef boost::rectangle_topology<> topology_type;
+        typedef topology_type::point_type point_type;
 
-        graph g(global_id);
-        std::cout << "SIZE GRAPH = " << global_id << std::endl;
+        typedef adjacency_list< listS, vecS, undirectedS,
+            property< vertex_name_t, std::string > >
+            Graph;
+
+        Graph g(global_id);
         for (unsigned i=0;i<m_links.size();i++) {
             auto pin_in = m_links[i]->getPinIn();
             auto pin_out = m_links[i]->getPinOut();
@@ -828,112 +854,62 @@ public:
             auto it1 = map_graph_pin_owner.find(pin_in->getOwner());
             auto it2 = map_graph_pin_owner.find(pin_out->getOwner());
 
-            if (it1 == map_graph_pin_owner.cend()) {
-                std::cout << "NO OWNER" << std::endl;
-                continue;
-            }
-
-            if (it2 == map_graph_pin_owner.cend()) {
-                std::cout << "NO OWNER" << std::endl;
-                continue;
-            }
+            if (it1 == map_graph_pin_owner.cend()) continue;
+            if (it2 == map_graph_pin_owner.cend()) continue;
 
             unsigned id1 = it1->second;
             unsigned id2 = it2->second;
 
-            std::cout << "ADD EDGE " << id1 << ", " << id2 << std::endl;
             add_edge(id1,id2,g);
         }
 
+        typedef std::vector< point_type > PositionVec;
+        PositionVec position_vec(num_vertices(g));
+        typedef iterator_property_map< PositionVec::iterator,
+            property_map< Graph, vertex_index_t >::type >
+            PositionMap;
+        PositionMap position(position_vec.begin(), get(vertex_index, g));
 
-        //Initialize the interior edge index
-        property_map<graph, edge_index_t>::type e_index = get(edge_index, g);
-        graph_traits<graph>::edges_size_type edge_count = 0;
-        graph_traits<graph>::edge_iterator ei, ei_end;
-        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
-          put(e_index, *ei, edge_count++);
+        double width = m_scale_x;
+        double height = m_scale_y;
 
-
-        //Test for planarity; compute the planar embedding as a side-effect
-        typedef std::vector< graph_traits<graph>::edge_descriptor > vec_t;
-        std::vector<vec_t> embedding(num_vertices(g));
-        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                         boyer_myrvold_params::embedding =
-                                             &embedding[0]
-                                         );
-
-        make_biconnected_planar(g, &embedding[0]);
-
-        // Re-initialize the edge index, since we just added a few edges
-        edge_count = 0;
-        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
-          put(e_index, *ei, edge_count++);
-
-
-        //Test for planarity again; compute the planar embedding as a side-effect
-        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                         boyer_myrvold_params::embedding =
-                                             &embedding[0]
-                                         );
-
-        make_maximal_planar(g, &embedding[0]);
-
-        // Re-initialize the edge index, since we just added a few edges
-        edge_count = 0;
-        for(boost::tie(ei, ei_end) = edges(g); ei != ei_end; ++ei)
-          put(e_index, *ei, edge_count++);
-
-        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
-                                         boyer_myrvold_params::embedding =
-                                             &embedding[0]
-                                         );
-
-        // Find a canonical ordering
-        std::vector<graph_traits<graph>::vertex_descriptor> ordering;
-        planar_canonical_ordering(g, &embedding[0], std::back_inserter(ordering));
-
-
-        //Set up a property map to hold the mapping from vertices to coord_t's
-        typedef std::vector< coord_t > straight_line_drawing_storage_t;
-        typedef boost::iterator_property_map
-          < straight_line_drawing_storage_t::iterator,
-            property_map<graph, vertex_index_t>::type
-          >
-          straight_line_drawing_t;
-
-        straight_line_drawing_storage_t straight_line_drawing_storage
-          (num_vertices(g));
-        straight_line_drawing_t straight_line_drawing
-          (straight_line_drawing_storage.begin(),
-           get(vertex_index,g)
-           );
+        minstd_rand gen;
+        topology_type topo(gen, -width / 2, -height / 2, width / 2, height / 2);
+        random_graph_layout(g, position, topo);
 
 
 
-        // Compute the straight line drawing
-        chrobak_payne_straight_line_drawing(g,
-                                            embedding,
-                                            ordering.begin(),
-                                            ordering.end(),
-                                            straight_line_drawing
-                                            );
+        const auto attraction =
+            [=](auto /*e*/, double k, double d, const auto& ) -> double {
+            return m_attraction * std::pow(d, m_attractionPower) / k;
+        };
+        const auto repulsion =
+            [=](auto /*v1*/, auto /*v2*/, double k, double d, const auto&) -> double {
+            return m_repulsion * std::pow(k, m_repulsionPower) / d;
+        };
 
+        const auto force_pairs = all_force_pairs();
+        const auto cooling = linear_cooling<double>(m_coolingIterations, m_coolingTemp);
 
+        auto displacements = std::vector<typename topology_type::point_difference_type>(global_id);
 
-        graph_traits<graph>::vertex_iterator vi, vi_end;
-        for(tie(vi,vi_end) = vertices(g); vi != vi_end; ++vi) {
+        fruchterman_reingold_force_directed_layout(g, position, topo,
+                                                   attraction,
+                                                       repulsion,
+                                                       force_pairs,
+                                                       cooling,
+                                                   make_iterator_property_map(displacements.begin(),
+                                                                              boost::identity_property_map{}));
+
+        graph_traits< Graph >::vertex_iterator vi, vi_end;
+        for (boost::tie(vi, vi_end) = vertices(g); vi != vi_end; ++vi)
+        {
             unsigned nodeid = *vi;
             auto it = map_graph_nodes_id.find(nodeid);
             if (it==map_graph_nodes_id.cend()) continue;
 
-            coord_t coord(get(straight_line_drawing,*vi));
-
             BaseNodeGui * node = it->second;
-            node->setPosition(getContextId(), coord.y*m_scale_x,coord.x*m_scale_y);
-
-            std::cout << *vi << " -> (" << coord.x << ", " << coord.y << ")"
-                      << std::endl;
-
+            node->setPosition(getContextId(), position[*vi][0],position[*vi][1]);
         }
     }
 
@@ -945,6 +921,7 @@ private:
 
     bool m_showStyleEditor;
     bool m_styleEditorChanded;
+    bool m_showGraphEdit;
 
     unsigned m_reset_view_later;
 
@@ -959,7 +936,12 @@ private:
     char m_buffer[256];
     double m_scale_x,m_scale_y;
 
-
+    float m_attraction      = 0.5;
+    int   m_attractionPower = 2;
+    float m_repulsion       = 0.6;
+    int   m_repulsionPower  = 3;
+    int m_coolingIterations = 100;
+    double m_coolingTemp       = 5.0;
 };
 
 }
