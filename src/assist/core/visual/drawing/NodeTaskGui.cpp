@@ -3,18 +3,6 @@
 
 namespace assist::visual {
 
-class TaskPinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
-public :
-
-    virtual ~TaskPinGui() {}
-
-    virtual float draw(NodeView * fw,unsigned size) = 0;
-
-    virtual void draw_links(NodeView * ) = 0;
-
-    virtual std::string getInternalDataName() { return "TaskPinGui"; }
-};
-
 class DataLinkInOutPin : public TaskPinGui {
 public:
 

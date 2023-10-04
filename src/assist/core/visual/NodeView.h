@@ -20,6 +20,17 @@
 #include <assist/core/visual/SelectionInsight.h>
 #include <assist/core/visual/NodePopup.h>
 
+
+#include <boost/graph/adjacency_list.hpp>
+#include <boost/graph/properties.hpp>
+#include <boost/graph/graph_traits.hpp>
+#include <boost/graph/planar_canonical_ordering.hpp>
+#include <boost/graph/is_straight_line_drawing.hpp>
+#include <boost/graph/chrobak_payne_drawing.hpp>
+#include <boost/graph/boyer_myrvold_planar_test.hpp>
+using namespace boost;
+
+
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
     in >> mx;
@@ -530,6 +541,9 @@ public:
 //        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
 
+        if(ImGui::Button("Compute Graph Position")) {
+            doGraphPlanar();
+        }
 
 
 //        ImGui::SameLine();
@@ -555,8 +569,8 @@ public:
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
-            if (gui->isInContext(getContextId()))
-                gui->draw(getContextId(),this);
+            if (getContextId() == 0) gui->draw(getContextId(),this);
+            else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
@@ -567,8 +581,8 @@ public:
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
-            if (getContextId() == 0 || gui->isInContext(getContextId()))
-                gui->draw(getContextId(),this);
+            if (getContextId() == 0) gui->draw(getContextId(),this);
+            else if (gui->isInContext(getContextId()))  gui->draw(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
@@ -688,6 +702,201 @@ public:
 
     unsigned getContextId() {
         return m_selectionPane.getCid();
+    }
+
+
+    //a class to hold the coordinates of the straight line embedding
+    struct coord_t
+    {
+      std::size_t x;
+      std::size_t y;
+    };
+
+    void doGraphPlanar() {
+        typedef adjacency_list
+          < vecS,
+            vecS,
+            undirectedS,
+            property<vertex_index_t, int>
+          > graph;
+
+
+
+        //Define the storage type for the planar embedding
+        typedef std::vector< std::vector< graph_traits<graph>::edge_descriptor > >
+          embedding_storage_t;
+        typedef boost::iterator_property_map
+          < embedding_storage_t::iterator,
+            property_map<graph, vertex_index_t>::type
+          >
+          embedding_t;
+
+
+
+        // Create the graph - a maximal planar graph on 7 vertices. The functions
+        // planar_canonical_ordering and chrobak_payne_straight_line_drawing both
+        // require a maximal planar graph. If you start with a graph that isn't
+        // maximal planar (or you're not sure), you can use the functions
+        // make_connected, make_biconnected_planar, and make_maximal planar in
+        // sequence to add a set of edges to any undirected planar graph to make
+        // it maximal planar.
+
+        graph g(core::Context::getRootContext()->getDatas().size() + core::Context::getRootContext()->getTasks().size());
+        add_edge(0,1,g);
+        add_edge(1,2,g);
+        add_edge(2,3,g);
+        add_edge(3,0,g);
+        add_edge(3,4,g);
+        add_edge(4,5,g);
+        add_edge(5,6,g);
+        add_edge(6,3,g);
+        add_edge(0,4,g);
+        add_edge(1,3,g);
+        add_edge(3,5,g);
+        add_edge(2,6,g);
+        add_edge(1,4,g);
+        add_edge(1,5,g);
+        add_edge(1,6,g);
+
+        std::map<Connectable*,std::pair<BaseNodeGui*,unsigned > > map_graph_pin_owner;
+        unsigned global_id = 0;
+        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
+            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            if (! gui) continue;
+
+            unsigned my_id = global_id++;
+            map_graph_pin_owner[gui] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+        }
+
+        for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
+            auto node = (*it_task);
+            NodeTaskGui * gui = (*it_task)->internalData().get<BaseNodeGui,NodeTaskGui>();
+            if (! gui) continue;
+
+            unsigned my_id = global_id++;
+
+            for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+
+            for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+
+            for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+
+            for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+
+            for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+
+            for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+                if (! data_link) continue;
+                map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+            }
+        }
+
+//        selectedNodes.resize(
+//        ed::GetLinkPins(SelectedObjectCount();
+//    m_Editor->
+//        for (auto it:ed::L)
+//        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
+//            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+//            if (! gui) continue;
+
+//            gui->draw_links(getContextId(),this);
+//        }
+
+//        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
+//            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+//            if (! gui) continue;
+//            if (getContextId() == 0) gui->draw_links(getContextId(),this);
+//            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+//        }
+
+        //        for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
+        //            for (auto it=(*it_task)->getInputLinks().cbegin();it!=(*it_task)->getInputLinks().cend();it++) {
+        //                core::BaseDataLinkIn * link = (*it);
+        //                if (link->isConnected()) {
+        //                    auto * linked = link->getLinked();
+
+        //                }
+        //            }
+        //        }
+
+
+        // Create the planar embedding
+        embedding_storage_t embedding_storage(num_vertices(g));
+        embedding_t embedding(embedding_storage.begin(), get(vertex_index,g));
+
+        boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+                                     boyer_myrvold_params::embedding = embedding
+                                     );
+
+
+
+        // Find a canonical ordering
+        std::vector<graph_traits<graph>::vertex_descriptor> ordering;
+        planar_canonical_ordering(g, embedding, std::back_inserter(ordering));
+
+
+        //Set up a property map to hold the mapping from vertices to coord_t's
+        typedef std::vector< coord_t > straight_line_drawing_storage_t;
+        typedef boost::iterator_property_map
+          < straight_line_drawing_storage_t::iterator,
+            property_map<graph, vertex_index_t>::type
+          >
+          straight_line_drawing_t;
+
+        straight_line_drawing_storage_t straight_line_drawing_storage
+          (num_vertices(g));
+        straight_line_drawing_t straight_line_drawing
+          (straight_line_drawing_storage.begin(),
+           get(vertex_index,g)
+           );
+
+
+
+        // Compute the straight line drawing
+        chrobak_payne_straight_line_drawing(g,
+                                            embedding,
+                                            ordering.begin(),
+                                            ordering.end(),
+                                            straight_line_drawing
+                                            );
+
+
+
+        std::cout << "The straight line drawing is: " << std::endl;
+        graph_traits<graph>::vertex_iterator vi, vi_end;
+        for(tie(vi,vi_end) = vertices(g); vi != vi_end; ++vi)
+          {
+            coord_t coord(get(straight_line_drawing,*vi));
+            std::cout << *vi << " -> (" << coord.x << ", " << coord.y << ")"
+                      << std::endl;
+          }
+
+        // Verify that the drawing is actually a plane drawing
+        if (is_straight_line_drawing(g, straight_line_drawing))
+          std::cout << "Is a plane drawing." << std::endl;
+        else
+          std::cout << "Is not a plane drawing." << std::endl;
     }
 
 private:
