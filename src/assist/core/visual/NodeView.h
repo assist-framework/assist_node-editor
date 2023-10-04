@@ -822,8 +822,15 @@ public:
             auto it1 = map_graph_pin_owner.find(pin_in->getOwner());
             auto it2 = map_graph_pin_owner.find(pin_out->getOwner());
 
-            if (it1 == map_graph_pin_owner.cend()) continue;
-            if (it2 == map_graph_pin_owner.cend()) continue;
+            if (it1 == map_graph_pin_owner.cend()) {
+                std::cout << "NO OWNER" << std::endl;
+                continue;
+            }
+
+            if (it2 == map_graph_pin_owner.cend()) {
+                std::cout << "NO OWNER" << std::endl;
+                continue;
+            }
 
             unsigned id1 = it1->second;
             unsigned id2 = it2->second;

@@ -462,12 +462,9 @@ public:
     }
 
     void getLinks(std::vector<LinkGui*> & links) override {
-//        auto owner = m_owner.lock();
-//        if(!owner) return;
-
-//        for (auto it=owner->getLinked().cbegin();it!=owner->getLinked().cend();it++) {
-//            links.push_back(link->second.get());
-//        }
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            links.push_back(it->second.get());
+        }
     }
 
 private:
@@ -573,7 +570,9 @@ public:
    }
 
    void getLinks(std::vector<LinkGui*> & links) override {
-
+       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+           links.push_back(it->second.get());
+       }
    }
 
 private:
