@@ -98,6 +98,10 @@ public:
         m_internal_link.draw_link(n);
     }
 
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
 private:
     LinkGui m_internal_link;
     core::BaseDataLinkInOut::WPtr m_owner;
@@ -173,6 +177,10 @@ public:
 
         m_internal_link.set_links(owner.get(),owner->getLinked());
         m_internal_link.draw_link(n);
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
     }
 
     bool canConnect(bool type,Connectable * c) override {
@@ -290,6 +298,10 @@ public:
         m_internal_link.draw_link(n);
     }
 
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
 private:
     core::BaseDataLinkOut::WPtr m_owner;
     const std::type_info & m_type_info;
@@ -346,6 +358,8 @@ public:
 
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override {}
 
 private:
     core::BaseDataLinkContainer::WPtr m_owner;
@@ -445,6 +459,15 @@ public:
                 link->second->draw_link(n);
             }
         }
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+//        auto owner = m_owner.lock();
+//        if(!owner) return;
+
+//        for (auto it=owner->getLinked().cbegin();it!=owner->getLinked().cend();it++) {
+//            links.push_back(link->second.get());
+//        }
     }
 
 private:
@@ -547,6 +570,10 @@ public:
                link->second->draw_link(n);
            }
        }
+   }
+
+   void getLinks(std::vector<LinkGui*> & links) override {
+
    }
 
 private:

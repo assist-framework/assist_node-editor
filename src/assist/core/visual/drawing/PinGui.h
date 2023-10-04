@@ -7,6 +7,7 @@
 namespace assist::visual {
 
 class NodeView;
+class LinkGui;
 
 class Connectable : public core::Base {
 public:
@@ -18,6 +19,8 @@ public:
     virtual void connect(bool type, Connectable * c) = 0;
 
     virtual void disconnect(bool type, Connectable * c) = 0;
+
+    virtual void getLinks(std::vector<LinkGui*> & links) = 0;
 
 };
 
@@ -131,10 +134,10 @@ public:
         if (m_in == NULL) return;
         if (m_out == NULL) return;
 
-        GuiPinData * pin_in = m_in->internalData().get<PinIn>();
+        PinIn * pin_in = getPinIn();
         if (pin_in == NULL) return;
 
-        PinOut * pin_out = m_out->internalData().get<PinOut>();
+        PinOut * pin_out = getPinOut();
         if (pin_out == NULL) return;
 
         ImColor color_link(255,255,255);
@@ -149,17 +152,20 @@ public:
         if (m_in==NULL) return;
         if (m_out==NULL) return;
 
-        PinIn * pin_in = m_in->internalData().get<PinIn>();
+        PinIn * pin_in = getPinIn();
         if (pin_in == NULL) return;
 
-        PinOut * pin_out = m_out->internalData().get<PinOut>();
+        PinOut * pin_out = getPinOut();
         if (pin_out == NULL) return;
 
-//        if(dynamic_cast<core::BaseDataLinkOut*>(m_out))
         pin_out->disconnect(pin_in);
-//        else
         pin_in->disconnect(pin_out);
     }
+
+
+    PinIn * getPinIn() { return m_in->internalData().get<PinIn>(); }
+
+    PinOut * getPinOut() { return m_out->internalData().get<PinOut>(); }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {
         m_in = in;

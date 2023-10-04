@@ -122,13 +122,13 @@ public:
         m_params[cid] = std::pair<Vec2d,Vec2d>(pos,size);
     }
 
-
-
 	virtual ~DataNodeGui() { }
 
     void draw(unsigned cid,NodeView * fw) override;
 
     void draw_links(unsigned, NodeView * ) override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override {}
 
     core::BaseNode::WPtr getNode() override { return m_data; }
 

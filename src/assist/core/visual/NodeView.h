@@ -741,24 +741,10 @@ public:
         // sequence to add a set of edges to any undirected planar graph to make
         // it maximal planar.
 
-        graph g(core::Context::getRootContext()->getDatas().size() + core::Context::getRootContext()->getTasks().size());
-        add_edge(0,1,g);
-        add_edge(1,2,g);
-        add_edge(2,3,g);
-        add_edge(3,0,g);
-        add_edge(3,4,g);
-        add_edge(4,5,g);
-        add_edge(5,6,g);
-        add_edge(6,3,g);
-        add_edge(0,4,g);
-        add_edge(1,3,g);
-        add_edge(3,5,g);
-        add_edge(2,6,g);
-        add_edge(1,4,g);
-        add_edge(1,5,g);
-        add_edge(1,6,g);
+
 
         std::map<Connectable*,std::pair<BaseNodeGui*,unsigned > > map_graph_pin_owner;
+        std::vector<LinkGui*> m_links;
         unsigned global_id = 0;
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -766,6 +752,8 @@ public:
 
             unsigned my_id = global_id++;
             map_graph_pin_owner[gui] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+
+            gui->getLinks(m_links);
         }
 
         for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
@@ -785,60 +773,52 @@ public:
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
                 map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                data_link->getLinks(m_links);
             }
 
             for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
                 map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                data_link->getLinks(m_links);
             }
 
             for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
                 map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                data_link->getLinks(m_links);
             }
 
             for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
                 map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                data_link->getLinks(m_links);
             }
 
             for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
                 TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
                 if (! data_link) continue;
                 map_graph_pin_owner[data_link] = std::pair<BaseNodeGui*,unsigned>(gui,my_id);
+                data_link->getLinks(m_links);
             }
         }
 
-//        selectedNodes.resize(
-//        ed::GetLinkPins(SelectedObjectCount();
-//    m_Editor->
-//        for (auto it:ed::L)
-//        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-//            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
-//            if (! gui) continue;
+        graph g(global_id);
+        for (unsigned i=0;i<m_links.size();i++) {
+            auto it1 = map_graph_pin_owner.find(m_links[i]->getPinIn()->getOwner());
+            auto it2 = map_graph_pin_owner.find(m_links[i]->getPinOut()->getOwner());
 
-//            gui->draw_links(getContextId(),this);
-//        }
+            if (it1 == map_graph_pin_owner.cend()) continue;
+            if (it2 == map_graph_pin_owner.cend()) continue;
 
-//        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-//            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
-//            if (! gui) continue;
-//            if (getContextId() == 0) gui->draw_links(getContextId(),this);
-//            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
-//        }
+            unsigned id1 = it1->second.second;
+            unsigned id2 = it2->second.second;
 
-        //        for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
-        //            for (auto it=(*it_task)->getInputLinks().cbegin();it!=(*it_task)->getInputLinks().cend();it++) {
-        //                core::BaseDataLinkIn * link = (*it);
-        //                if (link->isConnected()) {
-        //                    auto * linked = link->getLinked();
-
-        //                }
-        //            }
-        //        }
+            std::cout << "ADD EDGE " << id1 << ", " << id2 << std::endl;
+            add_edge(id1,id2,g);
+        }
 
 
         // Create the planar embedding
