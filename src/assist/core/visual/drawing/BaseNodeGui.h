@@ -43,6 +43,8 @@ public:
 
     virtual void setPosition(unsigned cid,double x,double y) = 0;
 
+    virtual const Vec2d getPosition(unsigned cid) const = 0;
+
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }

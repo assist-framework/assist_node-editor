@@ -83,8 +83,10 @@ public:
 //            m_node->resize(cid, size[0], size[1]);
         }
 
-        void setPosition(unsigned ,double ,double ) override {}
 
+        const Vec2d getPosition(unsigned cid) const { return m_node->getPosition(cid); }
+
+        void setPosition(unsigned cid,double x,double y) override { m_node->setPosition(cid,x,y); }
 
         void selectAction(NodeView * /*fw*/) override {
 
@@ -207,7 +209,7 @@ public:
         return it->second.second;
 	}
 
-    inline const Vec2d getPosition(unsigned cid) const {
+    const Vec2d getPosition(unsigned cid) const override {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second.first;

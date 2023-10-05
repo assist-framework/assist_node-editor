@@ -18,31 +18,10 @@
 #include <assist/core/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/visual/SelectionInsight.h>
+#include <assist/core/visual/NodeLayout.h>
 #include <assist/core/visual/NodePopup.h>
-
-
-#include <boost/graph/adjacency_list.hpp>
-#include <boost/graph/properties.hpp>
-#include <boost/graph/graph_traits.hpp>
-#include <boost/graph/planar_canonical_ordering.hpp>
-#include <boost/graph/make_biconnected_planar.hpp>
-#include <boost/graph/is_straight_line_drawing.hpp>
-#include <boost/graph/chrobak_payne_drawing.hpp>
-#include <boost/graph/boyer_myrvold_planar_test.hpp>
-#include <boost/graph/make_connected.hpp>
-#include <boost/graph/make_maximal_planar.hpp>
-#include <boost/graph/fruchterman_reingold.hpp>
-#include <boost/graph/random_layout.hpp>
-#include <boost/graph/adjacency_list.hpp>
-#include <boost/graph/topology.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/random/linear_congruential.hpp>
-#include <boost/progress.hpp>
-#include <boost/shared_ptr.hpp>
-
-
-using namespace boost;
-
+#include <assist/core/visual/StyleEditor.h>
+#include <assist/core/visual/ContextSelection.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -98,15 +77,12 @@ public:
     , p_selectionWidth(initParams(&p_selectionWidth, 200.0f, "selectionWidth", "Resize padding"))
     , m_reset_view_later(0)
     , m_save_view(true)
-    , m_scale_x(50.0)
-    , m_scale_y(50.0)
-    , m_attraction(0.5)
-    , m_attractionPower(2)
-    , m_repulsion(0.6)
-    , m_repulsionPower(3)
-    , m_coolingIterations(100)
-    , m_coolingTemp(5.0)
-{
+    , m_selectionPane(this)
+    , m_contextSelection(this)
+    , m_nodeLayout(this)
+    , m_styleEditor(this)
+    , m_popup(this)
+    {
         ed::Config config;
         config.SettingsFile = NULL;
 
@@ -115,18 +91,8 @@ public:
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
 
-        m_showStyleEditor = false;
-        m_showGraphEdit = false;
-
         //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
         m_reset_view_later = 5;
-
-		p_nodeRounding.addCallback([this](){
-			m_styleEditorChanded = true;
-		});
-		p_borderWidth.addCallback([this](){
-			m_styleEditorChanded = true;
-		});
 
 
         memset(m_buffer,0,256);
@@ -453,91 +419,6 @@ public:
         ed::Resume();
     }
 
-    void ShowStyleEditor() {
-		auto& editorStyle = ed::GetStyle();
-		if(m_styleEditorChanded)
-		{
-			editorStyle.NodeBorderWidth = p_borderWidth.getValue();
-			editorStyle.NodeRounding = p_nodeRounding.getValue();
-			m_styleEditorChanded = false;
-		}
-
-		if (!m_showStyleEditor) return;
-
-        if (!ImGui::Begin("Style", &m_showStyleEditor))
-        {
-            ImGui::End();
-            return;
-        }
-
-        ImGui::TextUnformatted("Values");
-
-        if (ImGui::Button("Reset to defaults"))
-            editorStyle = ed::Style();
-
-        ImGui::Spacing();
-
-        if (ImGui::DragFloat("Alpha", &p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f))
-            p_alpha.endEdit();
-
-        if (ImGui::ColorEdit4("Task Color", &p_task_color.beginEdit().Value.x))
-            p_task_color.endEdit();
-
-        if (ImGui::ColorEdit4("Data Color", &p_data_color.beginEdit().Value.x))
-            p_data_color.endEdit();
-
-        if (ImGui::DragFloat("Resize Padding", &p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f))
-            p_resizePadding.endEdit();
-
-        if (ImGui::DragFloat("Node Rounding", &p_nodeRounding.beginEdit(), 0.1f, 0.0f, 40.0f))
-			p_nodeRounding.endEdit();
-
-        if (ImGui::DragFloat("Border Width", &p_borderWidth.beginEdit(), 0.02f, 0.0f, 15.0f))
-			p_borderWidth.endEdit();
-
-//        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
-        ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
-        //ImVec2  SourceDirection;
-        //ImVec2  TargetDirection;
-        ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
-        ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
-        ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
-        ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
-        //ImVec2  PivotAlignment;
-        //ImVec2  PivotSize;
-        //ImVec2  PivotScale;
-        //float   PinCorners;
-        //float   PinRadius;
-        //float   PinArrowSize;
-        //float   PinArrowWidth;
-        ImGui::DragFloat("Group Rounding", &editorStyle.GroupRounding, 0.1f, 0.0f, 40.0f);
-        ImGui::DragFloat("Group Border Width", &editorStyle.GroupBorderWidth, 0.1f, 0.0f, 15.0f);
-
-        ImGui::Separator();
-
-//        static ImGuiTextFilter filter;
-//        filter.Draw("", 0);
-
-        ImGui::Spacing();
-
-        ImGui::PushItemWidth(-160);
-        for (int i = 0; i < ed::StyleColor_Count; ++i)
-        {
-            auto name = ed::GetStyleColorName((ed::StyleColor)i);
-//            if (!filter.PassFilter(name))
-//                continue;
-
-            ImGui::ColorEdit4(name, &editorStyle.Colors[i].x);
-        }
-        ImGui::PopItemWidth();
-
-        ImGui::End();
-    }
-
     const ImRect& getClipRect() {
         return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     }
@@ -547,15 +428,10 @@ public:
             p_selectionWidth.setValue(MINIMUM_SPLITTER_WIDTH);
         }
 
+        m_styleEditor.draw(this);
         ImGui::SameLine();
-        if(ImGui::Button("Edit Style")) {
-            m_showStyleEditor = true;
-        }
-
-        ImGui::SameLine();
-        if(ImGui::Button("Graph")) {
-            m_showGraphEdit = true;
-        }
+        m_nodeLayout.draw(this);
+        m_contextSelection.draw(this);
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
@@ -568,31 +444,8 @@ public:
 
 //        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
-    }
 
-    inline void ShowGraphEdit() {
-        if (!m_showGraphEdit) return;
-
-        if (!ImGui::Begin("GraphEdit", &m_showGraphEdit))
-        {
-            ImGui::End();
-            return;
-        }
-
-        ImGui::InputDouble("ScaleX",&m_scale_x);
-        ImGui::InputDouble("ScaleY",&m_scale_y);
-        ImGui::InputFloat("attraction",&m_attraction);
-        ImGui::InputInt("attractionPower",&m_attractionPower);
-        ImGui::InputFloat("repulsion",&m_repulsion);
-        ImGui::InputInt("repulsionPower",&m_repulsionPower);
-        ImGui::InputInt("coolingIterations",&m_coolingIterations);
-        ImGui::InputDouble("coolingTemp",&m_coolingTemp);
-
-        if(ImGui::Button("Compute Graph Position")) {
-            doGraphPlanar();
-        }
-
-        ImGui::End();
+        m_selectionPane.draw(this);
     }
 
     inline void showWidgets() {
@@ -646,8 +499,6 @@ public:
         }
     }
 
-
-
     void draw() override {
         core::helper::AdvancedTimer::stepBegin("Node view");
 
@@ -662,12 +513,10 @@ public:
         ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
         if (p_selectionWidth.getValue()>MINIMUM_SPLITTER_WIDTH) {
             ShowMenu();
-            m_selectionPane.draw();
         }
         ImGui::EndChild();
 
-        ShowStyleEditor();
-        ShowGraphEdit();
+        m_popup.draw(this);
 
         ImGui::SameLine();
 
@@ -694,7 +543,6 @@ public:
             menuDelete();
         ed::End();
 
-        m_popup.draw();
         processActions();
 
         ImGui::EndChild();
@@ -716,23 +564,6 @@ public:
             m_reset_view_later--;
     }
 
-//    void processSelection() {
-//        auto & selectedNodes = m_selectionPane.getSelectedNodes();
-//        //Report the selected nodes to Flow view
-//        for(auto data : core::Context::getRootContext()->getDatas())
-//        {
-//            BaseNodeGui* nodeGui = data->internalData().get<BaseNodeGui>();
-//            if(nodeGui)
-//                selectedNodes[data] = ed::IsNodeSelected(nodeGui->getId());
-//        }
-//        for(auto task : core::Context::getRootContext()->getTasks())
-//        {
-//            BaseNodeGui* nodeGui = task->internalData().get<BaseNodeGui>();
-//            if(nodeGui)
-//                selectedNodes[task] = ed::IsNodeSelected(nodeGui->getId());
-//        }
-//    }
-
     void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
@@ -751,166 +582,7 @@ public:
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
     unsigned getContextId() {
-        return m_selectionPane.getCid();
-    }
-
-    void doGraphPlanar() {
-        std::map<unsigned,BaseNodeGui*> map_graph_nodes_id;
-        std::map<Connectable*,unsigned> map_graph_pin_owner;
-        std::vector<LinkGui*> m_links;
-        unsigned global_id = 0;
-        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
-            if (! gui) continue;
-
-            unsigned my_id = global_id++;
-
-            map_graph_nodes_id[my_id] = gui;
-            map_graph_pin_owner[gui] = my_id;
-
-            gui->getLinks(m_links);
-        }
-
-        for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
-            auto node = (*it_task);
-            NodeTaskGui * gui = (*it_task)->internalData().get<BaseNodeGui,NodeTaskGui>();
-            if (! gui) continue;
-
-            unsigned my_id = global_id++;
-
-            for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-
-            for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-
-            for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-
-            for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-
-            for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-
-            for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-                TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
-                if (! data_link) continue;
-                map_graph_nodes_id[my_id] = gui;
-                map_graph_pin_owner[data_link] = my_id;
-                data_link->getLinks(m_links);
-            }
-        }
-
-
-        // Create the graph - a maximal planar graph on 7 vertices. The functions
-        // planar_canonical_ordering and chrobak_payne_straight_line_drawing both
-        // require a maximal planar graph. If you start with a graph that isn't
-        // maximal planar (or you're not sure), you can use the functions
-        // make_connected, make_biconnected_planar, and make_maximal_planar in
-        // sequence to add a set of edges to any undirected planar graph to make
-        // it maximal planar.
-
-        typedef boost::rectangle_topology<> topology_type;
-        typedef topology_type::point_type point_type;
-
-        typedef adjacency_list< listS, vecS, undirectedS,
-            property< vertex_name_t, std::string > >
-            Graph;
-
-        Graph g(global_id);
-        for (unsigned i=0;i<m_links.size();i++) {
-            auto pin_in = m_links[i]->getPinIn();
-            auto pin_out = m_links[i]->getPinOut();
-
-            if (pin_in == NULL) continue;
-            if (pin_out == NULL) continue;
-
-            auto it1 = map_graph_pin_owner.find(pin_in->getOwner());
-            auto it2 = map_graph_pin_owner.find(pin_out->getOwner());
-
-            if (it1 == map_graph_pin_owner.cend()) continue;
-            if (it2 == map_graph_pin_owner.cend()) continue;
-
-            unsigned id1 = it1->second;
-            unsigned id2 = it2->second;
-
-            add_edge(id1,id2,g);
-        }
-
-        typedef std::vector< point_type > PositionVec;
-        PositionVec position_vec(num_vertices(g));
-        typedef iterator_property_map< PositionVec::iterator,
-            property_map< Graph, vertex_index_t >::type >
-            PositionMap;
-        PositionMap position(position_vec.begin(), get(vertex_index, g));
-
-        double width = m_scale_x;
-        double height = m_scale_y;
-
-        minstd_rand gen;
-        topology_type topo(gen, -width / 2, -height / 2, width / 2, height / 2);
-        random_graph_layout(g, position, topo);
-
-
-
-        const auto attraction =
-            [=](auto /*e*/, double k, double d, const auto& ) -> double {
-            return m_attraction * std::pow(d, m_attractionPower) / k;
-        };
-        const auto repulsion =
-            [=](auto /*v1*/, auto /*v2*/, double k, double d, const auto&) -> double {
-            return m_repulsion * std::pow(k, m_repulsionPower) / d;
-        };
-
-        const auto force_pairs = all_force_pairs();
-        const auto cooling = linear_cooling<double>(m_coolingIterations, m_coolingTemp);
-
-        auto displacements = std::vector<typename topology_type::point_difference_type>(global_id);
-
-        fruchterman_reingold_force_directed_layout(g, position, topo,
-                                                   attraction,
-                                                       repulsion,
-                                                       force_pairs,
-                                                       cooling,
-                                                   make_iterator_property_map(displacements.begin(),
-                                                                              boost::identity_property_map{}));
-
-        graph_traits< Graph >::vertex_iterator vi, vi_end;
-        for (boost::tie(vi, vi_end) = vertices(g); vi != vi_end; ++vi)
-        {
-            unsigned nodeid = *vi;
-            auto it = map_graph_nodes_id.find(nodeid);
-            if (it==map_graph_nodes_id.cend()) continue;
-
-            BaseNodeGui * node = it->second;
-            node->setPosition(getContextId(), position[*vi][0],position[*vi][1]);
-        }
+        return m_contextSelection.getCid();
     }
 
 private:
@@ -919,29 +591,18 @@ private:
 
     ax::NodeEditor::EditorContext* m_Editor;
 
-    bool m_showStyleEditor;
-    bool m_styleEditorChanded;
-    bool m_showGraphEdit;
-
     unsigned m_reset_view_later;
-
     bool m_save_view;
-
     float m_rightPaneWidth;
 
     SelectionInsight m_selectionPane;
+    ContextSelection m_contextSelection;
+    NodeLayout m_nodeLayout;
+    StyleEditor m_styleEditor;
     NodePopup m_popup;
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
-    double m_scale_x,m_scale_y;
-
-    float m_attraction      = 0.5;
-    int   m_attractionPower = 2;
-    float m_repulsion       = 0.6;
-    int   m_repulsionPower  = 3;
-    int m_coolingIterations = 100;
-    double m_coolingTemp       = 5.0;
 };
 
 }

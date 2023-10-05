@@ -68,7 +68,7 @@ public:
         setPosition(cid,pos.x,pos.y);
     }
 
-    inline Vec2d getPosition(unsigned cid) const {
+    const Vec2d getPosition(unsigned cid) const override {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second;
