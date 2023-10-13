@@ -27,8 +27,10 @@ namespace assist::visual {
 NodeLayout::NodeLayout(NodeView *)
 : m_min_x(0.0)
 , m_min_y(0.0)
-, m_max_x(1000.0)
-, m_max_y(1000.0)
+, m_max_x(0.0)
+, m_max_y(0.0)
+, m_size_x(500.0)
+, m_size_y(500.0)
 , m_attraction(0.5)
 , m_attractionPower(2)
 , m_repulsion(0.5)
@@ -43,23 +45,43 @@ NodeLayout::NodeLayout(NodeView *)
 void NodeLayout::draw(NodeView * view) {
     if(ImGui::Button("Graph Layout")) {
         m_showGraphEdit = true;
-
-
-//        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-//            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
-//            if (! gui) continue;
-
-////            pos = gui->getPosition(view->getContextId());
-//        }
-
-//        for (auto it_task=core::Context::getRootContext()->getTasks().cbegin();it_task!=core::Context::getRootContext()->getTasks().cend();it_task++) {
-//            auto node = (*it_task);
-//            NodeTaskGui * gui = (*it_task)->internalData().get<BaseNodeGui,NodeTaskGui>();
-
-//        }
     }
 
     showGraphEdit(view);
+}
+
+void NodeLayout::node_draw(NodeView * view) {
+    if (!m_showGraphEdit) return;
+
+    Vec2d G;
+    std::vector<ed::NodeId> selectedNodes;
+    selectedNodes.resize(ed::GetSelectedObjectCount());
+    int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+    selectedNodes.resize(nodeCount);
+
+    Vec2d max_node_size;
+
+    for(auto node: selectedNodes) {
+        BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+        if (!nodegui) continue;
+
+        G+=nodegui->getPosition(view->getContextId());
+
+        auto sz = ed::GetNodeSize(node);
+        if (sz.x>max_node_size[0]) max_node_size[0] = sz.x;
+        if (sz.y>max_node_size[1]) max_node_size[1] = sz.y;
+    }
+    G*=1.0/nodeCount;
+
+    m_min_x = G[0] - m_size_x;
+    m_min_y = G[1] - m_size_y;
+    m_max_x = G[0] + m_size_x;
+    m_max_y = G[1] + m_size_y; // real dimenstion in boost
+
+    const ImVec2 p0(m_min_x,m_min_y);
+    const ImVec2 p1(m_max_x + max_node_size[0],m_max_y + max_node_size[1]);
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddRectFilled(p0, p1, IM_COL32(90, 90, 120, 255));
 }
 
 void NodeLayout::showGraphEdit(NodeView * view) {
@@ -71,10 +93,8 @@ void NodeLayout::showGraphEdit(NodeView * view) {
         return;
     }
 
-    ImGui::InputDouble("MinX",&m_min_x);
-    ImGui::InputDouble("MinY",&m_min_y);
-    ImGui::InputDouble("MaxX",&m_max_x);
-    ImGui::InputDouble("MaxY",&m_max_y);
+    ImGui::InputDouble("SizeX",&m_size_x);
+    ImGui::InputDouble("SizeY",&m_size_y);
     ImGui::InputFloat("attraction",&m_attraction);
     ImGui::InputInt("attractionPower",&m_attractionPower);
     ImGui::InputFloat("repulsion",&m_repulsion);

@@ -17,11 +17,14 @@ public:
 
     void doGraphPlanar(NodeView *);
 
+    void node_draw(NodeView * view);
+
 private:
     bool m_showGraphEdit;
 
     double m_min_x,m_min_y;
     double m_max_x,m_max_y;
+    double m_size_x,m_size_y;
 
     float m_attraction;
     int   m_attractionPower;

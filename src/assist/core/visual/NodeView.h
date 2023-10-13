@@ -537,6 +537,8 @@ public:
 
         ed::Begin("Node editor");
 			testKeys();
+            m_nodeLayout.node_draw(this);
+
             showNodes();
             contextMenu();
             mouseClickPorts();
