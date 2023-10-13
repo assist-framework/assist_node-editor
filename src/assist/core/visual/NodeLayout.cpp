@@ -31,10 +31,10 @@ NodeLayout::NodeLayout(NodeView *)
 , m_max_y(0.0)
 , m_size_x(500.0)
 , m_size_y(500.0)
-, m_attraction(0.5)
+, m_attraction(0.8)
 , m_attractionPower(2)
-, m_repulsion(0.5)
-, m_repulsionPower(1)
+, m_repulsion(0.1)
+, m_repulsionPower(2)
 , m_coolingIterations(100)
 , m_coolingTemp(5.0)
 {
@@ -78,8 +78,15 @@ void NodeLayout::node_draw(NodeView * view) {
     m_max_x = G[0] + m_size_x;
     m_max_y = G[1] + m_size_y; // real dimenstion in boost
 
-    const ImVec2 p0(m_min_x,m_min_y);
-    const ImVec2 p1(m_max_x + max_node_size[0],m_max_y + max_node_size[1]);
+    ImVec2 p0(m_min_x,m_min_y);
+    ImVec2 p1(m_max_x + max_node_size[0],m_max_y + max_node_size[1]);
+
+    if (p0.x<view->getClipRect().Min.x) p0.x = view->getClipRect().Min.x;
+    if (p0.y<view->getClipRect().Min.y) p0.y = view->getClipRect().Min.y;
+    if (p1.x>view->getClipRect().Max.x) p1.x = view->getClipRect().Max.x;
+    if (p1.y>view->getClipRect().Max.y) p1.y = view->getClipRect().Max.x;
+
+
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     draw_list->AddRectFilled(p0, p1, IM_COL32(90, 90, 120, 255));
 }

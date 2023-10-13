@@ -536,9 +536,8 @@ public:
         ImGui::SetCursorPos(posNow);
 
         ed::Begin("Node editor");
-			testKeys();
+            testKeys();
             m_nodeLayout.node_draw(this);
-
             showNodes();
             contextMenu();
             mouseClickPorts();
