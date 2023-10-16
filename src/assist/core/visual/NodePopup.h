@@ -2,10 +2,26 @@
 
 #include <assist/core/model/TaskNode.h>
 #include <functional>
+#include <assist/core/visual/MenuNodeFactory.h>
 
 namespace assist::visual {
 
 class NodeView;
+
+class MenuNodePopup : public MenuSelectionDrawer {
+public:
+    typedef std::shared_ptr<MenuNodePopup> SPtr;
+
+    MenuNodePopup(core::BaseNode::WPtr n)
+    : m_node(n) {}
+
+    void draw();
+
+    core::BaseNode::WPtr getNode() { return m_node; }
+
+private:
+    core::BaseNode::WPtr  m_node;
+};
 
 class NodePopup {
 public:
@@ -23,7 +39,8 @@ public:
     void showPinInsights();
 
 private:
-    std::map<void* ,std::function<void()> > m_popup;
+    std::vector<MenuNodePopup::SPtr> m_popup;
+
     std::chrono::system_clock::time_point m_beginPinHoover;
     std::chrono::system_clock::time_point m_beginNodeHoover;
 };

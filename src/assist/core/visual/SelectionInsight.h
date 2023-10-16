@@ -18,12 +18,13 @@
 #include <assist/core/visual/drawing/BaseNodeGui.h>
 #include <assist/core/visual/drawing/NodeTaskGui.h>
 #include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/core/visual/MenuNodeFactory.h>
 
 namespace assist::visual {
 
 class NodeView;
 
-class SelectionInsight {
+class SelectionInsight : public MenuSelectionDrawer {
 public:
 
     SelectionInsight(NodeView *);
@@ -36,8 +37,8 @@ public:
 
 private:
     float m_height_selection,m_bottom_height_selection;
-    core::BaseNode::WPtr m_widget_node;
-    BaseWidgetSplitDrawer::SPtr m_widget_draw;
+//    core::BaseNode::WPtr m_widget_node;
+//    BaseWidgetSplitDrawer::SPtr m_widget_draw;
 
 
 };
