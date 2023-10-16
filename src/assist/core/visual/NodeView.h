@@ -537,11 +537,11 @@ public:
 
         ed::Begin("Node editor");
             testKeys();
-            m_nodeLayout.node_draw(this);
             showNodes();
             contextMenu();
             mouseClickPorts();
             menuDelete();
+            m_nodeLayout.node_draw(this);
         ed::End();
 
         processActions();

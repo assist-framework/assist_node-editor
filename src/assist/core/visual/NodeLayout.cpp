@@ -31,12 +31,15 @@ NodeLayout::NodeLayout(NodeView *)
 , m_max_y(0.0)
 , m_size_x(500.0)
 , m_size_y(500.0)
+, m_max_node_size_x(0.0)
+, m_max_node_size_y(0.0)
 , m_attraction(0.8)
 , m_attractionPower(2)
 , m_repulsion(0.1)
 , m_repulsionPower(2)
 , m_coolingIterations(100)
 , m_coolingTemp(5.0)
+, m_recompute_center(true)
 {
     m_showGraphEdit = false;
 }
@@ -45,7 +48,9 @@ NodeLayout::NodeLayout(NodeView *)
 void NodeLayout::draw(NodeView * view) {
     if(ImGui::Button("Graph Layout")) {
         m_showGraphEdit = true;
+        m_recompute_center = true;
     }
+
 
     showGraphEdit(view);
 }
@@ -53,42 +58,49 @@ void NodeLayout::draw(NodeView * view) {
 void NodeLayout::node_draw(NodeView * view) {
     if (!m_showGraphEdit) return;
 
-    Vec2d G;
-    std::vector<ed::NodeId> selectedNodes;
-    selectedNodes.resize(ed::GetSelectedObjectCount());
-    int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-    selectedNodes.resize(nodeCount);
-
-    Vec2d max_node_size;
-
-    for(auto node: selectedNodes) {
-        BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
-        if (!nodegui) continue;
-
-        G+=nodegui->getPosition(view->getContextId());
-
-        auto sz = ed::GetNodeSize(node);
-        if (sz.x>max_node_size[0]) max_node_size[0] = sz.x;
-        if (sz.y>max_node_size[1]) max_node_size[1] = sz.y;
+    if (ed::GetSelectedObjectCount() == 0) {
+        m_recompute_center = true;
+        return;
     }
-    G*=1.0/nodeCount;
 
-    m_min_x = G[0] - m_size_x;
-    m_min_y = G[1] - m_size_y;
-    m_max_x = G[0] + m_size_x;
-    m_max_y = G[1] + m_size_y; // real dimenstion in boost
+    if (m_recompute_center) {
+        Vec2d G = Vec2d();
+
+        std::vector<ed::NodeId> selectedNodes;
+        selectedNodes.resize(ed::GetSelectedObjectCount());
+        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+        selectedNodes.resize(nodeCount);
+
+        m_max_node_size_x = std::numeric_limits<double>::min();
+        m_max_node_size_y = std::numeric_limits<double>::min();
+        for(auto node: selectedNodes) {
+            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            if (!nodegui) continue;
+
+            G+=nodegui->getPosition(view->getContextId());
+
+            auto sz = ed::GetNodeSize(node);
+            if (sz.x>m_max_node_size_x) m_max_node_size_x = sz.x;
+            if (sz.y>m_max_node_size_y) m_max_node_size_y = sz.y;
+        }
+        G*=1.0/nodeCount;
+
+        m_min_x = G[0] - m_size_x;
+        m_min_y = G[1] - m_size_y;
+        m_max_x = G[0] + m_size_x;
+        m_max_y = G[1] + m_size_y; // real dimenstion in boost
+    }
 
     ImVec2 p0(m_min_x,m_min_y);
-    ImVec2 p1(m_max_x + max_node_size[0],m_max_y + max_node_size[1]);
+    ImVec2 p1(m_max_x + m_max_node_size_x,m_max_y + m_max_node_size_y);
 
     if (p0.x<view->getClipRect().Min.x) p0.x = view->getClipRect().Min.x;
     if (p0.y<view->getClipRect().Min.y) p0.y = view->getClipRect().Min.y;
     if (p1.x>view->getClipRect().Max.x) p1.x = view->getClipRect().Max.x;
     if (p1.y>view->getClipRect().Max.y) p1.y = view->getClipRect().Max.x;
 
-
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_list->AddRectFilled(p0, p1, IM_COL32(90, 90, 120, 255));
+    draw_list->AddRect(p0, p1, IM_COL32(90, 90, 120, 255),1.0,0,5.0);
 }
 
 void NodeLayout::showGraphEdit(NodeView * view) {
@@ -100,8 +112,9 @@ void NodeLayout::showGraphEdit(NodeView * view) {
         return;
     }
 
-    ImGui::InputDouble("SizeX",&m_size_x);
-    ImGui::InputDouble("SizeY",&m_size_y);
+    if (ImGui::InputDouble("SizeX",&m_size_x)) m_recompute_center = true;
+    if (ImGui::InputDouble("SizeY",&m_size_y)) m_recompute_center = true;
+
     ImGui::InputFloat("attraction",&m_attraction);
     ImGui::InputInt("attractionPower",&m_attractionPower);
     ImGui::InputFloat("repulsion",&m_repulsion);
@@ -111,6 +124,7 @@ void NodeLayout::showGraphEdit(NodeView * view) {
 
     if(ImGui::Button("Compute Graph Position")) {
         doGraphPlanar(view);
+        m_recompute_center = false;
     }
 
     ImGui::End();
