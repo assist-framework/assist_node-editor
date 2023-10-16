@@ -17,6 +17,14 @@ class NodeView;
 class DataNodeGui : public BaseNodeGui, public Connectable {
 public:
 
+    struct ContextParam {
+        Vec2d position;
+        Vec2d size;
+
+        Vec2d widget_pos;
+        Vec2d widget_size;
+    };
+
     class ResizeArea : public BaseNodeGui {
     public:
 
@@ -39,10 +47,10 @@ public:
 
             auto it=m_node->m_params.find(cid);
             if (it == m_node->m_params.cend()) return;
-            std::pair<Vec2d,Vec2d> & params = it->second;
+            ContextParam & params = it->second;
 
-            Vec2d & pos = params.first;
-            Vec2d & size = params.second;
+            Vec2d & pos = params.position;
+            Vec2d & size = params.size;
             ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
             if (m_click_time!=io.MouseClickedTime[0]) {
@@ -109,8 +117,8 @@ public:
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             auto view_node = core::helper::TreeElement::create("DataNodeGui");
             view_node->setAttribute("context",it->first);
-            view_node->setAttribute("position",it->second.first);
-            view_node->setAttribute("size",it->second.second);
+            view_node->setAttribute("position",it->second.position);
+            view_node->setAttribute("size",it->second.size);
             currXmlElem->insertEndChild(view_node);
         }
     }
@@ -124,7 +132,8 @@ public:
         loadedInternalData->getAttribute("position",pos);
         loadedInternalData->getAttribute("size",size);
 
-        m_params[cid] = std::pair<Vec2d,Vec2d>(pos,size);
+        m_params[cid].position = pos;
+        m_params[cid].size = size;
     }
 
 	virtual ~DataNodeGui() { }
@@ -182,7 +191,7 @@ public:
 //    }
 
     void resize(unsigned cid,double w,double h) {
-        m_params[cid].second = Vec2d(w,h);
+        m_params[cid].size = Vec2d(w,h);
 	}
 
     void resize(unsigned cid,ImVec2 size) {
@@ -193,37 +202,37 @@ public:
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return 0;
 
-        return it->second.second[0];
+        return it->second.size[0];
     }
 
     inline double height(unsigned cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return 0;
 
-        return it->second.second[1];
+        return it->second.size[1];
     }
 
     inline Vec2d getSize(unsigned cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return Vec2d();
-        return it->second.second;
+        return it->second.size;
 	}
 
     const Vec2d getPosition(unsigned cid) const override {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
-        return it->second.first;
+        return it->second.position;
     }
 
     inline void setPosition(unsigned cid,double x,double y) override {
-        m_params[cid].first = Vec2d(x,y);
+        m_params[cid].position = Vec2d(x,y);
     }
 
     void setPosition(unsigned cid,ImVec2 size) {
         setPosition(cid,size.x,size.y);
     }
 
-    void renderWidget();
+    void renderWidget(unsigned cid, int tabs_y);
 
     inline bool isInContext(unsigned cid) const {
         auto it=m_params.find(cid);
@@ -240,16 +249,21 @@ public:
         m_params.erase(cid);
     }
 
+    void getActiveContexts(std::set<unsigned> & ctx) {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            ctx.insert(it->first);
+        }
+    }
+
+
 
 private:
     core::BaseDataNode::WPtr m_data;
     const std::type_info &  m_data_type;
     ResizeArea m_resize;
-    std::map<unsigned,std::pair<Vec2d,Vec2d> > m_params;
+    std::map<unsigned,ContextParam> m_params;
 
     bool m_need_draw;
-    double m_widget_pos_x,m_widget_pos_y;
-    double m_widget_width,m_widget_height;
 
 };
 

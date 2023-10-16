@@ -7,6 +7,42 @@ ContextSelection::ContextSelection(NodeView * )
 : m_context_id(0)
 , m_showContextSelection(false) {}
 
+void ContextSelection::showTabs() {
+    std::set<unsigned> non_empty_context;
+    for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
+        DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+        if (! gui) continue;
+        gui->getActiveContexts(non_empty_context);
+    }
+
+    for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
+        NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+        if (! gui) continue;
+        gui->getActiveContexts(non_empty_context);
+    }
+
+    non_empty_context.insert(m_context_id);
+
+    if (non_empty_context.size()>1) {
+        ImGui::BeginTabBar("NedeViewConstext",ImGuiTabBarFlags_Reorderable);
+
+        for (auto it = non_empty_context.cbegin(); it != non_empty_context.cend(); ++it) {
+            std::stringstream ss;
+            ss << (*it);
+
+            int flag = (m_context_id==*it) ? ImGuiTabItemFlags_SetSelected : 0;
+            if (ImGui::BeginTabItem(ss.str().c_str(),NULL,flag)) {
+                ImGui::EndTabItem();
+            }
+
+            if (ImGui::IsItemClicked()) setCid(*it);
+        }
+
+        ImGui::EndTabBar();
+    }
+
+}
+
 void ContextSelection::draw(NodeView *) {
     if(ImGui::Button("Select Context")) {
         m_showContextSelection = true;

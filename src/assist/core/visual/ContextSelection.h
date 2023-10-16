@@ -19,6 +19,10 @@ public:
 
     unsigned getCid() { return m_context_id; }
 
+    void setCid(unsigned cid) { m_context_id = cid; }
+
+    void showTabs();
+
 private:
     unsigned m_context_id;
     bool m_showContextSelection;

@@ -99,6 +99,12 @@ public:
         m_params.erase(cid);
     }
 
+    void getActiveContexts(std::set<unsigned> & ctx) {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            ctx.insert(it->first);
+        }
+    }
+
 private:
     core::TaskNode::WPtr m_node;
     std::map<unsigned,Vec2d > m_params;

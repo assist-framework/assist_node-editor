@@ -448,14 +448,14 @@ public:
         m_selectionPane.draw(this);
     }
 
-    inline void showWidgets() {
+    inline void showWidgets(unsigned cid, int tabs_y) {
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
             DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
 
-            gui->renderWidget();
+            gui->renderWidget(cid,tabs_y);
         }
     }
 
@@ -522,11 +522,10 @@ public:
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
-        handleViewResetPosition();
-
+        auto posTab = ImGui::GetCursorPos();
+        m_contextSelection.showTabs();
         auto posNow = ImGui::GetCursorPos();
-
-        showWidgets();
+        showWidgets(getContextId(),posNow.y - posTab.y);
 
 //        ImGui::Text("Node View");
         ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
@@ -535,6 +534,7 @@ public:
                                    d_viewLocation.getValue().Max.y);
         ImGui::SetCursorPos(posNow);
 
+        handleViewResetPosition();
         ed::Begin("Node editor");
             testKeys();
             showNodes();
