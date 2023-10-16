@@ -5,7 +5,9 @@ namespace assist::visual {
 
 ContextSelection::ContextSelection(NodeView * )
 : m_context_id(0)
-, m_showContextSelection(false) {}
+, m_select_context_id(0)
+, m_showContextSelection(false)
+{}
 
 void ContextSelection::showTabs() {
     std::set<unsigned> non_empty_context;
@@ -46,6 +48,7 @@ void ContextSelection::showTabs() {
 void ContextSelection::draw(NodeView *) {
     if(ImGui::Button("Select Context")) {
         m_showContextSelection = true;
+        m_select_context_id = m_context_id;
     }
 
     if (!m_showContextSelection) return;
@@ -66,17 +69,53 @@ void ContextSelection::draw(NodeView *) {
 //                ImGui::GetCursorScreenPos() + ImVec2(ImGui::GetWindowSize().x, ImGui::GetTextLineHeight()),
 //                ImColor(150,50,100), ImGui::GetTextLineHeight() * 0.25f);
 
-    int cid = m_context_id;
-    if (ImGui::InputInt("Context",&cid)) {
-        if (cid<0) cid=0;
-        m_context_id = cid;
+//    int cid = m_context_id;
+
+    ImGui::Separator();
+    if (ImGui::Button("Add to")) {
+
+        std::vector<ed::NodeId> selectedNodes;
+        selectedNodes.resize(ed::GetSelectedObjectCount());
+        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+        selectedNodes.resize(nodeCount);
+
+        for(auto node: selectedNodes) {
+            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            if (!nodegui) continue;
+
+            nodegui->addToContext(m_select_context_id);
+        }
+
+        m_context_id = m_select_context_id;
+    }
+    ImGui::SameLine();
+    if (ImGui::InputInt("##ContextIDAdd",&m_select_context_id)) {
+        if (m_select_context_id<0) m_select_context_id=0;
     }
 
+
     if (m_context_id!=0) {
-//        ImGui::Text("Context");
-//        if (ImGui::TreeNode("Context")) {
-        for (auto it = ctx->getTasks().cbegin(); it != ctx->getTasks().cend(); it++)
-        {
+        if (ImGui::Button("Remove from Context")) {
+
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
+
+            for(auto node: selectedNodes) {
+                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                if (!nodegui) continue;
+
+                nodegui->delToContext(m_context_id);
+            }
+        }
+    }
+
+
+    if (m_context_id!=0) {
+        ImGui::Separator();
+
+        for (auto it = ctx->getTasks().cbegin(); it != ctx->getTasks().cend(); it++) {
             core::TaskNode::SPtr tn = (*it);
 
             NodeTaskGui * nodegui = tn->internalData().get<BaseNodeGui,NodeTaskGui>();
@@ -94,7 +133,6 @@ void ContextSelection::draw(NodeView *) {
             ImGui::SameLine();
             ImGui::Text("%s",tn->getName().c_str());
             ImGui::PopID();
-//                drawSelectedNode(tn,m_widget_node,m_widget_draw);
         }
 
         for (auto it=ctx->getDatas().cbegin();it!=ctx->getDatas().cend();it++) {

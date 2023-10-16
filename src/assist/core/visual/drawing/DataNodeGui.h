@@ -96,9 +96,11 @@ public:
 
         void setPosition(unsigned cid,double x,double y) override { m_node->setPosition(cid,x,y); }
 
-        void selectAction(NodeView * /*fw*/) override {
+        void selectAction(NodeView * /*fw*/) override {}
 
-        }
+        void addToContext(unsigned ) override {}
+
+        void delToContext(unsigned ) override {}
 
         DataNodeGui * m_node;
         ImVec2 m_minimum_size;

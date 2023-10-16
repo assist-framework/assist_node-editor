@@ -25,6 +25,7 @@ public:
 
 private:
     unsigned m_context_id;
+    int m_select_context_id;
     bool m_showContextSelection;
 };
 

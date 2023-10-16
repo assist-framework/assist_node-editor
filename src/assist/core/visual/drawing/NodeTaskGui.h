@@ -89,12 +89,12 @@ public:
         return it!=m_params.cend();
     }
 
-    inline void addToContext(unsigned cid) {
+    inline void addToContext(unsigned cid) override {
         if (isInContext(cid)) return;
         m_params[cid] = m_params[0];
     }
 
-    inline void delToContext(unsigned cid) {
+    inline void delToContext(unsigned cid) override {
         if (cid == 0) return;
         m_params.erase(cid);
     }

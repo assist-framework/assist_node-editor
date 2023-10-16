@@ -17,7 +17,6 @@ class NodeView;
 class BaseNodeGui : public core::InternalDataContainer::InternalDataWithParams {
 public:
 
-
     BaseNodeGui()
     : m_ID(this) {}
 
@@ -48,6 +47,10 @@ public:
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
+
+    virtual void addToContext(unsigned cid) = 0;
+
+    virtual void delToContext(unsigned cid) = 0;
 
     static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y) {
         auto result = rect;
