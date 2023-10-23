@@ -40,7 +40,20 @@ void PinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
 
 void PinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
-    DrawPinIcon(m_info,callBack,alpha);
+//    DrawPinIcon(m_info,callBack,alpha);
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
+    int type = m_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+
+//    const int s_PinIconSize = 24;
+//    ImColor color(R, G, B);
+
+    const int s_PinIconSize = 24;
+    ImColor color(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, callBack, color, ImColor(32, 32, 32, alpha));
+
     ed::EndPin();
 }
 
