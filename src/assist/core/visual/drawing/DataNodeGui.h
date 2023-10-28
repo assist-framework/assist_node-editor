@@ -92,7 +92,9 @@ public:
         }
 
 
-        const Vec2d getPosition(unsigned cid) const { return m_node->getPosition(cid); }
+        Vec2d getPosition(unsigned cid) const { return m_node->getPosition(cid); }
+
+        Vec2d getSize(unsigned cid) const { return m_node->getSize(cid); }
 
         void setPosition(unsigned cid,double x,double y) override { m_node->setPosition(cid,x,y); }
 
@@ -214,13 +216,13 @@ public:
         return it->second.size[1];
     }
 
-    inline Vec2d getSize(unsigned cid) const {
+    inline Vec2d getSize(unsigned cid) const override {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return Vec2d();
         return it->second.size;
 	}
 
-    const Vec2d getPosition(unsigned cid) const override {
+    inline Vec2d getPosition(unsigned cid) const override {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second.position;

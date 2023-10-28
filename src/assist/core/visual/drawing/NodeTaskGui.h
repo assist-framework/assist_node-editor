@@ -68,7 +68,15 @@ public:
         setPosition(cid,pos.x,pos.y);
     }
 
-    const Vec2d getPosition(unsigned cid) const override {
+    Vec2d getSize(unsigned cid) const override {
+        auto it=m_params.find(cid);
+        if (it==m_params.cend()) return Vec2d();
+
+        auto sz = ed::GetNodeSize(this->getId());
+        return Vec2d(sz.x,sz.y);
+    }
+
+    Vec2d getPosition(unsigned cid) const override {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second;

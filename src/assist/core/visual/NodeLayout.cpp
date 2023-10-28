@@ -1,23 +1,16 @@
 #include <assist/core/visual/NodeLayout.h>
 #include <assist/core/visual/NodeView.h>
 
-#include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/properties.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <boost/graph/planar_canonical_ordering.hpp>
-#include <boost/graph/make_biconnected_planar.hpp>
-#include <boost/graph/is_straight_line_drawing.hpp>
-#include <boost/graph/chrobak_payne_drawing.hpp>
-#include <boost/graph/boyer_myrvold_planar_test.hpp>
 #include <boost/graph/make_connected.hpp>
 #include <boost/graph/make_maximal_planar.hpp>
 #include <boost/graph/fruchterman_reingold.hpp>
 #include <boost/graph/random_layout.hpp>
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/topology.hpp>
-#include <boost/lexical_cast.hpp>
 #include <boost/random/linear_congruential.hpp>
-#include <boost/progress.hpp>
 #include <boost/shared_ptr.hpp>
 
 using namespace boost;
@@ -305,11 +298,12 @@ void NodeLayout::doGraphPlanar(NodeView * view) {
 
         BaseNodeGui * node = it->second;
         auto pos = node->getPosition(view->getContextId());
-        pos[0];
-        pos[1];
+        auto size = node->getSize(view->getContextId());
+//        pos[0];
+//        pos[1];
 
-        position[*vip][0] = pos[0];
-        position[*vip][1] = pos[1];
+        position[*vip][0] = pos[0] + size[0] * 0.5;
+        position[*vip][1] = pos[1] + size[1] * 0.5;
 
         if (pos[0] < min_x) min_x=pos[0];
         if (pos[0] > max_x) max_x=pos[0];

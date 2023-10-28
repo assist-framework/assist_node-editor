@@ -30,7 +30,7 @@ public:
 
     virtual core::BaseNode::WPtr getNode() = 0;
 
-    inline ed::NodeId getId() { return m_ID; }
+    inline ed::NodeId getId() const { return m_ID; }
 
     virtual void dragAction(unsigned /*cid*/,NodeView * /*fw*/) {}
 
@@ -42,7 +42,9 @@ public:
 
     virtual void setPosition(unsigned cid,double x,double y) = 0;
 
-    virtual const Vec2d getPosition(unsigned cid) const = 0;
+    virtual Vec2d getPosition(unsigned cid) const = 0;
+
+    virtual Vec2d getSize(unsigned cid) const = 0;
 
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
