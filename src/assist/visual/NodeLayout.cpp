@@ -1,5 +1,5 @@
-#include <assist/core/visual/NodeLayout.h>
-#include <assist/core/visual/NodeView.h>
+#include <assist/visual/NodeLayout.h>
+#include <assist/visual/NodeView.h>
 
 #include <boost/graph/properties.hpp>
 #include <boost/graph/graph_traits.hpp>

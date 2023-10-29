@@ -1,5 +1,5 @@
-#include <assist/core/visual/StyleEditor.h>
-#include <assist/core/visual/NodeView.h>
+#include <assist/visual/StyleEditor.h>
+#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 

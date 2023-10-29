@@ -1,8 +1,8 @@
 #pragma once
 
 #include <assist/core/model/TaskNode.h>
-#include <assist/core/visual/drawing/DataNodeGui.h>
-#include <assist/core/visual/node-editor.h>
+#include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/node-editor.h>
 
 
 namespace assist::visual {

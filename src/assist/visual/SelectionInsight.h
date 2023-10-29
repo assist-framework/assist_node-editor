@@ -8,17 +8,17 @@
 #include <utility>
 
 #include <assist/core/model/Base.h>
-#include <assist/core/visual/custom_gui/BaseCustomGUI.h>
-#include <assist/core/visual/widget/WidgetFactory.h>
+#include <assist/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/visual/widget/WidgetFactory.h>
 #include <assist/core/helper/BackTrace.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/Scheduler.h>
-#include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
-#include <assist/core/visual/node-editor.h>
-#include <assist/core/visual/drawing/BaseNodeGui.h>
-#include <assist/core/visual/drawing/NodeTaskGui.h>
-#include <assist/core/visual/drawing/DataNodeGui.h>
-#include <assist/core/visual/MenuNodeFactory.h>
+#include <assist/visual/custom_gui/CustomGUI/Utils.h>
+#include <assist/visual/node-editor.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/NodeTaskGui.h>
+#include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/utils/MenuNodeFactory.h>
 
 namespace assist::visual {
 

@@ -1,5 +1,5 @@
-#include <assist/core/visual/drawing/DataNodeGui.h>
-#include <assist/core/visual/NodeView.h>
+#include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/NodeView.h>
 
 
 namespace assist::visual

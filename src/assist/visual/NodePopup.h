@@ -2,7 +2,7 @@
 
 #include <assist/core/model/TaskNode.h>
 #include <functional>
-#include <assist/core/visual/MenuNodeFactory.h>
+#include <assist/visual/utils/MenuNodeFactory.h>
 
 namespace assist::visual {
 

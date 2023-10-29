@@ -1,5 +1,5 @@
-#include <assist/core/visual/NodePopup.h>
-#include <assist/core/visual/NodeView.h>
+#include <assist/visual/NodePopup.h>
+#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 

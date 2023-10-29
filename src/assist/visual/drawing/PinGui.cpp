@@ -1,6 +1,6 @@
-#include <assist/core/visual/drawing/PinGui.h>
-#include <assist/core/visual/drawing/NodeTaskGui.h>
-#include <assist/core/visual/drawing/DataNodeGui.h>
+#include <assist/visual/drawing/PinGui.h>
+#include <assist/visual/drawing/NodeTaskGui.h>
+#include <assist/visual/drawing/DataNodeGui.h>
 
 namespace assist::visual {
 

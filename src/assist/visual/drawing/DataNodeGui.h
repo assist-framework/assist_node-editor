@@ -5,10 +5,10 @@
 #include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 
-#include <assist/core/visual/drawing/BaseNodeGui.h>
-#include <assist/core/visual/drawing/PinGui.h>
-#include <assist/core/visual/widget/WidgetFactory.h>
-#include <assist/core/visual/node-editor.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/PinGui.h>
+#include <assist/visual/widget/WidgetFactory.h>
+#include <assist/visual/node-editor.h>
 
 namespace assist::visual {
 

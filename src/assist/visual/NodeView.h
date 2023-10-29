@@ -9,19 +9,19 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/core/visual/drawing/BaseNodeGui.h>
-#include <assist/core/visual/drawing/NodeTaskGui.h>
-#include <assist/core/visual/drawing/DataNodeGui.h>
-#include <assist/core/visual/custom_gui/BaseCustomGUI.h>
-#include <assist/core/visual/BaseImWindow.h>
-#include <assist/core/visual/custom_gui/CustomGUI/Utils.h>
-#include <assist/core/visual/node-editor.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/NodeTaskGui.h>
+#include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/ImguiWindow.h>
+#include <assist/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/visual/custom_gui/CustomGUI/Utils.h>
+#include <assist/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
-#include <assist/core/visual/SelectionInsight.h>
-#include <assist/core/visual/NodeLayout.h>
-#include <assist/core/visual/NodePopup.h>
-#include <assist/core/visual/StyleEditor.h>
-#include <assist/core/visual/ContextSelection.h>
+#include <assist/visual/SelectionInsight.h>
+#include <assist/visual/NodeLayout.h>
+#include <assist/visual/NodePopup.h>
+#include <assist/visual/StyleEditor.h>
+#include <assist/visual/ContextSelection.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -112,13 +112,9 @@ public:
 		return std::string("NodeView");
 	}
 
-	void testKeys()
-	{
+    void testKeys() {
 		//Ctrl+D
-		if(BaseImWindow::testCtrl_plus_Key(ImGuiKey_D))
-		{
-
-
+        if(ImguiWindow::testCtrl_plus_Key(ImGuiKey_D)) {
             std::unordered_map<core::TaskNode*,core::TaskNode::SPtr> taskParentChildMap;
             std::unordered_map<core::BaseDataNode*,core::BaseDataNode::SPtr> dataParentChildMap;
 

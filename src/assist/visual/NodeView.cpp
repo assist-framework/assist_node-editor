@@ -1,7 +1,7 @@
-#include <assist/core/visual/custom_gui/CustomGUIFactory.h>
-#include <assist/core/visual/NodeView.h>
-//#include <assist/core/visual/ContextInspector.h>
-#include <assist/core/visual/custom_gui/CustomGUIFactory.h>
+#include <assist/visual/custom_gui/CustomGUIFactory.h>
+#include <assist/visual/NodeView.h>
+//#include <assist/visual/ContextInspector.h>
+#include <assist/visual/custom_gui/CustomGUIFactory.h>
 
 
 
