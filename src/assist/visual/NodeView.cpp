@@ -18,4 +18,4 @@ namespace assist::visual
 {
 	int ContextInspectorInt = CustomGUIFactory::RegisterClass()
 			.add<NodeView>("NodeView");
-};
+}

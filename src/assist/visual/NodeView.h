@@ -503,8 +503,11 @@ public:
         ed::SetCurrentEditor(m_Editor);
 
         m_rightPaneWidth = ImGui::GetWindowWidth()-100-p_selectionWidth.getValue();
-        Splitter("##Splitter", true, 4.0f, &(p_selectionWidth.beginEdit()), &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
-
+        float v=p_selectionWidth.getValue();
+        Splitter("##Splitter", true, 4.0f, &v, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
+        if (v!=p_selectionWidth.getValue()) {
+            p_selectionWidth.setValue(v);
+        }
 
         ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
         if (p_selectionWidth.getValue()>MINIMUM_SPLITTER_WIDTH) {
