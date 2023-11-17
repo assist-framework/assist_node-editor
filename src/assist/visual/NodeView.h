@@ -512,7 +512,6 @@ public:
         }
         ImGui::EndChild();
 
-        m_popup.draw(this);
 
         ImGui::SameLine();
 
@@ -539,6 +538,8 @@ public:
             menuDelete();
             m_nodeLayout.node_draw(this);
         ed::End();
+
+        m_popup.draw(this);
 
         processActions();
 

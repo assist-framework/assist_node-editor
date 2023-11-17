@@ -41,8 +41,8 @@ public:
 private:
     std::vector<MenuNodePopup::SPtr> m_popup;
 
-    std::chrono::system_clock::time_point m_beginPinHoover;
-    std::chrono::system_clock::time_point m_beginNodeHoover;
+    std::chrono::system_clock::time_point m_beginHooverTime;
+    void * m_hoover;
 };
 
 }

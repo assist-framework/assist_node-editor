@@ -3,6 +3,8 @@
 
 namespace assist::visual {
 
+#define HOVER_TIME 1000
+
 class NodeView;
 
 NodePopup::NodePopup(NodeView *) {}
@@ -137,56 +139,60 @@ void NodePopup::mouseDoubleClick() {
 
 void NodePopup::showTaskInsights() {
     BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
-    if(node == NULL) {
-        m_beginNodeHoover = std::chrono::system_clock::now();
+    if (m_hoover == NULL) {
+        m_beginHooverTime = std::chrono::system_clock::now();
+        m_hoover = node;
+        return;
+    } else if(node != m_hoover) {
+        m_beginHooverTime = std::chrono::system_clock::now();
+        m_hoover = node;
         return;
     }
 
-    core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
-
-    if(task == NULL) {
-        m_beginNodeHoover = std::chrono::system_clock::now();
-        return;
-    }
-
-    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginNodeHoover).count() > 500)
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
     {
-        if (task->getInputsMap().empty() && task->getRequirementsMap().empty() && task->getExecMap().empty()) return;
+//        if (task->getInputsMap().empty() && task->getRequirementsMap().empty() && task->getExecMap().empty()) return;
 
         std::stringstream msg;
-        if (task->getRequirementsMap().size()) {
-            msg << "Requirement on :" << std::endl;
-            for (auto it : task->getRequirementsMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto req: it.second) {
-                    msg << " *" << req->getClassName() << std::endl;
-                }
-            }
-            msg << std::endl;
-        }
+        msg << core::helper::NameDecoder::decodeFullClassName(node->getNode().lock()->getTypeInfo()) << std::endl;
 
-        if (task->getInputsMap().size()) {
-            msg << "Input on :" << std::endl;
-            for (auto it: task->getInputsMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto in: it.second) {
-                    msg << " *" << in->getClassName() << std::endl;
-                }
-            }
-            msg << std::endl;
-        }
+        core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
+        if (task) {
 
-        if (task->getExecMap().size()) {
-            msg << "Exec on :" << std::endl;
-            for (auto it: task->getExecMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto in: it.second) {
-                    for (auto t : in.second) {
-                        msg << " *" << t->getName() << std::endl;
+            if (task->getRequirementsMap().size()) {
+                msg << "Requirement on :" << std::endl;
+                for (auto it : task->getRequirementsMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto req: it.second) {
+                        msg << " *" << req->getClassName() << std::endl;
                     }
                 }
+                msg << std::endl;
             }
-            msg << std::endl;
+
+            if (task->getInputsMap().size()) {
+                msg << "Input on :" << std::endl;
+                for (auto it: task->getInputsMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        msg << " *" << in->getClassName() << std::endl;
+                    }
+                }
+                msg << std::endl;
+            }
+
+            if (task->getExecMap().size()) {
+                msg << "Exec on :" << std::endl;
+                for (auto it: task->getExecMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        for (auto t : in.second) {
+                            msg << " *" << t->getName() << std::endl;
+                        }
+                    }
+                }
+    //            msg << std::endl;
+            }
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -207,53 +213,58 @@ void NodePopup::showTaskInsights() {
 void NodePopup::showPinInsights() {
     GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
 
-    if(pin == NULL) {
-        m_beginPinHoover = std::chrono::system_clock::now();
+    if (m_hoover == NULL) {
+        m_beginHooverTime = std::chrono::system_clock::now();
+        m_hoover = pin;
+        return;
+    } else if(pin != m_hoover) {
+        m_beginHooverTime = std::chrono::system_clock::now();
+        m_hoover = pin;
         return;
     }
 
-    if (pin->type()) return;
-
-    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginPinHoover).count() > 500)
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
     {
-        core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
-        if (! data) return;
-        if (data->getInputsMap().empty() && data->getRequirementsMap().empty() && data->getExecMap().empty()) return;
-
+        Connectable * c = pin->getOwner();
         std::stringstream msg;
-        if (data->getRequirementsMap().size()) {
-            msg << "Requirement on :" << std::endl;
-            for (auto it : data->getRequirementsMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto req: it.second) {
-                    msg << " *" << req->getClassName() << std::endl;
-                }
-            }
-            msg << std::endl;
-        }
+        msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo()) << std::endl;
 
-        if (data->getInputsMap().size()) {
-            msg << "Input on :" << std::endl;
-            for (auto it: data->getInputsMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto in: it.second) {
-                    msg << " *" << in->getClassName() << std::endl;
-                }
-            }
-            msg << std::endl;
-        }
-
-        if (data->getExecMap().size()) {
-            msg << "Exec on :" << std::endl;
-            for (auto it: data->getExecMap()) {
-                msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
-                for (auto in: it.second) {
-                    for (auto t : in.second) {
-                        msg << " *" << t->getName() << std::endl;
+        core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
+        if (data && ! pin->type()) {
+            if (data->getRequirementsMap().size()) {
+                msg << "Requirement on :" << std::endl;
+                for (auto it : data->getRequirementsMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto req: it.second) {
+                        msg << " *" << req->getClassName() << std::endl;
                     }
                 }
+                msg << std::endl;
             }
-            msg << std::endl;
+
+            if (data->getInputsMap().size()) {
+                msg << "Input on :" << std::endl;
+                for (auto it: data->getInputsMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        msg << " *" << in->getClassName() << std::endl;
+                    }
+                }
+                msg << std::endl;
+            }
+
+            if (data->getExecMap().size()) {
+                msg << "Exec on :" << std::endl;
+                for (auto it: data->getExecMap()) {
+                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(it.first.type) << std::endl;
+                    for (auto in: it.second) {
+                        for (auto t : in.second) {
+                            msg << " *" << t->getName() << std::endl;
+                        }
+                    }
+                }
+//                msg << std::endl;
+            }
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
