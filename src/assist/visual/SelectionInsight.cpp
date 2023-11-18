@@ -4,7 +4,7 @@
 namespace assist::visual {
 
 SelectionInsight::SelectionInsight(NodeView *)
-: m_height_selection(400)
+: m_height_selection(0)
 , m_bottom_height_selection(0)
 //, m_widget_node(core::BaseNode::WPtr())
 //, m_widget_draw(NULL)
@@ -16,9 +16,15 @@ void SelectionInsight::draw(NodeView *) {
 //    Splitter("##CID_Splitter", false, 4.0f, &m_height_cid, &m_bottom_height_cid, 50.0f, 50.0f);
 //    m_bottom_height_cid=ImGui::GetContentRegionAvail().y - m_height_cid;
 
+
     if (m_selected_element){
         m_selected_element->clear();
 
+        if (m_height_selection==0) {
+            m_height_selection = ImGui::GetContentRegionAvail().y*0.6;
+            m_bottom_height_selection = ImGui::GetContentRegionAvail().y - m_height_selection - 10;
+
+        }
         Splitter("##Selection_Splitter", false, 4.0f, &m_height_selection, &m_bottom_height_selection, 200.0f, 100.0f);
         m_bottom_height_selection=ImGui::GetContentRegionAvail().y - m_height_selection - 10;
 
