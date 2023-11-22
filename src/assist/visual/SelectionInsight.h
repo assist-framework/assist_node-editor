@@ -39,7 +39,7 @@ private:
     float m_height_selection,m_bottom_height_selection;
 //    core::BaseNode::WPtr m_widget_node;
 //    BaseWidgetSplitDrawer::SPtr m_widget_draw;
-
+    char m_filter[256];
 
 };
 

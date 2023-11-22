@@ -94,7 +94,6 @@ public:
         //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
         m_reset_view_later = 5;
 
-
         memset(m_buffer,0,256);
     }
 
@@ -604,6 +603,7 @@ private:
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
+
 };
 
 }
