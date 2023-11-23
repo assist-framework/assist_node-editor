@@ -41,7 +41,7 @@ void PinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
 void PinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
 //    DrawPinIcon(m_info,callBack,alpha);
-    ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
     int type = m_info.hash_code();
     unsigned char R = (type & 0xff);
     unsigned char G = (type & 0xff00) >> 8;
