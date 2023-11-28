@@ -135,14 +135,8 @@ public:
                 core::BaseObjectDescription currObject;
                 currObject.className = n->getClassName();
                 currObject.templateName = n->getTemplateName();
-//                for(auto param : n->getParams()) {
-//                    if (param->getName()!=std::string("name"))
-//                        currObject.setAttribute(param->getName(),param->getValueString());
-//                }
 
-                core::TaskNode::SPtr copiedTaskNode;
-                core::BaseDataNode::SPtr copiedDataNode;
-                if ((copiedTaskNode = std::dynamic_pointer_cast<core::TaskNode>(n))) {
+                if (core::TaskNode::SPtr copiedTaskNode = std::dynamic_pointer_cast<core::TaskNode>(n)) {
                     core::TaskNode::SPtr newTask = core::Context::getRootContext()->createTask(&currObject).lock();
                     if (newTask) {
                         taskParentChildMap[copiedTaskNode.get()] = newTask;
@@ -154,7 +148,9 @@ public:
                         }
                     }
 
-                } else if ((copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n))) {
+                    NodeTaskGui * internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
+                    internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+                } else if (core::BaseDataNode::SPtr copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
                     core::BaseDataNode::SPtr newData = core::Context::getRootContext()->createData(&currObject).lock();
                     if (newData) {
                         dataParentChildMap[copiedDataNode.get()] = newData;
@@ -164,6 +160,10 @@ public:
                             if (param->getName()!=std::string("name"))
                                 newData->setAttribute(param->getName(),param->getValueString());
                         }
+
+                        DataNodeGui * internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
+                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+                        internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
                     }
                 }
 			}

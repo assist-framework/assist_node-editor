@@ -232,8 +232,8 @@ public:
         m_params[cid].position = Vec2d(x,y);
     }
 
-    void setPosition(unsigned cid,ImVec2 size) {
-        setPosition(cid,size.x,size.y);
+    void setPosition(unsigned cid,const Vec2d & size) {
+        setPosition(cid,size[0],size[1]);
     }
 
     void renderWidget(unsigned cid, int tabs_y);

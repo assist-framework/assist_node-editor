@@ -86,8 +86,8 @@ public:
         m_params[cid] = Vec2d(x,y);
     }
 
-    inline void setPosition(unsigned cid,ImVec2 size) {
-        setPosition(cid,size.x,size.y);
+    inline void setPosition(unsigned cid,const Vec2d & size) {
+        setPosition(cid,size[0],size[1]);
     }
 
     core::BaseNode::WPtr getNode() override { return m_node; }
