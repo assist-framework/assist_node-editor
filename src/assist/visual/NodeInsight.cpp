@@ -1,4 +1,4 @@
-#include <assist/visual/NodePopup.h>
+#include <assist/visual/NodeInsight.h>
 #include <assist/visual/NodeView.h>
 
 namespace assist::visual {
@@ -7,137 +7,98 @@ namespace assist::visual {
 
 class NodeView;
 
-NodePopup::NodePopup(NodeView *) {}
+NodeInsight::NodeInsight(NodeView *) {}
 
-void MenuNodePopup::draw() {
-    if (m_selected_element)
-        m_selected_element->clear();
-
-    ImGui::BeginTabBar("##TABBAR");
-    MenuNodeFactory::draw_as_tabs(getNode(),this);
-    ImGui::EndTabBar();
-
-    if (m_selected_element && m_selected_element->need_redraw()) {
-        m_selected_element->draw(ImGui::GetContentRegionAvail().x,
-                                 ImGui::GetContentRegionAvail().y);
-    } else {
-        m_selected_element = NULL;
-    }
-}
-
-void NodePopup::draw(NodeView *) {
-    showPopup();
-    mouseDoubleClick();
-
+void NodeInsight::draw(NodeView *) {
     if (ed::GetHoveredPin()) showPinInsights();
     else showTaskInsights();
 }
 
-void NodePopup::showPopup() {
-    std::vector<unsigned> toErase;
 
-    for (unsigned it=0;it<m_popup.size();it++) {
-        auto n = m_popup[it]->getNode().lock();
-        if (n==NULL) {
-            toErase.push_back(it);
-            continue;
-        }
 
-        bool open = true;
-        if (ImGui::Begin(n->getName().c_str(), &open)) {
-            m_popup[it]->draw();
-        }
-        ImGui::End();
+//void NodePopup::mouseDoubleClick() {
+//    if(ed::GetDoubleClickedNode()) {
+//        BaseNodeGui * nodegui = ed::GetDoubleClickedNode().AsPointer<BaseNodeGui>();
+//        core::BaseNode::WPtr obj = nodegui->getNode();
 
-        if (!open) toErase.push_back(it);
-    }
-
-    for (int i=toErase.size()-1;i>=0;i--) m_popup.erase(m_popup.begin()+toErase[i]);
-}
-
-void NodePopup::mouseDoubleClick() {
-    if(ed::GetDoubleClickedNode()) {
-        BaseNodeGui * nodegui = ed::GetDoubleClickedNode().AsPointer<BaseNodeGui>();
-        core::BaseNode::WPtr obj = nodegui->getNode();
-
-        for (unsigned i=0;i<m_popup.size();i++) {
-            if (m_popup[i]->getNode().lock() == obj.lock()) return;
-        }
-
-        m_popup.push_back(MenuNodePopup::SPtr(new MenuNodePopup(obj)));
-//        auto o = obj.lock();
-//        if (! o) return;
-
-//        if(std::dynamic_pointer_cast<core::TaskNode>(o)) {
-//            m_popup[nodegui] = [this,nodegui]()
-//            {
-//                auto o = nodegui->getNode().lock();
-//                if (! o) {
-//                    m_popup.erase(nodegui);
-//                    return;
-//                }
-//                core::TaskNode::SPtr taskNode = std::dynamic_pointer_cast<core::TaskNode>(o);
-
-//                bool draw = true;
-//                if (ImGui::Begin(o->getName().c_str(), &draw))
-//                {
-//                    ImGui::BeginTabBar(o->getName().c_str());
-//                    if (ImGui::BeginTabItem("Prametrize"))
-//                    {
-//                        visual::parametrize(o);
-//                        ImGui::EndTabItem();
-//                    }
-//                    if (ImGui::BeginTabItem("InternalTasks"))
-//                    {
-//                        WidgetSplitInternalTasks internalTask(taskNode);
-//                        internalTask.draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-//                        ImGui::EndTabItem();
-//                    }
-//                    if (ImGui::BeginTabItem("Infos"))
-//                    {
-//                        WidgetSplitInfos info(taskNode,&(taskNode->getInternalStream()));
-//                        info.draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-//                        ImGui::EndTabItem();
-//                    }
-//                    ImGui::EndTabBar();
-//                }
-//                ImGui::End();
-
-//                if (!draw) {
-//                    m_popup.erase(nodegui);
-//                }
-//            };
-//        } else if(std::dynamic_pointer_cast<core::BaseDataNode>(o)) {
-//            m_popup[nodegui] = [this,nodegui](){
-//                auto o = nodegui->getNode().lock();
-//                if (! o) {
-//                    m_popup.erase(nodegui);
-//                    return;
-//                }
-
-//                bool draw = true;
-//                if (ImGui::Begin(o->getName().c_str(), &draw))
-//                {
-//                    ImGui::BeginTabBar(o->getName().c_str());
-//                    if (ImGui::BeginTabItem("Prametrize"))
-//                    {
-//                        visual::parametrize(o);
-//                    }
-//                    ImGui::EndTabBar();
-//                }
-
-//                ImGui::End();
-
-//                if (!draw) {
-//                    m_popup.erase(nodegui);
-//                }
-//            };
+//        for (unsigned i=0;i<m_popup.size();i++) {
+//            if (m_popup[i]->getNode().lock() == obj.lock()) return;
 //        }
-    }
 
-}
+//        m_popup.push_back(MenuNodePopup::SPtr(new MenuNodePopup(obj)));
+////        auto o = obj.lock();
+////        if (! o) return;
 
-void NodePopup::showTaskInsights() {
+////        if(std::dynamic_pointer_cast<core::TaskNode>(o)) {
+////            m_popup[nodegui] = [this,nodegui]()
+////            {
+////                auto o = nodegui->getNode().lock();
+////                if (! o) {
+////                    m_popup.erase(nodegui);
+////                    return;
+////                }
+////                core::TaskNode::SPtr taskNode = std::dynamic_pointer_cast<core::TaskNode>(o);
+
+////                bool draw = true;
+////                if (ImGui::Begin(o->getName().c_str(), &draw))
+////                {
+////                    ImGui::BeginTabBar(o->getName().c_str());
+////                    if (ImGui::BeginTabItem("Prametrize"))
+////                    {
+////                        visual::parametrize(o);
+////                        ImGui::EndTabItem();
+////                    }
+////                    if (ImGui::BeginTabItem("InternalTasks"))
+////                    {
+////                        WidgetSplitInternalTasks internalTask(taskNode);
+////                        internalTask.draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+////                        ImGui::EndTabItem();
+////                    }
+////                    if (ImGui::BeginTabItem("Infos"))
+////                    {
+////                        WidgetSplitInfos info(taskNode,&(taskNode->getInternalStream()));
+////                        info.draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+////                        ImGui::EndTabItem();
+////                    }
+////                    ImGui::EndTabBar();
+////                }
+////                ImGui::End();
+
+////                if (!draw) {
+////                    m_popup.erase(nodegui);
+////                }
+////            };
+////        } else if(std::dynamic_pointer_cast<core::BaseDataNode>(o)) {
+////            m_popup[nodegui] = [this,nodegui](){
+////                auto o = nodegui->getNode().lock();
+////                if (! o) {
+////                    m_popup.erase(nodegui);
+////                    return;
+////                }
+
+////                bool draw = true;
+////                if (ImGui::Begin(o->getName().c_str(), &draw))
+////                {
+////                    ImGui::BeginTabBar(o->getName().c_str());
+////                    if (ImGui::BeginTabItem("Prametrize"))
+////                    {
+////                        visual::parametrize(o);
+////                    }
+////                    ImGui::EndTabBar();
+////                }
+
+////                ImGui::End();
+
+////                if (!draw) {
+////                    m_popup.erase(nodegui);
+////                }
+////            };
+////        }
+//    }
+
+//}
+
+void NodeInsight::showTaskInsights() {
     BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
     if (m_hoover == NULL) {
         m_beginHooverTime = std::chrono::system_clock::now();
@@ -210,7 +171,7 @@ void NodePopup::showTaskInsights() {
     }
 }
 
-void NodePopup::showPinInsights() {
+void NodeInsight::showPinInsights() {
     GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
 
     if (m_hoover == NULL) {

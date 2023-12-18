@@ -17,6 +17,8 @@ class NodeView;
 class DataNodeGui : public BaseNodeGui, public Connectable {
 public:
 
+    typedef std::shared_ptr<DataNodeGui> SPtr;
+
     struct ContextParam {
         Vec2d position;
         Vec2d size;

@@ -152,50 +152,50 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     unsigned my_id = global_id++;
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 
     for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 
     for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-        TaskPinGui * data_link = (*it)->internalData().get<TaskPinGui>();
+        TaskPinGui::SPtr data_link = (*it)->internalData().get<TaskPinGui>().lock();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link] = my_id;
+        map_graph_pin_owner[data_link.get()] = my_id;
         data_link->getLinks(links);
     }
 }

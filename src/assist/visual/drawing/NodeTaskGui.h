@@ -11,6 +11,8 @@ namespace assist::visual {
 class TaskPinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
 public :
 
+    typedef std::shared_ptr<TaskPinGui> SPtr;
+
     virtual ~TaskPinGui() {}
 
     virtual float draw(NodeView * fw,unsigned size) = 0;
@@ -23,6 +25,9 @@ public :
 
 class NodeTaskGui : public BaseNodeGui {
 public:
+
+    typedef std::shared_ptr<NodeTaskGui> SPtr;
+    typedef std::weak_ptr<NodeTaskGui> WPtr;
 
     NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node) {

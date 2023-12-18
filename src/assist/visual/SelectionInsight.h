@@ -24,7 +24,7 @@ namespace assist::visual {
 
 class NodeView;
 
-class SelectionInsight : public MenuSelectionDrawer {
+class SelectionInsight {
 public:
 
     SelectionInsight(NodeView *);
@@ -33,14 +33,12 @@ public:
 
     void showSelection();
 
-    void showWidget();
+    void showWidget(NodeView *);
 
 private:
     float m_height_selection,m_bottom_height_selection;
-//    core::BaseNode::WPtr m_widget_node;
-//    BaseWidgetSplitDrawer::SPtr m_widget_draw;
+    BaseWidgetData::SPtr m_widget;
     char m_filter[256];
-
 };
 
 }

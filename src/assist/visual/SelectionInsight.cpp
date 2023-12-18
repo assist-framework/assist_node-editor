@@ -1,28 +1,18 @@
 #include <assist/visual/SelectionInsight.h>
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
+#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 
 SelectionInsight::SelectionInsight(NodeView *)
 : m_height_selection(0)
 , m_bottom_height_selection(0)
-//, m_widget_node(core::BaseNode::WPtr())
-//, m_widget_draw(NULL)
-{
+, m_widget(NULL) {
     memset(m_filter,0,256);
 }
 
-void SelectionInsight::draw(NodeView *) {
-//		double paneWidth = ImGui::GetWindowSize().x;
-
-//    Splitter("##CID_Splitter", false, 4.0f, &m_height_cid, &m_bottom_height_cid, 50.0f, 50.0f);
-//    m_bottom_height_cid=ImGui::GetContentRegionAvail().y - m_height_cid;
-
-
-
-    if (m_selected_element){
-        m_selected_element->clear();
-
+void SelectionInsight::draw(NodeView * view) {
+    if (m_widget){
         if (m_height_selection==0) {
             m_height_selection = ImGui::GetContentRegionAvail().y*0.6;
             m_bottom_height_selection = ImGui::GetContentRegionAvail().y - m_height_selection - 10;
@@ -31,23 +21,18 @@ void SelectionInsight::draw(NodeView *) {
         Splitter("##Selection_Splitter", false, 4.0f, &m_height_selection, &m_bottom_height_selection, 200.0f, 100.0f);
         m_bottom_height_selection=ImGui::GetContentRegionAvail().y - m_height_selection - 10;
 
-
-
-        ImGui::BeginChild("SelectionInsight", ImVec2(0, m_height_selection),true);
+        ImGui::BeginChild("SelectionInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, m_height_selection),true);
             showSelection();
         ImGui::EndChild();
 
-        ImGui::BeginChild("WidgetInsight", ImVec2(0, m_bottom_height_selection),true);
-            showWidget();
+        ImGui::BeginChild("WidgetInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, m_bottom_height_selection),true);
+            showWidget(view);
         ImGui::EndChild();
     } else {
-        ImGui::BeginChild("SelectionInsight", ImVec2(0, 0),true);
+        ImGui::BeginChild("SelectionInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, ImGui::GetContentRegionAvail().y),true);
             showSelection();
         ImGui::EndChild();
     }
-
-    if (m_selected_element && !m_selected_element->need_redraw())
-        m_selected_element = NULL;
 }
 
 void SelectionInsight::showSelection() {
@@ -78,7 +63,7 @@ void SelectionInsight::showSelection() {
                 if (match == std::string::npos) continue;
             }
 
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
             if (gui) {
                 bool selected = ed::IsNodeSelected(gui->getId());
                 if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
@@ -94,7 +79,7 @@ void SelectionInsight::showSelection() {
                 if (match == std::string::npos) continue;
             }
 
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
             if (gui) {
                 bool selected = ed::IsNodeSelected(gui->getId());
                 if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
@@ -130,25 +115,49 @@ void SelectionInsight::showSelection() {
     for (auto it = selectedNodes.cbegin(); it != selectedNodes.cend(); ++it) {
         BaseNodeGui * nodegui = (*it).AsPointer<BaseNodeGui>();
         if (!nodegui) continue;
+        auto node = nodegui->getNode().lock();
+        if (!node) continue;
 
         if (!filter.empty()) {
-            auto node = nodegui->getNode().lock();
-            if (!node) continue;
             auto match = to_lower(node->getName()).find(filter);
             if (match == std::string::npos) continue;
         }
 
-        MenuNodeFactory::draw_as_tree(nodegui->getNode(),this);
-
-//        drawSelectedNode(nodegui->getNode(),m_widget_node,m_widget_draw);
+        if (ImGui::TreeNode(node->getName().c_str())) {
+            auto w = MenuNodeFactory::draw_as_tree(nodegui->getNode());
+            if (w) m_widget = w;
+            ImGui::TreePop();
+        }
     }
-
-//        ImGui::TreePop();
-//    }
 }
 
-void SelectionInsight::showWidget() {
-    m_selected_element->draw(ImGui::GetWindowSize().x,m_bottom_height_selection);
+void SelectionInsight::showWidget(NodeView * view) {
+    float x = ImGui::GetContentRegionAvail().x-40;
+
+    if (!m_widget->isValid()) {
+        m_widget = NULL;
+        return;
+    }
+
+    ImGui::Text("%s",m_widget->getPathName().c_str());
+
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(x);
+    if (ImGui::Button("[]")) {
+        view->addPopupWidgets(m_widget);
+        m_widget = NULL;
+        return;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("x")) {
+        m_widget = NULL;
+        return;
+    }
+
+
+
+    ImGui::Separator();
+    m_widget->draw(ImGui::GetContentRegionAvail().x-5,ImGui::GetContentRegionAvail().y);
 
 //    std::vector<ed::NodeId> selectedNodes;
 //    selectedNodes.resize(ed::GetSelectedObjectCount());

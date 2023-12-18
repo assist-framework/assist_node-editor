@@ -19,7 +19,7 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/visual/SelectionInsight.h>
 #include <assist/visual/NodeLayout.h>
-#include <assist/visual/NodePopup.h>
+#include <assist/visual/NodeInsight.h>
 #include <assist/visual/StyleEditor.h>
 #include <assist/visual/ContextSelection.h>
 
@@ -81,7 +81,7 @@ public:
     , m_contextSelection(this)
     , m_nodeLayout(this)
     , m_styleEditor(this)
-    , m_popup(this)
+    , m_node_insight(this)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -113,7 +113,7 @@ public:
 
     void testKeys() {
 		//Ctrl+D
-        if(ImguiWindow::testCtrl_plus_Key(ImGuiKey_D)) {
+        if(testCtrl_plus_Key(ImGuiKey_D)) {
             std::unordered_map<core::TaskNode*,core::TaskNode::SPtr> taskParentChildMap;
             std::unordered_map<core::BaseDataNode*,core::BaseDataNode::SPtr> dataParentChildMap;
 
@@ -148,7 +148,7 @@ public:
                         }
                     }
 
-                    NodeTaskGui * internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
+                    NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask).lock();
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                 } else if (core::BaseDataNode::SPtr copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
                     core::BaseDataNode::SPtr newData = core::Context::getRootContext()->createData(&currObject).lock();
@@ -161,7 +161,7 @@ public:
                                 newData->setAttribute(param->getName(),param->getValueString());
                         }
 
-                        DataNodeGui * internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
+                        DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData).lock();
                         internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                         internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
                     }
@@ -383,11 +383,11 @@ public:
 
                     core::BaseNode::SPtr node = core::Context::getRootContext()->createObject(&arg_data).lock();
                     if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
-                        DataNodeGui* gui = new DataNodeGui(n);
+                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         n->internalData().set<BaseNodeGui>(gui);
                     } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
-                        NodeTaskGui* gui = new NodeTaskGui(t);
+                        NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         t->internalData().set<BaseNodeGui>(gui);
                     }
@@ -445,7 +445,7 @@ public:
 
     inline void showWidgets(unsigned cid, int tabs_y) {
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
@@ -456,10 +456,10 @@ public:
 
     inline void showNodes() {
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
 
             if (! gui) {
-                gui = new DataNodeGui(*it);
+                gui = DataNodeGui::SPtr(new DataNodeGui(*it));
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
@@ -468,10 +468,10 @@ public:
         }
 
         for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
 
             if (! gui) {
-                gui = new NodeTaskGui(*it);
+                gui = NodeTaskGui::SPtr(new NodeTaskGui(*it));
                 (*it)->internalData().set<BaseNodeGui>(gui);
             }
 
@@ -480,14 +480,14 @@ public:
         }
 
         for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
             if (! gui) continue;
             if (getContextId() == 0) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-            NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
             if (! gui) continue;
             if (getContextId() == 0) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
@@ -496,6 +496,8 @@ public:
 
     void draw() override {
         core::helper::AdvancedTimer::stepBegin("Node view");
+
+        showPopup();
 
         ImGui::BeginChild("NodeView");
 
@@ -541,13 +543,15 @@ public:
             m_nodeLayout.node_draw(this);
         ed::End();
 
-        m_popup.draw(this);
+        m_node_insight.draw(this);
 
         processActions();
 
         ImGui::EndChild();
 
         ImGui::EndChild();
+
+
 
 		core::helper::AdvancedTimer::stepEnd("Node view");
     }
@@ -585,6 +589,31 @@ public:
         return m_contextSelection.getCid();
     }
 
+    inline void addPopupWidgets(BaseWidgetData::SPtr w) {
+        m_popup_widget.push_back(w);
+    }
+
+    void showPopup() {
+        std::vector<unsigned> toErase;
+
+        for (unsigned it=0;it<m_popup_widget.size();it++) {
+            if (! m_popup_widget[it]->isValid()) {
+                toErase.push_back(it);
+                continue;
+            }
+
+            bool open = true;
+            if (ImGui::Begin(m_popup_widget[it]->getPathName().c_str(), &open)) {
+                m_popup_widget[it]->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+            }
+            ImGui::End();
+
+            if (!open) toErase.push_back(it);
+        }
+
+        for (int i=toErase.size()-1;i>=0;i--) m_popup_widget.erase(m_popup_widget.begin()+toErase[i]);
+    }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
@@ -599,11 +628,12 @@ private:
     ContextSelection m_contextSelection;
     NodeLayout m_nodeLayout;
     StyleEditor m_styleEditor;
-    NodePopup m_popup;
+    NodeInsight m_node_insight;
 
     ImVec2 openPopupPosition;
     char m_buffer[256];
 
+    std::vector<BaseWidgetData::SPtr> m_popup_widget;
 };
 
 }

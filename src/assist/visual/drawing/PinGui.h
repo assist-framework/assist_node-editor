@@ -71,6 +71,9 @@ protected:
 class PinIn : public GuiPinData {
 public:
 
+    typedef std::shared_ptr<PinIn> SPtr;
+    typedef std::weak_ptr<PinIn> WPtr;
+
     PinIn(Connectable * owner)
     : GuiPinData(owner) {}
 
@@ -83,6 +86,9 @@ public:
 class PinOut : public GuiPinData {
 public:
 
+    typedef std::shared_ptr<PinOut> SPtr;
+    typedef std::weak_ptr<PinOut> WPtr;
+
     PinOut(Connectable * owner)
     : GuiPinData(owner) {}
 
@@ -93,6 +99,9 @@ public:
 
 class PinDataOut : public PinOut {
 public:
+
+    typedef std::shared_ptr<PinDataOut> SPtr;
+    typedef std::weak_ptr<PinDataOut> WPtr;
 
     PinDataOut(Connectable * owner)
     : PinOut(owner) {}
@@ -105,6 +114,9 @@ public:
 class PinSig : public PinIn {
 public:
 
+    typedef std::shared_ptr<PinSig> SPtr;
+    typedef std::weak_ptr<PinSig> WPtr;
+
     PinSig(Connectable * owner)
     : PinIn(owner) {}
 
@@ -114,6 +126,9 @@ public:
 
 class PinList : public PinIn {
 public:
+
+    typedef std::shared_ptr<PinList> SPtr;
+    typedef std::weak_ptr<PinList> WPtr;
 
     PinList(Connectable * owner)
     : PinIn(owner) {}
@@ -125,16 +140,19 @@ public:
 class LinkGui {
 public:
 
+    typedef std::shared_ptr<LinkGui> SPtr;
+    typedef std::weak_ptr<LinkGui> WPtr;
+
     LinkGui()
     : m_linkID(this)
     , m_in(NULL)
     , m_out(NULL) {}
 
     inline void draw_link(NodeView * /*fw*/) {
-        PinIn * pin_in = getPinIn();
+        PinIn::SPtr pin_in = getPinIn();
         if (pin_in == NULL) return;
 
-        PinOut * pin_out = getPinOut();
+        PinOut::SPtr pin_out = getPinOut();
         if (pin_out == NULL) return;
 
         ImColor color_link(255,255,255);
@@ -146,25 +164,25 @@ public:
     }
 
     inline void disconnect() {
-        PinIn * pin_in = getPinIn();
+        PinIn::SPtr pin_in = getPinIn();
         if (pin_in == NULL) return;
 
-        PinOut * pin_out = getPinOut();
+        PinOut::SPtr pin_out = getPinOut();
         if (pin_out == NULL) return;
 
-        pin_out->disconnect(pin_in);
-        pin_in->disconnect(pin_out);
+        pin_out->disconnect(pin_in.get());
+        pin_in->disconnect(pin_out.get());
     }
 
 
-    PinIn * getPinIn() {
+    PinIn::SPtr getPinIn() {
         if (m_in==NULL) return NULL;
-        return m_in->internalData().get<PinIn>();
+        return m_in->internalData().get<PinIn>().lock();
     }
 
-    PinOut * getPinOut() {
+    PinOut::SPtr getPinOut() {
         if (m_out == NULL) return NULL;
-        return m_out->internalData().get<PinOut>();
+        return m_out->internalData().get<PinOut>().lock();
     }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {

@@ -12,13 +12,13 @@ ContextSelection::ContextSelection(NodeView * )
 void ContextSelection::showTabs() {
     std::set<unsigned> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-        DataNodeGui * gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+        DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
 
     for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-        NodeTaskGui * gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+        NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
@@ -118,10 +118,10 @@ void ContextSelection::draw(NodeView *) {
         for (auto it = ctx->getTasks().cbegin(); it != ctx->getTasks().cend(); it++) {
             core::TaskNode::SPtr tn = (*it);
 
-            NodeTaskGui * nodegui = tn->internalData().get<BaseNodeGui,NodeTaskGui>();
+            NodeTaskGui::SPtr nodegui = tn->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
             if (!nodegui) continue;
 
-            ImGui::PushID(nodegui);
+            ImGui::PushID(nodegui.get());
             std::stringstream ss;
             ss << "##" << nodegui;
             bool b = nodegui->isInContext(m_context_id);
@@ -138,10 +138,10 @@ void ContextSelection::draw(NodeView *) {
         for (auto it=ctx->getDatas().cbegin();it!=ctx->getDatas().cend();it++) {
             core::BaseDataNode::SPtr bn = (*it);
 
-            DataNodeGui * nodegui = bn->internalData().get<BaseNodeGui,DataNodeGui>();
+            DataNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui,DataNodeGui>().lock();
             if (!nodegui) continue;
 
-            ImGui::PushID(nodegui);
+            ImGui::PushID(nodegui.get());
             std::stringstream ss;
             ss << "##" << nodegui;
             bool b = nodegui->isInContext(m_context_id);

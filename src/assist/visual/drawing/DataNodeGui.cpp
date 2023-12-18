@@ -94,8 +94,8 @@ void DataNodeGui::draw(unsigned cid,NodeView * fw) {
 
     double name_size = ImGui::CalcTextSize(data->getName().c_str()).x;
 
-    PinIn * pin_in = data->internalData().get_or_create<PinIn>(this);
-    PinOut * pin_out = data->internalData().get_or_create<PinOut>(this);
+    PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this).lock();
+    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this).lock();
 
     bool valid = data->isValid();
     int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
@@ -212,8 +212,7 @@ void DataNodeGui::renderWidget(unsigned cid, int tabs_y) {
                                     node_param.widget_pos[0]+node_param.widget_size[0],
                                     node_param.widget_pos[1]+node_param.widget_size[1]))) return;
 
-    auto widget = data->internalData().get<WidgetData>();
-
+    WidgetData::SPtr widget = data->internalData().get<WidgetData>().lock();
     if (widget==NULL) {
         widget = WidgetFactory::getFactory()->create(data);
         if (widget == NULL) return;
