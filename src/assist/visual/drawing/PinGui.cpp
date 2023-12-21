@@ -63,17 +63,52 @@ void LinkGui::draw_link(NodeView * fw) {
 
         unsigned cid = fw->getContextId();
 
+        float x_src;//
+        float x_dst;//
+
+
 //        float x_dir = m_End.x - m_Start.x;
         if (m_Start.y < m_End.y) {
-            y_src = owner_src->getPosition(cid)[1] + owner_src->getSize(cid)[1] - m_Start.y;
-            y_dst = owner_dst->getPosition(cid)[1] - m_End.y;
+            if (m_Start.y + owner_src->getSize(cid)[1] < m_End.y ) {
+//                std::cout << "2) " << std::endl;
+                y_src = owner_src->getPosition(cid)[1] + owner_src->getSize(cid)[1] - m_Start.y;
+                y_dst = owner_dst->getPosition(cid)[1] - m_End.y;
+
+//                x_dir = std::max(fabs(y_src),fabs(y_dst))*3;
+                x_src = -std::max(y_src,200.0f)*2;//fw->getNodeEditor()->GetStyle().LinkStrength);
+                x_dst = std::max(y_dst,200.0f)*2;//fw->getNodeEditor()->GetStyle().LinkStrength);
+            } else {
+//                std::cout << "3) " << std::endl;
+//                y_src = owner_src->getPosition(cid)[1] - m_Start.y;
+//                y_dst = owner_src->getPosition(cid)[1] - m_End.y;
+//                y_src = std::max(y_src,y_dst)*2;
+//                x_dir = fw->getNodeEditor()->GetStyle().LinkStrength;
+                y_src = -fw->getNodeEditor()->GetStyle().LinkStrength;
+                y_dst = -fw->getNodeEditor()->GetStyle().LinkStrength;
+                x_src = -fw->getNodeEditor()->GetStyle().LinkStrength*2;
+                x_dst = fw->getNodeEditor()->GetStyle().LinkStrength*2;
+            }
         } else {
-            y_src = owner_src->getPosition(cid)[1] - m_Start.y;
-            y_dst = owner_dst->getPosition(cid)[1] + owner_dst->getSize(cid)[1] - m_End.y;
+            if (m_End.y + owner_dst->getSize(cid)[1] < m_Start.y ) {
+//                std::cout << "1) " << std::endl;
+                y_src = owner_src->getPosition(cid)[1] - m_Start.y;
+                y_dst = owner_dst->getPosition(cid)[1] + owner_dst->getSize(cid)[1] - m_End.y;
+
+//                x_dst = std::max(fabs(y_src),fabs(y_dst))*3;
+                x_src = -std::max(y_src,200.0f)*2;//fw->getNodeEditor()->GetStyle().LinkStrength);
+                x_dst = std::max(y_dst,200.0f)*2;//fw->getNodeEditor()->GetStyle().LinkStrength);
+            } else {
+//                std::cout << "4) " << std::endl;
+//                y_src = owner_dst->getPosition(cid)[1] - m_Start.y;
+//                y_dst = owner_dst->getPosition(cid)[1] - m_End.y;
+                y_src = -fw->getNodeEditor()->GetStyle().LinkStrength;
+                y_dst = -fw->getNodeEditor()->GetStyle().LinkStrength;
+
+                x_src = -fw->getNodeEditor()->GetStyle().LinkStrength*2;
+                x_dst = fw->getNodeEditor()->GetStyle().LinkStrength*2;
+            }
         }
 
-        float x_dir = std::max(fabs(y_src),fabs(y_dst))*3;
-        x_dir = std::max(x_dir,100.0f);//fw->getNodeEditor()->GetStyle().LinkStrength);
 
         memcpy(m_src_strenght,in,sizeof(ax::NodeEditor::Detail::Pin));
         memcpy(m_dst_strenght,out,sizeof(ax::NodeEditor::Detail::Pin));
@@ -86,8 +121,8 @@ void LinkGui::draw_link(NodeView * fw) {
 //        dir.x = std::min(-s,dir[0]);
 //        dir.y *= 0.5;
 
-        ((ax::NodeEditor::Detail::Pin*) m_src_strenght)->m_Dir = ImVec2(-x_dir,y_src);
-        ((ax::NodeEditor::Detail::Pin*) m_dst_strenght)->m_Dir = ImVec2(x_dir,y_dst);
+        ((ax::NodeEditor::Detail::Pin*) m_src_strenght)->m_Dir = ImVec2(x_src,y_src);
+        ((ax::NodeEditor::Detail::Pin*) m_dst_strenght)->m_Dir = ImVec2(x_dst,y_dst);
 
         ax::NodeEditor::Detail::Link * link = fw->getNodeEditor()->FindLink(m_linkID);
         link->m_StartPin = (ax::NodeEditor::Detail::Pin*) &m_src_strenght;
