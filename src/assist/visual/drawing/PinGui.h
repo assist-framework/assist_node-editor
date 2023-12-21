@@ -3,6 +3,7 @@
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
 
 namespace assist::visual {
 
@@ -27,10 +28,12 @@ public:
 class GuiPinData : public core::InternalDataContainer::InternalData {
 public:
 
-    GuiPinData(Connectable * owner)
+    GuiPinData(Connectable * owner,BaseNodeGui * owner_node)
     : m_ID(this)
     , m_owner(owner)
-    , m_info(owner->getTypeInfo()) {}
+    , m_owner_node(owner_node)
+    , m_info(owner->getTypeInfo())
+    {}
 
     virtual ~GuiPinData() { }
 
@@ -61,10 +64,12 @@ public:
 
     virtual bool type() = 0; // true input / false output
 
+    inline BaseNodeGui * getOwnerNode() { return m_owner_node; }
+
 protected:
     ed::PinId m_ID;
     Connectable * m_owner;
-
+    BaseNodeGui * m_owner_node;
     const std::type_info & m_info;
 };
 
@@ -74,8 +79,8 @@ public:
     typedef std::shared_ptr<PinIn> SPtr;
     typedef std::weak_ptr<PinIn> WPtr;
 
-    PinIn(Connectable * owner)
-    : GuiPinData(owner) {}
+    PinIn(Connectable * owner,BaseNodeGui * owner_node)
+    : GuiPinData(owner,owner_node) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -89,8 +94,8 @@ public:
     typedef std::shared_ptr<PinOut> SPtr;
     typedef std::weak_ptr<PinOut> WPtr;
 
-    PinOut(Connectable * owner)
-    : GuiPinData(owner) {}
+    PinOut(Connectable * owner,BaseNodeGui * owner_node)
+    : GuiPinData(owner,owner_node) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -103,8 +108,8 @@ public:
     typedef std::shared_ptr<PinDataOut> SPtr;
     typedef std::weak_ptr<PinDataOut> WPtr;
 
-    PinDataOut(Connectable * owner)
-    : PinOut(owner) {}
+    PinDataOut(Connectable * owner,BaseNodeGui * owner_node)
+    : PinOut(owner,owner_node) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -117,8 +122,8 @@ public:
     typedef std::shared_ptr<PinSig> SPtr;
     typedef std::weak_ptr<PinSig> WPtr;
 
-    PinSig(Connectable * owner)
-    : PinIn(owner) {}
+    PinSig(Connectable * owner,BaseNodeGui * owner_node)
+    : PinIn(owner,owner_node) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -130,8 +135,8 @@ public:
     typedef std::shared_ptr<PinList> SPtr;
     typedef std::weak_ptr<PinList> WPtr;
 
-    PinList(Connectable * owner)
-    : PinIn(owner) {}
+    PinList(Connectable * owner,BaseNodeGui * owner_node)
+    : PinIn(owner,owner_node) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -148,20 +153,7 @@ public:
     , m_in(NULL)
     , m_out(NULL) {}
 
-    inline void draw_link(NodeView * /*fw*/) {
-        PinIn::SPtr pin_in = getPinIn();
-        if (pin_in == NULL) return;
-
-        PinOut::SPtr pin_out = getPinOut();
-        if (pin_out == NULL) return;
-
-        ImColor color_link(255,255,255);
-
-//		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-            ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-//		else
-//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-    }
+    void draw_link(NodeView * fw);
 
     inline void disconnect() {
         PinIn::SPtr pin_in = getPinIn();
@@ -191,6 +183,9 @@ public:
     }
 
 private:
+    char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
+    char m_dst_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
+
     ed::LinkId m_linkID;
     core::InternalDataOwner* m_in;
     core::InternalDataOwner* m_out;

@@ -614,6 +614,10 @@ public:
         for (int i=toErase.size()-1;i>=0;i--) m_popup_widget.erase(m_popup_widget.begin()+toErase[i]);
     }
 
+    inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
+        return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
+    }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
