@@ -157,7 +157,7 @@ void SelectionInsight::showWidget(NodeView * view) {
 
 
     ImGui::Separator();
-    m_widget->draw(ImGui::GetContentRegionAvail().x-5,ImGui::GetContentRegionAvail().y);
+    m_widget->draw_widget(ImGui::GetContentRegionAvail().x-5,ImGui::GetContentRegionAvail().y);
 
 //    std::vector<ed::NodeId> selectedNodes;
 //    selectedNodes.resize(ed::GetSelectedObjectCount());

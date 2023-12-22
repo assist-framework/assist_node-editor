@@ -604,7 +604,7 @@ public:
 
             bool open = true;
             if (ImGui::Begin(m_popup_widget[it]->getPathName().c_str(), &open)) {
-                m_popup_widget[it]->draw(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
+                m_popup_widget[it]->draw_widget(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
             }
             ImGui::End();
 

@@ -237,7 +237,7 @@ void DataNodeGui::renderWidget(unsigned cid, int tabs_y) {
     ImGui::BeginChild(child_name.c_str(), ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
 //        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPos().x+3,ImGui::GetCursorPos().y+3));
-        widget->draw(width-6,height-6);
+        widget->draw_widget(width-6,height-6);
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
 
