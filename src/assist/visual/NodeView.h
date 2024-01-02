@@ -247,26 +247,25 @@ public:
         }
     }
 
+    inline void showLabel (const char* label, ImColor color) {
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() - ImGui::GetTextLineHeight());
+        auto size = ImGui::CalcTextSize(label);
+
+        auto padding = ImGui::GetStyle().FramePadding;
+        auto spacing = ImGui::GetStyle().ItemSpacing;
+
+        ImGui::SetCursorPos(ImGui::GetCursorPos() + ImVec2(spacing.x, -spacing.y));
+
+        auto rectMin = ImGui::GetCursorScreenPos() - padding;
+        auto rectMax = ImGui::GetCursorScreenPos() + size + padding;
+
+        auto drawList = ImGui::GetWindowDrawList();
+        drawList->AddRectFilled(rectMin, rectMax, color, size.y * 0.15f);
+        ImGui::TextUnformatted(label);
+    }
+
 	void mouseClickPorts() {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
-            auto showLabel = [](const char* label, ImColor color)
-            {
-                ImGui::SetCursorPosY(ImGui::GetCursorPosY() - ImGui::GetTextLineHeight());
-                auto size = ImGui::CalcTextSize(label);
-
-                auto padding = ImGui::GetStyle().FramePadding;
-                auto spacing = ImGui::GetStyle().ItemSpacing;
-
-                ImGui::SetCursorPos(ImGui::GetCursorPos() + ImVec2(spacing.x, -spacing.y));
-
-                auto rectMin = ImGui::GetCursorScreenPos() - padding;
-                auto rectMax = ImGui::GetCursorScreenPos() + size + padding;
-
-                auto drawList = ImGui::GetWindowDrawList();
-                drawList->AddRectFilled(rectMin, rectMax, color, size.y * 0.15f);
-                ImGui::TextUnformatted(label);
-            };
-
             ed::PinId startPinId = 0, endPinId = 0;
             if (ed::QueryNewLink(&startPinId, &endPinId)) {
                 GuiPinData * startPin = startPinId.AsPointer<GuiPinData>();
@@ -369,7 +368,6 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
         if (ImGui::BeginPopup("Create New Node")) {
-
             ImGui::InputText("##edit", m_buffer, 256);
             auto filter = to_lower(m_buffer);
 
@@ -394,17 +392,79 @@ public:
                 }
             }
 
-//            core::BaseObjectDescription arg_task;
-//            if (draw_menu_tree("Task", NamespaceMapEntries::parse(core::factory::TaskFactory::getEntries()), arg_task, filter.c_str())) {
-//                core::TaskNode::WPtr taskNode = core::Context::getRootContext()->createTask(&arg_task);
-//                auto t = taskNode.lock();
-//                if (t) {
-//                    NodeTaskGui* gui = new NodeTaskGui(taskNode);
-//                    gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-//                    t->internalData().set<BaseNodeGui>(gui);
-//                }
-//            }
+            ImGui::EndPopup();
+        } else memset(m_buffer,0,256);
 
+        ImGui::PopStyleVar();
+
+        ed::Resume();
+    }
+
+
+
+    void nodeMenu() {
+        ed::Suspend();
+
+
+        if (ed::ShowNodeContextMenu(&m_contextNodeId)) {
+            ImGui::OpenPopup("Node Menu");
+        }
+
+        ed::Resume();
+
+        BaseNodeGui * node_gui = m_contextNodeId.AsPointer<BaseNodeGui>();
+        if (node_gui == NULL) return;
+
+        core::BaseNode::SPtr node = node_gui->getNode().lock();
+        if (node == NULL) return;
+
+        ed::Suspend();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
+        if (ImGui::BeginPopup("Node Menu")) {
+            ImGui::Text("%s",node->getName().c_str());
+            ImGui::Separator();
+
+
+            if (ImGui::BeginMenu("Option")) {
+                bool show_gui = node_gui->getShowWidget(getContextId());
+                if (ImGui::Checkbox("Show Widget",&show_gui)) {
+                    node_gui->setShowWidget(getContextId(),show_gui);
+                }
+                ImGui::EndMenu();
+
+//                bool save = node_gui->getShowWidget(getContextId());
+//                if (ImGui::Checkbox("Show Widget",&show_gui)) {
+//                    node_gui->setShowWidget(getContextId(),show_gui);
+//                }
+//                ImGui::EndMenu();
+            }
+
+//            if (ImGui::BeginMenu("Params")) {
+//                for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
+//                    core::BaseParameter::SPtr p = *it;
+
+//                    ImGui::PushID((long) p.get());
+//                    bool in = p->hasFlag(core::BaseParameter::EXPORT_IN);
+//                    if (ImGui::Checkbox("##in__",&in)) {
+//                        if (in) p->addFlag(core::BaseParameter::EXPORT_IN);
+//                        else p->delFlag(core::BaseParameter::EXPORT_IN);
+//                    }
+
+//                    ImGui::SameLine();
+
+//                    bool out = p->hasFlag(core::BaseParameter::EXPORT_OUT);
+//                    if (ImGui::Checkbox("##out__",&out)) {
+//                        if (in) p->addFlag(core::BaseParameter::EXPORT_OUT);
+//                        else p->delFlag(core::BaseParameter::EXPORT_OUT);
+//                    }
+
+//                    ImGui::SameLine();
+//                    ImGui::Text("%s",(*it)->getName().c_str());
+//                    ImGui::PopID();
+//                }
+//                ImGui::EndMenu();
+//            }
 
             ImGui::EndPopup();
         } else memset(m_buffer,0,256);
@@ -538,6 +598,7 @@ public:
             testKeys();
             showNodes();
             contextMenu();
+            nodeMenu();
             mouseClickPorts();
             menuDelete();
             m_nodeLayout.node_draw(this);
@@ -635,6 +696,8 @@ private:
     NodeInsight m_node_insight;
 
     ImVec2 openPopupPosition;
+    ed::NodeId m_contextNodeId;
+
     char m_buffer[256];
 
     std::vector<BaseWidgetData::SPtr> m_popup_widget;

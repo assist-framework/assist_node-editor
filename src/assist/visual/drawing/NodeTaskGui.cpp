@@ -1,9 +1,11 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/NodeView.h>
 
+#define PIN_RIGHT_SHIFT 32
+
 namespace assist::visual {
 
-class DataLinkInOutPin : public TaskPinGui {
+class DataLinkInOutPin : public NodePinGui {
 public:
 
     DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l,BaseNodeGui * o)
@@ -110,7 +112,7 @@ private:
     const std::type_info & m_type_info;
 };
 
-class DataLinkInPin : public TaskPinGui {
+class DataLinkInPin : public NodePinGui {
 public:
 
     DataLinkInPin(core::BaseDataLinkIn::SPtr l,BaseNodeGui * o)
@@ -222,7 +224,7 @@ private:
     const std::type_info & m_type_info;
 };
 
-class DataLinkOutPin : public TaskPinGui {
+class DataLinkOutPin : public NodePinGui {
 public:
 
     DataLinkOutPin(core::BaseDataLinkOut::SPtr l,BaseNodeGui * o)
@@ -245,7 +247,7 @@ public:
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
@@ -314,7 +316,7 @@ private:
     LinkGui m_internal_link;
 };
 
-class DataOutPin : public TaskPinGui {
+class DataOutPin : public NodePinGui {
 public:
 
     DataOutPin(core::BaseDataLinkContainer::SPtr l,BaseNodeGui * o)
@@ -329,7 +331,7 @@ public:
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - 50);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
@@ -357,11 +359,11 @@ public:
         return m_owner;
     }
 
-    bool canConnect(bool /*type*/, Connectable * /*c*/) override { return false; }
+    bool canConnect(bool , Connectable * ) override { return false; }
 
-    void connect(bool /*type*/, Connectable * /*c*/) override {}
+    void connect(bool , Connectable * ) override {}
 
-    void disconnect(bool /*type*/, Connectable * /*c*/) override {}
+    void disconnect(bool , Connectable * ) override {}
 
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
@@ -374,7 +376,7 @@ private:
     const std::type_info & m_type_info;
 };
 
-class SignalPin : public TaskPinGui {
+class SignalPin : public NodePinGui {
 public:
 
     SignalPin(core::Signal::SPtr l,BaseNodeGui * o)
@@ -382,7 +384,7 @@ public:
     , m_owner_node(o)
     , m_type_info(l->getTypeInfo()){}
 
-    float draw(NodeView * fw,unsigned /*size*/) override {
+    float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -483,7 +485,7 @@ private:
     std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
-class DataListInputPin : public TaskPinGui {
+class DataListInputPin : public NodePinGui {
 public:
 
    DataListInputPin(core::BaseDataListInput::SPtr l,BaseNodeGui * o)
@@ -491,7 +493,7 @@ public:
    , m_owner_node(o)
    , m_type_info(l->getTypeInfo()){}
 
-   float draw(NodeView * fw,unsigned /*size*/) override {
+   float draw(NodeView * fw,unsigned ) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
 
@@ -593,81 +595,69 @@ private:
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
-void NodeTaskGui::draw(unsigned cid,NodeView * fw) {
+
+WidgetData::SPtr NodeTaskGui::getWidget() {
+    return NULL;
+}
+
+ImColor NodeTaskGui::getColor(NodeView * fw) {
+    return fw->p_task_color.getValue();
+}
+
+void NodeTaskGui::drawHeader(NodeView * fw) {
     auto node = m_node.lock();
     if (!node) return;
 
-    auto size = ed::GetNodeSize(getId());
+//    auto size = ed::GetNodeSize(getId());
 
-    auto alpha = fw->p_alpha.getValue();
-    ed::PushStyleColor(ed::StyleColor_NodeBg, fw->p_task_color.getValue());
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
-
-    NodeTaskGui::SPtr data = node->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
-    ed::SetNodePosition(getId(),ImVec2(data->getPosition(cid)[0],data->getPosition(cid)[1]));
-
-    ed::BeginNode(m_ID);
-
-
+    ContextParam & node_param = m_params[fw->getContextId()];
     std::string taskType = //std::string("TaskNode<") +
                            node->getClassName()
                            //+ std::string(">")
                            ;
 
+    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
+    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(node->getName().c_str()).x * 0.5 - 10);
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - name_size * 0.5,
+                               node_param.cursor_position[1]));
+
     ImGui::TextUnformatted(node->getName().c_str());
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size.x * 0.5f - ImGui::CalcTextSize(taskType.c_str()).x * 0.5 - 10);
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - class_template_size * 0.5,
+                               node_param.cursor_position[1] + 15));
     ImGui::TextUnformatted(taskType.c_str());
 
     ImGui::Spacing();
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-    ImGui::Spacing();
+    node_param.header_size = Vec2d(std::max(name_size,class_template_size),
+                                   ImGui::GetCursorPos().y - node_param.cursor_position[1]);
+}
 
-//        ImGui::BeginChild("input", ImVec2(100, 100),ImGuiWindowFlags_NoMove|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoScrollbar);
-//        ImGui::BeginColumns("pins",2,ImGuiOldColumnFlags_GrowParentContentsSize|ImGuiOldColumnFlags_NoResize);
-    float sz_signals_in = 0;
-    float sz_signals_out = 0;
+void NodeTaskGui::drawPins(NodeView * fw) {
+    auto node = m_node.lock();
+    if (!node) return;
 
-    ImVec2 pos = ImGui::GetCursorPos();;
+//    ImGui::Spacing();
+    ContextParam & node_param = m_params[fw->getContextId()];
+    ImVec2 size(node_param.size[0],node_param.size[1]);
 
-//	float signalMaxY = ImGui::GetCursorPosY();
+//    float sz_signals_in = 0;
+//    float sz_signals_out = 0;
 
-//	ImGui::SetCursorPosY(pos.y);
-
-//	for (auto it = node->getSignalOut().cbegin(); it != node->getSignalOut().cend(); it++)
-//	{
-//		core::SignalOut *link = *it;
-//		SignalPinGui *data_link = link->internalData().get_or_create<SignalPinGui, SignalPinOut>(link);
-//		float calc = data_link->draw(fw, size.x);
-//		sz_signals_out = std::max(sz_signals_out, calc);
-
-//	}
-
-//	signalMaxY = std::max(signalMaxY, ImGui::GetCursorPosY());
-//	ImGui::SetCursorPosY(signalMaxY);
-
-
-//	if((node->getSignalOut().size() + node->getSignaIn().size()) && (node->getInOutputLinks().size() || (node->getInputLinks().size() + node->getOutputLinks().size())))
-//	{
-//		ImGui::GetWindowDrawList()->AddRectFilled(
-//				ImGui::GetCursorScreenPos(),
-//				ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
-//				ImColor(100, 100, 100), ImGui::GetTextLineHeight() * 0.1f);
-
-//		ImGui::Spacing();
-//	}
-
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+                               node_param.cursor_position[1] + node_param.header_size[1]));
 
     float sz_inout = 0;
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInOutPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this).lock(); //!SEG FAULT
         float calc = data_link->draw(fw,size.x);
         sz_inout = std::max(sz_inout,calc);
     }
@@ -682,56 +672,63 @@ void NodeTaskGui::draw(unsigned cid,NodeView * fw) {
         ImGui::Spacing();
     }
 
+    double height_in_out = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1];
 
-    pos = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+                               node_param.cursor_position[1] + node_param.header_size[1] + height_in_out));
 
     float sz_in = 0;
 
     for (auto it = node->getSignal().cbegin(); it != node->getSignal().cend(); it++) {
         core::Signal::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui, SignalPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalPin>(link,this).lock(); //!SEG FAULT
         float calc = data_link->draw(fw, size.x);
         sz_in = std::max(sz_in, calc);
     }
 
     for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
         core::BaseDataListInput::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui, DataListInputPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link,this).lock(); //!SEG FAULT
         float calc = data_link->draw(fw, size.x);
         sz_in = std::max(sz_in, calc);
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
         core::BaseDataLinkIn::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInPin>(link,this).lock();
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this).lock();
         float calc = data_link->draw(fw,size.x);
         sz_in = std::max(sz_in,calc);
     }
 
-    ImGui::SetCursorPosY(pos.y);
+    double height_in = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1] - height_in_out;
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+                               node_param.cursor_position[1] + node_param.header_size[1] + height_in_out));
     float sz_out = 0;
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
         core::BaseDataLinkContainer::SPtr data = *it;
-        TaskPinGui::SPtr data_link = data->internalData().get_or_create<TaskPinGui,DataOutPin>(data,this).lock();
+        NodePinGui::SPtr data_link = data->internalData().get_or_create<NodePinGui,DataOutPin>(data,this).lock();
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
         core::BaseDataLinkOut::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkOutPin>(link,this).lock();
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this).lock();
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
     }
 
-    ImGui::SetCursorPos(pos);
-    ImGui::Dummy(ImVec2(std::max(std::max(sz_in+sz_out+100,sz_inout+70),sz_signals_in+sz_signals_out+100),1));
+    double height_out = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1] - height_in_out;
 
-    ed::EndNode();
+    node_param.pin_size = Vec2d(std::max(sz_in + sz_out + 100, sz_inout + 70),
+                                height_in_out + std::max(height_in,height_out));
 
-    ImGui::PopStyleVar();
-    ed::PopStyleColor();
+//    ImGui::SetCursorPos(pos);
+//    ImGui::Dummy(ImVec2(std::max(std::max(sz_in+sz_out+100,sz_inout+70),sz_signals_in+sz_signals_out+100),1));
+
+
 }
 
 void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
@@ -740,37 +737,37 @@ void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInOutPin>(link,this).lock();
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this).lock();
         data_link->draw_links(fw);
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
         core::BaseDataLinkIn::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkInPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this).lock(); //!SEG FAULT
         data_link->draw_links(fw);
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
        core::BaseDataLinkOut::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataLinkOutPin>(link,this).lock();
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this).lock();
         data_link->draw_links(fw);
     }
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
         core::BaseDataLinkContainer::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataOutPin>(link,this).lock();
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this).lock();
         data_link->draw_links(fw);
     }
 
     for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
         core::Signal::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,SignalPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalPin>(link,this).lock(); //!SEG FAULT
         data_link->draw_links(fw);
     }
 
     for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
         core::BaseDataListInput::SPtr link = *it;
-        TaskPinGui::SPtr data_link = link->internalData().get_or_create<TaskPinGui,DataListInputPin>(link,this).lock(); //!SEG FAULT
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link,this).lock(); //!SEG FAULT
         data_link->draw_links(fw);
     }
 }

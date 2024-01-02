@@ -115,7 +115,6 @@ public:
 
 };
 
-
 class PinSig : public PinIn {
 public:
 
@@ -140,6 +139,20 @@ public:
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
+};
+
+class NodePinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
+public :
+
+    typedef std::shared_ptr<NodePinGui> SPtr;
+
+    virtual ~NodePinGui() {}
+
+    virtual float draw(NodeView * fw,unsigned size) = 0;
+
+    virtual void draw_links(NodeView * ) = 0;
+
+    virtual std::string getInternalDataName() { return "NodePinGui"; }
 };
 
 class LinkGui {
@@ -190,6 +203,99 @@ private:
     core::InternalDataOwner* m_in;
     core::InternalDataOwner* m_out;
 };
+
+
+
+
+class ParamInPin : public NodePinGui {
+public:
+
+    ParamInPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
+    : m_owner(l)
+    , m_owner_node(o)
+    , m_type_info(l->getTypeInfo()) {}
+
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
+        return core::BaseDataContainer::WPtr();
+    }
+
+    float draw(NodeView * fw,unsigned ) override {
+        auto owner = m_owner.lock();
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+
+        PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node).lock();
+
+        bool connected = false;//owner->isConnected();
+        int alpha = INVALID_ALPHA;
+        if (connected /*&& owner->getLinked()->isValid()*/) alpha = VALID_ALPHA;
+        pin_in->draw(fw,connected,alpha);
+
+        ImGui::SameLine(0);
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+
+
+        ImGui::Text("%s",owner->getName().c_str());
+
+        return calc;
+    }
+
+    void draw_links(NodeView * n) override {
+        auto owner = m_owner.lock();
+        if(!owner) return;
+
+//        m_internal_link.set_links(owner.get(),owner->getLinked());
+        m_internal_link.draw_link(n);
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
+    bool canConnect(bool type,Connectable * c) override {
+        if (! type) return false;
+        auto d = c->getDataContainer().lock();
+        if (! d) return false;
+        auto owner = m_owner.lock();
+        if(!owner) return false;
+//        return owner->canConnect(c->getTypeInfo());
+        return false;
+    }
+
+    void connect(bool type,Connectable * c) override {
+        if (! type) return;
+
+        auto owner = m_owner.lock();
+        if(!owner) return ;
+
+        auto d = c->getDataContainer().lock();
+//        if (d) owner->connect(d.get());
+    }
+
+    void disconnect(bool type,Connectable * c) {
+        if (! type) return;
+
+        auto owner = m_owner.lock();
+        if(!owner) return ;
+
+        auto d = c->getDataContainer().lock();
+//        if (d) owner->disconnect(d.get());
+    }
+
+private:
+    LinkGui m_internal_link;
+    core::BaseParameter::WPtr m_owner;
+    BaseNodeGui * m_owner_node;
+    const std::type_info & m_type_info;
+};
+
 
 }
 

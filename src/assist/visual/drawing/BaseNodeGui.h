@@ -6,33 +6,66 @@
 #include <assist/visual/node-editor.h>
 #include <assist/visual/node-editor.h>
 #include <assist/core/helper/XmlLoader.h>
+#include <assist/core/model/Base.h>
+#include <assist/visual/widget/WidgetData.h>
 
 namespace assist::visual {
 #define VALID_ALPHA 255
 #define INVALID_ALPHA 150
 
 class NodeView;
+class ResizeArea;
+
 /// Base class to draw a node
 ///
 class BaseNodeGui : public core::InternalDataContainer::InternalDataWithParams {
+    friend class ResizeArea;
 public:
 
-    BaseNodeGui()
-    : m_ID(this) {}
+    struct ContextParam {
+
+        ContextParam() : show_widget(true) {}
+
+        Vec2d position;
+        Vec2d cursor_position;
+        Vec2d size;
+
+        Vec2d header_size;
+        Vec2d pin_size;
+
+        bool show_widget;
+
+//        Vec2d widget_pos;
+//        Vec2d widget_size;
+    };
+
+    BaseNodeGui();
 
     virtual ~BaseNodeGui() {
         ed::DeselectNode(m_ID);
     }
 
-    virtual void draw(unsigned cid, NodeView * fw) = 0;
+    virtual void draw(unsigned cid,NodeView * fw);
 
     virtual void draw_links(unsigned cid, NodeView * fw) = 0;
 
+    virtual void drawHeader(NodeView * fw) = 0;
+
+    virtual void drawPins(NodeView * fw) = 0;
+
+    virtual WidgetData::SPtr getWidget() = 0;
+
     virtual core::BaseNode::WPtr getNode() = 0;
+
+    virtual ImColor getColor(NodeView *fw) = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
 
-    virtual void dragAction(unsigned /*cid*/,NodeView * /*fw*/) {}
+//    virtual void dragAction(unsigned /*cid*/,NodeView * /*fw*/) {}
+    virtual void dragAction(unsigned cid,NodeView * /*fw*/) {
+        auto pos = ed::GetNodePosition(getId());
+        setPosition(cid,pos.x,pos.y);
+    }
 
     virtual void resizeAction(unsigned /*cid*/,NodeView * /*fw*/) {}
 
@@ -40,19 +73,95 @@ public:
 
     virtual void validateConnections(NodeView * /*c*/) {}
 
-    virtual void setPosition(unsigned cid,double x,double y) = 0;
+    void resize(unsigned cid,double w,double h) {
+        m_params[cid].size = Vec2d(w,h);
+    }
 
-    virtual Vec2d getPosition(unsigned cid) const = 0;
+    void resize(unsigned cid,ImVec2 size) {
+        resize(cid,size.x,size.y);
+    }
 
-    virtual Vec2d getSize(unsigned cid) const = 0;
+    inline double width(unsigned cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return 0;
+
+        return it->second.size[0];
+    }
+
+    inline double height(unsigned cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return 0;
+
+        return it->second.size[1];
+    }
+
+    inline Vec2d getSize(unsigned cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return Vec2d();
+        return it->second.size;
+    }
+
+    inline Vec2d getPosition(unsigned cid) const {
+        auto it=m_params.find(cid);
+        if (it==m_params.cend()) return Vec2d();
+        return it->second.position;
+    }
+
+    virtual void setPosition(unsigned cid,double x,double y) {
+        m_params[cid].position = Vec2d(x,y);
+    }
+
+    void setPosition(unsigned cid,const Vec2d & size) {
+        setPosition(cid,size[0],size[1]);
+    }
+
+    inline bool isInContext(unsigned cid) const {
+        auto it=m_params.find(cid);
+        return it!=m_params.cend();
+    }
+
+    inline void addToContext(unsigned cid) {
+        if (isInContext(cid)) return;
+        m_params[cid] = m_params[0];
+    }
+
+    inline void delToContext(unsigned cid) {
+        if (cid == 0) return;
+        m_params.erase(cid);
+    }
+
+    void getActiveContexts(std::set<unsigned> & ctx) {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            ctx.insert(it->first);
+        }
+    }
 
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
 
-    virtual void addToContext(unsigned cid) = 0;
+    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+            auto view_node = core::helper::TreeElement::create(getInternalDataName());
+            view_node->setAttribute("context",it->first);
+            view_node->setAttribute("position",it->second.position);
+            view_node->setAttribute("size",it->second.size);
+            currXmlElem->insertEndChild(view_node);
+        }
+    }
 
-    virtual void delToContext(unsigned cid) = 0;
+    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
+        unsigned cid = 0;
+        Vec2d pos;
+        Vec2d size;
+
+        loadedInternalData->getAttribute("context",cid);
+        loadedInternalData->getAttribute("position",pos);
+        loadedInternalData->getAttribute("size",size);
+
+        m_params[cid].position = pos;
+        m_params[cid].size = size;
+    }
 
     static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y) {
         auto result = rect;
@@ -63,10 +172,113 @@ public:
         return result;
     }
 
-    std::string getInternalDataName() { return "BaseNodeGui"; }
+    virtual std::string getInternalDataName() = 0;
+
+    void renderWidget(unsigned cid, int tabs_y);
+
+    virtual ResizeArea * getResize() = 0;
+
+    bool getShowWidget(unsigned cid) {
+        return m_params[cid].show_widget;
+    }
+
+    void setShowWidget(unsigned cid,bool b) {
+        m_params[cid].show_widget = b;
+    }
 
 protected:
     ed::NodeId m_ID;
+    std::map<unsigned,ContextParam> m_params;
+};
+
+class ResizeArea : public BaseNodeGui {
+public:
+
+    ResizeArea(BaseNodeGui * node)
+    : m_node(node)
+    {}
+
+    ImColor getColor(NodeView *) override { return ImColor(0, 0, 0, 0); }
+
+    core::BaseNode::WPtr getNode() override { return m_node->getNode(); }
+
+    void draw(unsigned cid,NodeView * fw) override ;
+
+    void drawHeader(NodeView * /*fw*/) override {}
+
+    void drawPins(NodeView * /*fw*/) override {}
+
+    WidgetData::SPtr getWidget() { return NULL; }
+
+    void setMinimumSize(const ImVec2 & s) { m_minimum_size = s; }
+
+    void draw_links(unsigned ,NodeView * ) {}
+
+    void resizeAction(unsigned cid,NodeView * /*fw*/) override {
+        ImGuiIO& io = ImGui::GetIO();
+
+        auto it=m_node->m_params.find(cid);
+        if (it == m_node->m_params.cend()) return;
+        ContextParam & params = it->second;
+
+        Vec2d & pos = params.position;
+        Vec2d & size = params.size;
+        ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+        if (m_click_time!=io.MouseClickedTime[0]) {
+            ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
+            const int CLICK_THRESHOLD = 5;
+
+            ImVec2 nodePos = ed::GetNodePosition(m_ID);
+            ImVec2 nodeSize = ed::GetNodeSize(m_ID);
+
+            m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
+            m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
+            m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
+            m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
+            m_click_time = io.MouseClickedTime[0];
+        }
+
+        if (m_resizing[0]) {
+            size[0] = pos[0] - mouse_pos[0]  + size[0];
+            pos = Vec2d(mouse_pos[0],pos[1]);
+        }
+
+        if (m_resizing[1]) {
+            size[1] = pos[1] - mouse_pos[1] + size[1];
+            pos = Vec2d(pos[0],mouse_pos[1]);
+        }
+
+        if (m_resizing[2]) {
+            size[0] = mouse_pos[0] - pos[0];
+        }
+
+        if (m_resizing[3]) {
+            size[1] = mouse_pos[1] - pos[1];
+        }
+
+        if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
+        if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
+
+//            m_node->resize(cid, size[0], size[1]);
+    }
+
+    Vec2d getPosition(unsigned cid) const { return m_node->getPosition(cid); }
+
+    Vec2d getSize(unsigned cid) const { return m_node->getSize(cid); }
+
+    void setPosition(unsigned cid,double x,double y) override { m_node->setPosition(cid,x,y); }
+
+    void selectAction(NodeView * /*fw*/) override {}
+
+    ResizeArea * getResize() { return this; }
+
+    std::string getInternalDataName() { return std::string(); }
+
+    BaseNodeGui * m_node;
+    ImVec2 m_minimum_size;
+    double m_click_time;
+    bool m_resizing[4];
 };
 
 }
