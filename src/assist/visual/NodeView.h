@@ -431,14 +431,18 @@ public:
                 if (ImGui::Checkbox("Show Widget",&show_gui)) {
                     node_gui->setShowWidget(getContextId(),show_gui);
                 }
-                ImGui::EndMenu();
 
-//                bool save = node_gui->getShowWidget(getContextId());
-//                if (ImGui::Checkbox("Show Widget",&show_gui)) {
-//                    node_gui->setShowWidget(getContextId(),show_gui);
-//                }
-//                ImGui::EndMenu();
+                core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node_gui->getNode().lock());
+                if (n!=NULL) {
+                    bool save = n->saveValue();
+                    if (ImGui::Checkbox("Save",&save)) {
+                        n->setSaveValue(save);
+                    }
+                }
+
+                ImGui::EndMenu();
             }
+
 
 //            if (ImGui::BeginMenu("Params")) {
 //                for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
