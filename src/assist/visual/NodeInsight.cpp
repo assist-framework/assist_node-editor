@@ -116,43 +116,39 @@ void NodeInsight::showTaskInsights() {
 
         std::stringstream msg;
         msg << core::helper::NameDecoder::decodeFullClassName(node->getNode().lock()->getTypeInfo()) << std::endl;
-
+        msg << "****************************" << std::endl;
         core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
+
         if (task) {
+            for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
+                msg << (*it)->getName() << std::endl;
 
-            if (task->getRequirementsMap().size()) {
-                msg << "Requirement on :" << std::endl;
-                for (auto it : task->getRequirementsMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto req: it.second) {
-                        msg << " *" << req->getClassName() << std::endl;
+                if ((*it)->getRequirementsMap().size()) {
+                    msg << "-Requirement on :" << std::endl;
+                    for (auto req: (*it)->getRequirementsMap()) {
+                        msg << "  *" << req->getClassName() << std::endl;
                     }
+//                    msg << std::endl;
                 }
-                msg << std::endl;
-            }
 
-            if (task->getInputsMap().size()) {
-                msg << "Input on :" << std::endl;
-                for (auto it: task->getInputsMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto in: it.second) {
-                        msg << " *" << in->getClassName() << std::endl;
+                if ((*it)->getInputsMap().size()) {
+                    msg << "-Input on :" << std::endl;
+                    for (auto in: (*it)->getInputsMap()) {
+                        msg << "  *" << in->getClassName() << std::endl;
                     }
+//                    msg << std::endl;
                 }
-                msg << std::endl;
-            }
 
-            if (task->getExecMap().size()) {
-                msg << "Exec on :" << std::endl;
-                for (auto it: task->getExecMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto in: it.second) {
+                if ((*it)->getExecMap().size()) {
+                    msg << "-Exec on :" << std::endl;
+                    for (auto in: (*it)->getExecMap()) {
                         for (auto t : in.second) {
-                            msg << " *" << t->getName() << std::endl;
+                            msg << "  *" << t->getName() << std::endl;
                         }
                     }
+//                    msg << std::endl;
                 }
-    //            msg << std::endl;
+                msg << std::endl;
             }
         }
 
@@ -189,42 +185,37 @@ void NodeInsight::showPinInsights() {
         Connectable * c = pin->getOwner();
         std::stringstream msg;
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo()) << std::endl;
+        msg << "****************************" << std::endl;
 
         core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
         if (data && ! pin->type()) {
-            if (data->getRequirementsMap().size()) {
-                msg << "Requirement on :" << std::endl;
-                for (auto it : data->getRequirementsMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto req: it.second) {
-                        msg << " *" << req->getClassName() << std::endl;
+            for (auto it = data->getSignals().cbegin();it!=data->getSignals().cend();it++) {
+                msg << (*it)->getName() << std::endl;
+                if ((*it)->getRequirementsMap().size()) {
+                    msg << "-Requirement on :" << std::endl;
+                    for (auto req: (*it)->getRequirementsMap()) {
+                        msg << "  *" << req->getClassName() << std::endl;
                     }
+//                    msg << std::endl;
                 }
-                msg << std::endl;
-            }
 
-            if (data->getInputsMap().size()) {
-                msg << "Input on :" << std::endl;
-                for (auto it: data->getInputsMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto in: it.second) {
-                        msg << " *" << in->getClassName() << std::endl;
+                if ((*it)->getInputsMap().size()) {
+                    msg << "-Input on :" << std::endl;
+                    for (auto in: (*it)->getInputsMap()) {
+                        msg << "  *" << in->getClassName() << std::endl;
                     }
+//                    msg << std::endl;
                 }
-                msg << std::endl;
-            }
 
-            if (data->getExecMap().size()) {
-                msg << "Exec on :" << std::endl;
-                for (auto it: data->getExecMap()) {
-                    msg << "-" << core::helper::NameDecoder::decodeFullClassName(*(it.first)) << std::endl;
-                    for (auto in: it.second) {
+                if ((*it)->getExecMap().size()) {
+                    msg << "-Exec on :" << std::endl;
+                    for (auto in: (*it)->getExecMap()) {
                         for (auto t : in.second) {
-                            msg << " *" << t->getName() << std::endl;
+                            msg << "  *" << t->getName() << std::endl;
                         }
                     }
                 }
-//                msg << std::endl;
+                msg << std::endl;
             }
         }
 
