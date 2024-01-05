@@ -123,18 +123,10 @@ void NodeInsight::showTaskInsights() {
             for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
                 msg << (*it)->getName() << std::endl;
 
-                if ((*it)->getRequirementsMap().size()) {
+                if ((*it)->getRequirements().size()) {
                     msg << "-Requirement on :" << std::endl;
-                    for (auto req: (*it)->getRequirementsMap()) {
+                    for (auto req: (*it)->getRequirements()) {
                         msg << "  *" << req->getClassName() << std::endl;
-                    }
-//                    msg << std::endl;
-                }
-
-                if ((*it)->getInputsMap().size()) {
-                    msg << "-Input on :" << std::endl;
-                    for (auto in: (*it)->getInputsMap()) {
-                        msg << "  *" << in->getClassName() << std::endl;
                     }
 //                    msg << std::endl;
                 }
@@ -191,18 +183,10 @@ void NodeInsight::showPinInsights() {
         if (data && ! pin->type()) {
             for (auto it = data->getSignals().cbegin();it!=data->getSignals().cend();it++) {
                 msg << (*it)->getName() << std::endl;
-                if ((*it)->getRequirementsMap().size()) {
+                if ((*it)->getRequirements().size()) {
                     msg << "-Requirement on :" << std::endl;
-                    for (auto req: (*it)->getRequirementsMap()) {
+                    for (auto req: (*it)->getRequirements()) {
                         msg << "  *" << req->getClassName() << std::endl;
-                    }
-//                    msg << std::endl;
-                }
-
-                if ((*it)->getInputsMap().size()) {
-                    msg << "-Input on :" << std::endl;
-                    for (auto in: (*it)->getInputsMap()) {
-                        msg << "  *" << in->getClassName() << std::endl;
                     }
 //                    msg << std::endl;
                 }
