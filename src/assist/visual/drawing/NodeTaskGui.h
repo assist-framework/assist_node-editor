@@ -4,7 +4,6 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 
-
 namespace assist::visual {
 
 class NodeTaskGui : public BaseNodeGui {
@@ -15,7 +14,8 @@ public:
 
     NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node)
-    , m_resize(this) {}
+    , m_resize(this)
+    , m_task_hovered(NULL) {}
 
     virtual ~NodeTaskGui() { }
 
@@ -40,10 +40,13 @@ public:
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
+    core::LocalTask * getHoveredTask() { return m_task_hovered; }
+
 private:
     core::TaskNode::WPtr m_node;
     float m_right_column;
     ResizeArea m_resize;
+    core::LocalTask * m_task_hovered;
 };
 
 }

@@ -20,8 +20,6 @@ public:
         PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node).lock();
         PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node).lock();
 
-//        std::cout << "LINK " << m_linkID.AsPointer<void*>() << " : " << pin_in->getId().AsPointer<void*>() << " | " << pin_out->getId().AsPointer<void*>() << std::endl;
-
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
         bool connected = owner->isConnected();
@@ -595,7 +593,6 @@ private:
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
-
 WidgetData::SPtr NodeTaskGui::getWidget() {
     return NULL;
 }
@@ -647,14 +644,11 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
-//    float sz_signals_in = 0;
-//    float sz_signals_out = 0;
-
+    double pos_y = ImGui::GetCursorPosY();
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
     float sz_inout = 0;
-
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this).lock(); //!SEG FAULT
@@ -672,13 +666,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         ImGui::Spacing();
     }
 
-    double height_in_out = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1];
-
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
-                               node_param.cursor_position[1] + node_param.header_size[1] + height_in_out));
+    double pos_y_inout = ImGui::GetCursorPosY();
 
     float sz_in = 0;
-
     for (auto it = node->getSignal().cbegin(); it != node->getSignal().cend(); it++) {
         core::Signal::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalPin>(link,this).lock(); //!SEG FAULT
@@ -700,12 +690,10 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         sz_in = std::max(sz_in,calc);
     }
 
-    double height_in = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1] - height_in_out;
+    double height_in = ImGui::GetCursorPosY();
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
-                               node_param.cursor_position[1] + node_param.header_size[1] + height_in_out));
     float sz_out = 0;
-
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
         core::BaseDataLinkContainer::SPtr data = *it;
         NodePinGui::SPtr data_link = data->internalData().get_or_create<NodePinGui,DataOutPin>(data,this).lock();
@@ -720,14 +708,34 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         sz_out = std::max(sz_out,calc);
     }
 
-    double height_out = ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1] - height_in_out;
+    double height_out = ImGui::GetCursorPosY();
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],std::max(height_in,height_out)));
 
-    node_param.pin_size = Vec2d(std::max(sz_in + sz_out + 100, sz_inout + 70),
-                                height_in_out + std::max(height_in,height_out));
+    ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-//    ImGui::SetCursorPos(pos);
-//    ImGui::Dummy(ImVec2(std::max(std::max(sz_in+sz_out+100,sz_inout+70),sz_signals_in+sz_signals_out+100),1));
+    double sizeX = std::max(sz_in + sz_out + 100, sz_inout + 70);
 
+    m_task_hovered = NULL;
+    for(unsigned t=0;t<node->getTasks().size();t++) {
+        core::LocalTask* task = node->getTasks()[t].get();
+        double name_size = ImGui::CalcTextSize(task->getName().c_str()).x;
+
+        bool selected = false;
+        ImGui::SetCursorPosX(node_param.cursor_position[0]);
+        ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
+        ImGui::SameLine();
+        if (ImGui::IsItemHovered()) m_task_hovered = task;
+        ImGui::SetCursorPosX(node_param.cursor_position[0]);
+        if (task->isValid())
+            ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName().c_str());
+        else
+            ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName().c_str());
+    }
+
+    node_param.pin_size = Vec2d(sizeX,ImGui::GetCursorPosY() - pos_y);
 
 }
 

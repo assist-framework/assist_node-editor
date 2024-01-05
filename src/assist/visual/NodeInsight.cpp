@@ -100,48 +100,121 @@ void NodeInsight::draw(NodeView *) {
 
 void NodeInsight::showTaskInsights() {
     BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
-    if (m_hoover == NULL) {
-        m_beginHooverTime = std::chrono::system_clock::now();
-        m_hoover = node;
-        return;
-    } else if(node != m_hoover) {
-        m_beginHooverTime = std::chrono::system_clock::now();
-        m_hoover = node;
-        return;
-    }
+    NodeTaskGui * task_gui = dynamic_cast<NodeTaskGui*>(node);
+    if (! task_gui) return;
 
+    if (task_gui->getHoveredTask()) {
+        if (m_hoover == NULL) {
+            m_beginHooverTime = std::chrono::system_clock::now();
+            m_hoover = task_gui->getHoveredTask();
+            return;
+        } else if(task_gui->getHoveredTask() != m_hoover) {
+            m_beginHooverTime = std::chrono::system_clock::now();
+            m_hoover = task_gui->getHoveredTask();
+            return;
+        }
+        showlocalTaskInsights(task_gui->getHoveredTask());
+    } else {
+        core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
+        if (task == NULL) return;
+
+        if (m_hoover == NULL) {
+            m_beginHooverTime = std::chrono::system_clock::now();
+            m_hoover = task.get();
+            return;
+        } else if(task.get() != m_hoover) {
+            m_beginHooverTime = std::chrono::system_clock::now();
+            m_hoover = task.get();
+            return;
+        }
+
+        showTaskNodeInsights(task.get());
+    }
+}
+
+void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
     {
-//        if (task->getInputsMap().empty() && task->getRequirementsMap().empty() && task->getExecMap().empty()) return;
-
         std::stringstream msg;
-        msg << core::helper::NameDecoder::decodeFullClassName(node->getNode().lock()->getTypeInfo()) << std::endl;
+        msg << task->getName() << std::endl;
         msg << "****************************" << std::endl;
-        core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
 
-        if (task) {
-            for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
-                msg << (*it)->getName() << std::endl;
+        for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
+            msg << (*it)->getName() << std::endl;
 
-                if ((*it)->getRequirements().size()) {
-                    msg << "-Requirement on :" << std::endl;
-                    for (auto req: (*it)->getRequirements()) {
-                        msg << "  *" << req->getClassName() << std::endl;
-                    }
-//                    msg << std::endl;
+            if ((*it)->getRequirements().size()) {
+                msg << "\t-Test Requirement on :" << std::endl;
+                for (auto req: (*it)->getRequirements()) {
+                    msg << "\t  *" << req->getClassName() << std::endl;
                 }
-
-                if ((*it)->getExecMap().size()) {
-                    msg << "-Exec on :" << std::endl;
-                    for (auto in: (*it)->getExecMap()) {
-                        for (auto t : in.second) {
-                            msg << "  *" << t->getName() << std::endl;
-                        }
-                    }
-//                    msg << std::endl;
-                }
-                msg << std::endl;
             }
+
+            if ((*it)->getInputs().size()) {
+                msg << "\t-Notify Inputs on :" << std::endl;
+                for (auto req: (*it)->getInputs()) {
+                    msg << "\t  *" << req->getClassName() << std::endl;
+                }
+            }
+
+            if ((*it)->getExecMap().size()) {
+                msg << "\t-Exec :" << std::endl;
+                for (auto in: (*it)->getExecMap()) {
+                    for (auto t : in.second) {
+                        msg << "\t  *" << t->getName() << std::endl;
+                    }
+                }
+            }
+            msg << std::endl;
+        }
+
+        ImVec2 initCursor = ImGui::GetCursorPos();
+        ImGui::SetCursorPos(ImGui::GetMousePos());
+        ImVec2 currCursor = ImGui::GetCursorPos();
+
+        ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+        float padding = ImGui::GetTextLineHeight() ;
+
+        ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                                  ImColor(122, 86, 86), padding*0.2);
+        ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+        ImGui::SetCursorPos(initCursor);
+    }
+}
+
+void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
+    {
+        std::stringstream msg;
+        msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
+        msg << "****************************" << std::endl;
+
+        for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
+            msg << (*it)->getName() << std::endl;
+
+            if ((*it)->getRequirements().size()) {
+                msg << "\t-Test Requirement on :" << std::endl;
+                for (auto req: (*it)->getRequirements()) {
+                    msg << "\t  *" << req->getClassName() << std::endl;
+                }
+            }
+
+            if ((*it)->getInputs().size()) {
+                msg << "\t-Notify Inputs on :" << std::endl;
+                for (auto req: (*it)->getInputs()) {
+                    msg << "\t  *" << req->getClassName() << std::endl;
+                }
+            }
+
+            if ((*it)->getExecMap().size()) {
+                msg << "\t-Exec :" << std::endl;
+                for (auto in: (*it)->getExecMap()) {
+                    for (auto t : in.second) {
+                        msg << "\t  *" << t->getName() << std::endl;
+                    }
+                }
+            }
+            msg << std::endl;
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -184,18 +257,24 @@ void NodeInsight::showPinInsights() {
             for (auto it = data->getSignals().cbegin();it!=data->getSignals().cend();it++) {
                 msg << (*it)->getName() << std::endl;
                 if ((*it)->getRequirements().size()) {
-                    msg << "-Requirement on :" << std::endl;
+                    msg << "\t-Test Requirement on :" << std::endl;
                     for (auto req: (*it)->getRequirements()) {
-                        msg << "  *" << req->getClassName() << std::endl;
+                        msg << "\t  *" << req->getClassName() << std::endl;
                     }
-//                    msg << std::endl;
+                }
+
+                if ((*it)->getInputs().size()) {
+                    msg << "\t-Notify Inputs on :" << std::endl;
+                    for (auto req: (*it)->getInputs()) {
+                        msg << "\t  *" << req->getClassName() << std::endl;
+                    }
                 }
 
                 if ((*it)->getExecMap().size()) {
-                    msg << "-Exec on :" << std::endl;
+                    msg << "\t-Exec :" << std::endl;
                     for (auto in: (*it)->getExecMap()) {
                         for (auto t : in.second) {
-                            msg << "  *" << t->getName() << std::endl;
+                            msg << "\t  *" << t->getName() << std::endl;
                         }
                     }
                 }
