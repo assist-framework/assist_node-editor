@@ -374,10 +374,64 @@ private:
     const std::type_info & m_type_info;
 };
 
-class SignalPin : public NodePinGui {
+class SignalOutPin : public NodePinGui {
+public:
+    SignalOutPin(core::BaseSignalOut::SPtr l,BaseNodeGui * o)
+    : m_owner(l)
+    , m_owner_node(o)
+    , m_type_info(l->getTypeInfo()){}
+
+    virtual ~SignalOutPin () {}
+
+    float draw(NodeView * fw,unsigned size) override {
+        auto owner = m_owner.lock();
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+
+        PinSignalOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinSignalOut>(this,m_owner_node).lock();
+
+        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+        pin_out->draw(fw,true,VALID_ALPHA);
+
+        return calc;
+    }
+
+    const std::type_info & getTypeInfo() const override { return m_type_info; }
+
+    core::BaseDataContainer::WPtr getDataContainer() override {
+        return core::BaseDataContainer::WPtr();
+    }
+
+    bool canConnect(bool , Connectable * ) override { return false; }
+
+    void connect(bool , Connectable * ) override {}
+
+    void disconnect(bool , Connectable * ) override {}
+
+    //Only pins are resposible for draw connection no data
+    void draw_links(NodeView * ) override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override {}
+
+private:
+    core::BaseSignalOut::WPtr m_owner;
+    BaseNodeGui * m_owner_node;
+    const std::type_info & m_type_info;
+};
+
+class SignalInputPin : public NodePinGui {
 public:
 
-    SignalPin(core::Signal::SPtr l,BaseNodeGui * o)
+    SignalInputPin(core::SignalIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
     , m_type_info(l->getTypeInfo()){}
@@ -477,7 +531,7 @@ public:
     }
 
 private:
-    Signal::WPtr m_owner;
+    SignalIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
@@ -669,9 +723,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     double pos_y_inout = ImGui::GetCursorPosY();
 
     float sz_in = 0;
-    for (auto it = node->getSignal().cbegin(); it != node->getSignal().cend(); it++) {
-        core::Signal::SPtr link = *it;
-        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalPin>(link,this).lock(); //!SEG FAULT
+    for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
+        core::SignalIn::SPtr link = *it;
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,this).lock(); //!SEG FAULT
         float calc = data_link->draw(fw, size.x);
         sz_in = std::max(sz_in, calc);
     }
@@ -694,6 +748,15 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
 
     float sz_out = 0;
+
+    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+        core::BaseSignalOut::SPtr link = *it;
+        if (! link->isExported()) continue;
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this).lock();
+        float calc = data_link->draw(fw,size.x);
+        sz_out = std::max(sz_out,calc);
+    }
+
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
         core::BaseDataLinkContainer::SPtr data = *it;
         NodePinGui::SPtr data_link = data->internalData().get_or_create<NodePinGui,DataOutPin>(data,this).lock();
@@ -767,9 +830,16 @@ void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
         data_link->draw_links(fw);
     }
 
-    for (auto it=node->getSignal().cbegin();it!=node->getSignal().cend();it++) {
-        core::Signal::SPtr link = *it;
-        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalPin>(link,this).lock(); //!SEG FAULT
+    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+        SignalIn::SPtr link = *it;
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this).lock(); //!SEG FAULT
+        data_link->draw_links(fw);
+    }
+
+    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+        core::BaseSignalOut::SPtr link = *it;
+        if (! link->isExported()) continue;
+        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this).lock(); //!SEG FAULT
         data_link->draw_links(fw);
     }
 

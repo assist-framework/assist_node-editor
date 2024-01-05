@@ -155,6 +155,18 @@ void PinOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::EndPin();
 }
 
+void PinSignalOut::draw(NodeView * /*fw*/, bool connected, int alpha ) {
+    ed::BeginPin(m_ID, ed::PinKind::Output);
+
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
+
+    const int s_PinIconSize = 24;
+    ImColor color(153, 102, 51);
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+
+    ed::EndPin();
+}
+
 void PinDataOut::draw(NodeView * /*fw*/, bool callBack, int alpha ) {
     ed::BeginPin(m_ID, ed::PinKind::Output);
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;

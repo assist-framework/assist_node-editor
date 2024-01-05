@@ -139,7 +139,7 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
         msg << task->getName() << std::endl;
         msg << "****************************" << std::endl;
 
-        for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
+        for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
             msg << (*it)->getName() << std::endl;
 
             if ((*it)->getRequirements().size()) {
@@ -189,7 +189,7 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
         msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
         msg << "****************************" << std::endl;
 
-        for (auto it = task->getSignals().cbegin();it!=task->getSignals().cend();it++) {
+        for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
             msg << (*it)->getName() << std::endl;
 
             if ((*it)->getRequirements().size()) {
@@ -254,7 +254,7 @@ void NodeInsight::showPinInsights() {
 
         core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
         if (data && ! pin->type()) {
-            for (auto it = data->getSignals().cbegin();it!=data->getSignals().cend();it++) {
+            for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
                 msg << (*it)->getName() << std::endl;
                 if ((*it)->getRequirements().size()) {
                     msg << "\t-Test Requirement on :" << std::endl;

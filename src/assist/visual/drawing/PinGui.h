@@ -115,6 +115,20 @@ public:
 
 };
 
+
+class PinSignalOut : public PinOut {
+public:
+
+    typedef std::shared_ptr<PinSignalOut> SPtr;
+    typedef std::weak_ptr<PinSignalOut> WPtr;
+
+    PinSignalOut(Connectable * owner,BaseNodeGui * owner_node)
+    : PinOut(owner,owner_node) {}
+
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+
+};
+
 class PinSig : public PinIn {
 public:
 
