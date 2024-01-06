@@ -317,7 +317,7 @@ private:
 class DataOutPin : public NodePinGui {
 public:
 
-    DataOutPin(core::BaseDataLinkContainer::SPtr l,BaseNodeGui * o)
+    DataOutPin(core::BaseDataOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
     , m_type_info(l->getTypeInfo()){}
@@ -369,7 +369,7 @@ public:
     void getLinks(std::vector<LinkGui*> & ) override {}
 
 private:
-    core::BaseDataLinkContainer::WPtr m_owner;
+    core::BaseDataOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
 };
@@ -641,7 +641,7 @@ public:
    }
 
 private:
-   BaseDataListInput::WPtr m_owner;
+   core::BaseDataListInput::WPtr m_owner;
    BaseNodeGui * m_owner_node;
    const std::type_info & m_type_info;
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
@@ -758,7 +758,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     }
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        core::BaseDataLinkContainer::SPtr data = *it;
+        core::BaseDataOut::SPtr data = *it;
         NodePinGui::SPtr data_link = data->internalData().get_or_create<NodePinGui,DataOutPin>(data,this).lock();
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
@@ -825,7 +825,7 @@ void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
     }
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        core::BaseDataLinkContainer::SPtr link = *it;
+        core::BaseDataOut::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this).lock();
         data_link->draw_links(fw);
     }
