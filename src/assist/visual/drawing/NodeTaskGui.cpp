@@ -750,7 +750,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     float sz_out = 0;
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        core::BaseSignalOut::SPtr link = *it;
+        core::BaseSignalOut::SPtr link = it->second;
         if (! link->isExported()) continue;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this).lock();
         float calc = data_link->draw(fw,size.x);
@@ -837,7 +837,7 @@ void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        core::BaseSignalOut::SPtr link = *it;
+        core::BaseSignalOut::SPtr link = it->second;
         if (! link->isExported()) continue;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this).lock(); //!SEG FAULT
         data_link->draw_links(fw);

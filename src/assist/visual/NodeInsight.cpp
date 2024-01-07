@@ -140,25 +140,25 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            msg << (*it)->getName() << std::endl;
+            msg << it->second->getName() << std::endl;
 
-            if ((*it)->getRequirements().size()) {
+            if (it->second->getRequirements().size()) {
                 msg << "\t-Test Requirement on :" << std::endl;
-                for (auto req: (*it)->getRequirements()) {
+                for (auto req: it->second->getRequirements()) {
                     msg << "\t  *" << req->getClassName() << std::endl;
                 }
             }
 
-            if ((*it)->getInputs().size()) {
+            if (it->second->getInputs().size()) {
                 msg << "\t-Notify Inputs on :" << std::endl;
-                for (auto req: (*it)->getInputs()) {
+                for (auto req: it->second->getInputs()) {
                     msg << "\t  *" << req->getClassName() << std::endl;
                 }
             }
 
-            if ((*it)->getExecMap().size()) {
+            if (it->second->getExecMap().size()) {
                 msg << "\t-Exec :" << std::endl;
-                for (auto in: (*it)->getExecMap()) {
+                for (auto in: it->second->getExecMap()) {
                     for (auto t : in.second) {
                         msg << "\t  *" << t->getName() << std::endl;
                     }
@@ -190,25 +190,25 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            msg << (*it)->getName() << std::endl;
+            msg << it->second->getName() << std::endl;
 
-            if ((*it)->getRequirements().size()) {
+            if (it->second->getRequirements().size()) {
                 msg << "\t-Test Requirement on :" << std::endl;
-                for (auto req: (*it)->getRequirements()) {
+                for (auto req: it->second->getRequirements()) {
                     msg << "\t  *" << req->getClassName() << std::endl;
                 }
             }
 
-            if ((*it)->getInputs().size()) {
+            if (it->second->getInputs().size()) {
                 msg << "\t-Notify Inputs on :" << std::endl;
-                for (auto req: (*it)->getInputs()) {
+                for (auto req: it->second->getInputs()) {
                     msg << "\t  *" << req->getClassName() << std::endl;
                 }
             }
 
-            if ((*it)->getExecMap().size()) {
+            if (it->second->getExecMap().size()) {
                 msg << "\t-Exec :" << std::endl;
-                for (auto in: (*it)->getExecMap()) {
+                for (auto in: it->second->getExecMap()) {
                     for (auto t : in.second) {
                         msg << "\t  *" << t->getName() << std::endl;
                     }
@@ -255,24 +255,24 @@ void NodeInsight::showPinInsights() {
         core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
         if (data && ! pin->type()) {
             for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
-                msg << (*it)->getName() << std::endl;
-                if ((*it)->getRequirements().size()) {
+                msg << it->second->getName() << std::endl;
+                if (it->second->getRequirements().size()) {
                     msg << "\t-Test Requirement on :" << std::endl;
-                    for (auto req: (*it)->getRequirements()) {
+                    for (auto req: it->second->getRequirements()) {
                         msg << "\t  *" << req->getClassName() << std::endl;
                     }
                 }
 
-                if ((*it)->getInputs().size()) {
+                if (it->second->getInputs().size()) {
                     msg << "\t-Notify Inputs on :" << std::endl;
-                    for (auto req: (*it)->getInputs()) {
+                    for (auto req: it->second->getInputs()) {
                         msg << "\t  *" << req->getClassName() << std::endl;
                     }
                 }
 
-                if ((*it)->getExecMap().size()) {
+                if (it->second->getExecMap().size()) {
                     msg << "\t-Exec :" << std::endl;
-                    for (auto in: (*it)->getExecMap()) {
+                    for (auto in: it->second->getExecMap()) {
                         for (auto t : in.second) {
                             msg << "\t  *" << t->getName() << std::endl;
                         }
