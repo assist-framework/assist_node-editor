@@ -443,6 +443,8 @@ public:
                 ImGui::EndMenu();
             }
 
+            auto w = MenuNodeFactory::draw_as_tree(node);
+            if (w) m_popup_widget.push_back(w);
 
 //            if (ImGui::BeginMenu("Params")) {
 //                for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
