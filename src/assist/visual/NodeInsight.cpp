@@ -132,6 +132,34 @@ void NodeInsight::showTaskInsights() {
     }
 }
 
+inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
+    msg << sig->getName() << std::endl;
+
+    if (sig->getRequirements().size()) {
+        msg << "\t-Test Requirement on :" << std::endl;
+        for (auto req: sig->getRequirements()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+
+    if (sig->getInputs().size()) {
+        msg << "\t-Notify Inputs on :" << std::endl;
+        for (auto req: sig->getInputs()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+
+    if (sig->getExecMap().size()) {
+        msg << "\t-Exec :" << std::endl;
+        for (auto in: sig->getExecMap()) {
+            for (auto t : in.second) {
+                msg << "\t  *" << t->getName() << std::endl;
+            }
+        }
+    }
+    msg << std::endl;
+}
+
 void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
     {
@@ -140,31 +168,7 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            msg << it->second->getName() << std::endl;
-
-            if (it->second->getRequirements().size()) {
-                msg << "\t-Test Requirement on :" << std::endl;
-                for (auto req: it->second->getRequirements()) {
-                    msg << "\t  *" << req->getClassName() << std::endl;
-                }
-            }
-
-            if (it->second->getInputs().size()) {
-                msg << "\t-Notify Inputs on :" << std::endl;
-                for (auto req: it->second->getInputs()) {
-                    msg << "\t  *" << req->getClassName() << std::endl;
-                }
-            }
-
-            if (it->second->getExecMap().size()) {
-                msg << "\t-Exec :" << std::endl;
-                for (auto in: it->second->getExecMap()) {
-                    for (auto t : in.second) {
-                        msg << "\t  *" << t->getName() << std::endl;
-                    }
-                }
-            }
-            msg << std::endl;
+            fill_signal_message(msg,it->second.get());
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -190,31 +194,7 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            msg << it->second->getName() << std::endl;
-
-            if (it->second->getRequirements().size()) {
-                msg << "\t-Test Requirement on :" << std::endl;
-                for (auto req: it->second->getRequirements()) {
-                    msg << "\t  *" << req->getClassName() << std::endl;
-                }
-            }
-
-            if (it->second->getInputs().size()) {
-                msg << "\t-Notify Inputs on :" << std::endl;
-                for (auto req: it->second->getInputs()) {
-                    msg << "\t  *" << req->getClassName() << std::endl;
-                }
-            }
-
-            if (it->second->getExecMap().size()) {
-                msg << "\t-Exec :" << std::endl;
-                for (auto in: it->second->getExecMap()) {
-                    for (auto t : in.second) {
-                        msg << "\t  *" << t->getName() << std::endl;
-                    }
-                }
-            }
-            msg << std::endl;
+            fill_signal_message(msg,it->second.get());
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -234,6 +214,7 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
 
 void NodeInsight::showPinInsights() {
     GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
+    if (pin->type()) return;
 
     if (m_hoover == NULL) {
         m_beginHooverTime = std::chrono::system_clock::now();
@@ -252,34 +233,14 @@ void NodeInsight::showPinInsights() {
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo()) << std::endl;
         msg << "****************************" << std::endl;
 
-        core::BaseDataContainer::SPtr data = pin->getOwner()->getDataContainer().lock();
-        if (data && ! pin->type()) {
-            for (auto it = data->getOutputSignals().cbegin();it!=data->getOutputSignals().cend();it++) {
-                msg << it->second->getName() << std::endl;
-                if (it->second->getRequirements().size()) {
-                    msg << "\t-Test Requirement on :" << std::endl;
-                    for (auto req: it->second->getRequirements()) {
-                        msg << "\t  *" << req->getClassName() << std::endl;
-                    }
-                }
+        core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable().lock();
 
-                if (it->second->getInputs().size()) {
-                    msg << "\t-Notify Inputs on :" << std::endl;
-                    for (auto req: it->second->getInputs()) {
-                        msg << "\t  *" << req->getClassName() << std::endl;
-                    }
-                }
-
-                if (it->second->getExecMap().size()) {
-                    msg << "\t-Exec :" << std::endl;
-                    for (auto in: it->second->getExecMap()) {
-                        for (auto t : in.second) {
-                            msg << "\t  *" << t->getName() << std::endl;
-                        }
-                    }
-                }
-                msg << std::endl;
+        if (auto sig = std::dynamic_pointer_cast<core::SignalHandler>(data)) {
+            for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {
+                fill_signal_message(msg,it->second.get());
             }
+        } else if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
+            fill_signal_message(msg,sig.get());
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();

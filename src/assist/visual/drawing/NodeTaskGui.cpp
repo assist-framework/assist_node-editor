@@ -51,7 +51,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
+    core::BaseConnectable::WPtr getBaseConnectable() override {
         return m_owner;
     }
 
@@ -70,7 +70,7 @@ public:
             auto owner = m_owner.lock();
             if(!owner) return ;
 
-            auto d = c->getDataContainer().lock();
+            auto d = c->getBaseConnectable().lock();
             if(d) owner->connect(d.get());
         } else {
 //            if (c->canHandleConnection())
@@ -82,7 +82,7 @@ public:
         if (type) {
             auto owner = m_owner.lock();
             if(!owner) return ;
-            auto d = c->getDataContainer().lock();
+            auto d = c->getBaseConnectable().lock();
 
             if (d) owner->disconnect(d.get());
         } else {
@@ -122,7 +122,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
+    core::BaseConnectable::WPtr getBaseConnectable() override {
         return core::BaseDataContainer::WPtr();
     }
 
@@ -188,7 +188,7 @@ public:
 
     bool canConnect(bool type,Connectable * c) override {
         if (! type) return false;
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
@@ -201,7 +201,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->connect(d.get());
     }
 
@@ -211,7 +211,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->disconnect(d.get());
     }
 
@@ -236,7 +236,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
+    core::BaseConnectable::WPtr getBaseConnectable() override {
         return core::BaseDataContainer::WPtr();
     }
 
@@ -268,7 +268,7 @@ public:
 
     bool canConnect(bool type, Connectable * c) override {
         if (type) return false;
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
@@ -281,7 +281,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->connect(d.get());
     }
 
@@ -291,7 +291,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->disconnect(d.get());
     }
 
@@ -353,7 +353,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
+    core::BaseConnectable::WPtr getBaseConnectable() override {
         return m_owner;
     }
 
@@ -407,9 +407,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_type_info; }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
-        return core::BaseDataContainer::WPtr();
-    }
+    core::BaseConnectable::WPtr getBaseConnectable() override { return m_owner; }
 
     bool canConnect(bool , Connectable * ) override { return false; }
 
@@ -462,7 +460,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
+    core::BaseConnectable::WPtr getBaseConnectable() override {
         return core::BaseDataContainer::WPtr();
     }
 
@@ -481,7 +479,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->connect(d.get());
     }
 
@@ -491,7 +489,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (d) owner->disconnect(d.get());
         else owner->disconnect(NULL);
     }
@@ -500,7 +498,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return;
 
-        std::set<core::BaseDataContainer*> toerase;
+        std::set<core::BaseConnectable*> toerase;
         for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
             if (!owner->isConnected(it->first))
                 toerase.insert(it->first);
@@ -534,7 +532,7 @@ private:
     SignalIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
-    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
+    std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
 class DataListInputPin : public NodePinGui {
@@ -571,13 +569,13 @@ public:
        return m_type_info;
    }
 
-   core::BaseDataContainer::WPtr getDataContainer() override {
+   core::BaseConnectable::WPtr getBaseConnectable() override {
        return core::BaseDataContainer::WPtr();
    }
 
    bool canConnect(bool type, Connectable * c) override {
        if (!type) return false;
-//       auto d = c->getDataContainer().lock();
+//       auto d = c->getBaseConnectable().lock();
 //       if (! d) return false;
        auto owner = m_owner.lock();
        if(!owner) return false;
@@ -591,7 +589,7 @@ public:
        auto owner = m_owner.lock();
        if(!owner) return ;
 
-       auto d = c->getDataContainer().lock();
+       auto d = c->getBaseConnectable().lock();
        if (d) owner->connect(d.get());
    }
 
@@ -601,7 +599,7 @@ public:
        auto owner = m_owner.lock();
        if(!owner) return ;
 
-       auto d = c->getDataContainer().lock();
+       auto d = c->getBaseConnectable().lock();
        if (d) owner->disconnect(d.get());
        owner->disconnect(NULL);
    }

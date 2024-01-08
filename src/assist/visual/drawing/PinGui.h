@@ -13,7 +13,7 @@ class LinkGui;
 class Connectable : public core::Base {
 public:
 
-    virtual core::BaseDataContainer::WPtr getDataContainer() = 0;
+    virtual core::BaseConnectable::WPtr getBaseConnectable() = 0;
 
     virtual bool canConnect(bool type, Connectable * c) = 0;
 
@@ -233,8 +233,8 @@ public:
         return m_type_info;
     }
 
-    core::BaseDataContainer::WPtr getDataContainer() override {
-        return core::BaseDataContainer::WPtr();
+    core::BaseConnectable::WPtr getBaseConnectable() override {
+        return m_owner;
     }
 
     float draw(NodeView * fw,unsigned ) override {
@@ -275,7 +275,7 @@ public:
 
     bool canConnect(bool type,Connectable * c) override {
         if (! type) return false;
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
@@ -289,7 +289,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
 //        if (d) owner->connect(d.get());
     }
 
@@ -299,7 +299,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getDataContainer().lock();
+        auto d = c->getBaseConnectable().lock();
 //        if (d) owner->disconnect(d.get());
     }
 
