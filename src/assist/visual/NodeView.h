@@ -12,9 +12,9 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/ImguiWindow.h>
+#include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
-#include <assist/visual/custom_gui/CustomGUI/Utils.h>
+#include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/visual/SelectionInsight.h>
@@ -22,6 +22,7 @@
 #include <assist/visual/NodeInsight.h>
 #include <assist/visual/StyleEditor.h>
 #include <assist/visual/ContextSelection.h>
+#include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;

@@ -13,12 +13,12 @@
 #include <assist/core/helper/BackTrace.h>
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/Scheduler.h>
-#include <assist/visual/custom_gui/CustomGUI/Utils.h>
+#include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/utils/MenuNodeFactory.h>
+#include <assist/visual/MenuNodeFactory.h>
 
 namespace assist::visual {
 
