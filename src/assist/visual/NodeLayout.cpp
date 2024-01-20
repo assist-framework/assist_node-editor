@@ -175,13 +175,13 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
         data_link->getLinks(links);
     }
 
-    for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
-        if (! data_link) continue;
-        map_graph_nodes_id[my_id] = gui;
-        map_graph_pin_owner[data_link.get()] = my_id;
-        data_link->getLinks(links);
-    }
+//    for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
+//        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+//        if (! data_link) continue;
+//        map_graph_nodes_id[my_id] = gui;
+//        map_graph_pin_owner[data_link.get()] = my_id;
+//        data_link->getLinks(links);
+//    }
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
         NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();

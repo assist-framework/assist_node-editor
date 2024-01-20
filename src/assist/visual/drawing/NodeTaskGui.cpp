@@ -312,66 +312,6 @@ private:
     LinkGui m_internal_link;
 };
 
-class DataOutPin : public NodePinGui {
-public:
-
-    DataOutPin(core::BaseDataOut::SPtr l,BaseNodeGui * o)
-    : m_owner(l)
-    , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()){}
-
-    virtual ~DataOutPin () {}
-
-    float draw(NodeView * fw,unsigned size) override {
-        auto owner = m_owner.lock();
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
-
-        const int s_PinIconSize = 24;
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
-
-        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node).lock();
-
-        ImGui::Text("%s",owner->getName().c_str());
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(initY);
-
-        int alpha = INVALID_ALPHA;
-        if (owner->isValid()) alpha = VALID_ALPHA;
-
-        pin_out->draw(fw,true,alpha);
-
-        return calc;
-    }
-
-    const std::type_info & getTypeInfo() const override {
-        return m_type_info;
-    }
-
-    core::BaseConnectable::WPtr getBaseConnectable() override {
-        return m_owner;
-    }
-
-    bool canConnect(bool , Connectable * ) override { return false; }
-
-    void connect(bool , Connectable * ) override {}
-
-    void disconnect(bool , Connectable * ) override {}
-
-    //Only pins are resposible for draw connection no data
-    void draw_links(NodeView * ) override {}
-
-    void getLinks(std::vector<LinkGui*> & ) override {}
-
-private:
-    core::BaseDataOut::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
-    const std::type_info & m_type_info;
-};
-
 class SignalOutPin : public NodePinGui {
 public:
     SignalOutPin(core::BaseSignalOut::SPtr l,BaseNodeGui * o)
@@ -706,8 +646,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         sz_inout = std::max(sz_inout,calc);
     }
 
-    if(node->getInOutputLinks().size() && (node->getInputLinks().size() + node->getOutputLinks().size()) )
-    {
+    if(node->getInOutputLinks().size() && (node->getInputLinks().size() + node->getOutputLinks().size())) {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
                 ImGui::GetCursorScreenPos() + ImVec2(size.x - 15, 0),
@@ -773,14 +712,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
     }
 
-
-    for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        core::BaseDataOut::SPtr data = *it;
-        NodePinGui::SPtr data_link = data->internalData().get_or_create<NodePinGui,DataOutPin>(data,this).lock();
-        float calc = data_link->draw(fw,size.x);
-        sz_out = std::max(sz_out,calc);
-    }
-
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
         core::BaseDataLinkOut::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this).lock();
@@ -838,12 +769,6 @@ void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
        core::BaseDataLinkOut::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this).lock();
-        data_link->draw_links(fw);
-    }
-
-    for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
-        core::BaseDataOut::SPtr link = *it;
-        NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this).lock();
         data_link->draw_links(fw);
     }
 
