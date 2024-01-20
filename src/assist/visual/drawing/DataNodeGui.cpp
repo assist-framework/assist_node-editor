@@ -55,6 +55,7 @@ void DataNodeGui::drawPins(NodeView * fw) {
     PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this).lock();
     PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this,this).lock();
     ContextParam & node_param = m_params[fw->getContextId()];
+    ImVec2 size(node_param.size[0],node_param.size[1]);
 
     bool valid = data->isValid();
     int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
@@ -73,13 +74,21 @@ void DataNodeGui::drawPins(NodeView * fw) {
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
     float sz_in = 0;
+    float sz_out = 0;
+
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
-        if (! param->hasFlag(core::BaseParameter::EXPORT_IN)) continue;
+        if (param->hasFlag(core::BaseParameter::EXPORT_IN)) {
+            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this).lock(); //!SEG FAULT
+            float calc = data_link->draw(fw, 0);
+            sz_in = std::max(sz_in, calc);
+        }
 
-        NodePinGui::SPtr data_link = param->internalData().get_or_create<NodePinGui, ParamInPin>(param,this).lock(); //!SEG FAULT
-        float calc = data_link->draw(fw, 0);
-        sz_in = std::max(sz_in, calc);
+        if (param->hasFlag(core::BaseParameter::EXPORT_OUT)) {
+            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this).lock(); //!SEG FAULT
+            float calc = data_link->draw(fw, size.x);
+            sz_out = std::max(sz_out, calc);
+        }
     }
 
     ImGui::GetWindowDrawList()->AddRectFilled(

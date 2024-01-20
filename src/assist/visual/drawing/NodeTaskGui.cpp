@@ -1,8 +1,6 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/NodeView.h>
 
-#define PIN_RIGHT_SHIFT 32
-
 namespace assist::visual {
 
 class DataLinkInOutPin : public NodePinGui {
@@ -728,6 +726,16 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         sz_in = std::max(sz_in, calc);
     }
 
+    for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
+        core::BaseParameter::SPtr link = *it;
+
+        if (link->hasFlag(core::BaseParameter::EXPORT_IN)) {
+            ParamInPin::SPtr data_link = link->internalData().get_or_create<ParamInPin, ParamInPin>(link,this).lock(); //!SEG FAULT
+            float calc = data_link->draw(fw, size.x);
+            sz_in = std::max(sz_in, calc);
+        }
+    }
+
     for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
         core::BaseDataListInput::SPtr link = *it;
         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link,this).lock(); //!SEG FAULT
@@ -754,6 +762,17 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         float calc = data_link->draw(fw,size.x);
         sz_out = std::max(sz_out,calc);
     }
+
+    for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
+        core::BaseParameter::SPtr link = *it;
+
+        if (link->hasFlag(core::BaseParameter::EXPORT_OUT)) {
+            ParamOutPin::SPtr data_link = link->internalData().get_or_create<ParamOutPin, ParamOutPin>(link,this).lock(); //!SEG FAULT
+            float calc = data_link->draw(fw, size.x);
+            sz_out = std::max(sz_out, calc);
+        }
+    }
+
 
     for (auto it=node->getOutputData().cbegin();it!=node->getOutputData().cend();it++) {
         core::BaseDataOut::SPtr data = *it;

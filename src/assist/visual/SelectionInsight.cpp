@@ -36,8 +36,15 @@ void SelectionInsight::draw(NodeView * view) {
 }
 
 void SelectionInsight::showSelection() {
-
     double paneWidth = ImGui::GetWindowSize().x;
+
+    std::vector<ed::NodeId> selectedNodes;
+    selectedNodes.resize(ed::GetSelectedObjectCount());
+    int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+    selectedNodes.resize(nodeCount);
+
+    if (nodeCount==0)
+        memset(m_filter,0,256);
 
     ImGui::InputText("Filter", m_filter, 256);
     auto filter = to_lower(m_filter);
@@ -50,11 +57,6 @@ void SelectionInsight::showSelection() {
 
     ImGui::Spacing(); ImGui::SameLine();
     if (ImGui::TreeNode("Nodes")) {
-        std::vector<ed::NodeId> selectedNodes;
-        selectedNodes.resize(ed::GetSelectedObjectCount());
-        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-        selectedNodes.resize(nodeCount);
-
         bool fit_to_new_selection = false;
         core::Context * root = core::Context::getRootContext();
         for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
@@ -97,8 +99,6 @@ void SelectionInsight::showSelection() {
         }
     }
 
-
-
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
@@ -106,11 +106,6 @@ void SelectionInsight::showSelection() {
 
     ImGui::Spacing(); ImGui::SameLine();
     ImGui::TextUnformatted("Selection");
-//    if (ImGui::TreeNode("Selection")) {
-    std::vector<ed::NodeId> selectedNodes;
-    selectedNodes.resize(ed::GetSelectedObjectCount());
-    int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
-    selectedNodes.resize(nodeCount);
 
     for (auto it = selectedNodes.cbegin(); it != selectedNodes.cend(); ++it) {
         BaseNodeGui * nodegui = (*it).AsPointer<BaseNodeGui>();
@@ -153,7 +148,6 @@ void SelectionInsight::showWidget(NodeView * view) {
         m_widget = NULL;
         return;
     }
-
 
 
     ImGui::Separator();

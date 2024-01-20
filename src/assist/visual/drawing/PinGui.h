@@ -5,6 +5,8 @@
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
+#define PIN_RIGHT_SHIFT 32
+
 namespace assist::visual {
 
 class NodeView;
@@ -100,6 +102,19 @@ public:
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
     virtual bool type() override { return false; }
+};
+
+class PinDataIn : public PinIn {
+public:
+
+    typedef std::shared_ptr<PinDataIn> SPtr;
+    typedef std::weak_ptr<PinDataIn> WPtr;
+
+    PinDataIn(Connectable * owner,BaseNodeGui * owner_node)
+    : PinIn(owner,owner_node) {}
+
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+
 };
 
 class PinDataOut : public PinOut {
@@ -243,12 +258,12 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node).lock();
+        PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node).lock();
 
-        bool connected = false;//owner->isConnected();
+        bool connected = true;//owner->isConnected();
         int alpha = INVALID_ALPHA;
         if (connected /*&& owner->getLinked()->isValid()*/) alpha = VALID_ALPHA;
-        pin_in->draw(fw,connected,alpha);
+        pin_in->draw(fw,true,alpha);
 
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
@@ -310,6 +325,95 @@ private:
     const std::type_info & m_type_info;
 };
 
+class ParamOutPin : public NodePinGui {
+public:
+
+    ParamOutPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
+    : m_owner(l)
+    , m_owner_node(o)
+    , m_type_info(l->getTypeInfo()) {}
+
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseConnectable::WPtr getBaseConnectable() override {
+        return m_owner;
+    }
+
+    float draw(NodeView * fw,unsigned size) override {
+        auto owner = m_owner.lock();
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+
+        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node).lock();
+
+        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+        int alpha = INVALID_ALPHA;
+        if (owner->isValid()) alpha = VALID_ALPHA;
+
+        pin_out->draw(fw,true,alpha);
+
+        return calc;
+    }
+
+    void draw_links(NodeView * n) override {
+        auto owner = m_owner.lock();
+        if(!owner) return;
+
+//        m_internal_link.set_links(owner.get(),owner->getLinked());
+        m_internal_link.draw_link(n);
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        links.push_back(&m_internal_link);
+    }
+
+    bool canConnect(bool type,Connectable * c) override {
+        if (! type) return false;
+        auto d = c->getBaseConnectable().lock();
+        if (! d) return false;
+        auto owner = m_owner.lock();
+        if(!owner) return false;
+//        return owner->canConnect(c->getTypeInfo());
+        return false;
+    }
+
+    void connect(bool type,Connectable * c) override {
+        if (! type) return;
+
+        auto owner = m_owner.lock();
+        if(!owner) return ;
+
+        auto d = c->getBaseConnectable().lock();
+//        if (d) owner->connect(d.get());
+    }
+
+    void disconnect(bool type,Connectable * c) {
+        if (! type) return;
+
+        auto owner = m_owner.lock();
+        if(!owner) return ;
+
+        auto d = c->getBaseConnectable().lock();
+//        if (d) owner->disconnect(d.get());
+    }
+
+private:
+    LinkGui m_internal_link;
+    core::BaseParameter::WPtr m_owner;
+    BaseNodeGui * m_owner_node;
+    const std::type_info & m_type_info;
+};
 
 }
 

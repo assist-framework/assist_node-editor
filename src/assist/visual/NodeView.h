@@ -427,51 +427,12 @@ public:
             ImGui::Separator();
 
 
-            if (ImGui::BeginMenu("Option")) {
-                bool show_gui = node_gui->getShowWidget(getContextId());
-                if (ImGui::Checkbox("Show Widget",&show_gui)) {
-                    node_gui->setShowWidget(getContextId(),show_gui);
-                }
 
-                core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node_gui->getNode().lock());
-                if (n!=NULL) {
-                    bool save = n->saveValue();
-                    if (ImGui::Checkbox("Save",&save)) {
-                        n->setSaveValue(save);
-                    }
-                }
-
-                ImGui::EndMenu();
-            }
 
             auto w = MenuNodeFactory::draw_as_tree(node);
             if (w) m_popup_widget.push_back(w);
 
-//            if (ImGui::BeginMenu("Params")) {
-//                for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
-//                    core::BaseParameter::SPtr p = *it;
 
-//                    ImGui::PushID((long) p.get());
-//                    bool in = p->hasFlag(core::BaseParameter::EXPORT_IN);
-//                    if (ImGui::Checkbox("##in__",&in)) {
-//                        if (in) p->addFlag(core::BaseParameter::EXPORT_IN);
-//                        else p->delFlag(core::BaseParameter::EXPORT_IN);
-//                    }
-
-//                    ImGui::SameLine();
-
-//                    bool out = p->hasFlag(core::BaseParameter::EXPORT_OUT);
-//                    if (ImGui::Checkbox("##out__",&out)) {
-//                        if (in) p->addFlag(core::BaseParameter::EXPORT_OUT);
-//                        else p->delFlag(core::BaseParameter::EXPORT_OUT);
-//                    }
-
-//                    ImGui::SameLine();
-//                    ImGui::Text("%s",(*it)->getName().c_str());
-//                    ImGui::PopID();
-//                }
-//                ImGui::EndMenu();
-//            }
 
             ImGui::EndPopup();
         } else memset(m_buffer,0,256);
