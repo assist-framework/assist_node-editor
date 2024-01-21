@@ -74,8 +74,7 @@ void DataNodeGui::drawPins(NodeView * fw) {
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
     float sz_in = 0;
-    float sz_out = 0;
-
+    double pos_y_in = ImGui::GetCursorPosY();
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
         if (param->hasFlag(core::BaseParameter::EXPORT_IN)) {
@@ -83,7 +82,12 @@ void DataNodeGui::drawPins(NodeView * fw) {
             float calc = data_link->draw(fw, 0);
             sz_in = std::max(sz_in, calc);
         }
+    }
 
+    float sz_out = 0;
+    ImGui::SetCursorPosY(pos_y_in);
+    for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
+        core::BaseParameter::SPtr param = *it;
         if (param->hasFlag(core::BaseParameter::EXPORT_OUT)) {
             ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this).lock(); //!SEG FAULT
             float calc = data_link->draw(fw, size.x);
