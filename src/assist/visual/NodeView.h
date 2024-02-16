@@ -356,14 +356,15 @@ public:
 
         if (ed::ShowBackgroundContextMenu()) {
             open = true;
+            memset(m_buffer,0,256);
             ImGui::OpenPopup("Create New Node");
         }
 
         ed::Resume();
 
-        if(open)
+        if(open) {
             openPopupPosition = ImGui::GetMousePos();
-
+        }
 
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
@@ -394,7 +395,7 @@ public:
             }
 
             ImGui::EndPopup();
-        } else memset(m_buffer,0,256);
+        }
 
         ImGui::PopStyleVar();
 
