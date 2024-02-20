@@ -43,8 +43,8 @@ void SelectionInsight::showSelection() {
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
     selectedNodes.resize(nodeCount);
 
-    if (nodeCount==0)
-        memset(m_filter,0,256);
+//    if (nodeCount==0)
+//        memset(m_filter,0,256);
 
     ImGui::InputText("Filter", m_filter, 256);
     auto filter = to_lower(m_filter);
