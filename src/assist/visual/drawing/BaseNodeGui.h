@@ -151,6 +151,11 @@ public:
     }
 
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
+        if (loadedInternalData->Attribute("context") == NULL) {
+            std::cerr << "cannot read param without context" << std::endl;
+            return;
+        }
+
         unsigned cid = 0;
         Vec2d pos;
         Vec2d size;
