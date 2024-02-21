@@ -741,9 +741,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         if (ImGui::IsItemHovered()) m_task_hovered = task;
         ImGui::SetCursorPosX(node_param.cursor_position[0]);
         if (task->isValid())
-            ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName().c_str());
+            ImGui::TextColored(ImVec4(0,250,0,255), "%s - %lu", task->getName().c_str(),task->getNumberOfExecution());
         else
-            ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName().c_str());
+            ImGui::TextColored(ImVec4(250,0,0,255), "%s - %lu", task->getName().c_str(),task->getNumberOfExecution());
     }
 
     node_param.pin_size = Vec2d(sizeX,ImGui::GetCursorPosY() - pos_y);
