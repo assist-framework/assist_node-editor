@@ -214,7 +214,7 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
 
 void NodeInsight::showPinInsights() {
     GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
-    if (pin->type()) return;
+//    if (pin->type()) return;
 
     if (m_hoover == NULL) {
         m_beginHooverTime = std::chrono::system_clock::now();

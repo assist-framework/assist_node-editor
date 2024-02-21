@@ -31,7 +31,7 @@ public:
 
     void draw(NodeView *);
 
-    void showSelection();
+    void showSelection(NodeView * view);
 
     void showWidget(NodeView *);
 

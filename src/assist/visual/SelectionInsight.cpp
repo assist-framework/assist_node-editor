@@ -22,7 +22,7 @@ void SelectionInsight::draw(NodeView * view) {
         m_bottom_height_selection=ImGui::GetContentRegionAvail().y - m_height_selection - 10;
 
         ImGui::BeginChild("SelectionInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, m_height_selection),true);
-            showSelection();
+            showSelection(view);
         ImGui::EndChild();
 
         ImGui::BeginChild("WidgetInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, m_bottom_height_selection),true);
@@ -30,12 +30,12 @@ void SelectionInsight::draw(NodeView * view) {
         ImGui::EndChild();
     } else {
         ImGui::BeginChild("SelectionInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, ImGui::GetContentRegionAvail().y),true);
-            showSelection();
+            showSelection(view);
         ImGui::EndChild();
     }
 }
 
-void SelectionInsight::showSelection() {
+void SelectionInsight::showSelection(NodeView * view) {
     double paneWidth = ImGui::GetWindowSize().x;
 
     std::vector<ed::NodeId> selectedNodes;
@@ -61,12 +61,15 @@ void SelectionInsight::showSelection() {
         core::Context * root = core::Context::getRootContext();
         for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
             if (!filter.empty()) {
-                auto match = to_lower((*it)->getName()).find(filter);
-                if (match == std::string::npos) continue;
+                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
+                             to_lower((*it)->getClassName()).find(filter) != std::string::npos;
+                if (! match) continue;
             }
 
             DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
             if (gui) {
+                if (! gui->isInContext(view->getContextId())) continue;
+
                 bool selected = ed::IsNodeSelected(gui->getId());
                 if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
                     if (!selected) fit_to_new_selection = true;
@@ -77,12 +80,15 @@ void SelectionInsight::showSelection() {
 
         for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
             if (!filter.empty()) {
-                auto match = to_lower((*it)->getName()).find(filter);
-                if (match == std::string::npos) continue;
+                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
+                             to_lower((*it)->getClassName()).find(filter) != std::string::npos;
+                if (! match) continue;
             }
 
             NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
             if (gui) {
+                if (! gui->isInContext(view->getContextId())) continue;
+
                 bool selected = ed::IsNodeSelected(gui->getId());
                 if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
                     if (!selected) fit_to_new_selection = true;
@@ -113,10 +119,12 @@ void SelectionInsight::showSelection() {
         auto node = nodegui->getNode().lock();
         if (!node) continue;
 
-        if (!filter.empty()) {
-            auto match = to_lower(node->getName()).find(filter);
-            if (match == std::string::npos) continue;
-        }
+        if (! nodegui->isInContext(view->getContextId())) continue;
+
+//        if (!filter.empty()) {
+//            auto match = to_lower(node->getName()).find(filter);
+//            if (match == std::string::npos) continue;
+//        }
 
         if (ImGui::TreeNode(node->getName().c_str())) {
             auto w = MenuNodeFactory::draw_as_tree(nodegui->getNode());
