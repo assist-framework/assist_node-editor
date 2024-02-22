@@ -165,6 +165,7 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
     {
         std::stringstream msg;
         msg << task->getName() << std::endl;
+        msg << "Nb exec : " << task->getNumberOfExecution() << std::endl;
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
