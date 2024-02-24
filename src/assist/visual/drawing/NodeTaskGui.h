@@ -14,7 +14,7 @@ public:
 
     NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node)
-    , m_resize(this)
+//    , m_resize(this)
     , m_task_hovered(NULL) {}
 
     virtual ~NodeTaskGui() { }
@@ -36,7 +36,10 @@ public:
 
     core::BaseNode::WPtr getNode() override { return m_node; }
 
-    ResizeArea * getResize() override { return &m_resize; }
+    ResizeArea * getResize() override {
+//        return &m_resize;
+        return NULL;
+    }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
@@ -45,7 +48,7 @@ public:
 private:
     core::TaskNode::WPtr m_node;
     float m_right_column;
-    ResizeArea m_resize;
+//    ResizeArea m_resize;
     core::LocalTask * m_task_hovered;
 };
 

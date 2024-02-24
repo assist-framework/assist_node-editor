@@ -22,6 +22,8 @@ class BaseNodeGui : public core::InternalDataContainer::InternalDataWithParams {
     friend class ResizeArea;
 public:
 
+    typedef std::shared_ptr<BaseNodeGui> SPtr;
+
     struct ContextParam {
 
         ContextParam() : show_widget(true) {}

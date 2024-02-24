@@ -12,6 +12,8 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/drawing/DataSignalNodeGui.h>
+
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/Utils.h>
@@ -152,8 +154,8 @@ public:
                     NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask).lock();
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                 } else if (core::BaseDataNode::SPtr copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
-                    core::BaseDataNode::SPtr newData = core::Context::getRootContext()->createData(&currObject).lock();
-                    if (newData) {
+                    core::BaseNode::SPtr newNode = core::Context::getRootContext()->createData(&currObject).lock();
+                    if (auto newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
                         dataParentChildMap[copiedDataNode.get()] = newData;
 
                         //copy params
@@ -390,6 +392,10 @@ public:
                         NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         t->internalData().set<BaseNodeGui>(gui);
+                    } else if (core::BaseDataSignalNode::SPtr t = std::dynamic_pointer_cast<core::BaseDataSignalNode>(node)) {
+                        DataSignalNodeGui::SPtr gui = DataSignalNodeGui::SPtr(new DataSignalNodeGui(t));
+                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                        t->internalData().set<BaseNodeGui>(gui);
                     }
                 }
             }
@@ -473,8 +479,8 @@ public:
     }
 
     inline void showWidgets(unsigned cid, int tabs_y) {
-        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
+        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
@@ -484,39 +490,28 @@ public:
     }
 
     inline void showNodes() {
-        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
+        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
 
             if (! gui) {
-                gui = DataNodeGui::SPtr(new DataNodeGui(*it));
-                (*it)->internalData().set<BaseNodeGui>(gui);
+                if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(*it)) {
+                    gui = DataNodeGui::SPtr(new DataNodeGui(n));
+                    (*it)->internalData().set<BaseNodeGui>(gui);
+                } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(*it)) {
+                    gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
+                    (*it)->internalData().set<BaseNodeGui>(gui);
+                } else if (auto n = std::dynamic_pointer_cast<core::BaseDataSignalNode>(*it)) {
+                    gui = DataSignalNodeGui::SPtr(new DataSignalNodeGui(n));
+                    (*it)->internalData().set<BaseNodeGui>(gui);
+                }
             }
 
             if (getContextId() == 0) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
-        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
-
-            if (! gui) {
-                gui = NodeTaskGui::SPtr(new NodeTaskGui(*it));
-                (*it)->internalData().set<BaseNodeGui>(gui);
-            }
-
-            if (getContextId() == 0) gui->draw(getContextId(),this);
-            else if (gui->isInContext(getContextId()))  gui->draw(getContextId(),this);
-        }
-
-        for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
-            if (! gui) continue;
-            if (getContextId() == 0) gui->draw_links(getContextId(),this);
-            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
-        }
-
-        for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
+        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
             if (! gui) continue;
             if (getContextId() == 0) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
@@ -632,11 +627,13 @@ public:
                 continue;
             }
 
+            ImGui::PushID(m_popup_widget[it].get());
             bool open = true;
             if (ImGui::Begin(m_popup_widget[it]->getPathName().c_str(), &open)) {
                 m_popup_widget[it]->draw_widget(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
             }
             ImGui::End();
+            ImGui::PopID();
 
             if (!open) toErase.push_back(it);
         }

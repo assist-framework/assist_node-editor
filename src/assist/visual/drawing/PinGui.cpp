@@ -130,6 +130,20 @@ void LinkGui::draw_link(NodeView * fw) {
     }
 }
 
+
+
+void DataSignalPinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
+    ed::BeginPin(m_ID, ed::PinKind::Input);
+
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
+
+    const int s_PinIconSize = 24;
+    ImColor color(153, 102, 51);
+    ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, callBack, color, ImColor(32, 32, 32, alpha));
+
+    ed::EndPin();
+}
+
 void PinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
     DrawPinIcon(m_info,callBack,alpha);

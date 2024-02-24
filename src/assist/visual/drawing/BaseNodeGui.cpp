@@ -78,7 +78,9 @@ void BaseNodeGui::draw(unsigned cid,NodeView * fw) {
                                 node_param.header_size[1]+node_param.pin_size[1]);
     if (node_param.size[0]<minimumSize[0]) node_param.size[0] = minimumSize[0];
     if (node_param.size[1]<minimumSize[1]) node_param.size[1] = minimumSize[1];
-    getResize()->setMinimumSize(minimumSize);
+
+    if (getResize()!=NULL)
+        getResize()->setMinimumSize(minimumSize);
 
     double widget_width = node_param.size[0] - 20;
     double widget_height = node_param.size[1] - minimumSize.y - 12;
@@ -90,7 +92,8 @@ void BaseNodeGui::draw(unsigned cid,NodeView * fw) {
     ed::PopStyleColor();
 
 //    m_resize.resize(d_size.getValue());
-    getResize()->draw(cid,fw);
+    if (getResize()!=NULL)
+        getResize()->draw(cid,fw);
 }
 
 

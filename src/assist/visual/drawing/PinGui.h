@@ -75,6 +75,21 @@ protected:
     const std::type_info & m_info;
 };
 
+class DataSignalPinIn : public GuiPinData {
+public:
+
+    typedef std::shared_ptr<DataSignalPinIn> SPtr;
+    typedef std::weak_ptr<DataSignalPinIn> WPtr;
+
+    DataSignalPinIn(Connectable * owner,BaseNodeGui * owner_node)
+    : GuiPinData(owner,owner_node) {}
+
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
+
+    bool type() override { return true; }
+
+};
+
 class PinIn : public GuiPinData {
 public:
 
