@@ -169,7 +169,7 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            fill_signal_message(msg,it->second.get());
+            fill_signal_message(msg,(*it).get());
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -195,7 +195,7 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
         msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            fill_signal_message(msg,it->second.get());
+            fill_signal_message(msg,(*it).get());
         }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
@@ -238,7 +238,7 @@ void NodeInsight::showPinInsights() {
 
         if (auto sig = std::dynamic_pointer_cast<core::SignalHandler>(data)) {
             for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {
-                fill_signal_message(msg,it->second.get());
+                fill_signal_message(msg,(*it).get());
             }
         } else if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
             fill_signal_message(msg,sig.get());
