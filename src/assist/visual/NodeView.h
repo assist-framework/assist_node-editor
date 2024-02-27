@@ -519,7 +519,7 @@ public:
     }
 
     void draw() override {
-        core::helper::AdvancedTimer::stepBegin("Node view");
+        auto timer = core::helper::AdvancedTimer::stepBegin("Node view");
 
         showPopup();
 
@@ -576,9 +576,7 @@ public:
 
         ImGui::EndChild();
 
-
-
-		core::helper::AdvancedTimer::stepEnd("Node view");
+        core::helper::AdvancedTimer::stepEnd(timer);
     }
 
     void handleViewResetPosition() {
