@@ -248,6 +248,86 @@ public:
 //                  }
 //              });
         }
+
+
+        if(testCtrl_plus_Key(ImGuiKey_KeypadAdd)) {
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
+
+
+            //Node selection
+            for(auto node: selectedNodes) {
+                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                if (!nodegui) continue;
+
+                auto n = nodegui->getNode().lock();
+                if (!n) continue;
+
+                std::vector<ax::NodeEditor::Detail::Link*> local_links;
+                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
+                for (unsigned l=0;l<local_links.size();l++) {
+                    if (local_links[l]->m_EndPin->m_Node->m_ID == nodegui->getId()) {
+                        ed::SelectNode(local_links[l]->m_StartPin->m_Node->m_ID,true);
+                    }
+                }
+            }
+        }
+
+        if(testCtrl_plus_Key(ImGuiKey_KeypadSubtract)) {
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
+
+
+            //Node selection
+            for(auto node: selectedNodes) {
+                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                if (!nodegui) continue;
+
+                auto n = nodegui->getNode().lock();
+                if (!n) continue;
+
+                std::vector<ax::NodeEditor::Detail::Link*> local_links;
+                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
+                for (unsigned l=0;l<local_links.size();l++) {
+                    if (local_links[l]->m_StartPin->m_Node->m_ID == nodegui->getId()) {
+                        ed::SelectNode(local_links[l]->m_EndPin->m_Node->m_ID,true);
+                    }
+                }
+            }
+        }
+
+        if(testCtrl_plus_Key(ImGuiKey_KeypadMultiply)) {
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
+
+
+            //Node selection
+            for(auto node: selectedNodes) {
+                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                if (!nodegui) continue;
+
+                auto n = nodegui->getNode().lock();
+                if (!n) continue;
+
+                std::vector<ax::NodeEditor::Detail::Link*> local_links;
+                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
+                for (unsigned l=0;l<local_links.size();l++) {
+                    if (local_links[l]->m_StartPin->m_Node->m_ID == nodegui->getId()) {
+                        ed::SelectNode(local_links[l]->m_EndPin->m_Node->m_ID,true);
+                    }
+
+                    if (local_links[l]->m_EndPin->m_Node->m_ID == nodegui->getId()) {
+                        ed::SelectNode(local_links[l]->m_StartPin->m_Node->m_ID,true);
+                    }
+                }
+            }
+        }
     }
 
     inline void showLabel (const char* label, ImColor color) {
@@ -478,7 +558,7 @@ public:
         m_selectionPane.draw(this);
     }
 
-    inline void showWidgets(unsigned cid, int tabs_y) {
+    inline void showWidgets(const std::string & cid, int tabs_y) {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
 
@@ -506,14 +586,14 @@ public:
                 }
             }
 
-            if (getContextId() == 0) gui->draw(getContextId(),this);
+            if (getContextId().empty()) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
             if (! gui) continue;
-            if (getContextId() == 0) gui->draw_links(getContextId(),this);
+            if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
     }
@@ -559,7 +639,6 @@ public:
 
         handleViewResetPosition();
         ed::Begin("Node editor");
-            testKeys();
             showNodes();
             contextMenu();
             nodeMenu();
@@ -568,9 +647,12 @@ public:
             m_nodeLayout.node_draw(this);
         ed::End();
 
+
+
         m_node_insight.draw(this);
 
         processActions();
+        testKeys();
 
         ImGui::EndChild();
 
@@ -608,7 +690,7 @@ public:
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
-    unsigned getContextId() {
+    const std::string & getContextId() {
         return m_contextSelection.getCid();
     }
 

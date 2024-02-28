@@ -12,7 +12,7 @@ namespace assist::visual {
 BaseNodeGui::BaseNodeGui()
 : m_ID(this) {}
 
-void ResizeArea::draw(unsigned cid, NodeView * fw) {
+void ResizeArea::draw(const std::string & cid, NodeView * fw) {
     if (ed::IsNodeSelected(getId())) {
         ed::SelectNode(m_node->getId(),true);
         ed::DeselectNode(getId());
@@ -54,7 +54,7 @@ void ResizeArea::draw(unsigned cid, NodeView * fw) {
 //    m_size = m_node->d_size.getValue();
 }
 
-void BaseNodeGui::draw(unsigned cid,NodeView * fw) {
+void BaseNodeGui::draw(const std::string & cid,NodeView * fw) {
     ContextParam & node_param = m_params[cid];
 
     auto alpha = fw->p_alpha.getValue();
@@ -97,7 +97,7 @@ void BaseNodeGui::draw(unsigned cid,NodeView * fw) {
 }
 
 
-void BaseNodeGui::renderWidget(unsigned cid, int tabs_y) {
+void BaseNodeGui::renderWidget(const std::string & cid, int tabs_y) {
     ContextParam & node_param = m_params[cid];
     if (!node_param.show_widget) return;
 

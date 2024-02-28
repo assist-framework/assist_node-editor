@@ -32,7 +32,7 @@ public:
 
     WidgetData::SPtr getWidget() override;
 
-    void draw_links(unsigned, NodeView * ) override;
+    void draw_links(const std::string &, NodeView * ) override;
 
     void getLinks(std::vector<LinkGui*> & ) override;
 
@@ -40,7 +40,7 @@ public:
 
 //    core::BaseDataNode::WPtr getDataNode() { return m_data; }
 
-    void dragAction(unsigned cid,NodeView * /*fw*/) override {
+    void dragAction(const std::string & cid,NodeView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
         setPosition(cid,pos.x,pos.y);
     }

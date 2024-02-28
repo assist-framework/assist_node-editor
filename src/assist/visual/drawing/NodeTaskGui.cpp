@@ -750,7 +750,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
 }
 
-void NodeTaskGui::draw_links(unsigned , NodeView * fw) {
+void NodeTaskGui::draw_links(const std::string & , NodeView * fw) {
     auto node = m_node.lock();
     if (!node) return;
 

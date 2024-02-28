@@ -17,16 +17,21 @@ public:
 
     void draw(NodeView *);
 
-    unsigned getCid() { return m_context_id; }
+    const std::string & getCid() { return m_context_id; }
 
-    void setCid(unsigned cid) { m_context_id = cid; }
+    void setCid(const std::string & cid) {
+        m_context_id = cid;
+        m_edited = false;
+    }
 
     void showTabs();
 
 private:
-    unsigned m_context_id;
-    int m_select_context_id;
+    std::string m_context_id;
+//    std::string m_select_context_id;
     bool m_showContextSelection;
+    char m_buffer[256];
+    bool m_edited;
 };
 
 }

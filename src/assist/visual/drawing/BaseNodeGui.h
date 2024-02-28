@@ -47,9 +47,9 @@ public:
         ed::DeselectNode(m_ID);
     }
 
-    virtual void draw(unsigned cid,NodeView * fw);
+    virtual void draw(const std::string & cid,NodeView * fw);
 
-    virtual void draw_links(unsigned cid, NodeView * fw) = 0;
+    virtual void draw_links(const std::string & cid, NodeView * fw) = 0;
 
     virtual void drawHeader(NodeView * fw) = 0;
 
@@ -64,75 +64,81 @@ public:
     inline ed::NodeId getId() const { return m_ID; }
 
 //    virtual void dragAction(unsigned /*cid*/,NodeView * /*fw*/) {}
-    virtual void dragAction(unsigned cid,NodeView * /*fw*/) {
+    virtual void dragAction(const std::string & cid,NodeView * /*fw*/) {
         auto pos = ed::GetNodePosition(getId());
         setPosition(cid,pos.x,pos.y);
     }
 
-    virtual void resizeAction(unsigned /*cid*/,NodeView * /*fw*/) {}
+    virtual void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) {}
 
     virtual void selectAction(NodeView * /*fw*/) {}
 
     virtual void validateConnections(NodeView * /*c*/) {}
 
-    void resize(unsigned cid,double w,double h) {
+    void resize(const std::string & cid,double w,double h) {
         m_params[cid].size = Vec2d(w,h);
     }
 
-    void resize(unsigned cid,ImVec2 size) {
+    void resize(const std::string & cid,ImVec2 size) {
         resize(cid,size.x,size.y);
     }
 
-    inline double width(unsigned cid) const {
+    inline double width(const std::string & cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return 0;
 
         return it->second.size[0];
     }
 
-    inline double height(unsigned cid) const {
+    inline double height(const std::string & cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return 0;
 
         return it->second.size[1];
     }
 
-    inline Vec2d getSize(unsigned cid) const {
+    inline Vec2d getSize(const std::string & cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return Vec2d();
         return it->second.size;
     }
 
-    inline Vec2d getPosition(unsigned cid) const {
+    inline Vec2d getPosition(const std::string & cid) const {
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second.position;
     }
 
-    virtual void setPosition(unsigned cid,double x,double y) {
+    virtual void setPosition(const std::string & cid,double x,double y) {
         m_params[cid].position = Vec2d(x,y);
     }
 
-    void setPosition(unsigned cid,const Vec2d & size) {
+    void setPosition(const std::string & cid,const Vec2d & size) {
         setPosition(cid,size[0],size[1]);
     }
 
-    inline bool isInContext(unsigned cid) const {
+    inline bool isInContext(const std::string & cid) const {
         auto it=m_params.find(cid);
         return it!=m_params.cend();
     }
 
-    inline void addToContext(unsigned cid) {
-        if (isInContext(cid)) return;
-        m_params[cid] = m_params[0];
+    inline void addToContext(const std::string & cid_src,const std::string & cid_dst) {
+        if (isInContext(cid_dst)) return;
+        m_params[cid_dst] = m_params[cid_src];
     }
 
-    inline void delToContext(unsigned cid) {
-        if (cid == 0) return;
+    inline void delToContext(const std::string & cid) {
+        if (cid.empty()) return; // cannot delete to main context
         m_params.erase(cid);
     }
 
-    void getActiveContexts(std::set<unsigned> & ctx) {
+    inline void moveToContext(const std::string & cid_src,const std::string & cid_dst) {
+        m_params[cid_dst] = m_params[cid_src];
+        if (cid_src.empty()) return; // cannot delete to main context
+        m_params.erase(cid_src);
+    }
+
+    void getActiveContexts(std::set<std::string> & ctx) {
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             ctx.insert(it->first);
         }
@@ -158,11 +164,15 @@ public:
             return;
         }
 
-        unsigned cid = 0;
+        std::string cid("");
         Vec2d pos;
         Vec2d size;
 
         loadedInternalData->getAttribute("context",cid);
+
+        //For compatibility
+        if (cid=="0") cid.clear();
+
         loadedInternalData->getAttribute("position",pos);
         loadedInternalData->getAttribute("size",size);
 
@@ -181,21 +191,21 @@ public:
 
     virtual std::string getInternalDataName() = 0;
 
-    void renderWidget(unsigned cid, int tabs_y);
+    void renderWidget(const std::string & cid, int tabs_y);
 
     virtual ResizeArea * getResize() = 0;
 
-    bool getShowWidget(unsigned cid) {
+    bool getShowWidget(const std::string & cid) {
         return m_params[cid].show_widget;
     }
 
-    void setShowWidget(unsigned cid,bool b) {
+    void setShowWidget(const std::string & cid,bool b) {
         m_params[cid].show_widget = b;
     }
 
 protected:
     ed::NodeId m_ID;
-    std::map<unsigned,ContextParam> m_params;
+    std::map<std::string,ContextParam> m_params;
 };
 
 class ResizeArea : public BaseNodeGui {
@@ -209,7 +219,7 @@ public:
 
     core::BaseNode::WPtr getNode() override { return m_node->getNode(); }
 
-    void draw(unsigned cid,NodeView * fw) override ;
+    void draw(const std::string & cid,NodeView * fw) override ;
 
     void drawHeader(NodeView * /*fw*/) override {}
 
@@ -219,9 +229,9 @@ public:
 
     void setMinimumSize(const ImVec2 & s) { m_minimum_size = s; }
 
-    void draw_links(unsigned ,NodeView * ) {}
+    void draw_links(const std::string & ,NodeView * ) override {}
 
-    void resizeAction(unsigned cid,NodeView * /*fw*/) override {
+    void resizeAction(const std::string & cid,NodeView * /*fw*/) override {
         ImGuiIO& io = ImGui::GetIO();
 
         auto it=m_node->m_params.find(cid);
@@ -270,11 +280,11 @@ public:
 //            m_node->resize(cid, size[0], size[1]);
     }
 
-    Vec2d getPosition(unsigned cid) const { return m_node->getPosition(cid); }
+    Vec2d getPosition(const std::string & cid) const { return m_node->getPosition(cid); }
 
-    Vec2d getSize(unsigned cid) const { return m_node->getSize(cid); }
+    Vec2d getSize(const std::string & cid) const { return m_node->getSize(cid); }
 
-    void setPosition(unsigned cid,double x,double y) override { m_node->setPosition(cid,x,y); }
+    void setPosition(const std::string & cid,double x,double y) override { m_node->setPosition(cid,x,y); }
 
     void selectAction(NodeView * /*fw*/) override {}
 

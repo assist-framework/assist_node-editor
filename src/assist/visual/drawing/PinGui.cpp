@@ -61,11 +61,10 @@ void LinkGui::draw_link(NodeView * fw) {
         float y_src;
         float y_dst;
 
-        unsigned cid = fw->getContextId();
+        const std::string & cid = fw->getContextId();
 
         float x_src;//
         float x_dst;//
-
 
 //        float x_dir = m_End.x - m_Start.x;
         if (m_Start.y < m_End.y) {

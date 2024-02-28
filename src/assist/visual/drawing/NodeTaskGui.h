@@ -14,7 +14,7 @@ public:
 
     NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node)
-//    , m_resize(this)
+    , m_resize(this)
     , m_task_hovered(NULL) {}
 
     virtual ~NodeTaskGui() { }
@@ -27,9 +27,9 @@ public:
 
     WidgetData::SPtr getWidget() override;
 
-    void draw_links(unsigned cid,NodeView * fw) override;
+    void draw_links(const std::string & cid,NodeView * fw) override;
 
-    void dragAction(unsigned cid,NodeView * /*fw*/) override {
+    void dragAction(const std::string & cid,NodeView * /*fw*/) override {
         auto pos = ed::GetNodePosition(getId());
         setPosition(cid,pos.x,pos.y);
     }
@@ -37,7 +37,7 @@ public:
     core::BaseNode::WPtr getNode() override { return m_node; }
 
     ResizeArea * getResize() override {
-//        return &m_resize;
+        return &m_resize;
         return NULL;
     }
 
@@ -48,7 +48,7 @@ public:
 private:
     core::TaskNode::WPtr m_node;
     float m_right_column;
-//    ResizeArea m_resize;
+    ResizeArea m_resize;
     core::LocalTask * m_task_hovered;
 };
 

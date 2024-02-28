@@ -220,7 +220,7 @@ void DataSignalNodeGui::drawPins(NodeView * fw) {
 //                                ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1]);
 }
 
-void DataSignalNodeGui::draw_links(unsigned, NodeView * n) {
+void DataSignalNodeGui::draw_links(const std::string & , NodeView * n) {
     auto owner = m_data.lock();
     if (!owner) return;
 
