@@ -4,8 +4,9 @@
 namespace assist::visual
 {
 
-ImColor DataNodeGui::getColor(NodeView * fw) {
-    return fw->p_data_color.getValue();
+Vec4f DataNodeGui::getColor(NodeView * fw) {
+    if (m_setColor) return m_color;
+    else return fw->p_data_color.getValue();
 }
 
 void DataNodeGui::drawHeader(NodeView * fw) {

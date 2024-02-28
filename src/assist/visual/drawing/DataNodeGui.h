@@ -45,7 +45,7 @@ public:
         setPosition(cid,pos.x,pos.y);
     }
 
-    ImColor getColor(NodeView *fw) override;
+    Vec4f getColor(NodeView *fw) override;
 
 //    void resizeAction(NodeView * /*fw*/) override {}
 

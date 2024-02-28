@@ -24,6 +24,7 @@
 #include <assist/visual/NodeInsight.h>
 #include <assist/visual/StyleEditor.h>
 #include <assist/visual/ContextSelection.h>
+#include <assist/visual/ParamEditor.h>
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
@@ -40,28 +41,14 @@ inline std::ostream& operator<<(std::ostream& out ,const ImRect& cam) {
     return out<<cam.Min.x<<" "<<cam.Min.y<<" "<<cam.Max.x<<" "<<cam.Max.y;
 }
 
-inline std::istream& operator>>(std::istream& in ,ImColor& c) {
-    float r,g,b,a;
-    in >> r;
-    in >> g;
-    in >> b;
-    in >> a;
-    c = ImColor(r,g,b,a);
-    return in;
-}
-
-inline std::ostream& operator<<(std::ostream& out ,const ImColor& c) {
-    return out<<c.Value.x<<" "<<c.Value.y<<" "<<c.Value.z<<" "<<c.Value.w;
-}
-
 namespace assist::visual {
 
 class NodeView : public BaseCustomGUI {
 public:
 
     Params<float> p_alpha;
-    Params<ImColor> p_task_color;
-    Params<ImColor> p_data_color;
+    Params<Vec4f> p_task_color;
+    Params<Vec4f> p_data_color;
     Params <ImRect> d_viewLocation;
     Params <float> p_resizePadding;
     Params <float> p_nodeRounding;
@@ -71,8 +58,8 @@ public:
 
     NodeView()
     : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
-    , p_task_color(initParams(&p_task_color,ImColor(40, 40, 40), "task_color","Task color"))
-    , p_data_color(initParams(&p_data_color,ImColor(100, 20, 20), "data_color","Data color"))
+    , p_task_color(initParams(&p_task_color,Vec4f(40, 40, 40), "task_color","Task color"))
+    , p_data_color(initParams(&p_data_color,Vec4f(100, 20, 20), "data_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
@@ -85,6 +72,7 @@ public:
     , m_nodeLayout(this)
     , m_styleEditor(this)
     , m_node_insight(this)
+    , m_param_editor(this)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -538,10 +526,8 @@ public:
             p_selectionWidth.setValue(MINIMUM_SPLITTER_WIDTH);
         }
 
-        m_styleEditor.draw(this);
-        ImGui::SameLine();
-        m_nodeLayout.draw(this);
-        m_contextSelection.draw(this);
+        m_styleEditor.draw(this);ImGui::SameLine();m_nodeLayout.draw(this);
+        m_contextSelection.draw(this);ImGui::SameLine(); m_param_editor.draw(this);
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
@@ -740,6 +726,7 @@ private:
     NodeLayout m_nodeLayout;
     StyleEditor m_styleEditor;
     NodeInsight m_node_insight;
+    ParamEditor m_param_editor;
 
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;

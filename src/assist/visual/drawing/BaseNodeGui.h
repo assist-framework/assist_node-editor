@@ -41,7 +41,9 @@ public:
 //        Vec2d widget_size;
     };
 
-    BaseNodeGui();
+    BaseNodeGui()
+    : m_ID(this)
+    , m_setColor(false) {}
 
     virtual ~BaseNodeGui() {
         ed::DeselectNode(m_ID);
@@ -59,7 +61,7 @@ public:
 
     virtual core::BaseNode::WPtr getNode() = 0;
 
-    virtual ImColor getColor(NodeView *fw) = 0;
+    virtual Vec4f getColor(NodeView *fw) = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
 
@@ -144,21 +146,50 @@ public:
         }
     }
 
+    void setColor(const Vec4f & c) {
+        m_setColor = true;
+        m_color = c;
+    }
+
+    void clearColor() {
+        m_setColor = false;
+    }
+
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     }
 
     void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+//        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+//            auto view_node = core::helper::TreeElement::create(getInternalDataName());
+//            view_node->setAttribute("context",it->first);
+//            view_node->setAttribute("position",it->second.position);
+//            view_node->setAttribute("size",it->second.size);
+//            currXmlElem->insertEndChild(view_node);
+//        }
+
+        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
+
+        const auto & p = m_params[""];
+        baseNodeGui->setAttribute("position",p.position);
+        baseNodeGui->setAttribute("size",p.size);
+        if (m_setColor) baseNodeGui->setAttribute("color",m_color);
+        if (! m_help.empty()) baseNodeGui->setAttribute("help",m_help.c_str());
+
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-            auto view_node = core::helper::TreeElement::create(getInternalDataName());
+            if (it->first.empty()) continue;
+
+            auto view_node = core::helper::TreeElement::create("Param");
             view_node->setAttribute("context",it->first);
             view_node->setAttribute("position",it->second.position);
             view_node->setAttribute("size",it->second.size);
-            currXmlElem->insertEndChild(view_node);
+            baseNodeGui->insertEndChild(view_node);
         }
+
+        currXmlElem->insertEndChild(baseNodeGui);
     }
 
-    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
+    inline void compatibility_loading(core::helper::TreeElement::SPtr loadedInternalData) {
         if (loadedInternalData->Attribute("context") == NULL) {
             std::cerr << "cannot read param without context" << std::endl;
             return;
@@ -178,6 +209,37 @@ public:
 
         m_params[cid].position = pos;
         m_params[cid].size = size;
+    }
+
+    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {        
+        if (loadedInternalData->Attribute("context") != NULL) {
+            compatibility_loading(loadedInternalData);
+            return;
+        }
+
+        auto & p = m_params[""];
+        loadedInternalData->getAttribute("position",p.position);
+        loadedInternalData->getAttribute("size",p.size);
+        if (loadedInternalData->Attribute("color")) {
+            loadedInternalData->getAttribute("color",m_color);
+            m_setColor = true;
+        }
+
+        if (loadedInternalData->Attribute("help")) {
+            loadedInternalData->getAttribute("help",m_help);
+        }
+
+        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
+            auto c = loadedInternalData->childs()[i];
+            if (c->Value() == "Param") {
+                std::string cid("");
+                c->getAttribute("context",cid);
+                auto & param = m_params[cid];
+                c->getAttribute("position",param.position);
+                c->getAttribute("size",param.size);
+            }
+        }
+
     }
 
     static inline ImRect ImRect_Expanded(const ImRect& rect, float x, float y) {
@@ -206,6 +268,9 @@ public:
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
+    Vec4f m_color;
+    bool m_setColor;
+    std::string m_help;
 };
 
 class ResizeArea : public BaseNodeGui {
@@ -215,7 +280,7 @@ public:
     : m_node(node)
     {}
 
-    ImColor getColor(NodeView *) override { return ImColor(0, 0, 0, 0); }
+    Vec4f getColor(NodeView *) override { return Vec4f(0, 0, 0, 0); }
 
     core::BaseNode::WPtr getNode() override { return m_node->getNode(); }
 

@@ -9,8 +9,6 @@
 
 namespace assist::visual {
 
-BaseNodeGui::BaseNodeGui()
-: m_ID(this) {}
 
 void ResizeArea::draw(const std::string & cid, NodeView * fw) {
     if (ed::IsNodeSelected(getId())) {
@@ -57,9 +55,10 @@ void ResizeArea::draw(const std::string & cid, NodeView * fw) {
 void BaseNodeGui::draw(const std::string & cid,NodeView * fw) {
     ContextParam & node_param = m_params[cid];
 
-    auto alpha = fw->p_alpha.getValue();
-    ed::PushStyleColor(ed::StyleColor_NodeBg, getColor(fw));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+//    auto alpha = fw->p_alpha.getValue();
+    Vec4f c = getColor(fw);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ed::BeginNode(m_ID);
 

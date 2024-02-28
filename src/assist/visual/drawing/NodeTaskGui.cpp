@@ -587,8 +587,9 @@ WidgetData::SPtr NodeTaskGui::getWidget() {
     return NULL;
 }
 
-ImColor NodeTaskGui::getColor(NodeView * fw) {
-    return fw->p_task_color.getValue();
+Vec4f NodeTaskGui::getColor(NodeView * fw) {
+    if (m_setColor) return m_color;
+    else return fw->p_task_color.getValue();
 }
 
 void NodeTaskGui::drawHeader(NodeView * fw) {

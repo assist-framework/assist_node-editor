@@ -23,7 +23,7 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    ImColor getColor(NodeView *fw) override;
+    Vec4f getColor(NodeView *fw) override;
 
     WidgetData::SPtr getWidget() override;
 

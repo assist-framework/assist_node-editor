@@ -46,10 +46,10 @@ void StyleEditor::draw(NodeView * view) {
     if (ImGui::DragFloat("Alpha", &view->p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f))
         view->p_alpha.endEdit();
 
-    if (ImGui::ColorEdit4("Task Color", &view->p_task_color.beginEdit().Value.x))
+    if (ImGui::ColorEdit4("Task Color", view->p_task_color.beginEdit().data()))
         view->p_task_color.endEdit();
 
-    if (ImGui::ColorEdit4("Data Color", &view->p_data_color.beginEdit().Value.x))
+    if (ImGui::ColorEdit4("Data Color", view->p_data_color.beginEdit().data()))
         view->p_data_color.endEdit();
 
     if (ImGui::DragFloat("Resize Padding", &view->p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f))

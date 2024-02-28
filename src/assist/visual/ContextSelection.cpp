@@ -46,7 +46,7 @@ void ContextSelection::showTabs() {
 }
 
 void ContextSelection::draw(NodeView *) {
-    if(ImGui::Button("Select Context")) {
+    if(ImGui::Button("Context")) {
         m_showContextSelection = true;
 //        m_select_context_id = m_context_id;
     }
