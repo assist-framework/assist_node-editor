@@ -27,6 +27,12 @@ void ParamEditor::draw(NodeView *) {
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
     selectedNodes.resize(nodeCount);
 
+    if (selectedNodes.size() == 1) {
+        BaseNodeGui * nodegui = selectedNodes[0].AsPointer<BaseNodeGui>();
+        if (nodegui && nodegui->isSetColor()) m_color=nodegui->getSetColor();
+    }
+
+
     if (ImGui::ColorEdit4("Task Color", m_color.data())) {
         for(auto node: selectedNodes) {
             BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();

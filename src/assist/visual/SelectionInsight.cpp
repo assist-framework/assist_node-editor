@@ -11,7 +11,7 @@ SelectionInsight::SelectionInsight(NodeView *)
     memset(m_filter,0,256);
 }
 
-void SelectionInsight::draw(NodeView * view) {
+void SelectionInsight::draw(visual::MainWindow * mw,NodeView * view) {
     if (m_widget){
         if (m_height_selection==0) {
             m_height_selection = ImGui::GetContentRegionAvail().y*0.6;
@@ -26,7 +26,7 @@ void SelectionInsight::draw(NodeView * view) {
         ImGui::EndChild();
 
         ImGui::BeginChild("WidgetInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, m_bottom_height_selection),true);
-            showWidget(view);
+            showWidget(mw);
         ImGui::EndChild();
     } else {
         ImGui::BeginChild("SelectionInsight", ImVec2(ImGui::GetContentRegionAvail().x-5, ImGui::GetContentRegionAvail().y),true);
@@ -54,6 +54,8 @@ void SelectionInsight::showSelection(NodeView * view) {
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
             ImColor(100,000,100), ImGui::GetTextLineHeight() * 0.25f);
+
+    if (filter.size()) ImGui::SetNextItemOpen(true);
 
     ImGui::Spacing(); ImGui::SameLine();
     if (ImGui::TreeNode("Nodes")) {
@@ -103,6 +105,8 @@ void SelectionInsight::showSelection(NodeView * view) {
         if (fit_to_new_selection) {
             ed::NavigateToSelection();
         }
+    } else {
+        memset(m_filter,0,256);
     }
 
     ImGui::GetWindowDrawList()->AddRectFilled(
@@ -127,14 +131,14 @@ void SelectionInsight::showSelection(NodeView * view) {
 //        }
 
         if (ImGui::TreeNode(node->getName().c_str())) {
-            auto w = MenuNodeFactory::draw_as_tree(nodegui->getNode());
+            auto w = ActionMenuFactory::draw_as_tree(nodegui->getNode());
             if (w) m_widget = w;
             ImGui::TreePop();
         }
     }
 }
 
-void SelectionInsight::showWidget(NodeView * view) {
+void SelectionInsight::showWidget(visual::MainWindow * mw) {
     float x = ImGui::GetContentRegionAvail().x-40;
 
     if (!m_widget->isValid()) {
@@ -147,7 +151,7 @@ void SelectionInsight::showWidget(NodeView * view) {
     ImGui::SameLine();
     ImGui::SetCursorPosX(x);
     if (ImGui::Button("[]")) {
-        view->addPopupWidgets(m_widget);
+        mw->addPopupWidget(m_widget);
         m_widget = NULL;
         return;
     }

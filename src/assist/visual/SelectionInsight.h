@@ -29,11 +29,11 @@ public:
 
     SelectionInsight(NodeView *);
 
-    void draw(NodeView *);
+    void draw(MainWindow *mw, NodeView *);
 
     void showSelection(NodeView * view);
 
-    void showWidget(NodeView *);
+    void showWidget(visual::MainWindow * mw);
 
 private:
     float m_height_selection,m_bottom_height_selection;

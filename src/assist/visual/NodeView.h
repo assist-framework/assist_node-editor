@@ -420,7 +420,7 @@ public:
         ed::EndDelete();
     }
 
-    void contextMenu() {
+    void actionContextMenu() {
         bool open = false;
         ed::Suspend();
 
@@ -472,15 +472,13 @@ public:
         }
 
         ImGui::PopStyleVar();
-
         ed::Resume();
     }
 
 
 
-    void nodeMenu() {
+    void actionNodeMenu(MainWindow * mw) {
         ed::Suspend();
-
 
         if (ed::ShowNodeContextMenu(&m_contextNodeId)) {
             ImGui::OpenPopup("Node Menu");
@@ -501,19 +499,47 @@ public:
             ImGui::Text("%s",node->getName().c_str());
             ImGui::Separator();
 
-
-
-
-            auto w = MenuNodeFactory::draw_as_tree(node);
-            if (w) m_popup_widget.push_back(w);
-
-
+            auto w = ActionMenuFactory::draw_as_tree(node);
+            if (w) mw->addPopupWidget(w);
 
             ImGui::EndPopup();
-        } else memset(m_buffer,0,256);
+        }
 
         ImGui::PopStyleVar();
+        ed::Resume();
 
+    }
+
+
+    void actionPinMenu(MainWindow * mw) {
+        ed::Suspend();
+
+        if (ed::ShowPinContextMenu(&m_contextPinId)) {
+            ImGui::OpenPopup("Pin Menu");
+        }
+
+        ed::Resume();
+
+        GuiPinData * pin_gui = m_contextPinId.AsPointer<GuiPinData>();
+        if (pin_gui == NULL) return;
+
+        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable().lock();
+        if (pin == NULL) return;
+
+        ed::Suspend();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
+        if (ImGui::BeginPopup("Pin Menu")) {
+            ImGui::Text("%s",pin->getName().c_str());
+            ImGui::Separator();
+
+            auto w = ActionMenuFactory::draw_as_tree(pin);
+            if (w) mw->addPopupWidget(w);
+
+            ImGui::EndPopup();
+        }
+
+        ImGui::PopStyleVar();
         ed::Resume();
     }
 
@@ -521,7 +547,7 @@ public:
         return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     }
 
-    inline void ShowMenu() {
+    inline void ShowMenu(visual::MainWindow * mw) {
         if(ImGui::Button("Hide")) {
             p_selectionWidth.setValue(MINIMUM_SPLITTER_WIDTH);
         }
@@ -541,7 +567,7 @@ public:
 //        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
 
-        m_selectionPane.draw(this);
+        m_selectionPane.draw(mw,this);
     }
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
@@ -584,10 +610,8 @@ public:
         }
     }
 
-    void draw() override {
+    void draw(MainWindow * mw) override {
         auto timer = core::helper::AdvancedTimer::stepBegin("Node view");
-
-        showPopup();
 
         ImGui::BeginChild("NodeView");
 
@@ -602,7 +626,7 @@ public:
 
         ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
         if (p_selectionWidth.getValue()>MINIMUM_SPLITTER_WIDTH) {
-            ShowMenu();
+            ShowMenu(mw);
         }
         ImGui::EndChild();
 
@@ -626,8 +650,11 @@ public:
         handleViewResetPosition();
         ed::Begin("Node editor");
             showNodes();
-            contextMenu();
-            nodeMenu();
+
+            actionPinMenu(mw);
+            actionNodeMenu(mw);
+            actionContextMenu();
+
             mouseClickPorts();
             menuDelete();
             m_nodeLayout.node_draw(this);
@@ -680,33 +707,6 @@ public:
         return m_contextSelection.getCid();
     }
 
-    inline void addPopupWidgets(BaseWidgetData::SPtr w) {
-        m_popup_widget.push_back(w);
-    }
-
-    void showPopup() {
-        std::vector<unsigned> toErase;
-
-        for (unsigned it=0;it<m_popup_widget.size();it++) {
-            if (! m_popup_widget[it]->isValid()) {
-                toErase.push_back(it);
-                continue;
-            }
-
-            ImGui::PushID(m_popup_widget[it].get());
-            bool open = true;
-            if (ImGui::Begin(m_popup_widget[it]->getPathName().c_str(), &open)) {
-                m_popup_widget[it]->draw_widget(ImGui::GetContentRegionAvail().x,ImGui::GetContentRegionAvail().y);
-            }
-            ImGui::End();
-            ImGui::PopID();
-
-            if (!open) toErase.push_back(it);
-        }
-
-        for (int i=toErase.size()-1;i>=0;i--) m_popup_widget.erase(m_popup_widget.begin()+toErase[i]);
-    }
-
     inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
         return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
     }
@@ -730,10 +730,9 @@ private:
 
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;
+    ed::PinId m_contextPinId;
 
     char m_buffer[256];
-
-    std::vector<BaseWidgetData::SPtr> m_popup_widget;
 };
 
 }

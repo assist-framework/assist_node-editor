@@ -151,9 +151,11 @@ public:
         m_color = c;
     }
 
-    void clearColor() {
-        m_setColor = false;
-    }
+    inline bool isSetColor() { return m_setColor; }
+
+    inline const Vec4f & getSetColor() { return m_color; }
+
+    inline void clearColor() { m_setColor = false; }
 
     static inline ImRect ImGui_GetItemRect() {
         return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());

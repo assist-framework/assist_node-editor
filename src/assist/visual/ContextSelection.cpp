@@ -163,7 +163,9 @@ void ContextSelection::draw(NodeView *) {
             }
 
             ImGui::SameLine();
-            ImGui::Text("%s",tn->getName().c_str());
+            bool s = true;
+            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(tn->getName().c_str(),&s);
+            else ImGui::Text("%s",tn->getName().c_str());
             ImGui::PopID();
         }
 
@@ -185,8 +187,20 @@ void ContextSelection::draw(NodeView *) {
             }
 
             ImGui::SameLine();
-            ImGui::Text("%s",bn->getName().c_str());
+
+            bool s = true;
+            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(bn->getName().c_str(),&s);
+            else ImGui::Text("%s",bn->getName().c_str());
             ImGui::PopID();
+        }
+    } else {
+        if (same_line) ImGui::Separator();
+
+        for(auto node: selectedNodes) {
+            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            if (!nodegui) continue;
+            bool s = true;
+            ImGui::Selectable(nodegui->getNode().lock()->getName().c_str(),&s);
         }
     }
 
