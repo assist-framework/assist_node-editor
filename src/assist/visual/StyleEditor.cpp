@@ -43,9 +43,6 @@ void StyleEditor::draw(NodeView * view) {
 
     ImGui::Spacing();
 
-    if (ImGui::DragFloat("Alpha", &view->p_alpha.beginEdit(), 0.01f, 0.0f, 1.0f))
-        view->p_alpha.endEdit();
-
     if (ImGui::ColorEdit4("Task Color", view->p_task_color.beginEdit().data()))
         view->p_task_color.endEdit();
 

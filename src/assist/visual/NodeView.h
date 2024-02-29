@@ -46,7 +46,6 @@ namespace assist::visual {
 class NodeView : public BaseCustomGUI {
 public:
 
-    Params<float> p_alpha;
     Params<Vec4f> p_task_color;
     Params<Vec4f> p_data_color;
     Params <ImRect> d_viewLocation;
@@ -57,9 +56,8 @@ public:
     Params <float> p_selectionWidth;
 
     NodeView()
-    : p_alpha(initParams(&p_alpha,0.95f, "alpha","alpha style"))
-    , p_task_color(initParams(&p_task_color,Vec4f(40, 40, 40), "task_color","Task color"))
-    , p_data_color(initParams(&p_data_color,Vec4f(100, 20, 20), "data_color","Data color"))
+    : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
+    , p_data_color(initParams(&p_data_color,Vec4f(0.4, 0.08, 0.08, 0.9), "data_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))

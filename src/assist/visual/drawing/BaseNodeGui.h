@@ -282,7 +282,7 @@ public:
     : m_node(node)
     {}
 
-    Vec4f getColor(NodeView *) override { return Vec4f(0, 0, 0, 0); }
+    Vec4f getColor(NodeView * fw) override { return m_node->getColor(fw); }
 
     core::BaseNode::WPtr getNode() override { return m_node->getNode(); }
 

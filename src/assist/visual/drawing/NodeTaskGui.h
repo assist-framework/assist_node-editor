@@ -38,7 +38,7 @@ public:
 
     ResizeArea * getResize() override {
         return &m_resize;
-        return NULL;
+//        return NULL;
     }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
