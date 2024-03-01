@@ -32,7 +32,7 @@ public:
         ImGui::SameLine(0);
 
 
-        ImGui::SetCursorPosX(posX + (size - calc) * 0.5 - 10);
+        ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
@@ -42,7 +42,7 @@ public:
         ImGui::SameLine(0);
 
         ImGui::SetCursorPosY(initY);
-        ImGui::SetCursorPosX(posX + size - PIN_RIGHT_SHIFT);
+        ImGui::SetCursorPosX(posX + size - 25);
 
         if (owner->isLocalValid()) pin_out->draw(fw,true,INVALID_ALPHA);
         else pin_out->draw(fw,true,VALID_ALPHA);
