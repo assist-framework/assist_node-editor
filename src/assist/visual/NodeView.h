@@ -52,7 +52,6 @@ public:
     Params <float> p_resizePadding;
     Params <float> p_nodeRounding;
     Params <float> p_borderWidth;
-
     Params <float> p_selectionWidth;
 
     NodeView()
@@ -62,9 +61,10 @@ public:
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
     , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
-    , p_selectionWidth(initParams(&p_selectionWidth, 200.0f, "selectionWidth", "Resize padding"))
+    , p_selectionWidth(initParams(&p_selectionWidth, 3.0f, "selectionWidth", "Resize padding"))
     , m_reset_view_later(0)
     , m_save_view(true)
+    , m_menuWidth(200.0)
     , m_selectionPane(this)
     , m_contextSelection(this)
     , m_nodeLayout(this)
@@ -87,6 +87,10 @@ public:
         m_reset_view_later = 5;
 
         memset(m_buffer,0,256);
+
+        ed::SetCurrentEditor(m_Editor);
+        auto& editorStyle = ed::GetStyle();
+        editorStyle.Colors[ed::StyleColor_NodeBg] = ImVec4(0,0,0,0);
     }
 
     ~NodeView()
@@ -550,8 +554,12 @@ public:
 
     inline void ShowMenu(visual::MainWindow * mw) {
         if(ImGui::Button("Hide")) {
-            p_selectionWidth.setValue(MINIMUM_SPLITTER_WIDTH);
+            m_menuWidth = MINIMUM_SPLITTER_WIDTH;
         }
+
+        ImGui::SameLine();
+        ImGui::Checkbox("Save view",&m_save_view);
+
 
         m_styleEditor.draw(this);ImGui::SameLine();m_nodeLayout.draw(this);
         m_contextSelection.draw(this);ImGui::SameLine(); m_param_editor.draw(this);
@@ -561,13 +569,10 @@ public:
         }
 
         ImGui::SameLine();
-        if(ImGui::Button("Reload view")) {
-            m_reset_view_later = 1;
+        if(ImGui::Button("Fit selection")) {
+//            m_reset_view_later = 1;
+            ed::NavigateToSelection(true);
         }
-
-//        ImGui::SameLine();
-        ImGui::Checkbox("Save view",&m_save_view);
-
 
         ImGui::Checkbox("Show Signals",&m_show_signals);
         ImGui::Checkbox("Show Data",&m_show_data_links);
@@ -623,21 +628,12 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        if (m_contextSelection.contextChanged()) {
-            ed::NavigateToContent();
-        }
+        m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_menuWidth;
+        Splitter("##Splitter", true, 4.0f, &m_menuWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
 
-        m_rightPaneWidth = ImGui::GetWindowWidth()-100-p_selectionWidth.getValue();
-        float v=p_selectionWidth.getValue();
-        Splitter("##Splitter", true, 4.0f, &v, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
-        if (v!=p_selectionWidth.getValue()) {
-            p_selectionWidth.setValue(v);
-        }
+        ImGui::BeginChild("Selection", ImVec2(m_menuWidth, 0), false);
+        if (m_menuWidth>MINIMUM_SPLITTER_WIDTH) ShowMenu(mw);
 
-        ImGui::BeginChild("Selection", ImVec2(p_selectionWidth.getValue(), 0), false);
-        if (p_selectionWidth.getValue()>MINIMUM_SPLITTER_WIDTH) {
-            ShowMenu(mw);
-        }
         ImGui::EndChild();
 
 
@@ -674,6 +670,8 @@ public:
 
         processActions();
         testKeys();
+
+        m_contextSelection.posDrawContextSelection();
 
         ImGui::EndChild();
 
@@ -729,9 +727,9 @@ private:
 
     ax::NodeEditor::EditorContext* m_Editor;
 
-    unsigned m_reset_view_later;
+    unsigned m_reset_view_later;    
     bool m_save_view;
-    float m_rightPaneWidth;
+    float m_menuWidth, m_rightPaneWidth;
 
     SelectionInsight m_selectionPane;
     ContextSelection m_contextSelection;

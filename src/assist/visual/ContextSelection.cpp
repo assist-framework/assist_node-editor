@@ -12,7 +12,6 @@ ContextSelection::ContextSelection(NodeView * )
 {}
 
 void ContextSelection::showTabs() {
-    m_context_changed = false;
     std::set<std::string> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
         DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
@@ -47,8 +46,9 @@ void ContextSelection::showTabs() {
 
 }
 
-void ContextSelection::draw(NodeView *) {
+void ContextSelection::draw(NodeView *) {    
     m_context_changed = false;
+
     if(ImGui::Button("Context")) {
         m_showContextSelection = true;
 //        m_select_context_id = m_context_id;
@@ -80,17 +80,6 @@ void ContextSelection::draw(NodeView *) {
     if (ImGui::InputText("Context",m_buffer,255)) {
         m_edited = true;
     }
-
-//    ImGui::SameLine();
-
-
-
-//    if (!m_context_id.empty()) {
-//        if (ImGui::Button("Rename")) {
-
-//            m_edited = false;
-//        }
-//    }
 
     std::vector<ed::NodeId> selectedNodes;
     selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -174,15 +163,16 @@ void ContextSelection::draw(NodeView *) {
 
         ImGui::Separator();
 
-        for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
-            core::BaseNode::SPtr bn = (*it);
-
-            BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>().lock();
+        for(auto node: selectedNodes) {
+            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
             if (!nodegui) continue;
             bool b = nodegui->isInContext(m_context_id);
             if (b) continue;
 
-            ImGui::PushID(nodegui.get());
+            core::BaseNode::SPtr basenode = nodegui->getNode().lock();
+            if (!basenode) continue;
+
+            ImGui::PushID(nodegui);
             std::stringstream ss;
             ss << "##" << nodegui;
             if (ImGui::Checkbox(ss.str().c_str(), &b)) {
@@ -192,8 +182,29 @@ void ContextSelection::draw(NodeView *) {
             ImGui::SameLine();
 
             bool s = true;
-            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(bn->getName().c_str(),&s);
-            else ImGui::Text("%s",bn->getName().c_str());
+            ImGui::Selectable(basenode->getName().c_str(),&s);
+
+            ImGui::PopID();
+        }
+
+        for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
+            core::BaseNode::SPtr bn = (*it);
+
+            BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>().lock();
+            if (!nodegui) continue;
+            bool b = nodegui->isInContext(m_context_id);
+            if (b) continue;
+            if (ed::IsNodeSelected(nodegui->getId())) continue;
+
+            ImGui::PushID(nodegui.get());
+            std::stringstream ss;
+            ss << "##" << nodegui;
+            if (ImGui::Checkbox(ss.str().c_str(), &b)) {
+                nodegui->addToContext(std::string(""),m_context_id);
+            }
+
+            ImGui::SameLine();
+            ImGui::Text("%s",bn->getName().c_str());
             ImGui::PopID();
         }
     } else {
@@ -208,6 +219,33 @@ void ContextSelection::draw(NodeView *) {
     }
 
     ImGui::End();
+}
+
+void ContextSelection::posDrawContextSelection() {
+    if (m_context_changed) {
+        std::vector<ed::NodeId> selectedNodes;
+        selectedNodes.resize(ed::GetSelectedObjectCount());
+        int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+        selectedNodes.resize(nodeCount);
+
+        bool empty_selection = true;
+
+//        std::vector<BaseNodeGui *> deselect;
+        for(auto node: selectedNodes) {
+            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            if (!nodegui) continue;
+
+            if (nodegui->isInContext(m_context_id)) empty_selection = false;
+//            else deselect.push_back(nodegui);
+        }
+
+        if (empty_selection) ed::NavigateToContent(false);
+        else {
+//            for(auto node: deselect) ed::DeselectNode(node->getId());
+            ed::NavigateToSelection(false);
+//            for(auto node: deselect) ed::SelectNode(node->getId());
+        }
+    }
 }
 
 }

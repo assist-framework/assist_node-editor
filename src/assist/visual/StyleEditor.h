@@ -15,7 +15,7 @@ public:
 
 private:
     bool m_showStyleEditor;
-    bool m_styleEditorChanded;
+//    bool m_styleEditorChanded;
 };
 
 }

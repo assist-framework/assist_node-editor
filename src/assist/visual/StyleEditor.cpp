@@ -3,17 +3,9 @@
 
 namespace assist::visual {
 
-StyleEditor::StyleEditor(NodeView * view)
+StyleEditor::StyleEditor(NodeView * /*view*/)
 : m_showStyleEditor(false)
-, m_styleEditorChanded(false) {
-    view->p_nodeRounding.addCallback([this](){
-        m_styleEditorChanded = true;
-    });
-    view->p_borderWidth.addCallback([this](){
-        m_styleEditorChanded = true;
-    });
-
-}
+{}
 
 void StyleEditor::draw(NodeView * view) {
     if(ImGui::Button("Edit Style")) {
@@ -21,12 +13,9 @@ void StyleEditor::draw(NodeView * view) {
     }
 
     auto& editorStyle = ed::GetStyle();
-    if(m_styleEditorChanded)
-    {
-        editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();
-        editorStyle.NodeRounding = view->p_nodeRounding.getValue();
-        m_styleEditorChanded = false;
-    }
+    editorStyle.NodeRounding = view->p_nodeRounding.getValue();
+    editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();
+    editorStyle.SelectedNodeBorderWidth = view->p_selectionWidth.getValue();
 
     if (!m_showStyleEditor) return;
 
@@ -43,33 +32,42 @@ void StyleEditor::draw(NodeView * view) {
 
     ImGui::Spacing();
 
-    if (ImGui::ColorEdit4("Task Color", view->p_task_color.beginEdit().data()))
+    if (ImGui::ColorEdit4("Task Color", view->p_task_color.beginEdit().data())) {
         view->p_task_color.endEdit();
+    }
 
-    if (ImGui::ColorEdit4("Data Color", view->p_data_color.beginEdit().data()))
+    if (ImGui::ColorEdit4("Data Color", view->p_data_color.beginEdit().data())) {
         view->p_data_color.endEdit();
+    }
 
-    if (ImGui::DragFloat("Resize Padding", &view->p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f))
+    if (ImGui::DragFloat("Resize Padding", &view->p_resizePadding.beginEdit(), 0.1f, 0.0f, 40.0f)) {
         view->p_resizePadding.endEdit();
+    }
 
-    if (ImGui::DragFloat("Node Rounding", &view->p_nodeRounding.beginEdit(), 0.1f, 0.0f, 40.0f))
+    if (ImGui::DragFloat("Node Rounding", &view->p_nodeRounding.beginEdit(), 0.1f, 0.0f, 40.0f)) {
         view->p_nodeRounding.endEdit();
+    }
 
-    if (ImGui::DragFloat("Border Width", &view->p_borderWidth.beginEdit(), 0.02f, 0.0f, 15.0f))
+    if (ImGui::DragFloat("Border Width", &view->p_borderWidth.beginEdit(), 0.02f, 0.0f, 15.0f)) {
         view->p_borderWidth.endEdit();
+    }
 
 //        ImGui::DragFloat4("Node Padding", &editorStyle.NodePadding.x, 0.1f, 0.0f, 40.0f);
     ImGui::DragFloat("Hovered Node Border Width", &editorStyle.HoveredNodeBorderWidth, 0.1f, 0.0f, 15.0f);
-    ImGui::DragFloat("Selected Node Border Width", &editorStyle.SelectedNodeBorderWidth, 0.1f, 0.0f, 15.0f);
+    if (ImGui::DragFloat("Selected Node Border Width", &view->p_selectionWidth.beginEdit(), 0.1f, 0.0f, 15.0f)) {
+        view->p_selectionWidth.endEdit();
+    }
+
+
     ImGui::DragFloat("Pin Rounding", &editorStyle.PinRounding, 0.1f, 0.0f, 40.0f);
     ImGui::DragFloat("Pin Border Width", &editorStyle.PinBorderWidth, 0.1f, 0.0f, 15.0f);
     ImGui::DragFloat("Link Strength", &editorStyle.LinkStrength, 1.0f, 0.0f, 500.0f);
     //ImVec2  SourceDirection;
     //ImVec2  TargetDirection;
     ImGui::DragFloat("Scroll Duration", &editorStyle.ScrollDuration, 0.001f, 0.0f, 2.0f);
-    ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
-    ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
-    ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
+//    ImGui::DragFloat("Flow Marker Distance", &editorStyle.FlowMarkerDistance, 1.0f, 1.0f, 200.0f);
+//    ImGui::DragFloat("Flow Speed", &editorStyle.FlowSpeed, 1.0f, 1.0f, 2000.0f);
+//    ImGui::DragFloat("Flow Duration", &editorStyle.FlowDuration, 0.001f, 0.0f, 5.0f);
     //ImVec2  PivotAlignment;
     //ImVec2  PivotSize;
     //ImVec2  PivotScale;

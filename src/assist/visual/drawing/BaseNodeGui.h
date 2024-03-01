@@ -120,6 +120,8 @@ public:
     }
 
     inline bool isInContext(const std::string & cid) const {
+        if (cid.empty()) return true;
+
         auto it=m_params.find(cid);
         return it!=m_params.cend();
     }

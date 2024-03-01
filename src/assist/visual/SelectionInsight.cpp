@@ -123,7 +123,7 @@ void SelectionInsight::showSelection(NodeView * view) {
         auto node = nodegui->getNode().lock();
         if (!node) continue;
 
-        if (! nodegui->isInContext(view->getContextId())) continue;
+//        if (! nodegui->isInContext(view->getContextId())) continue;
 
 //        if (!filter.empty()) {
 //            auto match = to_lower(node->getName()).find(filter);
