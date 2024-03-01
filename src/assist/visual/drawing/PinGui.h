@@ -15,7 +15,7 @@ class LinkGui;
 class Connectable : public core::Base {
 public:
 
-    virtual core::BaseConnectable::WPtr getBaseConnectable() = 0;
+    virtual core::BaseConnectable::WPtr getBaseConnectable(bool type) = 0;
 
     virtual bool canConnect(bool type, Connectable * c) = 0;
 
@@ -265,8 +265,9 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
-        return m_owner;
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return m_owner;
+        else return core::BaseConnectable::WPtr();
     }
 
     float draw(NodeView * fw,unsigned ) override {
@@ -354,8 +355,9 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
-        return m_owner;
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return core::BaseConnectable::WPtr();
+        else return m_owner;
     }
 
     float draw(NodeView * fw,unsigned size) override {

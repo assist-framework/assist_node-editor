@@ -231,12 +231,17 @@ void NodeInsight::showPinInsights() {
     {
         Connectable * c = pin->getOwner();
         std::stringstream msg;
-        msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo()) << std::endl;
+
+        core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable(pin->type()).lock();
+
+        msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
+        if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data))
+            msg << "(" << d->getNumberOfModification() << ")" << std::endl;
+        else msg << std::endl;
+
         msg << "****************************" << std::endl;
 
-        core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable().lock();
 
-//        if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data)) {
 //            msg << d->getValueString();
 //            msg << "****************************" << std::endl;
 //        } else if (auto l = std::dynamic_pointer_cast<core::BaseDataLink>(data)) {
@@ -245,7 +250,6 @@ void NodeInsight::showPinInsights() {
 //                msg << "****************************" << std::endl;
 //            }
 //        }
-
 
         if (auto sig = std::dynamic_pointer_cast<core::SignalHandler>(data)) {
             for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {

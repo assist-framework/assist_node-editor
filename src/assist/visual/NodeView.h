@@ -12,7 +12,6 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/drawing/DataSignalNodeGui.h>
 
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
@@ -465,10 +464,6 @@ public:
                         NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         t->internalData().set<BaseNodeGui>(gui);
-                    } else if (core::BaseDataSignalNode::SPtr t = std::dynamic_pointer_cast<core::BaseDataSignalNode>(node)) {
-                        DataSignalNodeGui::SPtr gui = DataSignalNodeGui::SPtr(new DataSignalNodeGui(t));
-                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                        t->internalData().set<BaseNodeGui>(gui);
                     }
                 }
             }
@@ -528,7 +523,7 @@ public:
         GuiPinData * pin_gui = m_contextPinId.AsPointer<GuiPinData>();
         if (pin_gui == NULL) return;
 
-        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable().lock();
+        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable(pin_gui->type()).lock();
         if (pin == NULL) return;
 
         ed::Suspend();
@@ -602,9 +597,6 @@ public:
                     (*it)->internalData().set<BaseNodeGui>(gui);
                 } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(*it)) {
                     gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
-                    (*it)->internalData().set<BaseNodeGui>(gui);
-                } else if (auto n = std::dynamic_pointer_cast<core::BaseDataSignalNode>(*it)) {
-                    gui = DataSignalNodeGui::SPtr(new DataSignalNodeGui(n));
                     (*it)->internalData().set<BaseNodeGui>(gui);
                 }
             }

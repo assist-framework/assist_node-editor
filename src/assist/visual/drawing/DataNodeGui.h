@@ -51,7 +51,7 @@ public:
 
 //    void selectAction(NodeView * /*fw*/) override {}
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
+    core::BaseConnectable::WPtr getBaseConnectable(bool ) override {
         return m_data;
     }
 

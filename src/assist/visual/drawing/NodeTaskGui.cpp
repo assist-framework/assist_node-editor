@@ -20,12 +20,15 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        bool connected = owner->isConnected();
-        int alpha = INVALID_ALPHA;
-        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+//        int alpha = INVALID_ALPHA;
+//        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+        bool isConnected = owner->isConnected();
 
         float posX = ImGui::GetCursorPosX();
-        pin_in->draw(fw,connected,alpha);
+        if (!isConnected) pin_in->draw(fw,false,INVALID_ALPHA);
+        else if (owner->isLocalValid()) pin_in->draw(fw,true,VALID_ALPHA);
+        else pin_in->draw(fw,owner->isConnected(),INVALID_ALPHA);
+
         ImGui::SameLine(0);
 
 
@@ -39,8 +42,10 @@ public:
         ImGui::SameLine(0);
 
         ImGui::SetCursorPosY(initY);
-        ImGui::SetCursorPosX(posX + size - 42);
-        pin_out->draw(fw,owner->isConnected(),alpha);
+        ImGui::SetCursorPosX(posX + size - PIN_RIGHT_SHIFT);
+
+        if (owner->isLocalValid()) pin_out->draw(fw,true,INVALID_ALPHA);
+        else pin_out->draw(fw,true,VALID_ALPHA);
 
         return calc;
     }
@@ -49,7 +54,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
+    core::BaseConnectable::WPtr getBaseConnectable(bool /*type*/) override {
         return m_owner;
     }
 
@@ -59,6 +64,7 @@ public:
             if(!owner) return false;
             return owner->canConnect(c->getTypeInfo());
         } else {
+
             return false;
         }
     }
@@ -68,7 +74,7 @@ public:
             auto owner = m_owner.lock();
             if(!owner) return ;
 
-            auto d = c->getBaseConnectable().lock();
+            auto d = c->getBaseConnectable(!type).lock();
             if(d) owner->connect(d.get());
         } else {
 //            if (c->canHandleConnection())
@@ -80,7 +86,7 @@ public:
         if (type) {
             auto owner = m_owner.lock();
             if(!owner) return ;
-            auto d = c->getBaseConnectable().lock();
+            auto d = c->getBaseConnectable(!type).lock();
 
             if (d) owner->disconnect(d.get());
         } else {
@@ -120,8 +126,9 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
-        return m_owner;
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return m_owner;
+        else return core::BaseConnectable::WPtr();
     }
 
     float draw(NodeView * fw,unsigned ) override {
@@ -186,7 +193,7 @@ public:
 
     bool canConnect(bool type,Connectable * c) override {
         if (! type) return false;
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(false).lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
@@ -199,7 +206,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(false).lock();
         if (d) owner->connect(d.get());
     }
 
@@ -209,7 +216,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(false).lock();
         if (d) owner->disconnect(d.get());
     }
 
@@ -234,8 +241,9 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
-        return core::BaseDataContainer::WPtr();
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return core::BaseDataContainer::WPtr();
+        else return m_owner;
     }
 
     float draw(NodeView * fw,unsigned size) override {
@@ -266,7 +274,7 @@ public:
 
     bool canConnect(bool type, Connectable * c) override {
         if (type) return false;
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(true).lock();
         if (! d) return false;
         auto owner = m_owner.lock();
         if(!owner) return false;
@@ -279,7 +287,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(true).lock();
         if (d) owner->connect(d.get());
     }
 
@@ -289,7 +297,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(true).lock();
         if (d) owner->disconnect(d.get());
     }
 
@@ -345,7 +353,10 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_type_info; }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override { return m_owner; }
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return core::BaseConnectable::WPtr();
+        else return m_owner;
+    }
 
     bool canConnect(bool , Connectable * ) override { return false; }
 
@@ -398,7 +409,8 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable() override {
+    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+        if (type) return m_owner;
         return core::BaseDataContainer::WPtr();
     }
 
@@ -417,7 +429,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(false).lock();
         if (d) owner->connect(d.get());
     }
 
@@ -427,7 +439,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return ;
 
-        auto d = c->getBaseConnectable().lock();
+        auto d = c->getBaseConnectable(false).lock();
         if (d) owner->disconnect(d.get());
         else owner->disconnect(NULL);
     }
@@ -507,8 +519,9 @@ public:
        return m_type_info;
    }
 
-   core::BaseConnectable::WPtr getBaseConnectable() override {
-       return core::BaseDataContainer::WPtr();
+   core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+       if (type) return m_owner;
+       else return core::BaseDataContainer::WPtr();
    }
 
    bool canConnect(bool type, Connectable * c) override {
@@ -527,7 +540,7 @@ public:
        auto owner = m_owner.lock();
        if(!owner) return ;
 
-       auto d = c->getBaseConnectable().lock();
+       auto d = c->getBaseConnectable(false).lock();
        if (d) owner->connect(d.get());
    }
 
@@ -537,7 +550,7 @@ public:
        auto owner = m_owner.lock();
        if(!owner) return ;
 
-       auto d = c->getBaseConnectable().lock();
+       auto d = c->getBaseConnectable(false).lock();
        if (d) owner->disconnect(d.get());
        owner->disconnect(NULL);
    }
