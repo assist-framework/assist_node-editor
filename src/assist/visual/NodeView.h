@@ -71,6 +71,9 @@ public:
     , m_styleEditor(this)
     , m_node_insight(this)
     , m_param_editor(this)
+    , m_show_data_links(true)
+    , m_show_signals(true)
+    , m_show_tasks(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -565,6 +568,11 @@ public:
 //        ImGui::SameLine();
         ImGui::Checkbox("Save view",&m_save_view);
 
+
+        ImGui::Checkbox("Show Signals",&m_show_signals);
+        ImGui::Checkbox("Show Data",&m_show_data_links);
+        ImGui::Checkbox("Show Tasks",&m_show_tasks);
+
         m_selectionPane.draw(mw,this);
     }
 
@@ -615,6 +623,10 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
+        if (m_contextSelection.contextChanged()) {
+            ed::NavigateToContent();
+        }
+
         m_rightPaneWidth = ImGui::GetWindowWidth()-100-p_selectionWidth.getValue();
         float v=p_selectionWidth.getValue();
         Splitter("##Splitter", true, 4.0f, &v, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
@@ -657,8 +669,6 @@ public:
             menuDelete();
             m_nodeLayout.node_draw(this);
         ed::End();
-
-
 
         m_node_insight.draw(this);
 
@@ -709,6 +719,10 @@ public:
         return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
     }
 
+    bool show_data_links() { return m_show_data_links; }
+    bool show_signals() { return m_show_signals; }
+    bool show_tasks() { return m_show_tasks; }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
@@ -731,6 +745,10 @@ private:
     ed::PinId m_contextPinId;
 
     char m_buffer[256];
+
+    bool m_show_data_links;
+    bool m_show_signals;
+    bool m_show_tasks;
 };
 
 }

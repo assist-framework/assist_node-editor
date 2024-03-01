@@ -8,9 +8,11 @@ ContextSelection::ContextSelection(NodeView * )
 //, m_select_context_id(m_context_id)
 , m_showContextSelection(false)
 , m_edited(false)
+, m_context_changed(false)
 {}
 
 void ContextSelection::showTabs() {
+    m_context_changed = false;
     std::set<std::string> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
         DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
@@ -27,7 +29,7 @@ void ContextSelection::showTabs() {
     non_empty_context.insert(m_context_id);
 
     if (non_empty_context.size()>1) {
-        ImGui::BeginTabBar("NedeViewConstext",ImGuiTabBarFlags_Reorderable);
+        ImGui::BeginTabBar("NeedViewConstext",ImGuiTabBarFlags_Reorderable);
 
         for (auto it = non_empty_context.cbegin(); it != non_empty_context.cend(); ++it) {
             std::string ss = (*it).empty() ? "Main" : *it;
@@ -46,6 +48,7 @@ void ContextSelection::showTabs() {
 }
 
 void ContextSelection::draw(NodeView *) {
+    m_context_changed = false;
     if(ImGui::Button("Context")) {
         m_showContextSelection = true;
 //        m_select_context_id = m_context_id;
