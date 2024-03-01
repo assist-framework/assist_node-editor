@@ -236,6 +236,17 @@ void NodeInsight::showPinInsights() {
 
         core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable().lock();
 
+//        if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data)) {
+//            msg << d->getValueString();
+//            msg << "****************************" << std::endl;
+//        } else if (auto l = std::dynamic_pointer_cast<core::BaseDataLink>(data)) {
+//            if (l->isConnected()) {
+//                msg << l->getLinked()->getValueString();
+//                msg << "****************************" << std::endl;
+//            }
+//        }
+
+
         if (auto sig = std::dynamic_pointer_cast<core::SignalHandler>(data)) {
             for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {
                 fill_signal_message(msg,(*it).get());

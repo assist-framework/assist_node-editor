@@ -121,7 +121,7 @@ public:
     }
 
     core::BaseConnectable::WPtr getBaseConnectable() override {
-        return core::BaseDataContainer::WPtr();
+        return m_owner;
     }
 
     float draw(NodeView * fw,unsigned ) override {

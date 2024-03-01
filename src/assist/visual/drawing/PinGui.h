@@ -145,7 +145,6 @@ public:
 
 };
 
-
 class PinSignalOut : public PinOut {
 public:
 
