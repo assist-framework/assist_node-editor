@@ -578,7 +578,7 @@ public:
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
@@ -589,7 +589,7 @@ public:
 
     inline void showNodes() {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
 
             if (! gui) {
                 if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(*it)) {
@@ -606,7 +606,7 @@ public:
         }
 
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>().lock();
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
             if (! gui) continue;
             if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);

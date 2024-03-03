@@ -109,7 +109,7 @@ WidgetData::SPtr DataNodeGui::getWidget() {
     auto data = m_data.lock();
     if (!data) return NULL;
 
-    WidgetData::SPtr widget = data->internalData().get<WidgetData>().lock();
+    WidgetData::SPtr widget = data->internalData().get<WidgetData>();
     if (widget==NULL) {
         widget = WidgetFactory::getFactory()->create(data);
         if (widget == NULL) return NULL;

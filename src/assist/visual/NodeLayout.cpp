@@ -152,7 +152,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     unsigned my_id = global_id++;
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;
@@ -160,7 +160,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;
@@ -168,7 +168,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;
@@ -184,7 +184,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
 //    }
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;
@@ -192,7 +192,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;
@@ -200,7 +200,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
     }
 
     for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>().lock();
+        NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
         map_graph_pin_owner[data_link.get()] = my_id;

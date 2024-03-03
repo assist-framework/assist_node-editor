@@ -68,7 +68,7 @@ void SelectionInsight::showSelection(NodeView * view) {
                 if (! match) continue;
             }
 
-            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
+            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
             if (gui) {
                 if (! gui->isInContext(view->getContextId())) continue;
 
@@ -87,7 +87,7 @@ void SelectionInsight::showSelection(NodeView * view) {
                 if (! match) continue;
             }
 
-            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
+            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
             if (gui) {
                 if (! gui->isInContext(view->getContextId())) continue;
 

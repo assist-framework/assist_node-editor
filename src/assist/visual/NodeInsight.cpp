@@ -198,13 +198,14 @@ void NodeInsight::showDataNodeInsights(core::BaseNode * node) {
     {
         std::stringstream msg;
         msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
-        msg << "****************************" << std::endl;
 
-        auto help = node->internalData().get_from_xml<core::InternalDataHelp>().lock();
+        auto help = node->internalData().get_from_xml<core::InternalDataHelp>();
         if (help) {
             msg << "-----------NOTE-----------" << std::endl;
             msg << help->d_help.getValue() << std::endl;
         }
+
+        msg << "****************************" << std::endl;
 
         ImVec2 initCursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(ImGui::GetMousePos());
@@ -225,14 +226,14 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
     {
         std::stringstream msg;
         msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
-        msg << "****************************" << std::endl;
 
-        auto help = task->internalData().get_from_xml<core::InternalDataHelp>().lock();
+        auto help = task->internalData().get_from_xml<core::InternalDataHelp>();
         if (help) {
+            msg << "-----------NOTE-----------" << std::endl;
             msg << help->d_help.getValue() << std::endl;
-            msg << "****************************" << std::endl;
         }
 
+        msg << "****************************" << std::endl;
 
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
             fill_signal_message(msg,(*it).get());

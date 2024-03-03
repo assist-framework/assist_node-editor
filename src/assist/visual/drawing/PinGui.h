@@ -225,12 +225,12 @@ public:
 
     PinIn::SPtr getPinIn() {
         if (m_in==NULL) return NULL;
-        return m_in->internalData().get<PinIn>().lock();
+        return m_in->internalData().get<PinIn>();
     }
 
     PinOut::SPtr getPinOut() {
         if (m_out == NULL) return NULL;
-        return m_out->internalData().get<PinOut>().lock();
+        return m_out->internalData().get<PinOut>();
     }
 
     inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {

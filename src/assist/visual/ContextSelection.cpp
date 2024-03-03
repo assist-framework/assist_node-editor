@@ -14,13 +14,13 @@ ContextSelection::ContextSelection(NodeView * )
 void ContextSelection::showTabs() {
     std::set<std::string> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-        DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>().lock();
+        DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
 
     for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-        NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>().lock();
+        NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
@@ -94,7 +94,7 @@ void ContextSelection::draw(NodeView *) {
             for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
                 core::BaseNode::SPtr tn = (*it);
 
-                BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>().lock();
+                BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
                 if (!nodegui) continue;
                 bool b = nodegui->isInContext(m_context_id);
                 if (! b) continue;
@@ -142,7 +142,7 @@ void ContextSelection::draw(NodeView *) {
         for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
             core::BaseNode::SPtr tn = (*it);
 
-            BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>().lock();
+            BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
             bool b = nodegui->isInContext(m_context_id);
             if (! b) continue;
@@ -190,7 +190,7 @@ void ContextSelection::draw(NodeView *) {
         for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
             core::BaseNode::SPtr bn = (*it);
 
-            BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>().lock();
+            BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
             bool b = nodegui->isInContext(m_context_id);
             if (b) continue;
