@@ -1,5 +1,6 @@
 #include <assist/visual/NodeInsight.h>
 #include <assist/visual/NodeView.h>
+#include <assist/core/model/internaldata/InternalDataHelp.h>
 
 namespace assist::visual {
 
@@ -99,36 +100,40 @@ void NodeInsight::draw(NodeView *) {
 //}
 
 void NodeInsight::showTaskInsights() {
-    BaseNodeGui * node = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
-    NodeTaskGui * task_gui = dynamic_cast<NodeTaskGui*>(node);
-    if (! task_gui) return;
+    BaseNodeGui * object = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
 
-    if (task_gui->getHoveredTask()) {
-        if (m_hoover == NULL) {
+    if (NodeTaskGui * task_gui = dynamic_cast<NodeTaskGui*>(object)) {
+        if (task_gui->getHoveredTask()) {
+            if (task_gui->getHoveredTask() != m_hoover) {
+                m_beginHooverTime = std::chrono::system_clock::now();
+                m_hoover = task_gui->getHoveredTask();
+                return;
+            }
+
+            showlocalTaskInsights(task_gui->getHoveredTask());
+        } else {
+            core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(task_gui->getNode().lock());
+            if (task == NULL) return;
+
+            if (task.get() != m_hoover) {
+                m_beginHooverTime = std::chrono::system_clock::now();
+                m_hoover = task.get();
+                return;
+            }
+
+            showTaskNodeInsights(task.get());
+        }
+    } else if (DataNodeGui * node_gui = dynamic_cast<DataNodeGui*>(object)) {
+        auto n = node_gui->getNode().lock();
+        if (n == NULL) return;
+
+        if (n.get() != m_hoover) {
             m_beginHooverTime = std::chrono::system_clock::now();
-            m_hoover = task_gui->getHoveredTask();
-            return;
-        } else if(task_gui->getHoveredTask() != m_hoover) {
-            m_beginHooverTime = std::chrono::system_clock::now();
-            m_hoover = task_gui->getHoveredTask();
+            m_hoover = n.get();
             return;
         }
-        showlocalTaskInsights(task_gui->getHoveredTask());
-    } else {
-        core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node->getNode().lock());
-        if (task == NULL) return;
 
-        if (m_hoover == NULL) {
-            m_beginHooverTime = std::chrono::system_clock::now();
-            m_hoover = task.get();
-            return;
-        } else if(task.get() != m_hoover) {
-            m_beginHooverTime = std::chrono::system_clock::now();
-            m_hoover = task.get();
-            return;
-        }
-
-        showTaskNodeInsights(task.get());
+        showDataNodeInsights(n.get());
     }
 }
 
@@ -187,6 +192,34 @@ void NodeInsight::showlocalTaskInsights(core::LocalTask * task) {
     }
 }
 
+
+void NodeInsight::showDataNodeInsights(core::BaseNode * node) {
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
+    {
+        std::stringstream msg;
+        msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
+        msg << "****************************" << std::endl;
+
+        auto help = node->internalData().get_from_xml<core::InternalDataHelp>().lock();
+        if (help) {
+            msg << "-----------NOTE-----------" << std::endl;
+            msg << help->d_help.getValue() << std::endl;
+        }
+
+        ImVec2 initCursor = ImGui::GetCursorPos();
+        ImGui::SetCursorPos(ImGui::GetMousePos());
+        ImVec2 currCursor = ImGui::GetCursorPos();
+        ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+        float padding = ImGui::GetTextLineHeight() ;
+
+        ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                                  ImColor(122, 86, 153), padding*0.2);
+        ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+        ImGui::SetCursorPos(initCursor);
+    }
+}
+
 void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - m_beginHooverTime).count() > HOVER_TIME)
     {
@@ -194,9 +227,17 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
         msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
         msg << "****************************" << std::endl;
 
+        auto help = task->internalData().get_from_xml<core::InternalDataHelp>().lock();
+        if (help) {
+            msg << help->d_help.getValue() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+
         for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
             fill_signal_message(msg,(*it).get());
         }
+
 
         ImVec2 initCursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(ImGui::GetMousePos());
@@ -215,13 +256,8 @@ void NodeInsight::showTaskNodeInsights(core::TaskNode * task) {
 
 void NodeInsight::showPinInsights() {
     GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
-//    if (pin->type()) return;
 
-    if (m_hoover == NULL) {
-        m_beginHooverTime = std::chrono::system_clock::now();
-        m_hoover = pin;
-        return;
-    } else if(pin != m_hoover) {
+    if(pin != m_hoover) {
         m_beginHooverTime = std::chrono::system_clock::now();
         m_hoover = pin;
         return;
@@ -241,6 +277,10 @@ void NodeInsight::showPinInsights() {
 
         msg << "****************************" << std::endl;
 
+        if (! data->getHelp().empty()) {
+            msg << data->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
 
 //            msg << d->getValueString();
 //            msg << "****************************" << std::endl;
@@ -258,6 +298,12 @@ void NodeInsight::showPinInsights() {
         } else if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
             fill_signal_message(msg,sig.get());
         }
+
+//        auto help = data->internalData().get_from_xml<core::InternalDataHelp>().lock();
+//        if (help) {
+//            msg << "-----------NOTE-----------" << std::endl;
+//            msg << help->d_help.getValue() << std::endl;
+//        }
 
         ImVec2 initCursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(ImGui::GetMousePos());

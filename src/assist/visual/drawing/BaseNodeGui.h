@@ -178,7 +178,6 @@ public:
         baseNodeGui->setAttribute("position",p.position);
         baseNodeGui->setAttribute("size",p.size);
         if (m_setColor) baseNodeGui->setAttribute("color",m_color);
-        if (! m_help.empty()) baseNodeGui->setAttribute("help",m_help.c_str());
 
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             if (it->first.empty()) continue;
@@ -229,10 +228,6 @@ public:
             m_setColor = true;
         }
 
-        if (loadedInternalData->Attribute("help")) {
-            loadedInternalData->getAttribute("help",m_help);
-        }
-
         for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
             auto c = loadedInternalData->childs()[i];
             if (c->Value() == "Param") {
@@ -274,7 +269,6 @@ protected:
     std::map<std::string,ContextParam> m_params;
     Vec4f m_color;
     bool m_setColor;
-    std::string m_help;
 };
 
 class ResizeArea : public BaseNodeGui {

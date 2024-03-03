@@ -276,7 +276,7 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node).lock();
+        PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node);
 
         bool connected = true;//owner->isConnected();
         int alpha = INVALID_ALPHA;
@@ -371,7 +371,7 @@ public:
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
-        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node).lock();
+        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node);
 
         ImGui::Text("%s",owner->getName().c_str());
         ImGui::SameLine(0);

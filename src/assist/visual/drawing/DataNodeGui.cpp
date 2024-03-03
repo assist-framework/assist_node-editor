@@ -53,8 +53,8 @@ void DataNodeGui::drawPins(NodeView * fw) {
     if (!data) return;
 
     //pins
-    PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this).lock();
-    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this,this).lock();
+    PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this);
+    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this,this);
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
@@ -79,7 +79,7 @@ void DataNodeGui::drawPins(NodeView * fw) {
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
         if (param->hasFlag(core::BaseParameter::EXPORT_IN)) {
-            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this).lock(); //!SEG FAULT
+            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
             float calc = data_link->draw(fw, 0);
             sz_in = std::max(sz_in, calc);
         }
@@ -90,7 +90,7 @@ void DataNodeGui::drawPins(NodeView * fw) {
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
         if (param->hasFlag(core::BaseParameter::EXPORT_OUT)) {
-            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this).lock(); //!SEG FAULT
+            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
             float calc = data_link->draw(fw, size.x);
             sz_out = std::max(sz_out, calc);
         }

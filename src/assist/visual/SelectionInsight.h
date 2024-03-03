@@ -18,7 +18,7 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/MenuNodeFactory.h>
+#include <assist/visual/ActionMenuNodeFactory.h>
 
 namespace assist::visual {
 

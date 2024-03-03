@@ -143,7 +143,7 @@ public:
                         }
                     }
 
-                    NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask).lock();
+                    NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                 } else if (core::BaseDataNode::SPtr copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
                     core::BaseNode::SPtr newNode = core::Context::getRootContext()->createData(&currObject).lock();
@@ -156,7 +156,7 @@ public:
                                 newData->setAttribute(param->getName(),param->getValueString());
                         }
 
-                        DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData).lock();
+                        DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
                         internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                         internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
                     }
