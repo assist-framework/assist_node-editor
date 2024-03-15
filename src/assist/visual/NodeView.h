@@ -131,35 +131,31 @@ public:
                 currObject.className = n->getClassName();
                 currObject.templateName = n->getTemplateName();
 
-                if (core::TaskNode::SPtr copiedTaskNode = std::dynamic_pointer_cast<core::TaskNode>(n)) {
-                    core::TaskNode::SPtr newTask = core::Context::getRootContext()->createTask(&currObject).lock();
-                    if (newTask) {
-                        taskParentChildMap[copiedTaskNode.get()] = newTask;
+                core::BaseNode::SPtr newNode = core::Context::getRootContext()->createObject(&currObject).lock();
 
-                        //copy params
-                        for(auto param : n->getParams()) {
-                            if (param->getName()!=std::string("name"))
-                                newTask->setAttribute(param->getName(),param->getValueString());
-                        }
+                if (core::TaskNode::SPtr newTask = std::dynamic_pointer_cast<core::TaskNode>(newNode)) {
+                    taskParentChildMap[newTask.get()] = newTask;
+
+                    //copy params
+                    for(auto param : n->getParams()) {
+                        if (param->getName()!=std::string("name"))
+                            newTask->setAttribute(param->getName(),param->getValueString());
                     }
 
                     NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-                } else if (core::BaseDataNode::SPtr copiedDataNode = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
-                    core::BaseNode::SPtr newNode = core::Context::getRootContext()->createData(&currObject).lock();
-                    if (auto newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
-                        dataParentChildMap[copiedDataNode.get()] = newData;
+                } else if (core::BaseDataNode::SPtr newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
+                    dataParentChildMap[newData.get()] = newData;
 
-                        //copy params
-                        for(auto param : n->getParams()) {
-                            if (param->getName()!=std::string("name"))
-                                newData->setAttribute(param->getName(),param->getValueString());
-                        }
-
-                        DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
-                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-                        internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
+                    //copy params
+                    for(auto param : n->getParams()) {
+                        if (param->getName()!=std::string("name"))
+                            newData->setAttribute(param->getName(),param->getValueString());
                     }
+
+                    DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
+                    internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+                    internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
                 }
 			}
 
@@ -578,7 +574,7 @@ public:
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
+            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
@@ -589,15 +585,15 @@ public:
 
     inline void showNodes() {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
+            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
 
             if (! gui) {
-                if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(*it)) {
+                if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(it->second)) {
                     gui = DataNodeGui::SPtr(new DataNodeGui(n));
-                    (*it)->internalData().set<BaseNodeGui>(gui);
-                } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(*it)) {
+                    it->second->internalData().set<BaseNodeGui>(gui);
+                } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(it->second)) {
                     gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
-                    (*it)->internalData().set<BaseNodeGui>(gui);
+                    it->second->internalData().set<BaseNodeGui>(gui);
                 }
             }
 
@@ -606,7 +602,7 @@ public:
         }
 
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
+            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
             if (! gui) continue;
             if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
