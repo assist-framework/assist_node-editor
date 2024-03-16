@@ -573,8 +573,9 @@ public:
     }
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
-        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
+        const auto & data = core::Context::getRootContext()->getFastAccess<core::BaseDataNode>()->get();
+        for (auto it=data.cbegin();it!=data.cend();it++) {
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
