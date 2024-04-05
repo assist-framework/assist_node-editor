@@ -12,6 +12,7 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/drawing/GroupNodeGui.h>
 
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
@@ -595,6 +596,12 @@ public:
                 } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(it->second)) {
                     gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
                     it->second->internalData().set<BaseNodeGui>(gui);
+                } else if (auto n = std::dynamic_pointer_cast<core::GroupNode>(it->second)) {
+                    gui = GroupNodeGui::SPtr(new GroupNodeGui(n));
+                    it->second->internalData().set<BaseNodeGui>(gui);
+                } else {
+                    std::cerr << "Node type not know" << std::endl;
+                    return;
                 }
             }
 
