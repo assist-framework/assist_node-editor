@@ -694,11 +694,11 @@ public:
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
-                auto obj = a->m_Objects[i]->ID().AsPointer<BaseNodeGui>();
+                auto obj = a->m_Objects[i]->ID().AsPointer<NodeActionGui>();
                 obj->dragAction(getContextId(),this);
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
-            auto obj = a->m_SizedNode->ID().AsPointer<BaseNodeGui>();
+            auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
             obj->resizeAction(getContextId(),this);
         }
     }

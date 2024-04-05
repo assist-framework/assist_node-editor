@@ -13,11 +13,11 @@ public:
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     GroupNodeGui(core::GroupNode::WPtr node)
-    : m_node(node)
-    , m_resize(this)
-    , m_task_hovered(NULL) {}
+    : m_node(node) {}
 
     virtual ~GroupNodeGui() { }
+
+    void draw(const std::string & cid,NodeView * fw) override;
 
     void drawHeader(NodeView * fw) override;
 
@@ -25,7 +25,7 @@ public:
 
     Vec4f getColor(NodeView *fw) override;
 
-    WidgetData::SPtr getWidget() override;
+//    WidgetData::SPtr getWidget() override;
 
     void draw_links(const std::string & cid,NodeView * fw) override;
 
@@ -34,21 +34,22 @@ public:
         setPosition(cid,pos.x,pos.y);
     }
 
-    core::BaseNode::WPtr getNode() override { return m_node; }
+    void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) override;
 
-    ResizeArea * getResize() override {
-        return NULL;
-    }
+    void selectAction(NodeView * /*fw*/) override {}
+
+    core::BaseNode::WPtr getNode() override { return m_node; }
 
     std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
-    core::LocalTask * getHoveredTask() { return m_task_hovered; }
+    void renderWidget(const std::string & , int ) override {}
 
 private:
     core::GroupNode::WPtr m_node;
     float m_right_column;
-    ResizeArea m_resize;
-    core::LocalTask * m_task_hovered;
+    ImVec2 m_minimum_size;
+    double m_click_time;
+    bool m_resizing[4];
 };
 
 }

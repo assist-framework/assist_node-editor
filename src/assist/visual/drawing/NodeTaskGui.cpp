@@ -596,10 +596,6 @@ private:
    std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
-WidgetData::SPtr NodeTaskGui::getWidget() {
-    return NULL;
-}
-
 Vec4f NodeTaskGui::getColor(NodeView * fw) {
     if (m_setColor) return m_color;
     else return fw->p_task_color.getValue();
@@ -820,6 +816,91 @@ void NodeTaskGui::draw_links(const std::string & , NodeView * fw) {
             data_link->draw_links(fw);
         }
     }
+}
+
+void NodeTaskGui::draw_resize(const std::string & cid, NodeView * fw) {
+    ed::NodeId resize_id(&m_resize);
+    if (ed::IsNodeSelected(resize_id)) {
+        ed::SelectNode(getId(),true);
+        ed::DeselectNode(resize_id);
+    }
+
+    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
+
+    ed::SetNodePosition(resize_id, ed::GetNodePosition(getId())+ ImVec2(-RESIZE_PADDING,-RESIZE_PADDING)*0.5);
+
+    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
+    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
+    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
+//    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
+//    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
+    ed::BeginNode(resize_id);
+
+    auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
+    builder.m_IsGroup = true;
+
+    Vec2d size = getSize(cid);
+
+    double w = std::max((float) size[0]+RESIZE_PADDING,m_minimum_size.x);
+    double h = std::max((float) size[1]+RESIZE_PADDING,m_minimum_size.y);
+
+    ImVec2 size_resize(w ,h );
+
+    ImVec2 posHeader = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(size_resize);
+    builder.m_GroupBounds = ImRect(posHeader, posHeader + size_resize);
+    builder.m_GroupBounds.Floor();
+
+    ed::EndNode();
+//	ImGui::PopStyleVar();
+    ed::PopStyleColor();
+    ed::PopStyleColor();
+    ed::PopStyleVar();
+
+//    m_size = m_node->d_size.getValue();
+}
+
+void NodeTaskGui::draw(const std::string & cid,NodeView * fw) {
+    ContextParam & node_param = m_params[cid];
+
+//    auto alpha = fw->p_alpha.getValue();
+    Vec4f c = getColor(fw);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
+
+    ed::BeginNode(m_ID);
+
+    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
+    ImVec2 posc = ImGui::GetCursorPos();
+    node_param.cursor_position = Vec2d(posc.x,posc.y);
+    ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]));
+
+    drawHeader(fw);
+    drawPins(fw);
+
+//    double header_height = ImGui::GetCursorPos().y - posc.y;
+//    ImVec2 posHeader = ImVec2(node_param.position[0],node_param.position[1]);//ImGui::GetCursorPos();
+
+    ImVec2 minimumSize = ImVec2(std::max(node_param.header_size[0],node_param.pin_size[0]),
+                                node_param.header_size[1]+node_param.pin_size[1]);
+    if (node_param.size[0]<minimumSize[0]) node_param.size[0] = minimumSize[0];
+    if (node_param.size[1]<minimumSize[1]) node_param.size[1] = minimumSize[1];
+
+    m_minimum_size = minimumSize;
+
+    double widget_width = node_param.size[0] - 20;
+    double widget_height = node_param.size[1] - minimumSize.y - 12;
+    ImGui::Dummy(ImVec2(widget_width,widget_height));
+
+    ed::EndNode();
+
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+////    m_resize.resize(d_size.getValue());
+//    if (getResize()!=NULL)
+//        getResize()->draw(cid,fw);
+    draw_resize(cid,fw);
 }
 
 }

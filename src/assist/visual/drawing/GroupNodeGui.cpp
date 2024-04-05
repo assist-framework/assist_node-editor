@@ -3,9 +3,93 @@
 
 namespace assist::visual {
 
-WidgetData::SPtr GroupNodeGui::getWidget() {
-    return NULL;
+void GroupNodeGui::resizeAction(const std::string & cid,NodeView * /*fw*/) {
+//    std::cout << "RESIZE ACTION " << std::endl;
+    ImGuiIO& io = ImGui::GetIO();
+
+    auto it=m_params.find(cid);
+    if (it == m_params.cend()) return;
+    ContextParam & params = it->second;
+
+    Vec2d & pos = params.position;
+    Vec2d & size = params.size;
+    ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+    if (m_click_time!=io.MouseClickedTime[0]) {
+        ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
+        const int CLICK_THRESHOLD = 5;
+
+        ImVec2 nodePos = ed::GetNodePosition(m_ID);
+        ImVec2 nodeSize = ed::GetNodeSize(m_ID);
+
+        m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
+        m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
+        m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
+        m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
+        m_click_time = io.MouseClickedTime[0];
+    }
+
+    if (m_resizing[0]) {
+        size[0] = pos[0] - mouse_pos[0]  + size[0];
+        pos = Vec2d(mouse_pos[0],pos[1]);
+    }
+
+    if (m_resizing[1]) {
+        size[1] = pos[1] - mouse_pos[1] + size[1];
+        pos = Vec2d(pos[0],mouse_pos[1]);
+    }
+
+    if (m_resizing[2]) {
+        size[0] = mouse_pos[0] - pos[0];
+    }
+
+    if (m_resizing[3]) {
+        size[1] = mouse_pos[1] - pos[1];
+    }
+
+    if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
+    if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
+
+////            m_node->resize(cid, size[0], size[1]);
+
+//    std::cout << "RESIZE ACTION " << size[0] << " " << size[1] << std::endl;
 }
+
+void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
+    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(255, 0, 0, 255));
+    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,255));
+    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
+//    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
+//    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
+    ed::BeginNode(getId());
+
+    auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
+    builder.m_IsGroup = true;
+
+    Vec2d size = getSize(cid);
+
+    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
+    double w = (float) size[0]+RESIZE_PADDING;
+    double h = (float) size[1]+RESIZE_PADDING;
+
+    ImVec2 size_resize(w ,h );
+
+    drawHeader(fw);
+
+    ImVec2 posHeader = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(size_resize);
+    builder.m_GroupBounds = ImRect(posHeader, posHeader + size_resize);
+    builder.m_GroupBounds.Floor();
+
+    ed::EndNode();
+//	ImGui::PopStyleVar();
+    ed::PopStyleColor();
+    ed::PopStyleColor();
+    ed::PopStyleVar();
+
+//    m_size = m_node->d_size.getValue();
+}
+
 
 Vec4f GroupNodeGui::getColor(NodeView * fw) {
     if (m_setColor) return m_color;
