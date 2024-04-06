@@ -242,11 +242,11 @@ public:
         if (!node_gui) return NULL;
 
         if (node_gui->isGrouped()) {
-            if (ImGui::MenuItem("Group")) {
+            if (ImGui::MenuItem("Expand")) {
                 node_gui->expand();
             }
         } else {
-            if (ImGui::MenuItem("Expand")) {
+            if (ImGui::MenuItem("Group")) {
                 node_gui->group();
             }
         }
