@@ -26,6 +26,13 @@ public:
     virtual void selectAction(NodeView * /*fw*/) = 0;
 };
 
+class GroupInternalData : public core::InternalDataContainer::InternalData {
+public:
+
+    virtual bool isGrouped() = 0;
+
+};
+
 /// Base class to draw a node
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalDataContainer::InternalDataWithParams {
@@ -66,8 +73,6 @@ public:
     virtual void drawHeader(NodeView * fw) = 0;
 
     virtual void drawPins(NodeView * fw) = 0;
-
-//    virtual WidgetData::SPtr getWidget() = 0;
 
     virtual core::BaseNode::WPtr getNode() = 0;
 
@@ -250,9 +255,7 @@ public:
 
     virtual std::string getInternalDataName() = 0;
 
-    virtual void renderWidget(const std::string & cid, int tabs_y) = 0;
-
-//    virtual ResizeArea * getResize() = 0;
+    virtual void renderWidget(const std::string & cid, int tabs_y, NodeView * fw) = 0;
 
     bool getShowWidget(const std::string & cid) {
         return m_params[cid].show_widget;
@@ -261,6 +264,8 @@ public:
     void setShowWidget(const std::string & cid,bool b) {
         m_params[cid].show_widget = b;
     }
+
+    static BaseNodeGui::SPtr get_or_create(core::BaseNode::SPtr n);
 
 protected:
     ed::NodeId m_ID;

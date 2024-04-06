@@ -903,4 +903,6 @@ void NodeTaskGui::draw(const std::string & cid,NodeView * fw) {
     draw_resize(cid,fw);
 }
 
+void NodeTaskGui::renderWidget(const std::string & , int ,NodeView * ) {}
+
 }

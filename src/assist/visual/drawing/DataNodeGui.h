@@ -165,7 +165,7 @@ public:
 
 //    ResizeArea * getResize() override { return &m_resize; }
 
-    void renderWidget(const std::string & cid, int tabs_y) override;
+    void renderWidget(const std::string & cid, int tabs_y,NodeView * fw) override;
 
 private:
     core::BaseDataNode::WPtr m_data;

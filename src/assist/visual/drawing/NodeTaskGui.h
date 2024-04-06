@@ -39,8 +39,6 @@ public:
 
     Vec4f getColor(NodeView *fw) override;
 
-//    WidgetData::SPtr getWidget() override;
-
     void draw(const std::string & cid,NodeView * fw) override;
 
     void draw_links(const std::string & cid,NodeView * fw) override;
@@ -109,7 +107,7 @@ public:
 
     void draw_resize(const std::string & cid, NodeView * fw);
 
-    void renderWidget(const std::string & , int ) override {}
+    void renderWidget(const std::string & , int ,NodeView * ) override ;
 
 private:
     core::TaskNode::WPtr m_node;

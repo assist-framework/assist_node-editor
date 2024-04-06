@@ -9,11 +9,23 @@ namespace assist::visual {
 class GroupNodeGui : public BaseNodeGui {
 public:
 
+    class GroupNodeInternalData : public GroupInternalData {
+    public:
+
+        GroupNodeInternalData(GroupNodeGui * n) : m_node (n) {}
+
+        bool isGrouped() { return false; }
+
+        GroupNodeGui * m_node;
+    };
+
+
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     GroupNodeGui(core::GroupNode::WPtr node)
-    : m_node(node) {}
+    : m_node(node)
+    , m_grouped(false) {}
 
     virtual ~GroupNodeGui() { }
 
@@ -29,10 +41,7 @@ public:
 
     void draw_links(const std::string & cid,NodeView * fw) override;
 
-    void dragAction(const std::string & cid,NodeView * /*fw*/) override {
-        auto pos = ed::GetNodePosition(getId());
-        setPosition(cid,pos.x,pos.y);
-    }
+    void dragAction(const std::string & cid,NodeView * /*fw*/) override;
 
     void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) override;
 
@@ -42,7 +51,13 @@ public:
 
     std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
-    void renderWidget(const std::string & , int ) override {}
+    void renderWidget(const std::string & , int , NodeView *fw) override;
+
+    bool isGrouped() { return m_grouped; }
+
+    void group() { m_grouped = true; }
+
+    void expand() { m_grouped = false; }
 
 private:
     core::GroupNode::WPtr m_node;
@@ -50,6 +65,7 @@ private:
     ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];
+    bool m_grouped;
 };
 
 }

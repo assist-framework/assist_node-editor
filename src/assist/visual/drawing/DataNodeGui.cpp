@@ -203,7 +203,7 @@ WidgetData::SPtr DataNodeGui::getWidget() {
     return widget;
 }
 
-void DataNodeGui::renderWidget(const std::string & cid, int tabs_y) {
+void DataNodeGui::renderWidget(const std::string & cid, int tabs_y, NodeView */*fw*/) {
     ContextParam & node_param = m_params[cid];
     if (!node_param.show_widget) return;
 

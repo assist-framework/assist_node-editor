@@ -574,36 +574,31 @@ public:
     }
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
-        const auto & data = core::Context::getRootContext()->getFastAccess<core::BaseDataNode>()->get();
+        const auto & data = core::Context::getRootContext()->getNodes();
         for (auto it=data.cbegin();it!=data.cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
+            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
 
-            gui->renderWidget(cid,tabs_y);
+            auto group = it->second->internalData().get<GroupInternalData>();
+            if (group && ! group->isGrouped()) continue;
+
+            gui->renderWidget(cid,tabs_y,this);
         }
     }
 
     inline void showNodes() {
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
+            auto gui = BaseNodeGui::get_or_create(it->second);
 
-            if (! gui) {
-                if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(it->second)) {
-                    gui = DataNodeGui::SPtr(new DataNodeGui(n));
-                    it->second->internalData().set<BaseNodeGui>(gui);
-                } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(it->second)) {
-                    gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
-                    it->second->internalData().set<BaseNodeGui>(gui);
-                } else if (auto n = std::dynamic_pointer_cast<core::GroupNode>(it->second)) {
-                    gui = GroupNodeGui::SPtr(new GroupNodeGui(n));
-                    it->second->internalData().set<BaseNodeGui>(gui);
-                } else {
-                    std::cerr << "Node type not know" << std::endl;
-                    return;
-                }
+            if (gui==NULL) {
+                std::cerr << "Node type not know" << std::endl;
+                continue;
             }
+
+            auto group = it->second->internalData().get<GroupInternalData>();
+            if (group && ! group->isGrouped()) continue;
 
             if (getContextId().empty()) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
@@ -612,6 +607,10 @@ public:
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
             if (! gui) continue;
+
+            auto group = it->second->internalData().get<GroupInternalData>();
+            if (group && ! group->isGrouped()) continue;
+
             if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
