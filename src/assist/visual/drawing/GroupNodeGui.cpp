@@ -1,5 +1,6 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
 
 namespace assist::visual {
 
@@ -18,6 +19,7 @@ void GroupNodeGui::resizeAction(const std::string & cid,NodeView * /*fw*/) {
     if (m_click_time!=io.MouseClickedTime[0]) {
         ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
         const int CLICK_THRESHOLD = 5;
+
 
         ImVec2 nodePos = ed::GetNodePosition(m_ID);
         ImVec2 nodeSize = ed::GetNodeSize(m_ID);
@@ -107,10 +109,21 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
     ed::PopStyleColor();
     ed::PopStyleVar();
 
-    if (isGrouped()) return;
+//    if (isGrouped()) return;
+
 
     auto node = m_node.lock();
-    for (auto it = node->get_grouped_nodes().cbegin();it != node->get_grouped_nodes().cend();it++) {
+    if (!node) return;
+    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
+
+    show_nodes(fw,model_grouped_nodes);
+    groupNodes(fw,node->getId(),model_grouped_nodes);
+}
+
+void GroupNodeGui::show_nodes(NodeView * fw, std::set<core::BaseNode::SPtr> & model_grouped_nodes) {
+//    auto node = m_node.lock();
+
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = BaseNodeGui::get_or_create(*it);
 
         if (gui==NULL) {
@@ -132,66 +145,54 @@ void GroupNodeGui::drawPins(NodeView * /*fw*/) {
 void GroupNodeGui::draw_links(const std::string & cid, NodeView * fw) {
     if (isGrouped()) return;
 
-    auto node = m_node.lock();
-    for (auto it = node->get_grouped_nodes().cbegin();it != node->get_grouped_nodes().cend();it++) {
-        auto gui = BaseNodeGui::get_or_create(*it);
+//    auto node = m_node.lock();
+//    for (auto it = node->get_grouped_nodes().cbegin();it != node->get_grouped_nodes().cend();it++) {
+//        auto gui = BaseNodeGui::get_or_create(*it);
 
-        if (gui==NULL) {
-            std::cerr << "Node type not know" << std::endl;
-            continue;
-        }
+//        if (gui==NULL) {
+//            std::cerr << "Node type not know" << std::endl;
+//            continue;
+//        }
 
-//        std::cout << "DRAW_NODE: " << (*it)->getName() << std::endl;
-        if (fw->getContextId().empty()) gui->draw_links(cid,fw);
-        else if (gui->isInContext(fw->getContextId())) gui->draw_links(cid,fw);
-    }
+////        std::cout << "DRAW_NODE: " << (*it)->getName() << std::endl;
+//        if (fw->getContextId().empty()) gui->draw_links(cid,fw);
+//        else if (gui->isInContext(fw->getContextId())) gui->draw_links(cid,fw);
+//    }
 }
 
-void GroupNodeGui::renderWidget(const std::string & , int ,NodeView * fw) {
+void GroupNodeGui::groupNodes(NodeView * fw, size_t nodeid, std::set<core::BaseNode::SPtr> & model_grouped_nodes) {
     if (isGrouped()) return;
 
     ax::NodeEditor::Detail::Node * gui_node = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNode(getId());
     std::vector<ax::NodeEditor::Detail::Node * > grouped_nodes;
     gui_node->GetGroupedNodes(grouped_nodes);
 
-    std::set<core::BaseNode::SPtr> model_grouped_nodes;
+    std::set<core::BaseNode::SPtr> gui_grouped_nodes;
     for (unsigned i=0;i<grouped_nodes.size();i++) {
         NodeActionGui * action = grouped_nodes[i]->m_ID.AsPointer<NodeActionGui>();
         if (BaseNodeGui * gui = dynamic_cast<BaseNodeGui*>(action)) {
-            model_grouped_nodes.insert(gui->getNode().lock());
+            gui_grouped_nodes.insert(gui->getNode().lock());
         }
     }
 
-    auto node = m_node.lock();
-    std::set<core::BaseNode::SPtr> to_remove_grouped_nodes;
-    for (auto it = node->get_grouped_nodes().cbegin();it != node->get_grouped_nodes().cend();it++) {
-        auto n=model_grouped_nodes.find(*it);
-        if (n==model_grouped_nodes.cend()) {
-            std::cerr << "Ungroup " << (*it)->getName() << std::endl;
-            to_remove_grouped_nodes.insert(*it);
-            (*it)->internalData().del<GroupInternalData>();
-        }
-    }
 
-    for (auto it=to_remove_grouped_nodes.cbegin();it!=to_remove_grouped_nodes.cend();it++) {
-        node->del_grouped_node(*it);
-    }
 
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto n=node->get_grouped_nodes().find(*it);
-        if (n==node->get_grouped_nodes().cend()) {
-            std::cerr << "Group " << (*it)->getName() << std::endl;
-            node->add_grouped_node(*it);
-            (*it)->internalData().set<GroupInternalData>(std::shared_ptr<GroupInternalData>(new GroupNodeInternalData(this)));
+        auto n=gui_grouped_nodes.find(*it);
+        if (n==gui_grouped_nodes.cend()) {
+            std::cerr << "Ungroup " << (*it)->getName() << std::endl;
+            (*it)->clearGroup();
         }
     }
 
-}
+    for (auto it = gui_grouped_nodes.cbegin();it != gui_grouped_nodes.cend();it++) {
+        auto n=model_grouped_nodes.find(*it);
+        if (n==model_grouped_nodes.cend()) {
+            std::cerr << "Group " << (*it)->getName() << std::endl;
+            (*it)->setGroup(nodeid);
+        }
+    }
 
-
-Vec4f GroupNodeGui::getColor(NodeView * fw) {
-    if (m_setColor) return m_color;
-    else return fw->p_task_color.getValue();
 }
 
 void GroupNodeGui::drawHeader(NodeView * fw) {
@@ -201,10 +202,7 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
 ////    auto size = ed::GetNodeSize(getId());
 
     ContextParam & node_param = m_params[fw->getContextId()];
-    std::string taskType = //std::string("TaskNode<") +
-                           node->getClassName()
-                           //+ std::string(">")
-                           ;
+    std::string taskType = std::string("Group");
 
     double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;

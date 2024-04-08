@@ -28,23 +28,35 @@ void ParamEditor::draw(NodeView *) {
     selectedNodes.resize(nodeCount);
 
     if (selectedNodes.size() == 1) {
-        BaseNodeGui * nodegui = selectedNodes[0].AsPointer<BaseNodeGui>();
-        if (nodegui && nodegui->isSetColor()) m_color=nodegui->getSetColor();
+        NodeActionGui * actiongui = selectedNodes[0].AsPointer<NodeActionGui>();
+        if (actiongui) {
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+            if (nodegui) {
+                if (nodegui->isSetColor())
+                    m_color=nodegui->getSetColor();
+            }
+        }
     }
 
 
     if (ImGui::ColorEdit4("Task Color", m_color.data())) {
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
             nodegui->setColor(m_color);
         }
     }
 
     if (ImGui::Button("Apply Color")) {
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
             nodegui->setColor(m_color);
         }
     }
@@ -52,8 +64,11 @@ void ParamEditor::draw(NodeView *) {
     ImGui::SameLine();
     if (ImGui::Button("Clear Color")) {
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
             nodegui->clearColor();
         }
     }
@@ -62,8 +77,11 @@ void ParamEditor::draw(NodeView *) {
     ImGui::Separator();
 
     for(auto node: selectedNodes) {
-        BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+        NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+        if (!actiongui) continue;
+        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) continue;
+
         auto basenode = nodegui->getNode().lock();
         if (!nodegui) continue;
 

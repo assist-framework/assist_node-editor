@@ -118,8 +118,11 @@ void SelectionInsight::showSelection(NodeView * view) {
     ImGui::TextUnformatted("Selection");
 
     for (auto it = selectedNodes.cbegin(); it != selectedNodes.cend(); ++it) {
-        BaseNodeGui * nodegui = (*it).AsPointer<BaseNodeGui>();
+        NodeActionGui * actiongui = (*it).AsPointer<NodeActionGui>();
+        if (!actiongui) continue;
+        auto *nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) continue;
+
         auto node = nodegui->getNode().lock();
         if (!node) continue;
 

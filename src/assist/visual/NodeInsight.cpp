@@ -100,7 +100,10 @@ void NodeInsight::draw(NodeView *) {
 //}
 
 void NodeInsight::showTaskInsights() {
-    BaseNodeGui * object = ed::GetHoveredNode().AsPointer<BaseNodeGui>();
+    NodeActionGui * actiongui = ed::GetHoveredNode().AsPointer<NodeActionGui>();
+    if (!actiongui) return;
+    BaseNodeGui * object = dynamic_cast<BaseNodeGui*>(actiongui);
+    if (!object) return;
 
     if (NodeTaskGui * task_gui = dynamic_cast<NodeTaskGui*>(object)) {
         if (task_gui->getHoveredTask()) {

@@ -112,7 +112,9 @@ void ContextSelection::draw(NodeView *) {
 
         if (ImGui::Button("Add selection")) {
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 nodegui->addToContext(m_context_id,m_buffer);
@@ -127,7 +129,9 @@ void ContextSelection::draw(NodeView *) {
         if (same_line) ImGui::SameLine();
         if (ImGui::Button("Remove selection")) {
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 nodegui->delToContext(m_context_id);
@@ -164,8 +168,11 @@ void ContextSelection::draw(NodeView *) {
         ImGui::Separator();
 
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
             bool b = nodegui->isInContext(m_context_id);
             if (b) continue;
 
@@ -211,8 +218,11 @@ void ContextSelection::draw(NodeView *) {
         if (same_line) ImGui::Separator();
 
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
             bool s = true;
             ImGui::Selectable(nodegui->getNode().lock()->getName().c_str(),&s);
         }
@@ -221,7 +231,7 @@ void ContextSelection::draw(NodeView *) {
     ImGui::End();
 }
 
-void ContextSelection::posDrawContextSelection() {
+void ContextSelection::postDrawContextSelection() {
     if (m_context_changed) {
         std::vector<ed::NodeId> selectedNodes;
         selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -232,7 +242,9 @@ void ContextSelection::posDrawContextSelection() {
 
 //        std::vector<BaseNodeGui *> deselect;
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
 
             if (nodegui->isInContext(m_context_id)) empty_selection = false;

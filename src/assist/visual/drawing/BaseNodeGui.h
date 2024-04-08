@@ -26,11 +26,21 @@ public:
     virtual void selectAction(NodeView * /*fw*/) = 0;
 };
 
-class GroupInternalData : public core::InternalDataContainer::InternalData {
-public:
+struct ContextParam {
 
-    virtual bool isGrouped() = 0;
+    ContextParam() : show_widget(true) {}
 
+    Vec2d position;
+    Vec2d cursor_position;
+    Vec2d size;
+
+    Vec2d header_size;
+    Vec2d pin_size;
+
+    bool show_widget;
+
+//        Vec2d widget_pos;
+//        Vec2d widget_size;
 };
 
 /// Base class to draw a node
@@ -40,23 +50,6 @@ class BaseNodeGui : public NodeActionGui, public core::InternalDataContainer::In
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
-
-    struct ContextParam {
-
-        ContextParam() : show_widget(true) {}
-
-        Vec2d position;
-        Vec2d cursor_position;
-        Vec2d size;
-
-        Vec2d header_size;
-        Vec2d pin_size;
-
-        bool show_widget;
-
-//        Vec2d widget_pos;
-//        Vec2d widget_size;
-    };
 
     BaseNodeGui()
     : m_ID(this)
@@ -79,6 +72,12 @@ public:
     virtual Vec4f getColor(NodeView *fw) = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
+
+    bool isGrouped() {
+        auto n = getNode().lock();
+        if (!n) return false;
+        return n->getGroupId() != 0;
+    }
 
     void resize(const std::string & cid,double w,double h) {
         m_params[cid].size = Vec2d(w,h);

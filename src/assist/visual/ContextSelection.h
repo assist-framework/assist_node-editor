@@ -27,7 +27,7 @@ public:
 
     void showTabs();
 
-    void posDrawContextSelection();
+    void postDrawContextSelection();
 
 private:
     std::string m_context_id;

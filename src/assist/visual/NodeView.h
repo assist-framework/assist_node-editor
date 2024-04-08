@@ -121,18 +121,19 @@ public:
 
 			//Node creation
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 auto n = nodegui->getNode().lock();
                 if (!n) continue;
 
-
                 core::BaseObjectDescription currObject;
                 currObject.className = n->getClassName();
                 currObject.templateName = n->getTemplateName();
 
-                core::BaseNode::SPtr newNode = core::Context::getRootContext()->createObject(&currObject).lock();
+                core::BaseNode::SPtr newNode = core::Context::getRootContext()->createNode(&currObject);
 
                 if (core::TaskNode::SPtr newTask = std::dynamic_pointer_cast<core::TaskNode>(newNode)) {
                     taskParentChildMap[newTask.get()] = newTask;
@@ -145,6 +146,8 @@ public:
 
                     NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+
+                    core::Context::getRootContext()->addNode(newNode);
                 } else if (core::BaseDataNode::SPtr newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
                     dataParentChildMap[newData.get()] = newData;
 
@@ -157,6 +160,8 @@ public:
                     DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
                     internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
                     internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
+
+                    core::Context::getRootContext()->addNode(newNode);
                 }
 			}
 
@@ -248,7 +253,9 @@ public:
 
             //Node selection
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 auto n = nodegui->getNode().lock();
@@ -273,7 +280,9 @@ public:
 
             //Node selection
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 auto n = nodegui->getNode().lock();
@@ -298,7 +307,9 @@ public:
 
             //Node selection
             for(auto node: selectedNodes) {
-                BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+                NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+                if (!actiongui) continue;
+                BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
                 auto n = nodegui->getNode().lock();
@@ -403,18 +414,19 @@ public:
             {
                 if (ed::AcceptDeletedItem())
                 {
-                    BaseNodeGui * node_gui = nodeId.AsPointer<BaseNodeGui>();
-                    if (node_gui)
-					{
-                        core::BaseNode::WPtr delNode = node_gui->getNode();
+                    NodeActionGui * actiongui = nodeId.AsPointer<NodeActionGui>();
+                    if (!actiongui) continue;
+                    BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+                    if (!nodegui) continue;
 
-                        core::helper::Scheduler::executeLater([delNode](){
-                            auto n = delNode.lock();
-                            if (!n) return;
+                    core::BaseNode::WPtr delNode = nodegui->getNode();
 
-                            core::Context::getRootContext()->delObject(n);
-                        });
-					}
+                    core::helper::Scheduler::executeLater([delNode](){
+                        auto n = delNode.lock();
+                        if (!n) return;
+
+                        core::Context::getRootContext()->delNode(n);
+                    });
                 }
             }
         }
@@ -444,6 +456,10 @@ public:
             ImGui::InputText("##edit", m_buffer, 256);
             auto filter = to_lower(m_buffer);
 
+            if (ImGui::MenuItem("Group")) {
+                core::Context::getRootContext()->createGroup();
+            }
+
             core::BaseObjectDescription arg_data;
 
             for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
@@ -452,15 +468,17 @@ public:
                 if (draw_menu_tree(factory->getName().c_str(),
                                    NamespaceMapEntries::parse(factory), arg_data, filter.c_str())) {
 
-                    core::BaseNode::SPtr node = core::Context::getRootContext()->createObject(&arg_data).lock();
+                    core::BaseNode::SPtr node = core::Context::getRootContext()->createNode(&arg_data);
                     if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
                         DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         n->internalData().set<BaseNodeGui>(gui);
+                        core::Context::getRootContext()->addNode(node);
                     } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
                         NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
                         gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         t->internalData().set<BaseNodeGui>(gui);
+                        core::Context::getRootContext()->addNode(node);
                     }
                 }
             }
@@ -483,10 +501,12 @@ public:
 
         ed::Resume();
 
-        BaseNodeGui * node_gui = m_contextNodeId.AsPointer<BaseNodeGui>();
-        if (node_gui == NULL) return;
+        NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
+        if (!actiongui) return;
+        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+        if (!nodegui) return;
 
-        core::BaseNode::SPtr node = node_gui->getNode().lock();
+        core::BaseNode::SPtr node = nodegui->getNode().lock();
         if (node == NULL) return;
 
         ed::Suspend();
@@ -574,21 +594,21 @@ public:
     }
 
     inline void showWidgets(const std::string & cid, int tabs_y) {
-        const auto & data = core::Context::getRootContext()->getNodes();
-        for (auto it=data.cbegin();it!=data.cend();it++) {
+        const auto & nodes = core::Context::getRootContext()->getNodes();
+        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
-
-            auto group = it->second->internalData().get<GroupInternalData>();
-            if (group && ! group->isGrouped()) continue;
+            if (gui->isGrouped()) continue;
 
             gui->renderWidget(cid,tabs_y,this);
         }
     }
 
     inline void showNodes() {
+//        core::Context::getRootContext()->internalData();
+
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             auto gui = BaseNodeGui::get_or_create(it->second);
 
@@ -597,19 +617,30 @@ public:
                 continue;
             }
 
-            auto group = it->second->internalData().get<GroupInternalData>();
-            if (group && ! group->isGrouped()) continue;
+            if (gui->isGrouped()) continue;
 
             if (getContextId().empty()) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
+        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+
+            if (gui==NULL) {
+                std::cerr << "Node type not know" << std::endl;
+                continue;
+            }
+
+            if (getContextId().empty()) gui->draw(getContextId(),this);
+            else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
+        }
+
+
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
             if (! gui) continue;
 
-            auto group = it->second->internalData().get<GroupInternalData>();
-            if (group && ! group->isGrouped()) continue;
+            if (gui->isGrouped()) continue;
 
             if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
@@ -666,7 +697,7 @@ public:
         processActions();
         testKeys();
 
-        m_contextSelection.posDrawContextSelection();
+        m_contextSelection.postDrawContextSelection();
 
         ImGui::EndChild();
 

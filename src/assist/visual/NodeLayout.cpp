@@ -67,8 +67,11 @@ void NodeLayout::node_draw(NodeView * view) {
         m_max_node_size_x = std::numeric_limits<double>::min();
         m_max_node_size_y = std::numeric_limits<double>::min();
         for(auto node: selectedNodes) {
-            BaseNodeGui * nodegui = node.AsPointer<BaseNodeGui>();
+            NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
+            if (!actiongui) continue;
+            BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
+
 
             G+=nodegui->getPosition(view->getContextId());
 
@@ -234,7 +237,9 @@ void NodeLayout::doGraphPlanar(NodeView * view) {
     selectedNodes.resize(nodeCount);
 
     for (auto it = selectedNodes.cbegin(); it != selectedNodes.cend(); ++it) {
-        BaseNodeGui * nodegui = (*it).AsPointer<BaseNodeGui>();
+        NodeActionGui * actiongui = (*it).AsPointer<NodeActionGui>();
+        if (!actiongui) continue;
+        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) continue;
 
         if (DataNodeGui * data = dynamic_cast<DataNodeGui*>(nodegui)) {
