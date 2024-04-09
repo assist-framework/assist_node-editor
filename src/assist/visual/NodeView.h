@@ -494,20 +494,43 @@ public:
 
     void actionNodeMenu(MainWindow * mw) {
         ed::Suspend();
-
         if (ed::ShowNodeContextMenu(&m_contextNodeId)) {
             ImGui::OpenPopup("Node Menu");
         }
-
         ed::Resume();
 
         NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
         if (!actiongui) return;
-        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-        if (!nodegui) return;
 
+        if (BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui)) action_node(mw,nodegui);
+        else if (GroupNodeGui * groupgui = dynamic_cast<GroupNodeGui*>(actiongui)) action_group(mw,groupgui );
+    }
+
+    void action_group(MainWindow * /*mw*/,GroupNodeGui * groupgui) {
+        ed::Suspend();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
+        if (ImGui::BeginPopup("Node Menu")) {
+            ImGui::Text("%s",groupgui->getName().c_str());
+            ImGui::Separator();
+
+            if (groupgui->isExpanded()) {
+                if (ImGui::MenuItem("Group")) groupgui->group();
+            } else {
+                if (ImGui::MenuItem("Expand")) groupgui->expand();
+            }
+
+            ImGui::EndPopup();
+        }
+
+        ImGui::PopStyleVar();
+        ed::Resume();
+    }
+
+    void action_node(MainWindow * mw,BaseNodeGui * nodegui) {
         core::BaseNode::SPtr node = nodegui->getNode().lock();
         if (node == NULL) return;
+
 
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
@@ -524,7 +547,6 @@ public:
 
         ImGui::PopStyleVar();
         ed::Resume();
-
     }
 
 

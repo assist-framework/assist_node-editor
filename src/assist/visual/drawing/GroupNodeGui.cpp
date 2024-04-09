@@ -88,7 +88,9 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
 //    builder.m_IsGroup = true;
     ImVec2 posc = ImGui::GetCursorPos();
     node_param.cursor_position = Vec2d(posc.x,posc.y);
-    ImGui::Dummy(ImVec2(node_param.size[0],node_param.header_size[1]));
+
+    if (isExpanded())
+        ImGui::Dummy(ImVec2(node_param.size[0],node_param.header_size[1]));
 
 //    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
 //    double w = (float) size[0]+RESIZE_PADDING;
@@ -117,7 +119,7 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
     ed::PopStyleColor();
     ed::PopStyleVar();
 
-//    if (isGrouped()) return;
+    if (! isExpanded()) return;
 
     draw_resize(cid,fw);
 
@@ -268,17 +270,17 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     std::string taskType = std::string("Group");
 
-    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
+//    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - name_size * 0.5,
+//    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - name_size * 0.5,
+//                               node_param.cursor_position[1]));
+
+//    ImGui::TextUnformatted(node->getName().c_str());
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1]));
-
-    ImGui::TextUnformatted(node->getName().c_str());
-
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - class_template_size * 0.5,
-                               node_param.cursor_position[1] + 15));
     ImGui::TextUnformatted(taskType.c_str());
 
 //    ImGui::Spacing();
@@ -287,7 +289,7 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
 //            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
 //            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-    node_param.header_size = Vec2d(std::max(name_size,class_template_size),
+    node_param.header_size = Vec2d(class_template_size,
                                    ImGui::GetCursorPos().y - node_param.cursor_position[1]);
 }
 

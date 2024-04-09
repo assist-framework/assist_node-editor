@@ -57,9 +57,9 @@ public:
 
     bool isExpanded() { return m_expanded; }
 
-    void group() { m_expanded = true; }
+    void group() { m_expanded = false; }
 
-    void expand() { m_expanded = false; }
+    void expand() { m_expanded = true; }
 
     inline ed::NodeId getId() const { return m_ID; }
 
