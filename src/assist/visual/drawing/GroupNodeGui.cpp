@@ -68,16 +68,16 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
     ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
 //    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
-    ed::BeginNode(getId());
-
-    auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
-    builder.m_IsGroup = true;
 
     ContextParam & node_param = m_params[cid];
 
     const Vec2d & size = node_param.size;
 
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
+
+    ed::BeginNode(getId());
+    auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
+    builder.m_IsGroup = true;
     ImVec2 posc = ImGui::GetCursorPos();
     node_param.cursor_position = Vec2d(posc.x,posc.y);
     ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]));
