@@ -637,16 +637,14 @@ public:
 
             if (gui->isGrouped(getContextId())) continue;
 
-            if (getContextId().empty()) gui->draw(getContextId(),this);
-            else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
             if (gui==NULL) continue;
 
-            if (getContextId().empty()) gui->draw(getContextId(),this);
-            else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
 
@@ -656,16 +654,14 @@ public:
 
             if (gui->isGrouped(getContextId())) continue;
 
-            if (getContextId().empty()) gui->draw_links(getContextId(),this);
-            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
             if (gui==NULL) continue;
 
-            if (getContextId().empty()) gui->draw_links(getContextId(),this);
-            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
     }
 
@@ -785,6 +781,8 @@ public:
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
+            if (! group_gui->isInContext(getContextId())) continue;
+
             if (group_gui->can_group(getContextId(), position, size , this)) return true;
         }
         return false;
@@ -797,6 +795,7 @@ public:
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
+            if (! group_gui->isInContext(getContextId())) continue;
 
             if (group_gui->can_group(getContextId(), position, size , this)) {
                 gui->group(group_gui->getGroupId());
@@ -804,7 +803,8 @@ public:
             }
         }
 
-        gui->ungroup();
+        if (gui->isGrouped(getContextId()))
+            gui->ungroup();
     }
 
 private:
