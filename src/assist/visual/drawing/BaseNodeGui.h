@@ -8,6 +8,7 @@
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
+#include <assist/core/Context.h>
 
 namespace assist::visual {
 #define VALID_ALPHA 255
@@ -74,11 +75,7 @@ public:
 
     inline ed::NodeId getId() const { return m_ID; }
 
-    bool isGrouped() {
-        auto n = getNode().lock();
-        if (!n) return false;
-        return n->getGroupId() != 0;
-    }
+    bool isGrouped(const std::string & cid);
 
     void resize(const std::string & cid,double w,double h) {
         m_params[cid].size = Vec2d(w,h);

@@ -622,7 +622,7 @@ public:
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->isGrouped()) continue;
+            if (gui->isGrouped(cid)) continue;
 
             gui->renderWidget(cid,tabs_y,this);
         }
@@ -633,13 +633,9 @@ public:
 
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             auto gui = BaseNodeGui::get_or_create(it->second);
+            if (gui==NULL) continue;
 
-            if (gui==NULL) {
-                std::cerr << "Node type not know" << std::endl;
-                continue;
-            }
-
-            if (gui->isGrouped()) continue;
+            if (gui->isGrouped(getContextId())) continue;
 
             if (getContextId().empty()) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
@@ -647,11 +643,7 @@ public:
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
-
-            if (gui==NULL) {
-                std::cerr << "Node type not know" << std::endl;
-                continue;
-            }
+            if (gui==NULL) continue;
 
             if (getContextId().empty()) gui->draw(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
@@ -662,7 +654,15 @@ public:
             BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
             if (! gui) continue;
 
-            if (gui->isGrouped()) continue;
+            if (gui->isGrouped(getContextId())) continue;
+
+            if (getContextId().empty()) gui->draw_links(getContextId(),this);
+            else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+        }
+
+        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+            if (gui==NULL) continue;
 
             if (getContextId().empty()) gui->draw_links(getContextId(),this);
             else if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);

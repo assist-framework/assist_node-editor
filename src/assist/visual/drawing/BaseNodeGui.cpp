@@ -12,6 +12,21 @@
 
 namespace assist::visual {
 
+bool BaseNodeGui::isGrouped(const std::string & cid) {
+    auto n = getNode().lock();
+    if (!n) return false;
+    if (n->getGroupId() == 0) return false;
+
+    auto group = core::Context::getRootContext()->getGroup(n->getGroupId());
+    GroupNodeGui::SPtr group_gui = group->internalData().get<GroupNodeGui>();
+    if (!group_gui) return false;
+
+    if (group_gui->isInContext(cid)) return true;
+
+    return false;
+}
+
+
 BaseNodeGui::SPtr BaseNodeGui::get_or_create(core::BaseNode::SPtr node) {
     BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
 

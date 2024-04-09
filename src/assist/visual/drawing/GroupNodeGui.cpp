@@ -122,13 +122,7 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
     if (! isExpanded()) return;
 
     draw_resize(cid,fw);
-
-    auto node = m_node.lock();
-    if (!node) return;
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-
-    show_nodes(fw,model_grouped_nodes);
-//    groupNodes(fw,node->getId(),model_grouped_nodes);
+    show_nodes(fw);
 }
 
 void GroupNodeGui::draw_resize(const std::string & cid, NodeView * fw) {
@@ -173,21 +167,23 @@ void GroupNodeGui::draw_resize(const std::string & cid, NodeView * fw) {
 //    m_size = m_node->d_size.getValue();
 }
 
-void GroupNodeGui::show_nodes(NodeView * fw, std::set<core::BaseNode::SPtr> & model_grouped_nodes) {
+void GroupNodeGui::show_nodes(NodeView * fw) {
 //    auto node = m_node.lock();
+
+    auto node = m_node.lock();
+    if (!node) return;
+    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
 
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = BaseNodeGui::get_or_create(*it);
-
-        if (gui==NULL) {
-            std::cerr << "Node type not know" << std::endl;
-            continue;
-        }
+        if (gui==NULL) continue;
 
 //        std::cout << "DRAW_NODE: " << (*it)->getName() << std::endl;
         if (fw->getContextId().empty()) gui->draw(fw->getContextId(),fw);
         else if (gui->isInContext(fw->getContextId())) gui->draw(fw->getContextId(),fw);
     }
+
+
 }
 
 bool GroupNodeGui::can_group(const std::string & cid, Vec2d pos, Vec2d size,  NodeView * /*fw*/) {
@@ -209,21 +205,19 @@ void GroupNodeGui::drawPins(NodeView * /*fw*/) {
 }
 
 void GroupNodeGui::draw_links(const std::string & cid, NodeView * fw) {
-    if (isExpanded()) return;
+    if (! isExpanded()) return;
 
-//    auto node = m_node.lock();
-//    for (auto it = node->get_grouped_nodes().cbegin();it != node->get_grouped_nodes().cend();it++) {
-//        auto gui = BaseNodeGui::get_or_create(*it);
+    auto node = m_node.lock();
+    if (!node) return;
+    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
 
-//        if (gui==NULL) {
-//            std::cerr << "Node type not know" << std::endl;
-//            continue;
-//        }
+    for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
+        BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
+        if (! gui) continue;
 
-////        std::cout << "DRAW_NODE: " << (*it)->getName() << std::endl;
-//        if (fw->getContextId().empty()) gui->draw_links(cid,fw);
-//        else if (gui->isInContext(fw->getContextId())) gui->draw_links(cid,fw);
-//    }
+        if (cid.empty()) gui->draw_links(cid,fw);
+        else if (gui->isInContext(cid)) gui->draw_links(cid,fw);
+    }
 }
 
 //void GroupNodeGui::groupNodes(NodeView * fw, size_t nodeid, std::set<core::BaseNode::SPtr> & model_grouped_nodes) {

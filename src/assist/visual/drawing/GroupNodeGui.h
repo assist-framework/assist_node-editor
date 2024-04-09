@@ -45,13 +45,21 @@ public:
 
     void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) override;
 
+    inline bool isInContext(const std::string & cid) const {
+        if (cid.empty()) return true;
+
+        auto it=m_params.find(cid);
+        return it!=m_params.cend();
+    }
+
+
 //    void selectAction(NodeView * /*fw*/) override {
 //        std::cout << "SELECT GROUP" << std::endl;
 //    }
 
     std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
-    void show_nodes(NodeView * fw, std::set<core::BaseNode::SPtr> & model_grouped_nodes);
+    void show_nodes(NodeView * fw);
 
 //    void groupNodes(NodeView *fw, size_t nodeid, std::set<core::BaseNode::SPtr> &model_grouped_nodes) ;
 
@@ -69,13 +77,6 @@ public:
 
     void setPosition(const std::string & cid,const Vec2d & size) {
         setPosition(cid,size[0],size[1]);
-    }
-
-    inline bool isInContext(const std::string & cid) const {
-        if (cid.empty()) return true;
-
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
     }
 
     void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
