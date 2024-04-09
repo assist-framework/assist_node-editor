@@ -730,7 +730,16 @@ public:
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
             obj->resizeAction(getContextId(),this);
-        }
+        } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
+            std::cout << "s=" << a->m_CandidateObjects.size() << std::endl;
+            std::cout << "o=" << a->m_SelectedObjectsAtStart.size() << std::endl;
+            for (unsigned i=0;i<a->m_CandidateObjects.size();i++) {
+                if (a->m_CandidateObjects[i]->AsNode() == NULL) continue;
+
+                auto obj = a->m_CandidateObjects[i]->AsNode()->ID().AsPointer<NodeActionGui>();
+                obj->selectAction(this);
+            }
+        }*/
     }
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
@@ -746,6 +755,35 @@ public:
     bool show_data_links() { return m_show_data_links; }
     bool show_signals() { return m_show_signals; }
     bool show_tasks() { return m_show_tasks; }
+
+    bool try_group_or_ungroup(BaseNodeGui * gui) {
+        auto size = gui->getSize(getContextId());
+        auto position = gui->getPosition(getContextId());
+
+        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+            auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+            if (group_gui==NULL) continue;
+            if (group_gui->can_group(getContextId(), position, size , this)) return true;
+        }
+        return false;
+    }
+
+    void do_group_or_ungroup(BaseNodeGui * gui) {
+        auto size = gui->getSize(getContextId());
+        auto position = gui->getPosition(getContextId());
+
+        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+            auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+            if (group_gui==NULL) continue;
+
+            if (group_gui->can_group(getContextId(), position, size , this)) {
+                gui->group(group_gui->getGroupId());
+                return;
+            }
+        }
+
+        gui->ungroup();
+    }
 
 private:
     GuiPinData * m_startLinkPin;

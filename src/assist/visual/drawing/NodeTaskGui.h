@@ -21,7 +21,7 @@ public:
 
         void resizeAction(const std::string & cid,NodeView * fw) override { m_node->resizeAction(cid,fw); }
 
-        void selectAction(NodeView * fw) override { m_node->selectAction(fw); }
+//        void selectAction(NodeView * fw) override { m_node->selectAction(fw); }
 
         NodeTaskGui * m_node;
     };
@@ -43,10 +43,7 @@ public:
 
     void draw_links(const std::string & cid,NodeView * fw) override;
 
-    void dragAction(const std::string & cid,NodeView * /*fw*/) override {
-        auto pos = ed::GetNodePosition(getId());
-        setPosition(cid,pos.x,pos.y);
-    }
+    void dragAction(const std::string & cid,NodeView * /*fw*/) override;
 
     void resizeAction(const std::string & cid,NodeView * /*fw*/) override {
         ImGuiIO& io = ImGui::GetIO();
@@ -63,8 +60,11 @@ public:
             ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
             const int CLICK_THRESHOLD = 5;
 
-            ImVec2 nodePos = ed::GetNodePosition(m_ID);
-            ImVec2 nodeSize = ed::GetNodeSize(m_ID);
+            ed::NodeId resize_id(&m_resize);
+            ImVec2 nodePos = ed::GetNodePosition(resize_id);
+            ImVec2 nodeSize = ed::GetNodeSize(resize_id);
+//            ImVec2 nodePos = ed::GetNodePosition(m_ID);
+//            ImVec2 nodeSize = ed::GetNodeSize(m_ID);
 
             m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
             m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
@@ -97,7 +97,7 @@ public:
 //            m_node->resize(cid, size[0], size[1]);
     }
 
-    void selectAction(NodeView * /*fw*/) override {}
+//    void selectAction(NodeView * /*fw*/) override {}
 
     core::BaseNode::WPtr getNode() override { return m_node; }
 

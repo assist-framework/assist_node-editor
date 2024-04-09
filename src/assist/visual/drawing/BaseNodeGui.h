@@ -23,7 +23,7 @@ public:
 
     virtual void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) = 0;
 
-    virtual void selectAction(NodeView * /*fw*/) = 0;
+//    virtual void selectAction(NodeView * /*fw*/) = 0;
 };
 
 struct ContextParam {
@@ -53,7 +53,8 @@ public:
 
     BaseNodeGui()
     : m_ID(this)
-    , m_setColor(false) {}
+    , m_setColor(false)
+    , m_grouping(false) {}
 
     virtual ~BaseNodeGui() {
         ed::DeselectNode(m_ID);
@@ -115,6 +116,10 @@ public:
 
     virtual void setPosition(const std::string & cid,double x,double y) {
         m_params[cid].position = Vec2d(x,y);
+    }
+
+    void translate(const std::string & cid,const Vec2d & t) {
+        m_params[cid].position += t;
     }
 
     void setPosition(const std::string & cid,const Vec2d & size) {
@@ -266,11 +271,29 @@ public:
 
     static BaseNodeGui::SPtr get_or_create(core::BaseNode::SPtr n);
 
+    void ungroup() {
+        auto node = getNode().lock();
+        if (!node) return;
+
+        node->clearGroup();
+        m_grouping = false;
+    }
+
+
+    void group(size_t groupId) {
+        auto node = getNode().lock();
+        if (!node) return;
+
+        node->setGroup(groupId);
+        m_grouping = false;
+    }
+
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
     Vec4f m_color;
     bool m_setColor;
+    bool m_grouping;
 };
 
 

@@ -9,7 +9,11 @@ void DataNodeGui::draw(const std::string & cid,NodeView * fw) {
 
 //    auto alpha = fw->p_alpha.getValue();
     Vec4f c = getColor(fw);
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+
+//    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+    if (m_grouping) ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0,255,0,255));
+    else ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ed::BeginNode(m_ID);
@@ -146,6 +150,17 @@ void DataNodeGui::drawPins(NodeView * fw) {
 
     node_param.pin_size = Vec2d(60,
                                 ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1]);
+}
+
+void DataNodeGui::dragAction(const std::string & cid,NodeView * fw) {
+    auto pos = ed::GetNodePosition(getId());
+    setPosition(cid,pos.x,pos.y);
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseReleased[ImGuiMouseButton_Left]) {
+        fw->do_group_or_ungroup(this);
+        m_grouping = false;
+    } else m_grouping = fw->try_group_or_ungroup(this);
 }
 
 void DataNodeGui::draw_resize(const std::string & cid, NodeView * fw) {
