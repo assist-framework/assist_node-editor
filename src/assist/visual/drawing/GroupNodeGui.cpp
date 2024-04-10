@@ -4,6 +4,12 @@
 
 namespace assist::visual {
 
+Vec4f GroupNodeGui::getColor(NodeView * fw) {
+    if (m_grouping) return Vec4f(0,255,0,255);
+    if (m_setColor) return m_color;
+    else return fw->p_group_color.getValue();
+}
+
 void GroupNodeGui::resizeAction(const std::string & cid,NodeView * /*fw*/) {
     ImGuiIO& io = ImGui::GetIO();
 
@@ -52,7 +58,7 @@ void GroupNodeGui::resizeAction(const std::string & cid,NodeView * /*fw*/) {
     if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
 }
 
-void GroupNodeGui::dragAction(const std::string & cid,NodeView * /*fw*/) {
+void GroupNodeGui::dragAction(const std::string & cid,NodeView * fw) {
     auto prev_pos = getPosition(cid);
     auto pos = ed::GetNodePosition(getId());
     setPosition(cid,pos.x,pos.y);
@@ -68,14 +74,24 @@ void GroupNodeGui::dragAction(const std::string & cid,NodeView * /*fw*/) {
         if (gui==NULL) continue;
         gui->translate(cid,translation_vec);
     }
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseReleased[ImGuiMouseButton_Left]) {
+        fw->do_group_or_ungroup(this);
+        m_grouping = false;
+    } else m_grouping = fw->try_group_or_ungroup(this);
 }
 
 void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
-    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(255, 0, 0, 0));
-    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
-    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
+//    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(255, 0, 0, 0));
+//    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
+//    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
 //    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
+
+    Vec4f c = getColor(fw);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ContextParam & node_param = m_params[cid];
 
@@ -116,10 +132,10 @@ void GroupNodeGui::draw(const std::string & cid,NodeView * fw) {
 //    builder.m_GroupBounds.Floor();
 
     ed::EndNode();
-//	ImGui::PopStyleVar();
+    ImGui::PopStyleVar();
+//    ed::PopStyleColor();
     ed::PopStyleColor();
-    ed::PopStyleColor();
-    ed::PopStyleVar();
+//    ed::PopStyleVar();
 
     if (isExpanded()) {
         draw_resize(cid,fw);
@@ -189,6 +205,8 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 }
 
 bool GroupNodeGui::can_group(const std::string & cid, Vec2d pos, Vec2d size,  NodeView * /*fw*/) {
+    if (!isExpanded()) return false;
+
     ContextParam & node_param = m_params[cid];
 
     const Vec2d & g_pos = node_param.position;
@@ -384,26 +402,30 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     std::string taskType = std::string("Group");
 
-//    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
+    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
 
-//    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] * 0.5 - name_size * 0.5,
-//                               node_param.cursor_position[1]));
-
-//    ImGui::TextUnformatted(node->getName().c_str());
-
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1]));
+
+    ImGui::TextUnformatted(node->getName().c_str());
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+                               node_param.cursor_position[1]+15));
     ImGui::TextUnformatted(taskType.c_str());
 
-//    ImGui::Spacing();
-//    ImGui::GetWindowDrawList()->AddRectFilled(
-//            ImGui::GetCursorScreenPos(),
-//            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
-//            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    double sx = std::max(name_size,class_template_size);
 
-    node_param.header_size = Vec2d(class_template_size,
+    if (!isExpanded()) {
+        ImGui::Spacing();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(sx, 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    }
+
+    node_param.header_size = Vec2d(sx,
                                    ImGui::GetCursorPos().y - node_param.cursor_position[1]);
 }
 
@@ -420,12 +442,12 @@ public:
         if (!node_gui) return NULL;
 
         if (node_gui->isExpanded()) {
-            if (ImGui::MenuItem("Expand")) {
-                node_gui->expand();
-            }
-        } else {
             if (ImGui::MenuItem("Group")) {
                 node_gui->group();
+            }
+        } else {
+            if (ImGui::MenuItem("Expand")) {
+                node_gui->expand();
             }
         }
 

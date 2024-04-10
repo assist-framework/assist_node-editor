@@ -48,6 +48,7 @@ public:
 
     Params<Vec4f> p_task_color;
     Params<Vec4f> p_data_color;
+    Params<Vec4f> p_group_color;
     Params <ImRect> d_viewLocation;
     Params <float> p_resizePadding;
     Params <float> p_nodeRounding;
@@ -57,6 +58,7 @@ public:
     NodeView()
     : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
     , p_data_color(initParams(&p_data_color,Vec4f(0.4, 0.08, 0.08, 0.9), "data_color","Data color"))
+    , p_group_color(initParams(&p_group_color,Vec4f(0.18, 0.4, 0.08, 0.9), "group_color","Data color"))
     , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
     , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
@@ -456,9 +458,9 @@ public:
             ImGui::InputText("##edit", m_buffer, 256);
             auto filter = to_lower(m_buffer);
 
-            if (ImGui::MenuItem("Group")) {
-                core::Context::getRootContext()->createGroup();
-            }
+//            if (ImGui::MenuItem("Group")) {
+//                core::Context::getRootContext()->createGroup();
+//            }
 
             core::BaseObjectDescription arg_data;
 
@@ -469,17 +471,26 @@ public:
                                    NamespaceMapEntries::parse(factory), arg_data, filter.c_str())) {
 
                     core::BaseNode::SPtr node = core::Context::getRootContext()->createNode(&arg_data);
-                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
-                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
-                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                        n->internalData().set<BaseNodeGui>(gui);
-                        core::Context::getRootContext()->addNode(node);
-                    } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
-                        NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
-                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                        t->internalData().set<BaseNodeGui>(gui);
+                    if (node) {
+                        auto gui = BaseNodeGui::get_or_create(node);
+                        if (gui) gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         core::Context::getRootContext()->addNode(node);
                     }
+
+//                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
+//                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
+//                        n->internalData().set<BaseNodeGui>(gui);
+//                    } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
+//                        NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
+//                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+//                        t->internalData().set<BaseNodeGui>(gui);
+//                        core::Context::getRootContext()->addNode(node);
+//                    } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
+//                        GroupNodeGui::SPtr gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
+//                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+//                        t->internalData().set<BaseNodeGui>(gui);
+//                        core::Context::getRootContext()->addNode(node);
+//                    }
                 }
             }
 
@@ -502,30 +513,32 @@ public:
         NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
         if (!actiongui) return;
 
-        if (BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui)) action_node(mw,nodegui);
-        else if (GroupNodeGui * groupgui = dynamic_cast<GroupNodeGui*>(actiongui)) action_group(mw,groupgui );
+        if (BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui))
+            action_node(mw,nodegui);
+
+//        else if (GroupNodeGui * groupgui = dynamic_cast<GroupNodeGui*>(actiongui)) action_group(mw,groupgui );
     }
 
-    void action_group(MainWindow * /*mw*/,GroupNodeGui * groupgui) {
-        ed::Suspend();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+//    void action_group(MainWindow * /*mw*/,GroupNodeGui * groupgui) {
+//        ed::Suspend();
+//        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
-        if (ImGui::BeginPopup("Node Menu")) {
-            ImGui::Text("%s",groupgui->getName().c_str());
-            ImGui::Separator();
+//        if (ImGui::BeginPopup("Node Menu")) {
+//            ImGui::Text("%s",groupgui->getName().c_str());
+//            ImGui::Separator();
 
-            if (groupgui->isExpanded()) {
-                if (ImGui::MenuItem("Group")) groupgui->group();
-            } else {
-                if (ImGui::MenuItem("Expand")) groupgui->expand();
-            }
+//            if (groupgui->isExpanded()) {
+//                if (ImGui::MenuItem("Group")) groupgui->group();
+//            } else {
+//                if (ImGui::MenuItem("Expand")) groupgui->expand();
+//            }
 
-            ImGui::EndPopup();
-        }
+//            ImGui::EndPopup();
+//        }
 
-        ImGui::PopStyleVar();
-        ed::Resume();
-    }
+//        ImGui::PopStyleVar();
+//        ed::Resume();
+//    }
 
     void action_node(MainWindow * mw,BaseNodeGui * nodegui) {
         core::BaseNode::SPtr node = nodegui->getNode().lock();
@@ -640,12 +653,12 @@ public:
             if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
         }
 
-        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
-            if (gui==NULL) continue;
+//        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+//            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+//            if (gui==NULL) continue;
 
-            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
-        }
+//            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
+//        }
 
 
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
@@ -657,12 +670,12 @@ public:
             if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
         }
 
-        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
-            if (gui==NULL) continue;
+//        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+//            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+//            if (gui==NULL) continue;
 
-            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
-        }
+//            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+//        }
     }
 
     void draw(MainWindow * mw) override {
@@ -779,8 +792,9 @@ public:
         auto position = gui->getPosition(getContextId());
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+            auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
+            if (group_gui.get()==gui) continue;
             if (! group_gui->isInContext(getContextId())) continue;
 
             if (group_gui->can_group(getContextId(), position, size , this)) return true;
@@ -793,8 +807,9 @@ public:
         auto position = gui->getPosition(getContextId());
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto group_gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
+            auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
+            if (group_gui.get()==gui) continue;
             if (! group_gui->isInContext(getContextId())) continue;
 
             if (group_gui->can_group(getContextId(), position, size , this)) {

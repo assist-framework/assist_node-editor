@@ -11,9 +11,7 @@ void DataNodeGui::draw(const std::string & cid,NodeView * fw) {
     Vec4f c = getColor(fw);
 
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-    if (m_grouping) ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0,255,0,255));
-    else ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ed::BeginNode(m_ID);
@@ -52,6 +50,7 @@ void DataNodeGui::draw(const std::string & cid,NodeView * fw) {
 }
 
 Vec4f DataNodeGui::getColor(NodeView * fw) {
+    if (m_grouping) return Vec4f(0,255,0,255);
     if (m_setColor) return m_color;
     else return fw->p_data_color.getValue();
 }

@@ -6,7 +6,7 @@
 
 namespace assist::visual {
 
-class GroupNodeGui : public NodeActionGui, public core::InternalDataContainer::InternalDataWithParams {
+class GroupNodeGui : public BaseNodeGui {
 public:
 
     class ResizeArea : public NodeActionGui {
@@ -39,29 +39,19 @@ public:
 
     void drawPins(NodeView * fw) ;
 
+    core::BaseNode::WPtr getNode() override { return m_node; }
+
     void draw_links(const std::string & cid,NodeView * fw) ;
 
     void dragAction(const std::string & cid,NodeView * /*fw*/) override;
 
     void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) override;
 
-    inline bool isInContext(const std::string & cid) const {
-        if (cid.empty()) return true;
-
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
-    }
-
-
-//    void selectAction(NodeView * /*fw*/) override {
-//        std::cout << "SELECT GROUP" << std::endl;
-//    }
+    Vec4f getColor(NodeView *fw) override;
 
     std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
     void show_nodes(NodeView * fw);
-
-//    void groupNodes(NodeView *fw, size_t nodeid, std::set<core::BaseNode::SPtr> &model_grouped_nodes) ;
 
     bool isExpanded() { return m_expanded; }
 
@@ -70,14 +60,6 @@ public:
     void expand() { m_expanded = true; }
 
     inline ed::NodeId getId() const { return m_ID; }
-
-    virtual void setPosition(const std::string & cid,double x,double y) {
-        m_params[cid].position = Vec2d(x,y);
-    }
-
-    void setPosition(const std::string & cid,const Vec2d & size) {
-        setPosition(cid,size[0],size[1]);
-    }
 
     void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
 //        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
@@ -125,22 +107,9 @@ public:
 
     }
 
-
-    inline Vec2d getSize(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return Vec2d();
-        return it->second.size;
-    }
-
     void draw_resize(const std::string & cid, NodeView * fw);
 
     bool can_group(const std::string & cid, Vec2d pos,Vec2d size, NodeView * fw);
-
-    inline Vec2d getPosition(const std::string & cid) const {
-        auto it=m_params.find(cid);
-        if (it==m_params.cend()) return Vec2d();
-        return it->second.position;
-    }
 
     size_t getGroupId() {
         auto node = m_node.lock();
@@ -148,9 +117,10 @@ public:
         return node->getId();
     }
 
+    void renderWidget(const std::string & , int ,NodeView * ) override {}
+
 private:
     core::GroupNode::WPtr m_node;
-    std::map<std::string,ContextParam> m_params;
     float m_right_column;
     ImVec2 m_minimum_size;
     double m_click_time;

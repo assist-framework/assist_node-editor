@@ -18,7 +18,7 @@ bool BaseNodeGui::isGrouped(const std::string & cid) {
     if (n->getGroupId() == 0) return false;
 
     auto group = core::Context::getRootContext()->getGroup(n->getGroupId());
-    GroupNodeGui::SPtr group_gui = group->internalData().get<GroupNodeGui>();
+    GroupNodeGui::SPtr group_gui = group->internalData().get<BaseNodeGui,GroupNodeGui>();
     if (!group_gui) return false;
 
     if (group_gui->isInContext(cid)) return true;
@@ -36,6 +36,9 @@ BaseNodeGui::SPtr BaseNodeGui::get_or_create(core::BaseNode::SPtr node) {
             if (gui) node->internalData().set<BaseNodeGui>(gui);
         } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(node)) {
             gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
+            if (gui) node->internalData().set<BaseNodeGui>(gui);
+        } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
+            gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
             if (gui) node->internalData().set<BaseNodeGui>(gui);
         } else {
             return NULL;
