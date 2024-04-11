@@ -787,39 +787,36 @@ public:
     bool show_signals() { return m_show_signals; }
     bool show_tasks() { return m_show_tasks; }
 
-    bool try_group_or_ungroup(BaseNodeGui * gui) {
-        auto size = gui->getSize(getContextId());
-        auto position = gui->getPosition(getContextId());
-
+    bool try_group_or_ungroup(ed::NodeId id) {
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
-            if (group_gui.get()==gui) continue;
-            if (! group_gui->isInContext(getContextId())) continue;
+            if (group_gui->getGroupId() != 0) continue;
 
-            if (group_gui->can_group(getContextId(), position, size , this)) return true;
+            if (group_gui->can_group(getContextId(), id, this)) return true;
         }
         return false;
     }
 
-    void do_group_or_ungroup(BaseNodeGui * gui) {
-        auto size = gui->getSize(getContextId());
-        auto position = gui->getPosition(getContextId());
-
+    void do_group_or_ungroup(ed::NodeId id) {
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
-            if (group_gui.get()==gui) continue;
-            if (! group_gui->isInContext(getContextId())) continue;
+            if (group_gui->getGroupId()!=0) continue;
 
-            if (group_gui->can_group(getContextId(), position, size , this)) {
-                gui->group(group_gui->getGroupId());
+            if (group_gui->can_group(getContextId(), id, this)) {
+                group_gui->group(getContextId(), id, this);
                 return;
             }
         }
 
-        if (gui->isGrouped(getContextId()))
-            gui->ungroup();
+        NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
+        if (!actiongui) return;
+        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+        if (!nodegui) return;
+
+        if (nodegui->isGrouped(getContextId()))
+            nodegui->ungroup();
     }
 
 private:

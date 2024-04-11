@@ -115,7 +115,7 @@ public:
         m_params[cid].position = Vec2d(x,y);
     }
 
-    void translate(const std::string & cid,const Vec2d & t) {
+    virtual void translate(const std::string & cid,const Vec2d & t) {
         m_params[cid].position += t;
     }
 

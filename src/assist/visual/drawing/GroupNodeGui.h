@@ -107,14 +107,24 @@ public:
 
     }
 
+    void translate(const std::string & cid,const Vec2d & t) override;
+
     void draw_resize(const std::string & cid, NodeView * fw);
 
-    bool can_group(const std::string & cid, Vec2d pos,Vec2d size, NodeView * fw);
+    bool can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
+
+    void group(const std::string & cid, ed::NodeId id, NodeView * fw);
+
+    size_t getNodeId() {
+        auto node = m_node.lock();
+        if (!node) return 0;
+        return node->getId();
+    }
 
     size_t getGroupId() {
         auto node = m_node.lock();
         if (!node) return 0;
-        return node->getId();
+        return node->getGroupId();
     }
 
     void renderWidget(const std::string & , int ,NodeView * ) override {}

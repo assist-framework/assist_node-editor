@@ -321,9 +321,9 @@ void NodeTaskGui::dragAction(const std::string & cid,NodeView * fw) {
 
     ImGuiIO& io = ImGui::GetIO();
     if (io.MouseReleased[ImGuiMouseButton_Left]) {
-        fw->do_group_or_ungroup(this);
+        fw->do_group_or_ungroup(getId());
         m_grouping = false;
-    } else m_grouping = fw->try_group_or_ungroup(this);
+    } else m_grouping = fw->try_group_or_ungroup(getId());
 }
 
 }
