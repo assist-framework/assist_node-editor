@@ -61,25 +61,35 @@ void GroupNodeGui::resizeAction(const std::string & cid,NodeView * /*fw*/) {
 void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
     m_params[cid].position += t;
 
-
-}
-
-void GroupNodeGui::dragAction(const std::string & cid,NodeView * fw) {
-    auto prev_pos = getPosition(cid);
-    auto pos = ed::GetNodePosition(getId());
-    setPosition(cid,pos.x,pos.y);
-
-//    translate(cid, Vec2d(pos.x,pos.y) - prev_pos);
     auto node = m_node.lock();
     if (!node) return;
     std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-    Vec2d t = Vec2d(pos.x,pos.y) - prev_pos;
+//    Vec2d t = Vec2d(pos.x,pos.y) - prev_pos;
 
     for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
         auto gui = BaseNodeGui::get_or_create((*it));
         if (gui==NULL) continue;
         gui->translate(cid,t);
     }
+}
+
+void GroupNodeGui::dragAction(const std::string & cid,NodeView * fw) {
+    auto prev_pos = getPosition(cid);
+    auto pos = ed::GetNodePosition(getId());
+
+    translate(cid, Vec2d(pos.x,pos.y) - prev_pos);
+
+//    setPosition(cid,pos.x,pos.y);
+//    auto node = m_node.lock();
+//    if (!node) return;
+//    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
+//    Vec2d t = Vec2d(pos.x,pos.y) - prev_pos;
+
+//    for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
+//        auto gui = BaseNodeGui::get_or_create((*it));
+//        if (gui==NULL) continue;
+//        gui->translate(cid,t);
+//    }
 
     ImGuiIO& io = ImGui::GetIO();
     if (io.MouseReleased[ImGuiMouseButton_Left]) {
