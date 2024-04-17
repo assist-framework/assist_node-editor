@@ -921,7 +921,7 @@ private:
 class SignalInputPin : public NodePinGui {
 public:
 
-    SignalInputPin(core::SignalIn::SPtr l,BaseNodeGui * o)
+    SignalInputPin(core::BaseSignalIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
     , m_type_info(l->getTypeInfo()){}
@@ -1022,7 +1022,7 @@ public:
     }
 
 private:
-    SignalIn::WPtr m_owner;
+    core::BaseSignalIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;

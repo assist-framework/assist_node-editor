@@ -315,7 +315,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
 
             if (fw->show_signals()) {
                 for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
-                    core::SignalIn::SPtr link = *it;
+                    core::BaseSignalIn::SPtr link = *it;
                     if (! link->isExported()) continue;
                     NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,gui.get());
                     float calc = data_link->draw(fw, size.x);

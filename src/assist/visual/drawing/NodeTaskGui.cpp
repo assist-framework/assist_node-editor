@@ -64,7 +64,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         bool has_signal = false;
 
         for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
-            core::SignalIn::SPtr link = *it;
+            core::BaseSignalIn::SPtr link = *it;
             if (! link->isExported()) continue;
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,this);
             float calc = data_link->draw(fw, size.x);
@@ -212,7 +212,7 @@ void NodeTaskGui::draw_links(const std::string & , NodeView * fw) {
 
     if (fw->show_signals()) {
         for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-            SignalIn::SPtr link = *it;
+            core::BaseSignalIn::SPtr link = *it;
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
             data_link->draw_links(fw);
         }
