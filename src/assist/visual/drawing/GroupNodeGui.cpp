@@ -346,7 +346,8 @@ void GroupNodeGui::drawPinsGroup(BaseNodeGui::SPtr gui, NodeView * fw,float pos_
                                                                   float & sz_inout) {
 
 
-    if (core::TaskNode::SPtr node = std::dynamic_pointer_cast<core::TaskNode>(gui->getNode().lock())) {
+    if (NodeTaskGui::SPtr task_gui = std::dynamic_pointer_cast<NodeTaskGui>(gui)) {
+        core::TaskNode::SPtr node = task_gui->getTask().lock();
         ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
         if (fw->show_signals()) {
@@ -428,8 +429,64 @@ void GroupNodeGui::drawPinsGroup(BaseNodeGui::SPtr gui, NodeView * fw,float pos_
 
             pos_y = std::max(height_in, ImGui::GetCursorPosY());
         }
-    } else if (core::BaseDataNode::SPtr node = std::dynamic_pointer_cast<core::BaseDataNode>(gui->getNode().lock())) {
+    } else if (DataNodeGui::SPtr data_gui = std::dynamic_pointer_cast<DataNodeGui>(gui)) {
+        core::BaseDataNode::SPtr data = data_gui->getData().lock();
+        if(! data) return;
 
+        //pins
+        PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(data_gui.get(),data_gui.get());
+        PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(data_gui.get(),data_gui.get());
+//        ContextParam & node_param = m_params[fw->getContextId()];
+//        ImVec2 size(node_param.size[0],node_param.size[1]);
+
+        bool valid = data->isValid();
+        int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
+
+//        ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+//                                   node_param.cursor_position[1]));
+
+        pin_in->draw(fw,valid,valid_alpha);
+
+        ImGui::SameLine();
+        ImGui::Text("%s",data->getName().c_str());
+//        ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] - 25,
+//                                   node_param.cursor_position[1]));
+        ImGui::SameLine();
+
+        pin_out->draw(fw,valid,valid_alpha);
+
+//        ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
+//                                   node_param.cursor_position[1] + node_param.header_size[1]));
+
+//        float sz_in = 0;
+//        double pos_y_in = ImGui::GetCursorPosY();
+//        for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
+//            core::BaseParameter::SPtr param = *it;
+//            if (param->hasFlag(core::BaseParameter::EXPORT_IN)) {
+//                ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
+//                float calc = data_link->draw(fw, 0);
+//                sz_in = std::max(sz_in, calc);
+//            }
+//        }
+
+//        float sz_out = 0;
+//        ImGui::SetCursorPosY(pos_y_in);
+//        for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
+//            core::BaseParameter::SPtr param = *it;
+//            if (param->hasFlag(core::BaseParameter::EXPORT_OUT)) {
+//                ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
+//                float calc = data_link->draw(fw, size.x);
+//                sz_out = std::max(sz_out, calc);
+//            }
+//        }
+
+//        ImGui::GetWindowDrawList()->AddRectFilled(
+//                ImGui::GetCursorScreenPos(),
+//                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+//        ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+//        node_param.pin_size = Vec2d(60,
+//                                    ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1]);
     } else if (GroupNodeGui::SPtr node_gui = std::dynamic_pointer_cast<GroupNodeGui>(gui)) {
         std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node_gui->getNode().lock()->getId());
 

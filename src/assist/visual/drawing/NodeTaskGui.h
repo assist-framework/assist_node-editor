@@ -47,6 +47,8 @@ public:
 
     void renderWidget(int , NodeView * ) override;
 
+    core::TaskNode::WPtr getTask() { return m_node; }
+
 private:
     core::TaskNode::WPtr m_node;
     float m_right_column;

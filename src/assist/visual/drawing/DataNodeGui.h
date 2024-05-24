@@ -84,6 +84,8 @@ public:
 
     void renderWidget(int tabs_y,NodeView * fw) override;
 
+    core::BaseDataNode::WPtr getData() { return m_data; }
+
 private:
     core::BaseDataNode::WPtr m_data;
     const std::type_info &  m_data_type;
