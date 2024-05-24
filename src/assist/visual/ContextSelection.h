@@ -17,7 +17,7 @@ public:
 
     void draw(NodeView *);
 
-    const std::string & getCid() { return m_context_id; }
+    const std::string & getCid() const { return m_context_id; }
 
     void setCid(const std::string & cid) {
         m_context_id = cid;

@@ -9,19 +9,6 @@ namespace assist::visual {
 class GroupNodeGui : public BaseNodeGui {
 public:
 
-    class ResizeArea : public NodeActionGui {
-    public:
-        ResizeArea(GroupNodeGui * node)
-        : m_node(node) {}
-
-        void dragAction(const std::string & cid,NodeView * fw) override { m_node->dragAction(cid,fw); }
-
-        void resizeAction(const std::string & cid,NodeView * fw) override { m_node->resizeAction(cid,fw); }
-
-        GroupNodeGui * m_node;
-    };
-
-
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
@@ -33,19 +20,29 @@ public:
 
     virtual ~GroupNodeGui() { }
 
-    void draw(const std::string & cid,NodeView * fw) ;
+    void draw(NodeView * fw) override;
 
-    void drawHeader(NodeView * fw) ;
+    void drawHeader(NodeView * fw)  override;
 
-    void drawPins(NodeView * fw) ;
+    void drawPins(NodeView * fw) override;
+
+    void drawPinsGroup(BaseNodeGui::SPtr gui, NodeView * fw,float pos_x, float & pos_y,
+                       const ImVec2 & size,
+                       float & sz_in,
+                       float & sz_out,
+                       float & sz_inout);
 
     core::BaseNode::WPtr getNode() override { return m_node; }
 
-    void draw_links(const std::string & cid,NodeView * fw) ;
+    void draw_links(NodeView * fw) override;
 
-    void dragAction(const std::string & cid,NodeView * /*fw*/) override;
+    void dragAction(NodeView * /*fw*/) override;
 
-    void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) override;
+    void resizeAction(NodeView * /*fw*/) override;
+
+    void menuAction(NodeView * fw) override;
+
+    void doubleClickAction(NodeView * /*fw*/) override;
 
     Vec4f getColor(NodeView *fw) override;
 
@@ -109,7 +106,7 @@ public:
 
     void translate(const std::string & cid,const Vec2d & t) override;
 
-    void draw_resize(const std::string & cid, NodeView * fw);
+    void draw_resize(NodeView * fw);
 
     bool can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
 
@@ -127,7 +124,7 @@ public:
         return node->getGroupId();
     }
 
-    void renderWidget(const std::string & , int ,NodeView * ) override {}
+    void renderWidget(int ,NodeView * ) override {}
 
 private:
     core::GroupNode::WPtr m_node;
@@ -138,7 +135,7 @@ private:
     bool m_expanded;
     ed::NodeId m_ID;
 
-    ResizeArea m_resize;
+    ResizeAreaGui<GroupNodeGui> m_resize;
 };
 
 }

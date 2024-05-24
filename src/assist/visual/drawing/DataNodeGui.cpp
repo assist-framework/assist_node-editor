@@ -1,10 +1,85 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/NodeView.h>
 
-namespace assist::visual
-{
+namespace assist::visual {
 
-void DataNodeGui::draw(const std::string & cid,NodeView * fw) {
+void DataNodeGui::resizeAction(NodeView * fw) {
+    ImGuiIO& io = ImGui::GetIO();
+
+    auto it=m_params.find(fw->getContextId());
+    if (it == m_params.cend()) return;
+    ContextParam & params = it->second;
+
+    Vec2d & pos = params.position;
+    Vec2d & size = params.size;
+    ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+    if (m_click_time!=io.MouseClickedTime[0]) {
+        ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
+        const int CLICK_THRESHOLD = 5;
+
+        ed::NodeId resize_id(&m_resize);
+        ImVec2 nodePos = ed::GetNodePosition(resize_id);
+        ImVec2 nodeSize = ed::GetNodeSize(resize_id);
+//            ImVec2 nodePos = ed::GetNodePosition(m_ID);
+//            ImVec2 nodeSize = ed::GetNodeSize(m_ID);
+
+        m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
+        m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
+        m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
+        m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
+        m_click_time = io.MouseClickedTime[0];
+    }
+
+    if (m_resizing[0]) {
+        size[0] = pos[0] - mouse_pos[0]  + size[0];
+        pos = Vec2d(mouse_pos[0],pos[1]);
+    }
+
+    if (m_resizing[1]) {
+        size[1] = pos[1] - mouse_pos[1] + size[1];
+        pos = Vec2d(pos[0],mouse_pos[1]);
+    }
+
+    if (m_resizing[2]) {
+        size[0] = mouse_pos[0] - pos[0];
+    }
+
+    if (m_resizing[3]) {
+        size[1] = mouse_pos[1] - pos[1];
+    }
+
+    if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
+    if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
+
+//            m_node->resize(cid, size[0], size[1]);
+}
+
+
+void DataNodeGui::menuAction(NodeView * /*fw*/) {
+    if (ImGui::BeginPopup("Node Menu")) {
+        ImGui::Text("%s",m_data.lock()->getName().c_str());
+        ImGui::Separator();
+
+        auto w = ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
+        if (w && MainWindow::getActiveWindow()) {
+            MainWindow::getActiveWindow()->addPopupWidget(w);
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
+void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
+    auto w = WidgetFactory::getFactory()->create(m_data);
+    if (w && MainWindow::getActiveWindow()) {
+        MainWindow::getActiveWindow()->addPopupWidget(w);
+    }
+}
+
+void DataNodeGui::draw(NodeView * fw) {
+    const std::string & cid = fw->getContextId();
+
     ContextParam & node_param = m_params[cid];
 
 //    auto alpha = fw->p_alpha.getValue();
@@ -46,7 +121,7 @@ void DataNodeGui::draw(const std::string & cid,NodeView * fw) {
 ////    m_resize.resize(d_size.getValue());
 //    if (getResize()!=NULL)
 //        getResize()->draw(cid,fw);
-    draw_resize(cid,fw);
+    draw_resize(fw);
 }
 
 Vec4f DataNodeGui::getColor(NodeView * fw) {
@@ -151,9 +226,9 @@ void DataNodeGui::drawPins(NodeView * fw) {
                                 ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1]);
 }
 
-void DataNodeGui::dragAction(const std::string & cid,NodeView * fw) {
+void DataNodeGui::dragAction(NodeView * fw) {
     auto pos = ed::GetNodePosition(getId());
-    setPosition(cid,pos.x,pos.y);
+    setPosition(fw->getContextId(),pos.x,pos.y);
 
     ImGuiIO& io = ImGui::GetIO();
     if (io.MouseReleased[ImGuiMouseButton_Left]) {
@@ -162,7 +237,7 @@ void DataNodeGui::dragAction(const std::string & cid,NodeView * fw) {
     } else m_grouping = fw->try_group_or_ungroup(getId());
 }
 
-void DataNodeGui::draw_resize(const std::string & cid, NodeView * fw) {
+void DataNodeGui::draw_resize(NodeView * fw) {
     ed::NodeId resize_id(&m_resize);
     if (ed::IsNodeSelected(resize_id)) {
         ed::SelectNode(getId(),true);
@@ -183,7 +258,7 @@ void DataNodeGui::draw_resize(const std::string & cid, NodeView * fw) {
     auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
     builder.m_IsGroup = true;
 
-    Vec2d size = getSize(cid);
+    Vec2d size = getSize(fw->getContextId());
 
     double w = std::max((float) size[0]+RESIZE_PADDING,m_minimum_size.x);
     double h = std::max((float) size[1]+RESIZE_PADDING,m_minimum_size.y);
@@ -217,8 +292,8 @@ WidgetData::SPtr DataNodeGui::getWidget() {
     return widget;
 }
 
-void DataNodeGui::renderWidget(const std::string & cid, int tabs_y, NodeView */*fw*/) {
-    ContextParam & node_param = m_params[cid];
+void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
+    ContextParam & node_param = m_params[fw->getContextId()];
     if (!node_param.show_widget) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors

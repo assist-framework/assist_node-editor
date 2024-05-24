@@ -15,14 +15,16 @@ namespace assist::visual {
 #define INVALID_ALPHA 150
 
 class NodeView;
-class ResizeArea;
-
 
 class NodeActionGui {
 public:
-    virtual void dragAction(const std::string & cid,NodeView * /*fw*/) = 0;
+    virtual void dragAction(NodeView * /*fw*/) = 0;
 
-    virtual void resizeAction(const std::string & /*cid*/,NodeView * /*fw*/) = 0;
+    virtual void resizeAction(NodeView * /*fw*/) = 0;
+
+    virtual void menuAction(NodeView * /*fw*/) = 0;
+
+    virtual void doubleClickAction(NodeView * /*fw*/) = 0;
 
 //    virtual void selectAction(NodeView * /*fw*/) = 0;
 };
@@ -61,9 +63,9 @@ public:
         ed::DeselectNode(m_ID);
     }
 
-    virtual void draw(const std::string & cid,NodeView * fw) = 0;
+    virtual void draw(NodeView * fw) = 0;
 
-    virtual void draw_links(const std::string & cid, NodeView * fw) = 0;
+    virtual void draw_links(NodeView * fw) = 0;
 
     virtual void drawHeader(NodeView * fw) = 0;
 
@@ -256,7 +258,7 @@ public:
 
     virtual std::string getInternalDataName() = 0;
 
-    virtual void renderWidget(const std::string & cid, int tabs_y, NodeView * fw) = 0;
+    virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
     bool getShowWidget(const std::string & cid) {
         return m_params[cid].show_widget;
@@ -293,7 +295,22 @@ protected:
     bool m_grouping;
 };
 
+template<class T>
+class ResizeAreaGui : public NodeActionGui {
+public:
+    ResizeAreaGui(T * node)
+    : m_node(node) {}
 
+    void dragAction(NodeView * fw) override { m_node->dragAction(fw); }
+
+    void resizeAction(NodeView * fw) override { m_node->resizeAction(fw); }
+
+    virtual void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
+
+    virtual void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
+
+    T * m_node;
+};
 
 }
 

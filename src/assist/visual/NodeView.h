@@ -501,7 +501,14 @@ public:
         ed::Resume();
     }
 
+    void actionDoubleClick(MainWindow * mw) {
+        auto nodeid = ed::GetDoubleClickedNode();
 
+        NodeActionGui * actiongui = nodeid.AsPointer<NodeActionGui>();
+        if (!actiongui) return;
+
+        actiongui->doubleClickAction(this);
+    }
 
     void actionNodeMenu(MainWindow * mw) {
         ed::Suspend();
@@ -513,10 +520,13 @@ public:
         NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
         if (!actiongui) return;
 
-        if (BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui))
-            action_node(mw,nodegui);
+        ed::Suspend();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
-//        else if (GroupNodeGui * groupgui = dynamic_cast<GroupNodeGui*>(actiongui)) action_group(mw,groupgui );
+        actiongui->menuAction(this);
+
+        ImGui::PopStyleVar();
+        ed::Resume();
     }
 
 //    void action_group(MainWindow * /*mw*/,GroupNodeGui * groupgui) {
@@ -539,29 +549,6 @@ public:
 //        ImGui::PopStyleVar();
 //        ed::Resume();
 //    }
-
-    void action_node(MainWindow * mw,BaseNodeGui * nodegui) {
-        core::BaseNode::SPtr node = nodegui->getNode().lock();
-        if (node == NULL) return;
-
-
-        ed::Suspend();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        if (ImGui::BeginPopup("Node Menu")) {
-            ImGui::Text("%s",node->getName().c_str());
-            ImGui::Separator();
-
-            auto w = ActionMenuFactory::draw_as_tree(node);
-            if (w) mw->addPopupWidget(w);
-
-            ImGui::EndPopup();
-        }
-
-        ImGui::PopStyleVar();
-        ed::Resume();
-    }
-
 
     void actionPinMenu(MainWindow * mw) {
         ed::Suspend();
@@ -628,16 +615,16 @@ public:
         m_selectionPane.draw(mw,this);
     }
 
-    inline void showWidgets(const std::string & cid, int tabs_y) {
+    inline void showWidgets(int tabs_y) {
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->isGrouped(cid)) continue;
+            if (gui->isGrouped(getContextId())) continue;
 
-            gui->renderWidget(cid,tabs_y,this);
+            gui->renderWidget(tabs_y,this);
         }
     }
 
@@ -650,7 +637,7 @@ public:
 
             if (gui->isGrouped(getContextId())) continue;
 
-            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw(this);
         }
 
 //        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
@@ -667,7 +654,7 @@ public:
 
             if (gui->isGrouped(getContextId())) continue;
 
-            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
+            if (gui->isInContext(getContextId())) gui->draw_links(this);
         }
 
 //        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
@@ -701,7 +688,7 @@ public:
         auto posTab = ImGui::GetCursorPos();
         m_contextSelection.showTabs();
         auto posNow = ImGui::GetCursorPos();
-        showWidgets(getContextId(),posNow.y - posTab.y);
+        showWidgets(posNow.y - posTab.y);
 
 //        ImGui::Text("Node View");
         ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
@@ -717,6 +704,7 @@ public:
             actionPinMenu(mw);
             actionNodeMenu(mw);
             actionContextMenu();
+            actionDoubleClick(mw);
 
             mouseClickPorts();
             menuDelete();
@@ -756,11 +744,11 @@ public:
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<NodeActionGui>();
-                obj->dragAction(getContextId(),this);
+                obj->dragAction(this);
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
-            obj->resizeAction(getContextId(),this);
+            obj->resizeAction(this);
         } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
             std::cout << "s=" << a->m_CandidateObjects.size() << std::endl;
             std::cout << "o=" << a->m_SelectedObjectsAtStart.size() << std::endl;
@@ -775,9 +763,7 @@ public:
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
-    const std::string & getContextId() {
-        return m_contextSelection.getCid();
-    }
+    inline const std::string & getContextId() const { return m_contextSelection.getCid(); }
 
     inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
         return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
