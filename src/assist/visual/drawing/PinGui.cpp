@@ -137,7 +137,11 @@ void DataSignalPinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
     const int s_PinIconSize = 24;
-    ImColor color(153, 102, 51);
+    int type = m_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+    ImColor color(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
     ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, callBack, color, ImColor(32, 32, 32, alpha));
 
     ed::EndPin();
@@ -174,7 +178,11 @@ void PinSignalOut::draw(NodeView * /*fw*/, bool connected, int alpha ) {
     ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
     const int s_PinIconSize = 24;
-    ImColor color(153, 102, 51);
+    int type = m_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+    ImColor color(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
     ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
     ed::EndPin();
@@ -228,7 +236,11 @@ void PinSig::draw(NodeView * /*fw*/, bool connected,int alpha) {
 	ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
 	const int s_PinIconSize = 24;
-	ImColor color(153, 102, 51);
+    int type = m_info.hash_code();
+    unsigned char R = (type & 0xff);
+    unsigned char G = (type & 0xff00) >> 8;
+    unsigned char B = (type & 0xff0000) >> 16;
+    ImColor color(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
 	ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
 
