@@ -73,12 +73,6 @@ void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
 
 }
 
-Vec4f NodeTaskGui::getColor(NodeView * fw) {
-    if (m_grouping) return Vec4f(0,255,0,255);
-    if (m_setColor) return m_color;
-    else return fw->p_task_color.getValue();
-}
-
 void NodeTaskGui::drawHeader(NodeView * fw) {
     auto node = m_node.lock();
     if (!node) return;
@@ -342,7 +336,7 @@ void NodeTaskGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
 
 //    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = getColor(fw);
+    Vec4f c = fw->getColor(getId());
 
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
@@ -390,10 +384,8 @@ void NodeTaskGui::dragAction(NodeView * fw) {
     setPosition(fw->getContextId(),pos.x,pos.y);
 
     ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseReleased[ImGuiMouseButton_Left]) {
-        fw->do_group_or_ungroup(getId());
-        m_grouping = false;
-    } else m_grouping = fw->try_group_or_ungroup(getId());
+    if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
+    else fw->try_group_or_ungroup(getId());
 }
 
 }

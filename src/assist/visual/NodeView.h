@@ -435,6 +435,29 @@ public:
         ed::EndDelete();
     }
 
+    Vec4f getColor(ed::NodeId gui) {
+        if (gui == m_grouping_group) return Vec4f(0,255,0,255);
+
+        NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
+        if (!actiongui) return Vec4f(0,0,0,255);
+
+        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+        if (!nodegui) return Vec4f(0,0,0,255);
+
+
+        if (!nodegui->getTag().empty()) {
+            auto it = m_tag_color.find(nodegui->getTag());
+            if (it!=m_tag_color.cend()) return it->second;
+        }
+
+        if (dynamic_cast<DataNodeGui*>(nodegui)) return p_data_color.getValue();
+        else if (dynamic_cast<NodeTaskGui*>(nodegui)) return p_task_color.getValue();
+        else if (dynamic_cast<GroupNodeGui*>(nodegui)) return p_group_color.getValue();
+
+        return Vec4f(0,0,0,255);
+    }
+
+
     void actionContextMenu() {
         bool open = false;
         ed::Suspend();
@@ -501,7 +524,7 @@ public:
         ed::Resume();
     }
 
-    void actionDoubleClick(MainWindow * mw) {
+    void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
 
         NodeActionGui * actiongui = nodeid.AsPointer<NodeActionGui>();
@@ -510,7 +533,7 @@ public:
         actiongui->doubleClickAction(this);
     }
 
-    void actionNodeMenu(MainWindow * mw) {
+    void actionNodeMenu(MainWindow * /*mw*/) {
         ed::Suspend();
         if (ed::ShowNodeContextMenu(&m_contextNodeId)) {
             ImGui::OpenPopup("Node Menu");
@@ -636,7 +659,6 @@ public:
             if (gui==NULL) continue;
 
             if (gui->isGrouped(getContextId())) continue;
-
             if (gui->isInContext(getContextId())) gui->draw(this);
         }
 
@@ -648,14 +670,13 @@ public:
 //        }
 
 
-        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
-            if (! gui) continue;
+//        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+//            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
+//            if (! gui) continue;
 
-            if (gui->isGrouped(getContextId())) continue;
-
-            if (gui->isInContext(getContextId())) gui->draw_links(this);
-        }
+//            if (gui->isGrouped(getContextId())) continue;
+//            if (gui->isInContext(getContextId())) gui->draw_links(this);
+//        }
 
 //        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
 //            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
@@ -773,36 +794,75 @@ public:
     bool show_signals() { return m_show_signals; }
     bool show_tasks() { return m_show_tasks; }
 
-    bool try_group_or_ungroup(ed::NodeId id) {
+    void try_group_or_ungroup(ed::NodeId id) {
+        m_grouping_group = 0;
+
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
             auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
             if (group_gui==NULL) continue;
             if (group_gui->getGroupId() != 0) continue;
 
-            if (group_gui->can_group(getContextId(), id, this)) return true;
+            m_grouping_group = group_gui->can_group(getContextId(), id, this);
+            if (m_grouping_group) return; //already find in childs of the group
         }
-        return false;
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
-            if (group_gui==NULL) continue;
-            if (group_gui->getGroupId()!=0) continue;
-
-            if (group_gui->can_group(getContextId(), id, this)) {
-                group_gui->group(getContextId(), id, this);
-                return;
-            }
-        }
+        m_grouping_group = 0;
 
         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
         if (!actiongui) return;
         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) return;
 
+        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
+            auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
+            if (group_gui==NULL) continue;
+            if (group_gui->getGroupId()!=0) continue;
+
+            ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
+            if (group_id) {
+                auto to_group = group_id.AsPointer<BaseNodeGui>();
+                if (! to_group) continue;
+                nodegui->group(to_group->getNode().lock()->getId());
+                return;
+            }
+        }
+
         if (nodegui->isGrouped(getContextId()))
             nodegui->ungroup();
+    }
+
+    const std::map<std::string,Vec4f> & getTagColors() { return m_tag_color; }
+
+    void clearTagColors(const std::string & tag) { m_tag_color.erase(tag); }
+
+    void setTagColors(const std::string & tag,const Vec4f c) { m_tag_color[tag] = c; }
+
+    void loadFromXml(core::helper::TreeElement::SPtr c) override {
+
+        for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
+            core::helper::TreeElement::SPtr e = *it;
+
+            if (e->Value() == std::string("Tag")) {
+                std::string tag;
+                Vec4f color;
+
+                e->getAttribute("tag",tag);
+                e->getAttribute("color",color);
+
+                m_tag_color[tag] = color;
+            }
+        }
+    }
+
+    void saveToXml(core::helper::TreeElement::SPtr c) override {
+        for (auto it=m_tag_color.cbegin();it!=m_tag_color.cend();it++) {
+            core::helper::TreeElement::SPtr t = core::helper::TreeElement::create("Tag");
+            t->setAttribute("tag",it->first);
+            t->setAttribute("color",it->second);
+            c->insertEndChild(t);
+        }
     }
 
 private:
@@ -831,6 +891,10 @@ private:
     bool m_show_data_links;
     bool m_show_signals;
     bool m_show_tasks;
+
+    ed::NodeId m_grouping_group;
+
+    std::map<std::string,Vec4f> m_tag_color;
 };
 
 }

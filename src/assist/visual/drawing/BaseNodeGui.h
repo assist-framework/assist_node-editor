@@ -54,10 +54,11 @@ public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
 
+    Params<std::string> p_tag;
+
     BaseNodeGui()
-    : m_ID(this)
-    , m_setColor(false)
-    , m_grouping(false) {}
+    : p_tag(initParams(&p_tag,"tag",""))
+    , m_ID(this) {}
 
     virtual ~BaseNodeGui() {
         ed::DeselectNode(m_ID);
@@ -72,8 +73,6 @@ public:
     virtual void drawPins(NodeView * fw) = 0;
 
     virtual core::BaseNode::WPtr getNode() = 0;
-
-    virtual Vec4f getColor(NodeView *fw) = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
 
@@ -154,36 +153,29 @@ public:
         }
     }
 
-    void setColor(const Vec4f & c) {
-        m_setColor = true;
-        m_color = c;
+    void setTag(const std::string & tag) {
+        p_tag.setValue(tag);
     }
 
-    inline bool isSetColor() { return m_setColor; }
+    void clearTag() {
+        p_tag.setValue("");
+    }
 
-    inline const Vec4f & getSetColor() { return m_color; }
-
-    inline void clearColor() { m_setColor = false; }
-
-//    static inline ImRect ImGui_GetItemRect() {
-//        return ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-//    }
+    const std::string & getTag() {
+        return p_tag.getValue();
+    }
 
     void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
-//        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-//            auto view_node = core::helper::TreeElement::create(getInternalDataName());
-//            view_node->setAttribute("context",it->first);
-//            view_node->setAttribute("position",it->second.position);
-//            view_node->setAttribute("size",it->second.size);
-//            currXmlElem->insertEndChild(view_node);
-//        }
+//        core::InternalDataContainer::InternalDataWithParams::saveToXml(currXmlElem);
 
         auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
+
+        for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
+            baseNodeGui->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
 
         const auto & p = m_params[""];
         baseNodeGui->setAttribute("position",p.position);
         baseNodeGui->setAttribute("size",p.size);
-        if (m_setColor) baseNodeGui->setAttribute("color",m_color);
 
         for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
             if (it->first.empty()) continue;
@@ -198,41 +190,16 @@ public:
         currXmlElem->insertEndChild(baseNodeGui);
     }
 
-    inline void compatibility_loading(core::helper::TreeElement::SPtr loadedInternalData) {
-        if (loadedInternalData->Attribute("context") == NULL) {
-            std::cerr << "cannot read param without context" << std::endl;
-            return;
-        }
-
-        std::string cid("");
-        Vec2d pos;
-        Vec2d size;
-
-        loadedInternalData->getAttribute("context",cid);
-
-        //For compatibility
-        if (cid=="0") cid.clear();
-
-        loadedInternalData->getAttribute("position",pos);
-        loadedInternalData->getAttribute("size",size);
-
-        m_params[cid].position = pos;
-        m_params[cid].size = size;
-    }
-
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {        
-        if (loadedInternalData->Attribute("context") != NULL) {
-            compatibility_loading(loadedInternalData);
-            return;
+//        core::InternalDataContainer::InternalDataWithParams::loadFromXml(loadedInternalData);
+
+        for (auto it=loadedInternalData->attributes().cbegin(); it!=loadedInternalData->attributes().cend(); it++) {
+            this->setAttribute(it->first, it->second);
         }
 
         auto & p = m_params[""];
         loadedInternalData->getAttribute("position",p.position);
         loadedInternalData->getAttribute("size",p.size);
-        if (loadedInternalData->Attribute("color")) {
-            loadedInternalData->getAttribute("color",m_color);
-            m_setColor = true;
-        }
 
         for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
             auto c = loadedInternalData->childs()[i];
@@ -275,7 +242,6 @@ public:
         if (!node) return;
 
         node->clearGroup();
-        m_grouping = false;
     }
 
 
@@ -283,16 +249,12 @@ public:
         auto node = getNode().lock();
         if (!node) return;
 
-        node->setGroup(groupId);
-        m_grouping = false;
+        node->setGroup(groupId);        
     }
 
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
-    Vec4f m_color;
-    bool m_setColor;
-    bool m_grouping;
 };
 
 template<class T>
