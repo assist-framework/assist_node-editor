@@ -21,7 +21,6 @@ public:
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
-    , m_data_type(node->getTypeInfo())
     , m_resize(this) {}
 
     virtual ~DataNodeGui() { }
@@ -48,7 +47,9 @@ public:
 
     core::BaseConnectable::WPtr getBaseConnectable(bool ) override { return m_data; }
 
-    const std::type_info & getTypeInfo() const override { return m_data_type; }
+    const std::type_info & getTypeInfo() const override {
+        return m_data.lock()->getTypeInfo();
+    }
 
     WidgetData::SPtr getWidget();
 
@@ -86,7 +87,6 @@ public:
 
 private:
     core::BaseDataNode::WPtr m_data;
-    const std::type_info &  m_data_type;
     ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];

@@ -376,7 +376,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
         auto node_in = pin_in->getOwnerNode()->getNode().lock();
         auto node_out = pin_out->getOwnerNode()->getNode().lock();
 
-        if (node_out->getGroupId() != getGroupId()) continue;
+        if (node_in->getGroupId() != getGroupId() && node_out->getGroupId() != getGroupId()) continue;
         if (node_in->getGroupId() == node_out->getGroupId()) continue;
         if (model_grouped_nodes.find(node_in) != model_grouped_nodes.cend()) {
             pin_in->draw(fw);
@@ -395,7 +395,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
         auto node_in = pin_in->getOwnerNode()->getNode().lock();
         auto node_out = pin_out->getOwnerNode()->getNode().lock();
 
-        if (node_in->getGroupId() != getGroupId()) continue;
+        if (node_in->getGroupId() != getGroupId() && node_out->getGroupId() != getGroupId()) continue;
         if (node_in->getGroupId() == node_out->getGroupId()) continue;
         if (model_grouped_nodes.find(node_out) != model_grouped_nodes.cend()) {
             pin_out->draw(fw);
