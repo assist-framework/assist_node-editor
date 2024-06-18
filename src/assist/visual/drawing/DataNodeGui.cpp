@@ -169,12 +169,12 @@ void DataNodeGui::drawPins(NodeView * fw) {
 
     //pins
     PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this);
-    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this,this);
+    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut,PinDataOut>(this,this);
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
     bool valid = data->isValid();
-    int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
+    int valid_alpha = 255;//(valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
 
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1]));

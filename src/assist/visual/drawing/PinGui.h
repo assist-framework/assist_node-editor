@@ -235,7 +235,6 @@ public:
     }
 
     inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-        //These flag should be moved in the model
         if (in) in->addFlag(core::BaseParameter::EXPORT_IN);
         if (out) out->addFlag(core::BaseParameter::EXPORT_OUT);
 

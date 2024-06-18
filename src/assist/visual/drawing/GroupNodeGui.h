@@ -136,6 +136,14 @@ private:
 
     ResizeAreaGui<GroupNodeGui> m_resize;
 
+protected:
+
+    //Pin IN
+    void drawPinsIn(NodeView * fw);
+
+    //Pin Out
+    void drawPinsOut(NodeView * fw);
+
 };
 
 }
