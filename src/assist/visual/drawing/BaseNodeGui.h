@@ -15,6 +15,7 @@ namespace assist::visual {
 #define INVALID_ALPHA 150
 
 class NodeView;
+class LinkGui;
 
 class NodeActionGui {
 public:
@@ -64,9 +65,11 @@ public:
         ed::DeselectNode(m_ID);
     }
 
+    virtual void getLinks(std::vector<LinkGui*> & ) = 0;
+
     virtual void draw(NodeView * fw) = 0;
 
-    virtual void draw_links(NodeView * fw) = 0;
+    virtual void update_links() = 0;
 
     virtual void drawHeader(NodeView * fw) = 0;
 

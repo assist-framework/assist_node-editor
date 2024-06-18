@@ -651,39 +651,35 @@ public:
         }
     }
 
-    inline void showNodes() {
-//        core::Context::getRootContext()->internalData();
+    const std::vector<LinkGui*> & getLinks() { return m_links; }
 
+    inline void showNodes() {
+        m_links.clear();
+        //We first update all links even if grouped or not in context
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
             auto gui = BaseNodeGui::get_or_create(it->second);
             if (gui==NULL) continue;
 
-            if (gui->isGrouped(getContextId())) continue;
-            if (gui->isInContext(getContextId())) gui->draw(this);
+            gui->update_links();
+            gui->getLinks(m_links);
         }
 
-//        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-//            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
-//            if (gui==NULL) continue;
+        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
+            auto gui = BaseNodeGui::get_or_create(it->second);
+            if (gui==NULL) continue;
+            if (gui->isGrouped(getContextId())) continue;
+            if (! gui->isInContext(getContextId())) continue;
 
-//            if (gui->isInContext(getContextId())) gui->draw(getContextId(),this);
-//        }
+            gui->draw(this);
+        }
 
-
-//        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-//            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
-//            if (! gui) continue;
-
-//            if (gui->isGrouped(getContextId())) continue;
-//            if (gui->isInContext(getContextId())) gui->draw_links(this);
-//        }
-
-//        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-//            auto gui = (*it)->internalData().get_or_create<GroupNodeGui>(*it);
-//            if (gui==NULL) continue;
-
-//            if (gui->isInContext(getContextId())) gui->draw_links(getContextId(),this);
-//        }
+        //Then we ask all nodes to render their links (including nodes that are not in context or grouped
+        //If a link is connected to a pin that hass not been rendered at the previous step
+        //node editor will not crash, it will simply not render the link which is what we want
+        for (unsigned i=0;i<m_links.size();i++) {
+            m_links[i]->draw_link(this);
+        }
     }
 
     void draw(MainWindow * mw) override {
@@ -895,6 +891,8 @@ private:
     ed::NodeId m_grouping_group;
 
     std::map<std::string,Vec4f> m_tag_color;
+
+    std::vector<LinkGui*> m_links;
 };
 
 }

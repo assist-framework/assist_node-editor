@@ -244,49 +244,87 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     node_param.pin_size = Vec2d(sizeX,ImGui::GetCursorPosY() - pos_y);
 }
 
-void NodeTaskGui::draw_links(NodeView * fw) {
+void NodeTaskGui::update_links() {
     auto node = m_node.lock();
     if (!node) return;
 
-    if (fw->show_data_links()) {
-        for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            core::BaseDataLinkInOut::SPtr link = *it;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
-            data_link->draw_links(fw);
-        }
-
-        for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-            core::BaseDataLinkIn::SPtr link = *it;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this);
-            data_link->draw_links(fw);
-        }
-
-        for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-           core::BaseDataLinkOut::SPtr link = *it;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this);
-            data_link->draw_links(fw);
-        }
-
-        for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-            core::BaseDataListInput::SPtr link = *it;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link,this);
-            data_link->draw_links(fw);
-        }
+    for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+        core::BaseDataLinkInOut::SPtr link = *it;
+        DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
+        data_link->update_links();
     }
 
-    if (fw->show_signals()) {
-        for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-            core::BaseSignalIn::SPtr link = *it;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
-            data_link->draw_links(fw);
-        }
+    for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+        core::BaseDataLinkIn::SPtr link = *it;
+        DataLinkInPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this);
+        data_link->update_links();
+    }
 
-        for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-            core::BaseSignalOut::SPtr link = *it;
-            if (! link->isExported()) continue;
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
-            data_link->draw_links(fw);
-        }
+    for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+       core::BaseDataLinkOut::SPtr link = *it;
+        DataLinkOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this);
+        data_link->update_links();
+    }
+
+    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+        core::BaseDataListInput::SPtr link = *it;
+        DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link,this);
+        data_link->update_links();
+    }
+
+    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+        core::BaseSignalIn::SPtr link = *it;
+        SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
+        data_link->update_links();
+    }
+
+    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+        core::BaseSignalOut::SPtr link = *it;
+        if (! link->isExported()) continue;
+        SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
+        data_link->update_links();
+    }
+}
+
+void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
+    auto node = m_node.lock();
+    if (!node) return;
+
+    for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+        core::BaseDataLinkInOut::SPtr link = *it;
+        DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
+        data_link->getLinks(c);
+    }
+
+    for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+        core::BaseDataLinkIn::SPtr link = *it;
+        DataLinkInPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this);
+        data_link->getLinks(c);
+    }
+
+    for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+       core::BaseDataLinkOut::SPtr link = *it;
+        DataLinkOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this);
+        data_link->getLinks(c);
+    }
+
+    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+        core::BaseDataListInput::SPtr link = *it;
+        DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link,this);
+        data_link->getLinks(c);
+    }
+
+    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+        core::BaseSignalIn::SPtr link = *it;
+        SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
+        data_link->getLinks(c);
+    }
+
+    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+        core::BaseSignalOut::SPtr link = *it;
+        if (! link->isExported()) continue;
+        SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
+        data_link->getLinks(c);
     }
 }
 

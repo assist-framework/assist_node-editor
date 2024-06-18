@@ -30,6 +30,8 @@ public:
 class GuiPinData : public core::InternalDataContainer::InternalData {
 public:
 
+    typedef std::shared_ptr<GuiPinData> SPtr;
+
     GuiPinData(Connectable * owner,BaseNodeGui * owner_node)
     : m_ID(this)
     , m_owner(owner)
@@ -77,7 +79,6 @@ protected:
 
 class DataSignalPinIn : public GuiPinData {
 public:
-
     typedef std::shared_ptr<DataSignalPinIn> SPtr;
     typedef std::weak_ptr<DataSignalPinIn> WPtr;
 
@@ -233,13 +234,16 @@ public:
         return m_out->internalData().get<PinOut>();
     }
 
-    inline void set_links(core::InternalDataOwner* in, core::InternalDataOwner* out) {
-        if (auto p = dynamic_cast<core::BaseParameter*>(in)) p->addFlag(core::BaseParameter::EXPORT_IN);
-        if (auto p = dynamic_cast<core::BaseParameter*>(out)) p->addFlag(core::BaseParameter::EXPORT_OUT);
+    inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
+        //These flag should be moved in the model
+        if (in) in->addFlag(core::BaseParameter::EXPORT_IN);
+        if (out) out->addFlag(core::BaseParameter::EXPORT_OUT);
 
         m_in = in;
         m_out = out;
     }
+
+    bool isValid() { return m_in!=NULL && m_out!=NULL; }
 
 private:
     char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
@@ -250,11 +254,10 @@ private:
     core::InternalDataOwner* m_out;
 };
 
-
-
-
 class ParamInPin : public NodePinGui {
 public:
+
+    typedef std::shared_ptr<ParamInPin> SPtr;
 
     ParamInPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
     : m_owner(l)
@@ -293,6 +296,8 @@ public:
 
         return calc;
     }
+
+    void update_links() {}
 
     void draw_links(NodeView * /*n*/) override {
 //        auto owner = m_owner.lock();
@@ -346,6 +351,8 @@ private:
 class ParamOutPin : public NodePinGui {
 public:
 
+    typedef std::shared_ptr<ParamOutPin> SPtr;
+
     ParamOutPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
@@ -384,6 +391,8 @@ public:
 
         return calc;
     }
+
+    void update_links() {}
 
     void draw_links(NodeView * /*n*/) override {
 //        auto owner = m_owner.lock();
@@ -436,6 +445,8 @@ private:
 
 class DataLinkInOutPin : public NodePinGui {
 public:
+
+    typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
     DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
@@ -526,16 +537,20 @@ public:
         }
     }
 
-    void draw_links(NodeView * n) override {
+    void update_links() {
         auto owner = m_owner.lock();
         if(!owner) return ;
 
         m_internal_link.set_links(owner.get(),owner->getLinked());
+    }
+
+    void draw_links(NodeView * n) override {
         m_internal_link.draw_link(n);
     }
 
     void getLinks(std::vector<LinkGui*> & links) override {
-        links.push_back(&m_internal_link);
+        if (m_internal_link.isValid())
+            links.push_back(&m_internal_link);
     }
 
 private:
@@ -547,6 +562,8 @@ private:
 
 class DataLinkInPin : public NodePinGui {
 public:
+
+    typedef std::shared_ptr<DataLinkInPin> SPtr;
 
     DataLinkInPin(core::BaseDataLinkIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
@@ -586,40 +603,19 @@ public:
         return calc;
     }
 
-    void draw_links(NodeView * n) override {
+    void update_links() {
         auto owner = m_owner.lock();
         if(!owner) return;
-//        if (m_link->getLinked() == NULL) return;
-
-//        GuiPinData * pin_in = m_link->internalData().get<PinIn>();
-
-//        if (pin_in == NULL) return;
-
-//        PinOut * pin_out = m_link->getLinked()->internalData().get<PinOut>();
-
-//        if (pin_out == NULL) return;
-
-
-//        ImColor color_link(255,255,255);
-//        ImColor color_link_noCallBack(100,100,100);
-////		if(m_link->hasOption(core::LinkOption::NO_CALLBACK))
-
-//		core::TaskNode* taskOwner = dynamic_cast<core::TaskNode*>(m_link->getOwner());
-//		if((taskOwner && (taskOwner->getExecuteMap().find(m_link)!=taskOwner->getExecuteMap().cend())) || !taskOwner)
-//		{
-//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-//		}
-//		else
-//			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link_noCallBack, 2.0f);
-////		else
-////			ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
-
         m_internal_link.set_links(owner.get(),owner->getLinked());
+    }
+
+    void draw_links(NodeView * n) override {
         m_internal_link.draw_link(n);
     }
 
     void getLinks(std::vector<LinkGui*> & links) override {
-        links.push_back(&m_internal_link);
+        if (m_internal_link.isValid())
+            links.push_back(&m_internal_link);
     }
 
     bool canConnect(bool type,Connectable * c) override {
@@ -660,6 +656,8 @@ private:
 
 class DataLinkOutPin : public NodePinGui {
 public:
+
+    typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
     DataLinkOutPin(core::BaseDataLinkOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
@@ -732,16 +730,20 @@ public:
         if (d) owner->disconnect(d.get());
     }
 
-    void draw_links(NodeView * n) override {
+    void update_links() {
         auto owner = m_owner.lock();
         if(!owner) return;
 
         m_internal_link.set_links(owner->getLinked(),owner.get());
+    }
+
+    void draw_links(NodeView * n) override {
         m_internal_link.draw_link(n);
     }
 
     void getLinks(std::vector<LinkGui*> & links) override {
-        links.push_back(&m_internal_link);
+        if (m_internal_link.isValid())
+            links.push_back(&m_internal_link);
     }
 
 private:
@@ -753,6 +755,8 @@ private:
 
 class SignalOutPin : public NodePinGui {
 public:
+    typedef std::shared_ptr<SignalOutPin> SPtr;
+
     SignalOutPin(core::BaseSignalOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
@@ -795,6 +799,8 @@ public:
 
     void disconnect(bool , Connectable * ) override {}
 
+    void update_links() {}
+
     //Only pins are resposible for draw connection no data
     void draw_links(NodeView * ) override {}
 
@@ -806,9 +812,10 @@ private:
     const std::type_info & m_type_info;
 };
 
-
 class DataListInputPin : public NodePinGui {
 public:
+
+   typedef std::shared_ptr<DataListInputPin> SPtr;
 
    DataListInputPin(core::BaseDataListInput::SPtr l,BaseNodeGui * o)
    : m_owner(l)
@@ -877,7 +884,7 @@ public:
        owner->disconnect(NULL);
    }
 
-   void draw_links(NodeView * n) override {
+   void update_links() {
        auto owner = m_owner.lock();
        if(!owner) return;
 
@@ -896,12 +903,16 @@ public:
            if (link == m_internal_link.cend()) {
                std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
                sptr->set_links(owner.get(),*it);
-               sptr->draw_link(n);
                m_internal_link[*it] = sptr;
            } else {
                link->second->set_links(owner.get(),*it);
-               link->second->draw_link(n);
            }
+       }
+   }
+
+   void draw_links(NodeView * n) override {
+       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+           it->second->draw_link(n);
        }
    }
 
@@ -920,6 +931,8 @@ private:
 
 class SignalInputPin : public NodePinGui {
 public:
+
+    typedef std::shared_ptr<SignalInputPin> SPtr;
 
     SignalInputPin(core::BaseSignalIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
@@ -987,7 +1000,7 @@ public:
         else owner->disconnect(NULL);
     }
 
-    void draw_links(NodeView * n) override {
+    void update_links() {
         auto owner = m_owner.lock();
         if(!owner) return;
 
@@ -1006,12 +1019,16 @@ public:
             if (link == m_internal_link.cend()) {
                 std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
                 sptr->set_links(owner.get(),*it);
-                sptr->draw_link(n);
                 m_internal_link[*it] = sptr;
             } else {
                 link->second->set_links(owner.get(),*it);
-                link->second->draw_link(n);
             }
+        }
+    }
+
+    void draw_links(NodeView * n) override {
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            it->second->draw_link(n);
         }
     }
 

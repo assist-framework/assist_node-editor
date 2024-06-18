@@ -28,15 +28,11 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    void drawPinsGroup(BaseNodeGui::SPtr gui, NodeView * fw,float pos_x, float & pos_y,
-                       const ImVec2 & size,
-                       float & sz_in,
-                       float & sz_out,
-                       float & sz_inout);
-
     core::BaseNode::WPtr getNode() override { return m_node; }
 
-    void draw_links(NodeView * fw) override;
+    void update_links() override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override;
 
     void dragAction(NodeView * /*fw*/) override;
 

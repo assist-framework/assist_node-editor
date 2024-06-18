@@ -32,7 +32,7 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    void draw_links(NodeView * ) override {}
+    void update_links() override {}
 
     void getLinks(std::vector<LinkGui*> & ) override {}
 
