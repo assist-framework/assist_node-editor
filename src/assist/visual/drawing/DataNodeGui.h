@@ -21,7 +21,6 @@ public:
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
-    , m_data_type(node->getTypeInfo())
     , m_resize(this) {}
 
     virtual ~DataNodeGui() { }
@@ -32,7 +31,7 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    void draw_links(NodeView * ) override {}
+    void update_links() override {}
 
     void getLinks(std::vector<LinkGui*> & ) override {}
 
@@ -46,11 +45,11 @@ public:
 
     core::BaseNode::WPtr getNode() override { return m_data; }
 
-    Vec4f getColor(NodeView *fw) override;
-
     core::BaseConnectable::WPtr getBaseConnectable(bool ) override { return m_data; }
 
-    const std::type_info & getTypeInfo() const override { return m_data_type; }
+    const std::type_info & getTypeInfo() const override {
+        return m_data.lock()->getTypeInfo();
+    }
 
     WidgetData::SPtr getWidget();
 
@@ -88,7 +87,6 @@ public:
 
 private:
     core::BaseDataNode::WPtr m_data;
-    const std::type_info &  m_data_type;
     ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];

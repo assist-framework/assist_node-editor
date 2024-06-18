@@ -18,6 +18,7 @@ bool BaseNodeGui::isGrouped(const std::string & cid) {
     if (n->getGroupId() == 0) return false;
 
     auto group = core::Context::getRootContext()->getGroup(n->getGroupId());
+    if (group == NULL) return false;
     GroupNodeGui::SPtr group_gui = group->internalData().get<BaseNodeGui,GroupNodeGui>();
     if (!group_gui) return false;
 

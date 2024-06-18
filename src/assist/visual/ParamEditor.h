@@ -21,6 +21,7 @@ public:
 private:
     bool m_showParamEditor;
     Vec4f m_color;
+    char m_buf[256];
 };
 
 }

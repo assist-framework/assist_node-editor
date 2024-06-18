@@ -23,11 +23,11 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    Vec4f getColor(NodeView *fw) override;
-
     void draw(NodeView * fw) override;
 
-    void draw_links(NodeView * fw) override;
+    void update_links() override;
+
+    void getLinks(std::vector<LinkGui*> & ) override;
 
     void dragAction(NodeView * /*fw*/) override;
 

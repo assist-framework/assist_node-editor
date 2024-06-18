@@ -12,9 +12,11 @@ public:
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
+    Params<bool> p_expanded;
+
     GroupNodeGui(core::GroupNode::WPtr node)
-    : m_node(node)
-    , m_expanded(false)
+    : p_expanded(initParams(&p_expanded,false,"expanded",""))
+    , m_node(node)
     , m_ID(this)
     , m_resize(this) {}
 
@@ -26,15 +28,11 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    void drawPinsGroup(BaseNodeGui::SPtr gui, NodeView * fw,float pos_x, float & pos_y,
-                       const ImVec2 & size,
-                       float & sz_in,
-                       float & sz_out,
-                       float & sz_inout);
-
     core::BaseNode::WPtr getNode() override { return m_node; }
 
-    void draw_links(NodeView * fw) override;
+    void update_links() override {}
+
+    void getLinks(std::vector<LinkGui*> & ) override;
 
     void dragAction(NodeView * /*fw*/) override;
 
@@ -44,73 +42,72 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    Vec4f getColor(NodeView *fw) override;
-
     std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
     void show_nodes(NodeView * fw);
 
-    bool isExpanded() { return m_expanded; }
+    bool isExpanded() { return p_expanded.getValue(); }
 
-    void group() { m_expanded = false; }
+    void group() { p_expanded.setValue(false); }
 
-    void expand() { m_expanded = true; }
+    void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const { return m_ID; }
 
-    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+//    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+////        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+////            auto view_node = core::helper::TreeElement::create(getInternalDataName());
+////            view_node->setAttribute("context",it->first);
+////            view_node->setAttribute("position",it->second.position);
+////            view_node->setAttribute("size",it->second.size);
+////            currXmlElem->insertEndChild(view_node);
+////        }
+
+//        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
+
+
+//        const auto & p = m_params[""];
+//        baseNodeGui->setAttribute("position",p.position);
+//        baseNodeGui->setAttribute("size",p.size);
+
 //        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-//            auto view_node = core::helper::TreeElement::create(getInternalDataName());
+//            if (it->first.empty()) continue;
+
+//            auto view_node = core::helper::TreeElement::create("Param");
 //            view_node->setAttribute("context",it->first);
 //            view_node->setAttribute("position",it->second.position);
 //            view_node->setAttribute("size",it->second.size);
-//            currXmlElem->insertEndChild(view_node);
+//            baseNodeGui->insertEndChild(view_node);
 //        }
 
-        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
+//        currXmlElem->insertEndChild(baseNodeGui);
+//    }
 
-        const auto & p = m_params[""];
-        baseNodeGui->setAttribute("position",p.position);
-        baseNodeGui->setAttribute("size",p.size);
+//    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
+//        auto & p = m_params[""];
+//        loadedInternalData->getAttribute("position",p.position);
+//        loadedInternalData->getAttribute("size",p.size);
 
-        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-            if (it->first.empty()) continue;
+//        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
+//            auto c = loadedInternalData->childs()[i];
+//            if (c->Value() == "Param") {
+//                std::string cid("");
+//                c->getAttribute("context",cid);
+//                auto & param = m_params[cid];
+//                c->getAttribute("position",param.position);
+//                c->getAttribute("size",param.size);
+//            }
+//        }
 
-            auto view_node = core::helper::TreeElement::create("Param");
-            view_node->setAttribute("context",it->first);
-            view_node->setAttribute("position",it->second.position);
-            view_node->setAttribute("size",it->second.size);
-            baseNodeGui->insertEndChild(view_node);
-        }
-
-        currXmlElem->insertEndChild(baseNodeGui);
-    }
-
-    void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {
-        auto & p = m_params[""];
-        loadedInternalData->getAttribute("position",p.position);
-        loadedInternalData->getAttribute("size",p.size);
-
-        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
-            auto c = loadedInternalData->childs()[i];
-            if (c->Value() == "Param") {
-                std::string cid("");
-                c->getAttribute("context",cid);
-                auto & param = m_params[cid];
-                c->getAttribute("position",param.position);
-                c->getAttribute("size",param.size);
-            }
-        }
-
-    }
+//    }
 
     void translate(const std::string & cid,const Vec2d & t) override;
 
     void draw_resize(NodeView * fw);
 
-    bool can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
+    ed::NodeId can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
 
-    void group(const std::string & cid, ed::NodeId id, NodeView * fw);
+//    void group(const std::string & cid, ed::NodeId id, NodeView * fw);
 
     size_t getNodeId() {
         auto node = m_node.lock();
@@ -126,16 +123,27 @@ public:
 
     void renderWidget(int ,NodeView * ) override {}
 
+    void fit_size_to_childs(NodeView *fw);
+
 private:
     core::GroupNode::WPtr m_node;
     float m_right_column;
     ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];
-    bool m_expanded;
+//    bool m_expanded;
     ed::NodeId m_ID;
 
     ResizeAreaGui<GroupNodeGui> m_resize;
+
+protected:
+
+    //Pin IN
+    void drawPinsIn(NodeView * fw);
+
+    //Pin Out
+    void drawPinsOut(NodeView * fw);
+
 };
 
 }

@@ -83,7 +83,7 @@ void DataNodeGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[cid];
 
 //    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = getColor(fw);
+    Vec4f c = fw->getColor(getId());
 
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
@@ -122,12 +122,6 @@ void DataNodeGui::draw(NodeView * fw) {
 //    if (getResize()!=NULL)
 //        getResize()->draw(cid,fw);
     draw_resize(fw);
-}
-
-Vec4f DataNodeGui::getColor(NodeView * fw) {
-    if (m_grouping) return Vec4f(0,255,0,255);
-    if (m_setColor) return m_color;
-    else return fw->p_data_color.getValue();
 }
 
 void DataNodeGui::drawHeader(NodeView * fw) {
@@ -175,12 +169,12 @@ void DataNodeGui::drawPins(NodeView * fw) {
 
     //pins
     PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this);
-    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut>(this,this);
+    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut,PinDataOut>(this,this);
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
     bool valid = data->isValid();
-    int valid_alpha = (valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
+    int valid_alpha = 255;//(valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
 
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1]));
@@ -231,10 +225,8 @@ void DataNodeGui::dragAction(NodeView * fw) {
     setPosition(fw->getContextId(),pos.x,pos.y);
 
     ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseReleased[ImGuiMouseButton_Left]) {
-        fw->do_group_or_ungroup(getId());
-        m_grouping = false;
-    } else m_grouping = fw->try_group_or_ungroup(getId());
+    if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
+    else fw->try_group_or_ungroup(getId());
 }
 
 void DataNodeGui::draw_resize(NodeView * fw) {
