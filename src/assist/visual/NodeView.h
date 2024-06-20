@@ -499,6 +499,7 @@ public:
                         if (gui) gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         core::Context::getRootContext()->addNode(node);
                     }
+                    node->init();
 
 //                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
 //                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
