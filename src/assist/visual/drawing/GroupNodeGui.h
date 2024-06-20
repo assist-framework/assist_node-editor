@@ -139,10 +139,10 @@ private:
 protected:
 
     //Pin IN
-    void drawPinsIn(NodeView * fw);
+    void drawPinsIn(NodeView * fw, std::set<GuiPinData*> & rendered_pins);
 
     //Pin Out
-    void drawPinsOut(NodeView * fw);
+    void drawPinsOut(NodeView * fw, std::set<GuiPinData*> & rendered_pins);
 
 };
 
