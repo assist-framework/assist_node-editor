@@ -14,12 +14,11 @@ class NodeView;
 class ParamEditor {
 public:
 
-    ParamEditor(NodeView *);
+    ParamEditor();
 
     void draw(NodeView *);
 
 private:
-    bool m_showParamEditor;
     Vec4f m_color;
     char m_buf[256];
 };

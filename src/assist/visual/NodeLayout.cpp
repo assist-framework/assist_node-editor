@@ -17,7 +17,7 @@ using namespace boost;
 
 namespace assist::visual {
 
-NodeLayout::NodeLayout(NodeView *)
+NodeLayout::NodeLayout()
 : m_min_x(0.0)
 , m_min_y(0.0)
 , m_max_x(0.0)
@@ -33,24 +33,14 @@ NodeLayout::NodeLayout(NodeView *)
 , m_coolingIterations(100)
 , m_coolingTemp(5.0)
 , m_recompute_center(true)
-{
-    m_showGraphEdit = false;
-}
+{}
 
 
 void NodeLayout::draw(NodeView * view) {
-    if(ImGui::Button("Graph Layout")) {
-        m_showGraphEdit = true;
-        m_recompute_center = true;
-    }
-
-
     showGraphEdit(view);
 }
 
 void NodeLayout::node_draw(NodeView * view) {
-    if (!m_showGraphEdit) return;
-
     if (ed::GetSelectedObjectCount() == 0) {
         m_recompute_center = true;
         return;
@@ -100,14 +90,6 @@ void NodeLayout::node_draw(NodeView * view) {
 }
 
 void NodeLayout::showGraphEdit(NodeView * view) {
-    if (!m_showGraphEdit) return;
-
-    if (!ImGui::Begin("GraphEdit", &m_showGraphEdit))
-    {
-        ImGui::End();
-        return;
-    }
-
     if (ImGui::InputDouble("SizeX",&m_size_x)) m_recompute_center = true;
     if (ImGui::InputDouble("SizeY",&m_size_y)) m_recompute_center = true;
 
@@ -123,7 +105,7 @@ void NodeLayout::showGraphEdit(NodeView * view) {
         m_recompute_center = false;
     }
 
-    ImGui::End();
+
 }
 
 inline void addDataNodeInGraph(DataNodeGui * gui,

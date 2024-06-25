@@ -9,13 +9,10 @@ class NodeView;
 class StyleEditor {
 public:
 
-    StyleEditor(NodeView * );
+    StyleEditor();
 
     void draw(NodeView * );
 
-private:
-    bool m_showStyleEditor;
-//    bool m_styleEditorChanded;
 };
 
 }

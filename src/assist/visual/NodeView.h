@@ -19,12 +19,8 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
-#include <assist/visual/SelectionInsight.h>
-#include <assist/visual/NodeLayout.h>
-#include <assist/visual/NodeInsight.h>
-#include <assist/visual/StyleEditor.h>
-#include <assist/visual/ContextSelection.h>
-#include <assist/visual/ParamEditor.h>
+#include <assist/visual/MenuNodeView.h>
+
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
@@ -44,6 +40,8 @@ inline std::ostream& operator<<(std::ostream& out ,const ImRect& cam) {
 namespace assist::visual {
 
 class NodeView : public BaseCustomGUI {
+    friend class MenuNodeView;
+
 public:
 
     Params<Vec4f> p_task_color;
@@ -64,15 +62,9 @@ public:
     , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
     , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
     , p_selectionWidth(initParams(&p_selectionWidth, 3.0f, "selectionWidth", "Resize padding"))
+    , m_context_id("")
     , m_reset_view_later(0)
     , m_save_view(true)
-    , m_menuWidth(200.0)
-    , m_selectionPane(this)
-    , m_contextSelection(this)
-    , m_nodeLayout(this)
-    , m_styleEditor(this)
-    , m_node_insight(this)
-    , m_param_editor(this)
     , m_show_data_links(true)
     , m_show_signals(true)
     , m_show_tasks(true)
@@ -610,35 +602,6 @@ public:
         return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     }
 
-    inline void ShowMenu(visual::MainWindow * mw) {
-        if(ImGui::Button("Hide")) {
-            m_menuWidth = MINIMUM_SPLITTER_WIDTH;
-        }
-
-        ImGui::SameLine();
-        ImGui::Checkbox("Save view",&m_save_view);
-
-
-        m_styleEditor.draw(this);ImGui::SameLine();m_nodeLayout.draw(this);
-        m_contextSelection.draw(this);ImGui::SameLine(); m_param_editor.draw(this);
-
-        if(ImGui::Button("Fit View")) {
-            ed::NavigateToContent();
-        }
-
-        ImGui::SameLine();
-        if(ImGui::Button("Fit selection")) {
-//            m_reset_view_later = 1;
-            ed::NavigateToSelection(true);
-        }
-
-        ImGui::Checkbox("Show Signals",&m_show_signals);
-        ImGui::Checkbox("Show Data",&m_show_data_links);
-        ImGui::Checkbox("Show Tasks",&m_show_tasks);
-
-        m_selectionPane.draw(mw,this);
-    }
-
     inline void showWidgets(int tabs_y) {
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
@@ -690,21 +653,14 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_menuWidth;
-        Splitter("##Splitter", true, 4.0f, &m_menuWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
-
-        ImGui::BeginChild("Selection", ImVec2(m_menuWidth, 0), false);
-        if (m_menuWidth>MINIMUM_SPLITTER_WIDTH) ShowMenu(mw);
-
-        ImGui::EndChild();
-
-
-        ImGui::SameLine();
+        m_menu.draw(mw, this);
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
         auto posTab = ImGui::GetCursorPos();
-        m_contextSelection.showTabs();
+
+        m_menu.showContextTabs(this);
+
         auto posNow = ImGui::GetCursorPos();
         showWidgets(posNow.y - posTab.y);
 
@@ -726,15 +682,13 @@ public:
 
             mouseClickPorts();
             menuDelete();
-            m_nodeLayout.node_draw(this);
+            m_menu.showNodeLayout(this);
         ed::End();
 
-        m_node_insight.draw(this);
+        m_menu.showNodeInsight(this);
 
         processActions();
-        testKeys();
-
-        m_contextSelection.postDrawContextSelection();
+        testKeys();        
 
         ImGui::EndChild();
 
@@ -781,7 +735,9 @@ public:
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
-    inline const std::string & getContextId() const { return m_contextSelection.getCid(); }
+    inline void setCid(const std::string & cid) { m_context_id = cid; }
+
+    inline const std::string & getContextId() const { return m_context_id; }
 
     inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
         return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
@@ -868,32 +824,25 @@ private:
 
     ax::NodeEditor::EditorContext* m_Editor;
 
-    unsigned m_reset_view_later;    
-    bool m_save_view;
-    float m_menuWidth, m_rightPaneWidth;
+    std::string m_context_id;
 
-    SelectionInsight m_selectionPane;
-    ContextSelection m_contextSelection;
-    NodeLayout m_nodeLayout;
-    StyleEditor m_styleEditor;
-    NodeInsight m_node_insight;
-    ParamEditor m_param_editor;
+    unsigned m_reset_view_later;
+    bool m_save_view;
+    bool m_show_data_links;
+    bool m_show_signals;
+    bool m_show_tasks;
+
+    MenuNodeView m_menu;
+    char m_buffer[256];
 
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;
     ed::PinId m_contextPinId;
 
-    char m_buffer[256];
-
-    bool m_show_data_links;
-    bool m_show_signals;
-    bool m_show_tasks;
-
     ed::NodeId m_grouping_group;
-
     std::map<std::string,Vec4f> m_tag_color;
-
     std::vector<LinkGui*> m_links;
+
 };
 
 }

@@ -8,7 +8,7 @@ namespace assist::visual {
 
 class NodeView;
 
-NodeInsight::NodeInsight(NodeView *) {}
+NodeInsight::NodeInsight() {}
 
 void NodeInsight::draw(NodeView *) {
     if (ed::GetHoveredPin()) showPinInsights();

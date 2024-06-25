@@ -27,17 +27,19 @@ class NodeView;
 class SelectionInsight {
 public:
 
-    SelectionInsight(NodeView *);
+    SelectionInsight();
 
     void draw(MainWindow *mw, NodeView *);
 
     void showSelection(NodeView * view);
 
-    void showWidget(visual::MainWindow * mw);
+    void showNavigation(NodeView * view);
+
+//    void showWidget(visual::MainWindow * mw);
 
 private:
     float m_height_selection,m_bottom_height_selection;
-    BaseWidgetData::SPtr m_widget;
+//    BaseWidgetData::SPtr m_widget;
     char m_filter[256];
 };
 

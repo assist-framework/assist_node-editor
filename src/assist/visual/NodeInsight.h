@@ -11,7 +11,7 @@ class NodeView;
 class NodeInsight {
 public:
 
-    NodeInsight(NodeView *);
+    NodeInsight();
 
     void draw(NodeView *);
 

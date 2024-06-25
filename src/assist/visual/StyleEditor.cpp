@@ -3,27 +3,14 @@
 
 namespace assist::visual {
 
-StyleEditor::StyleEditor(NodeView * /*view*/)
-: m_showStyleEditor(false)
+StyleEditor::StyleEditor()
 {}
 
 void StyleEditor::draw(NodeView * view) {
-    if(ImGui::Button("Edit Style")) {
-        m_showStyleEditor = true;
-    }
-
     auto& editorStyle = ed::GetStyle();
     editorStyle.NodeRounding = view->p_nodeRounding.getValue();
     editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();
     editorStyle.SelectedNodeBorderWidth = view->p_selectionWidth.getValue();
-
-    if (!m_showStyleEditor) return;
-
-    if (!ImGui::Begin("Style", &m_showStyleEditor))
-    {
-        ImGui::End();
-        return;
-    }
 
     ImGui::TextUnformatted("Values");
 
@@ -96,7 +83,6 @@ void StyleEditor::draw(NodeView * view) {
     }
     ImGui::PopItemWidth();
 
-    ImGui::End();
 }
 
 }

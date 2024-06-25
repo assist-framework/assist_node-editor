@@ -3,27 +3,13 @@
 
 namespace assist::visual {
 
-ParamEditor::ParamEditor(NodeView * )
-: m_showParamEditor(false)
-, m_color(100,100,100,255)
+ParamEditor::ParamEditor()
+: m_color(100,100,100,255)
 {
     memset(m_buf,0,256);
 }
 
 void ParamEditor::draw(NodeView * fw) {
-    if(ImGui::Button("Tags")) {
-        m_showParamEditor = true;
-//        m_select_context_id = m_context_id;
-    }
-
-    if (!m_showParamEditor) return;
-
-    if (!ImGui::Begin("Param Editor", &m_showParamEditor))
-    {
-        ImGui::End();
-        return;
-    }
-
     if (ImGui::InputText("Tag Name",m_buf,256,ImGuiInputTextFlags_EnterReturnsTrue)) {
         std::string tag(m_buf);
         fw->setTagColors(tag,m_color);
@@ -162,8 +148,6 @@ void ParamEditor::draw(NodeView * fw) {
 
 //        ImGui::Text("%s",basenode->getName().c_str());
 //    }
-
-    ImGui::End();
 }
 
 }

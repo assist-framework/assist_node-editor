@@ -7,9 +7,10 @@ namespace assist::visual {
 class NodeView;
 
 class NodeLayout {
+    friend class MenuNodeView;
 public:
 
-    NodeLayout(NodeView *);
+    NodeLayout();
 
     void draw(NodeView * );
 
@@ -20,7 +21,6 @@ public:
     void node_draw(NodeView * view);
 
 private:
-    bool m_showGraphEdit;
 
     double m_min_x,m_min_y;
     double m_max_x,m_max_y;
