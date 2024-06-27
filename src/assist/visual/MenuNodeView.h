@@ -20,13 +20,13 @@ public:
 
     MenuNodeView();
 
-    void draw(visual::MainWindow * mw,NodeView * view);
+    void draw_menu(NodeView * view);
 
-    void showContextTabs(NodeView * v);
+    void preDraw(NodeView * view);
 
-    void showNodeLayout(NodeView * v);
+    void drawInNodeED(NodeView * v);
 
-    void showNodeInsight(NodeView * v);
+    void posDraw(NodeView * v);
 
 private:
     bool m_save_view;
@@ -44,7 +44,7 @@ private:
     bool m_showContextSelection;
     bool m_showParamEditor;
 
-    void ShowMenu(visual::MainWindow * mw,NodeView * view);
+    void ShowMenu(NodeView * view);
 
 };
 

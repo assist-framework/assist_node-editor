@@ -13,26 +13,26 @@ MenuNodeView::MenuNodeView()
 , m_showParamEditor(false)
 {}
 
-void MenuNodeView::showContextTabs(NodeView * v) {
+void MenuNodeView::preDraw(NodeView * v) {
     m_contextSelection.showTabs(v);
 }
 
-void MenuNodeView::showNodeLayout(NodeView * v) {
+void MenuNodeView::drawInNodeED(NodeView * v) {
     if (m_showGraphEdit)
         m_nodeLayout.node_draw(v);
 }
 
-void MenuNodeView::showNodeInsight(NodeView * v) {
+void MenuNodeView::posDraw(NodeView * v) {
     m_node_insight.draw(v);
     m_contextSelection.postDrawContextSelection(v);
 }
 
-void MenuNodeView::draw(visual::MainWindow * mw,NodeView * view) {
+void MenuNodeView::draw_menu(NodeView * view) {
     m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_menuWidth;
     Splitter("##Splitter", true, 4.0f, &m_menuWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
 
     ImGui::BeginChild("Selection", ImVec2(m_menuWidth, 0), false);
-    if (m_menuWidth>MINIMUM_SPLITTER_WIDTH) ShowMenu(mw,view);
+    if (m_menuWidth>MINIMUM_SPLITTER_WIDTH) ShowMenu(view);
 
     ImGui::EndChild();
 
@@ -119,7 +119,7 @@ void MenuNodeView::ShowMenu(visual::MainWindow * mw,NodeView * view) {
 }
 
 #else
-void MenuNodeView::ShowMenu(visual::MainWindow * /*mw*/,NodeView * view) {
+void MenuNodeView::ShowMenu(NodeView * view) {
 //    if(ImGui::Button("Hide")) {
 //        m_menuWidth = MINIMUM_SPLITTER_WIDTH;
 //    }

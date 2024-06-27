@@ -159,32 +159,53 @@ void SelectionInsight::showSelection(NodeView * /*view*/) {
 
         if (ImGui::TreeNodeEx("%s",ImGuiTreeNodeFlags_DefaultOpen,node->getName().c_str())) {
             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-                ImGui::Separator();
-
-                ImGui::Text("%s",(*it)->getName().c_str());
+                auto params = *it;
 
 
-                ImGui::PushID((*it).get());
-                WidgetData::SPtr widget = (*it)->internalData().get<WidgetData>();
+
+
+
+
+                ImGui::PushID(params.get());
+
+                ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
+                ImGui::Text("%s",params->getName().c_str());
+
+
+                WidgetData::SPtr widget = params->internalData().get<WidgetData>();
                 if (widget==NULL) {
                     widget = WidgetFactory::getFactory()->create(*it);
-                    if (widget != NULL) (*it)->internalData().set<WidgetData>(widget);
+                    if (widget != NULL) params->internalData().set<WidgetData>(widget);
                 }
 
                 if (widget != NULL) {
                     ImGui::SameLine();
 //                    ImGui::SetCursorPosX(x);
+                    bool isInput = params->hasFlag(core::BaseParameter::EXPORT_IN);
+                    bool isOutput = params->hasFlag(core::BaseParameter::EXPORT_OUT);
+
+                    if (ImGui::Checkbox("##INPUT",&isInput)) {
+                        if (isInput) params->addFlag(core::BaseParameter::EXPORT_IN);
+                        else params->delFlag(core::BaseParameter::EXPORT_IN);
+                    }
+
+                    ImGui::SameLine();
+                    if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+                        if (isOutput) params->addFlag(core::BaseParameter::EXPORT_OUT);
+                        else params->delFlag(core::BaseParameter::EXPORT_OUT);
+                    }
+
+                    ImGui::SameLine();
                     if (ImGui::Button("[]")) {
                         visual::MainWindow::getActiveWindow()->addPopupWidget(widget);
                     }
-//                    ImGui::SameLine();
-//                    if (ImGui::Button("x")) {
-//                        (*it)->internalData().clear<WidgetData>();
-//                    }
 
-                    widget->draw_widget(0,0);
+
+                    ImGui::Separator();
+                    widget->draw_widget(paneWidth-50,0);
                 }
 
+                ImGui::EndChild();
                 ImGui::PopID();
             }
 

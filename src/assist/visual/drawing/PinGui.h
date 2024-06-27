@@ -310,34 +310,40 @@ public:
 //        links.push_back(&m_internal_link);
     }
 
-    bool canConnect(bool /*type*/,Connectable * /*c*/) override {
-//        if (! type) return false;
-//        auto d = c->getBaseConnectable().lock();
-//        if (! d) return false;
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-//        return owner->canConnect(c->getTypeInfo());
-        return false;
+    bool canConnect(bool type,Connectable * c) override {
+        if (type) {
+            auto owner = m_owner.lock();
+            if(!owner) return false;
+            return owner->canConnect(c->getTypeInfo());
+        } else {
+            return false;
+        }
     }
 
-    void connect(bool /*type*/,Connectable * /*c*/) override {
-//        if (! type) return;
+    void connect(bool type,Connectable * c) override {
+        if (type) {
+            auto owner = m_owner.lock();
+            if(!owner) return ;
 
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable().lock();
-//        if (d) owner->connect(d.get());
+            auto d = c->getBaseConnectable(!type).lock();
+            if(d) owner->connect(d.get());
+        } else {
+//            if (c->canHandleConnection())
+//                c->connect(!type, this);
+        }
     }
 
-    void disconnect(bool /*type*/,Connectable * /*c*/) {
-//        if (! type) return;
+    void disconnect(bool type,Connectable * c) {
+        if (type) {
+            auto owner = m_owner.lock();
+            if(!owner) return ;
+            auto d = c->getBaseConnectable(!type).lock();
 
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable().lock();
-//        if (d) owner->disconnect(d.get());
+            if (d) owner->disconnect(d.get());
+        } else {
+//            if (c->canHandleConnection())
+//                c->disconnect(!type, this);
+        }
     }
 
 private:
@@ -406,13 +412,16 @@ public:
     }
 
     bool canConnect(bool /*type*/,Connectable * /*c*/) override {
-//        if (! type) return false;
-//        auto d = c->getBaseConnectable().lock();
-//        if (! d) return false;
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-//        return owner->canConnect(c->getTypeInfo());
+        //PARAMS OUT CAN NEVER BE CONNECTED !!!
+        //CONNECTION CAN ONLY BE CREATED BY INPUT PARAMS
+//        if (type) {
+//            auto owner = m_owner.lock();
+//            if(!owner) return false;
+//            return owner->canConnect(c->getTypeInfo());
+//        } else {
         return false;
+//        }
+//        return true;
     }
 
     void connect(bool /*type*/,Connectable * /*c*/) override {
@@ -505,7 +514,6 @@ public:
             if(!owner) return false;
             return owner->canConnect(c->getTypeInfo());
         } else {
-
             return false;
         }
     }

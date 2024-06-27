@@ -653,13 +653,13 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        m_menu.draw(mw, this);
+        m_menu.draw_menu(this);
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
         auto posTab = ImGui::GetCursorPos();
 
-        m_menu.showContextTabs(this);
+        m_menu.preDraw(this);
 
         auto posNow = ImGui::GetCursorPos();
         showWidgets(posNow.y - posTab.y);
@@ -682,10 +682,10 @@ public:
 
             mouseClickPorts();
             menuDelete();
-            m_menu.showNodeLayout(this);
+            m_menu.drawInNodeED(this);
         ed::End();
 
-        m_menu.showNodeInsight(this);
+        m_menu.posDraw(this);
 
         processActions();
         testKeys();        
