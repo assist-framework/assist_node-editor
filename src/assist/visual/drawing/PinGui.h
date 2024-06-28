@@ -236,8 +236,12 @@ public:
     }
 
     inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-        if (in) in->internalData().get_or_create<ParamExportIn>();
-        if (out) out->internalData().get_or_create<ParamExportOut>();
+        if (in && out) {
+            //if in and out are not null it's a valid connection
+            //in this case we force the export of the pin
+            if (in) in->internalData().get_or_create<ParamExportIn>();
+            if (out) out->internalData().get_or_create<ParamExportOut>();
+        }
 
         m_in = in;
         m_out = out;
@@ -297,18 +301,29 @@ public:
         return calc;
     }
 
-    void update_links() {}
+    void update_links() {
+        auto owner = m_owner.lock();
+        if(!owner) return ;
 
-    void draw_links(NodeView * /*n*/) override {
-//        auto owner = m_owner.lock();
-//        if(!owner) return;
+        if (owner->isConnected()) {
+            std::vector<core::BaseConnectable*> c;
+            owner->getConnected(c);
+            for (unsigned i=0;i<c.size();i++) {
+                m_internal_link.set_links(owner.get(),c[i]);
+            }
+        } else {
+            m_internal_link.set_links(owner.get(),NULL);
+        }
 
-//        m_internal_link.set_links(owner.get(),owner->getLinked());
-//        m_internal_link.draw_link(n);
     }
 
-    void getLinks(std::vector<LinkGui*> & /*links*/) override {
-//        links.push_back(&m_internal_link);
+    void draw_links(NodeView * n) override {
+        m_internal_link.draw_link(n);
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) override {
+        if (m_internal_link.isValid())
+            links.push_back(&m_internal_link);
     }
 
     bool canConnect(bool type,Connectable * c) override {
@@ -348,7 +363,7 @@ public:
     }
 
 private:
-//    LinkGui m_internal_link;
+    LinkGui m_internal_link;
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;

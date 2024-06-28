@@ -18,6 +18,20 @@ void GroupNodeGui::menuAction(NodeView * /*fw*/) {
     }
 }
 
+void GroupNodeGui::update_links() {
+    auto node = m_node.lock();
+    if (!node) return;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        core::BaseParameter::SPtr param = *it;
+        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+        pin_in->update_links();
+
+        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+        pin_out->update_links();
+    }
+}
+
 void GroupNodeGui::doubleClickAction(NodeView * fw) {
     if (isExpanded()) group();
     else {
@@ -399,6 +413,22 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     //Pin Out
     drawPinsOut(fw,rendered);
 }
+
+
+//void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
+//    auto node = m_node.lock();
+//    if (!node) return;
+
+//    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+//        core::BaseParameter::SPtr param = *it;
+//        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+//        pin_in->getLinks(c);
+
+//        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+//        pin_out->getLinks(c);
+//    }
+//}
+
 
 void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
     auto node = m_node.lock();

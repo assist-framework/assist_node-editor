@@ -31,9 +31,9 @@ public:
 
     void drawPins(NodeView * fw) override;
 
-    void update_links() override {}
+    void update_links() override;
 
-    void getLinks(std::vector<LinkGui*> & ) override {}
+    void getLinks(std::vector<LinkGui*> & ) override;
 
     void dragAction(NodeView * fw) override;
 

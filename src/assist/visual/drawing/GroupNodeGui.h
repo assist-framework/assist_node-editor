@@ -30,7 +30,7 @@ public:
 
     core::BaseNode::WPtr getNode() override { return m_node; }
 
-    void update_links() override {}
+    void update_links() override;
 
     void getLinks(std::vector<LinkGui*> & ) override;
 

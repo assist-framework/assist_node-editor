@@ -284,6 +284,35 @@ WidgetData::SPtr DataNodeGui::getWidget() {
     return widget;
 }
 
+void DataNodeGui::getLinks(std::vector<LinkGui*> & c) {
+    auto node = m_data.lock();
+    if (!node) return;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        core::BaseParameter::SPtr param = *it;
+        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+        pin_in->getLinks(c);
+
+        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+        pin_out->getLinks(c);
+    }
+}
+
+
+void DataNodeGui::update_links() {
+    auto node = m_data.lock();
+    if (!node) return;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        core::BaseParameter::SPtr param = *it;
+        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+        pin_in->update_links();
+
+        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+        pin_out->update_links();
+    }
+}
+
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     if (!node_param.show_widget) return;

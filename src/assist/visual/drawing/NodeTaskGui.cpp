@@ -252,6 +252,15 @@ void NodeTaskGui::update_links() {
     auto node = m_node.lock();
     if (!node) return;
 
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        core::BaseParameter::SPtr param = *it;
+        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+        pin_in->update_links();
+
+        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+        pin_out->update_links();
+    }
+
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
         DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
@@ -298,6 +307,15 @@ void NodeTaskGui::update_links() {
 void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
     auto node = m_node.lock();
     if (!node) return;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        core::BaseParameter::SPtr param = *it;
+        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
+        pin_in->getLinks(c);
+
+        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
+        pin_out->getLinks(c);
+    }
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
