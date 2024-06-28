@@ -15,7 +15,30 @@ public:
     NodeTaskGui(core::TaskNode::WPtr node)
     : m_node(node)
     , m_task_hovered(NULL)
-    , m_resize(this) {}
+    , m_resize(this) {
+        auto n = m_node.lock();
+        for (auto it=n->getParams().cbegin();it!=n->getParams().cend();it++) {
+            if (dynamic_cast<core::BaseDataOut*>((*it).get())) {
+                (*it)->internalData().get_or_create<ParamExportOut>();
+            }
+        }
+
+        for (auto it=n->getInputSignals().cbegin();it!=n->getInputSignals().cend();it++) {
+            if (dynamic_cast<core::BaseSignalIn*>((*it).get())) {
+                (*it)->internalData().get_or_create<ParamExportIn>();
+            }
+        }
+
+        for (auto it=n->getOutputSignals().cbegin();it!=n->getOutputSignals().cend();it++) {
+            if ((*it).get() == &n->signal_disconnection) continue;
+            if ((*it).get() == &n->signal_connection) continue;
+
+            if (dynamic_cast<core::BaseSignalOut*>((*it).get())) {
+                (*it)->internalData().get_or_create<ParamExportOut>();
+            }
+        }
+
+    }
 
     virtual ~NodeTaskGui() { }
 

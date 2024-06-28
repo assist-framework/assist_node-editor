@@ -4,6 +4,7 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/ParamInternalData.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -235,8 +236,8 @@ public:
     }
 
     inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-        if (in) in->addFlag(core::BaseParameter::EXPORT_IN);
-        if (out) out->addFlag(core::BaseParameter::EXPORT_OUT);
+        if (in) in->internalData().get_or_create<ParamExportIn>();
+        if (out) out->internalData().get_or_create<ParamExportOut>();
 
         m_in = in;
         m_out = out;

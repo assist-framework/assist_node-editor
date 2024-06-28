@@ -157,7 +157,7 @@ void SelectionInsight::showSelection(NodeView * /*view*/) {
 //        ImGui::Separator();
         ImGui::PushID(node.get());
 
-        if (ImGui::TreeNodeEx("%s",ImGuiTreeNodeFlags_DefaultOpen,node->getName().c_str())) {
+        if (ImGui::TreeNodeEx(node->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
                 auto params = *it;
 
@@ -181,18 +181,18 @@ void SelectionInsight::showSelection(NodeView * /*view*/) {
                 if (widget != NULL) {
                     ImGui::SameLine();
 //                    ImGui::SetCursorPosX(x);
-                    bool isInput = params->hasFlag(core::BaseParameter::EXPORT_IN);
-                    bool isOutput = params->hasFlag(core::BaseParameter::EXPORT_OUT);
+                    bool isInput = params->internalData().has<ParamExportIn>();
+                    bool isOutput = params->internalData().has<ParamExportOut>();
 
                     if (ImGui::Checkbox("##INPUT",&isInput)) {
-                        if (isInput) params->addFlag(core::BaseParameter::EXPORT_IN);
-                        else params->delFlag(core::BaseParameter::EXPORT_IN);
+                        if (isInput) params->internalData().get_or_create<ParamExportIn>();
+                        else params->internalData().clear<ParamExportIn>();
                     }
 
                     ImGui::SameLine();
                     if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-                        if (isOutput) params->addFlag(core::BaseParameter::EXPORT_OUT);
-                        else params->delFlag(core::BaseParameter::EXPORT_OUT);
+                        if (isOutput) params->internalData().get_or_create<ParamExportOut>();
+                        else params->internalData().clear<ParamExportOut>();
                     }
 
                     ImGui::SameLine();

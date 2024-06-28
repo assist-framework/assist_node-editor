@@ -129,7 +129,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
             core::BaseSignalIn::SPtr link = *it;
-            if (! link->isExported()) continue;
+            bool exp = link->internalData().has<ParamExportOut>();
+            if (! exp) continue;
+
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,this);
             float calc = data_link->draw(fw, size.x);
             sz_in = std::max(sz_in, calc);
@@ -141,7 +143,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
             core::BaseSignalOut::SPtr link = *it;
-            if (! link->isExported()) continue;
+            bool exp = link->internalData().has<ParamExportOut>();
+            if (! exp) continue;
+
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);
             sz_out = std::max(sz_out,calc);
@@ -171,10 +175,10 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         double pos_y_inout = ImGui::GetCursorPosY();
 
         for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
-            core::BaseParameter::SPtr link = *it;
+            core::BaseParameter::SPtr param = *it;
 
-            if (link->hasFlag(core::BaseParameter::EXPORT_IN)) {
-                ParamInPin::SPtr data_link = link->internalData().get_or_create<ParamInPin, ParamInPin>(link,this);
+            if (param->internalData().has<ParamExportIn>()) {
+                ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
                 float calc = data_link->draw(fw, size.x);
                 sz_in = std::max(sz_in, calc);
             }
@@ -196,10 +200,10 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
 
         for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
-            core::BaseParameter::SPtr link = *it;
+            core::BaseParameter::SPtr param = *it;
 
-            if (link->hasFlag(core::BaseParameter::EXPORT_OUT)) {
-                ParamOutPin::SPtr data_link = link->internalData().get_or_create<ParamOutPin, ParamOutPin>(link,this);
+            if (param->internalData().has<ParamExportOut>()) {
+                ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
                 float calc = data_link->draw(fw, size.x);
                 sz_out = std::max(sz_out, calc);
             }
@@ -274,13 +278,18 @@ void NodeTaskGui::update_links() {
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
         core::BaseSignalIn::SPtr link = *it;
+        bool exp = link->internalData().has<ParamExportIn>();
+        if (! exp) continue;
+
         SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
         data_link->update_links();
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
         core::BaseSignalOut::SPtr link = *it;
-        if (! link->isExported()) continue;
+        bool exp = link->internalData().has<ParamExportOut>();
+        if (! exp) continue;
+
         SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
         data_link->update_links();
     }
@@ -316,13 +325,18 @@ void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
         core::BaseSignalIn::SPtr link = *it;
+        bool exp = link->internalData().has<ParamExportIn>();
+        if (! exp) continue;
+
         SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link,this);
         data_link->getLinks(c);
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
         core::BaseSignalOut::SPtr link = *it;
-        if (! link->isExported()) continue;
+        bool exp = link->internalData().has<ParamExportOut>();
+        if (! exp) continue;
+
         SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
         data_link->getLinks(c);
     }
