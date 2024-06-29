@@ -19,27 +19,21 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/ActionMenuNodeFactory.h>
+#include <assist/visual/MenuNodeView.h>
+#include <assist/visual/NodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
-class NodeView;
-
-class SelectionInsight {
+class NavigationMenu : public BaseMenuNodeEditor {
 public:
 
-    SelectionInsight();
+    NavigationMenu();
 
-    void draw(MainWindow *mw, NodeView *);
+    void draw(NodeView *);
 
-    void showSelection(NodeView * view);
-
-    void showNavigation(NodeView * view);
-
-//    void showWidget(visual::MainWindow * mw);
+    const char * name() const override { return "Navigation"; }
 
 private:
-    float m_height_selection,m_bottom_height_selection;
-//    BaseWidgetData::SPtr m_widget;
     char m_filter[256];
 };
 

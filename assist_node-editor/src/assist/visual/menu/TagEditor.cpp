@@ -1,15 +1,15 @@
-#include <assist/visual/ParamEditor.h>
+#include <assist/visual/menu/TagEditor.h>
 #include <assist/visual/NodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
-ParamEditor::ParamEditor()
+TagEditor::TagEditor()
 : m_color(100,100,100,255)
 {
     memset(m_buf,0,256);
 }
 
-void ParamEditor::draw(NodeView * fw) {
+void TagEditor::draw(NodeView * fw) {
     if (ImGui::InputText("Tag Name",m_buf,256,ImGuiInputTextFlags_EnterReturnsTrue)) {
         std::string tag(m_buf);
         fw->setTagColors(tag,m_color);
@@ -149,5 +149,7 @@ void ParamEditor::draw(NodeView * fw) {
 //        ImGui::Text("%s",basenode->getName().c_str());
 //    }
 }
+
+int selection_Menu = MenuNodeView::addMenu<TagEditor>();
 
 }

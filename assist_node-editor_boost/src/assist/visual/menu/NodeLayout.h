@@ -1,24 +1,26 @@
 #pragma once
 
 #include <assist/core/model/TaskNode.h>
+#include <assist/visual/MenuNodeView.h>
+#include <assist/visual/NodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
-class NodeView;
-
-class NodeLayout {
+class NodeLayout : public BaseMenuNodeEditor {
     friend class MenuNodeView;
 public:
 
     NodeLayout();
 
-    void draw(NodeView * );
+    void draw(NodeView * ) override;
 
     void showGraphEdit(NodeView *);
 
     void doGraphPlanar(NodeView *);
 
-    void node_draw(NodeView * view);
+    void postDraw(NodeView * view) override;
+
+    const char * name() const override { return "layout"; }
 
 private:
 
@@ -34,7 +36,7 @@ private:
     int m_coolingIterations;
     double m_coolingTemp;
 
-
+    bool m_drawing;
     bool m_recompute_center;
 };
 

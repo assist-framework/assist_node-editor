@@ -20,8 +20,10 @@
 #include <assist/visual/node-editor.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/visual/MenuNodeView.h>
+#include <assist/visual/NodeInsight.h>
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
+#include <assist/visual/ActionMenuNodeFactory.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -685,7 +687,8 @@ public:
             m_menu.drawInNodeED(this);
         ed::End();
 
-        m_menu.posDraw(this);
+        m_insight.draw(this);
+        m_menu.postDraw(this);
 
         processActions();
         testKeys();        
@@ -818,6 +821,11 @@ public:
         }
     }
 
+    bool * get_save_view() { return &m_save_view; }
+    bool * get_show_data_links() { return &m_show_data_links; }
+    bool * get_show_signals() { return &m_show_signals; }
+    bool * get_show_tasks() { return &m_show_tasks; }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
@@ -833,6 +841,8 @@ private:
     bool m_show_tasks;
 
     MenuNodeView m_menu;
+    NodeInsight m_insight;
+
     char m_buffer[256];
 
     ImVec2 openPopupPosition;

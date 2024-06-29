@@ -1,14 +1,14 @@
-#include <assist/visual/ContextSelection.h>
+#include <assist/visual/menu/ContextSelection.h>
 #include <assist/visual/NodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
 ContextSelection::ContextSelection()
 : m_edited(false)
 , m_context_changed(false)
 {}
 
-void ContextSelection::showTabs(NodeView * view) {
+void ContextSelection::preDraw(NodeView * view) {
     std::set<std::string> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
         DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -109,6 +109,8 @@ void ContextSelection::draw(NodeView * view) {
             view->setCid(m_buffer);
         }
         same_line = true;
+    } else {
+        ImGui::Text("Select a node to associate to the context");
     }
 
     if (selectedNodes.size() && !view->getContextId().empty()) {
@@ -215,7 +217,7 @@ void ContextSelection::draw(NodeView * view) {
     }
 }
 
-void ContextSelection::postDrawContextSelection(NodeView * view) {
+void ContextSelection::postDraw(NodeView * view) {
     if (m_context_changed) {
         std::vector<ed::NodeId> selectedNodes;
         selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -243,5 +245,8 @@ void ContextSelection::postDrawContextSelection(NodeView * view) {
         }
     }
 }
+
+
+int c_selection_menu = MenuNodeView::addMenu<ContextSelection>();
 
 }

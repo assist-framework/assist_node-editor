@@ -5,17 +5,16 @@
 #include <map>
 
 #include <assist/core/model/TaskNode.h>
+#include <assist/visual/MenuNodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
-class NodeView;
-
-class ContextSelection {
+class ContextSelection : public BaseMenuNodeEditor {
 public:
 
     ContextSelection();
 
-    void draw(NodeView *);
+    void draw(NodeView *) override;
 
 //    const std::string & getCid() const { return m_context_id; }
 
@@ -25,9 +24,12 @@ public:
 //        m_context_changed = true;
 //    }
 
-    void showTabs(NodeView * );
+    const char * name() const override { return "Context"; }
 
-    void postDrawContextSelection(NodeView * );
+    void preDraw(NodeView * ) override;
+//    void showTabs(NodeView * );
+
+    void postDraw(NodeView * ) override;
 
 private:
 

@@ -1,7 +1,7 @@
-#include <assist/visual/StyleEditor.h>
+#include <assist/visual/menu/StyleEditor.h>
 #include <assist/visual/NodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
 StyleEditor::StyleEditor()
 {}
@@ -84,5 +84,7 @@ void StyleEditor::draw(NodeView * view) {
     ImGui::PopItemWidth();
 
 }
+
+int style_menu = MenuNodeView::addMenu<StyleEditor>();
 
 }

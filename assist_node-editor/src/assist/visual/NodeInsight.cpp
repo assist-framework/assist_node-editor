@@ -6,16 +6,12 @@ namespace assist::visual {
 
 #define HOVER_TIME 1000
 
-class NodeView;
-
 NodeInsight::NodeInsight() {}
 
 void NodeInsight::draw(NodeView *) {
     if (ed::GetHoveredPin()) showPinInsights();
     else showTaskInsights();
 }
-
-
 
 //void NodePopup::mouseDoubleClick() {
 //    if(ed::GetDoubleClickedNode()) {

@@ -6,17 +6,18 @@
 
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/type/Vec.h>
+#include <assist/visual/MenuNodeView.h>
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
-class NodeView;
-
-class ParamEditor {
+class TagEditor : public BaseMenuNodeEditor {
 public:
 
-    ParamEditor();
+    TagEditor();
 
     void draw(NodeView *);
+
+    const char * name() const override { return "Tag"; }
 
 private:
     Vec4f m_color;

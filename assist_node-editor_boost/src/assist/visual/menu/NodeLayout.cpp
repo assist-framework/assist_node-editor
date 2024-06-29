@@ -1,4 +1,4 @@
-#include <assist/visual/NodeLayout.h>
+#include <assist/visual/menu/NodeLayout.h>
 #include <assist/visual/NodeView.h>
 
 #include <boost/graph/properties.hpp>
@@ -15,7 +15,7 @@
 
 using namespace boost;
 
-namespace assist::visual {
+namespace assist::visual::menu {
 
 NodeLayout::NodeLayout()
 : m_min_x(0.0)
@@ -32,15 +32,18 @@ NodeLayout::NodeLayout()
 , m_repulsionPower(2)
 , m_coolingIterations(100)
 , m_coolingTemp(5.0)
+, m_drawing(false)
 , m_recompute_center(true)
 {}
 
 
 void NodeLayout::draw(NodeView * view) {
     showGraphEdit(view);
+    m_drawing = true;
 }
 
-void NodeLayout::node_draw(NodeView * view) {
+void NodeLayout::postDraw(NodeView * view) {
+
     if (ed::GetSelectedObjectCount() == 0) {
         m_recompute_center = true;
         return;
@@ -87,6 +90,8 @@ void NodeLayout::node_draw(NodeView * view) {
 
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     draw_list->AddRect(p0, p1, IM_COL32(90, 90, 120, 255),1.0,0,5.0);
+
+    m_drawing = false;
 }
 
 void NodeLayout::showGraphEdit(NodeView * view) {
@@ -357,5 +362,7 @@ void NodeLayout::doGraphPlanar(NodeView * view) {
                           position[*vi][1]);
     }
 }
+
+int menu_layout = MenuNodeView::addMenu<NodeLayout>();
 
 }
