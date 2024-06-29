@@ -129,7 +129,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
             core::BaseSignalIn::SPtr link = *it;
-            bool exp = link->internalData().has<ParamExportOut>();
+            bool exp = link->internalData().has<ParamExportIn>();
             if (! exp) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,this);

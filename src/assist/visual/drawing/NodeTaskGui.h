@@ -24,18 +24,14 @@ public:
         }
 
         for (auto it=n->getInputSignals().cbegin();it!=n->getInputSignals().cend();it++) {
-            if (dynamic_cast<core::BaseSignalIn*>((*it).get())) {
-                (*it)->internalData().get_or_create<ParamExportIn>();
-            }
+            (*it)->internalData().get_or_create<ParamExportIn>();
         }
 
         for (auto it=n->getOutputSignals().cbegin();it!=n->getOutputSignals().cend();it++) {
             if ((*it).get() == &n->signal_disconnection) continue;
             if ((*it).get() == &n->signal_connection) continue;
 
-            if (dynamic_cast<core::BaseSignalOut*>((*it).get())) {
-                (*it)->internalData().get_or_create<ParamExportOut>();
-            }
+            (*it)->internalData().get_or_create<ParamExportOut>();
         }
 
     }
