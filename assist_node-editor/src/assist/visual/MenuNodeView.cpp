@@ -59,45 +59,14 @@ void MenuNodeView::draw_menu(NodeView * view) {
 }
 
 void MenuNodeView::ShowMenu(NodeView * view) {
-//    if(ImGui::Button("Hide")) {
-//        m_menuWidth = MINIMUM_SPLITTER_WIDTH;
-//    }
-
-//    ImGui::SameLine();
     ImGui::BeginTabBar("NodeviewMenuBar",ImGuiTabBarFlags_Reorderable);    
-        for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
-            if (ImGui::BeginTabItem(it->second->name())) {
-                it->second->draw(view);
-                ImGui::EndTabItem();
-            }
+
+    for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
+        if (ImGui::BeginTabItem(it->second->name())) {
+            it->second->draw(view);
+            ImGui::EndTabItem();
         }
-
-//        if (ImGui::BeginTabItem("Selection")) {
-//            m_selectionPane.showSelection(view);
-//            ImGui::EndTabItem();
-//        }
-
-//        if (ImGui::BeginTabItem("Navigation")) {
-
-//            m_selectionPane.showNavigation(view);
-
-//            ImGui::EndTabItem();
-//        }
-
-//        if (ImGui::BeginTabItem("Style")) {
-//            m_styleEditor.draw(view);
-//            ImGui::EndTabItem();
-//        }
-
-//        if (ImGui::BeginTabItem("Tags")) {
-//            m_param_editor.draw(view);
-//            ImGui::EndTabItem();
-//        }
-
-//        if (ImGui::BeginTabItem("Layout")) {
-//            m_nodeLayout.draw(view);
-//            ImGui::EndTabItem();
-//        }
+    }
 
     ImGui::EndTabBar();
 }
