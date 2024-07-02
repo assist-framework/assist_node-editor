@@ -44,6 +44,7 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 
         if (ImGui::TreeNodeEx(nodegui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
 
+
             if (NodeTaskGui * task = dynamic_cast<NodeTaskGui*>(nodegui)) draw_task(task);
             else if (DataNodeGui * data = dynamic_cast<DataNodeGui*>(nodegui)) draw_data(data);
             else if (GroupNodeGui * data = dynamic_cast<GroupNodeGui*>(nodegui)) draw_group(data);
@@ -58,46 +59,53 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 }
 
 void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
+
     ImGui::PushID(params.get());
-
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
-    ImGui::Text("%s",params->getName().c_str());
-
-    ImGui::SameLine();
-//                    ImGui::SetCursorPosX(x);
-    bool isInput = params->internalData().has<ParamExportIn>();
-    bool isOutput = params->internalData().has<ParamExportOut>();
-
-    if (ImGui::Checkbox("##INPUT",&isInput)) {
-        if (isInput) params->internalData().get_or_create<ParamExportIn>();
-        else params->internalData().clear<ParamExportIn>();
-    }
-
-    ImGui::SameLine();
-    if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-        if (isOutput) params->internalData().get_or_create<ParamExportOut>();
-        else params->internalData().clear<ParamExportOut>();
-    }
-
-
-    WidgetData::SPtr widget = params->internalData().get<WidgetData>();
-    if (widget==NULL) {
-        widget = WidgetFactory::getFactory()->create(params);
-        if (widget != NULL) params->internalData().set<WidgetData>(widget);
-    }
-
-    if (widget != NULL) {
+    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
+    if (ImGui::TreeNodeEx("",ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::SameLine();
-        if (ImGui::Button("[]")) {
-            visual::MainWindow::getActiveWindow()->addPopupWidget(widget);
+        ImGui::Text("%s",params->getName().c_str());
+        ImGui::SameLine();
+    //                    ImGui::SetCursorPosX(x);
+        bool isInput = params->internalData().has<ParamExportIn>();
+        bool isOutput = params->internalData().has<ParamExportOut>();
+
+        if (ImGui::Checkbox("##INPUT",&isInput)) {
+            if (isInput) params->internalData().get_or_create<ParamExportIn>();
+            else params->internalData().clear<ParamExportIn>();
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
+            else params->internalData().clear<ParamExportOut>();
         }
 
 
+        WidgetData::SPtr widget = params->internalData().get<WidgetData>();
+        if (widget==NULL) {
+            widget = WidgetFactory::getFactory()->create(params);
+            if (widget != NULL) params->internalData().set<WidgetData>(widget);
+        }
+
+
+        if (widget != NULL) {
+            ImGui::SameLine();
+            if (ImGui::Button("[]")) {
+                visual::MainWindow::getActiveWindow()->addPopupWidget(widget);
+            }
+        }
+
         ImGui::Separator();
-        widget->draw_widget(ImGui::GetWindowSize().x-20,ImGui::GetWindowSize().x-20);
+
+        if (widget != NULL) {
+
+            widget->draw_widget(ImGui::GetWindowSize().x-20,ImGui::GetWindowSize().x-20);
+
+        }
+
+        ImGui::TreePop();
     }
-
-
     ImGui::EndChild();
     ImGui::PopID();
 }
@@ -106,17 +114,19 @@ template<class T>
 void SelectionMenu::draw_input(std::shared_ptr<T> link) {
     ImGui::PushID(link.get());
 
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
-    ImGui::Text("%s",link->getName().c_str());
+    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
 
-    ImGui::SameLine();
-    bool isInput = link->internalData().template has<ParamExportIn>();
+//    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Text("%s",link->getName().c_str());
+        ImGui::SameLine();
+        bool isInput = link->internalData().template has<ParamExportIn>();
 
-    if (ImGui::Checkbox("##INPUT",&isInput)) {
-        if (isInput) link->internalData().template get_or_create<ParamExportIn>();
-        else link->internalData().template clear<ParamExportIn>();
-    }
-
+        if (ImGui::Checkbox("##INPUT",&isInput)) {
+            if (isInput) link->internalData().template get_or_create<ParamExportIn>();
+            else link->internalData().template clear<ParamExportIn>();
+        }
+//        ImGui::TreePop();
+//    }
     ImGui::EndChild();
     ImGui::PopID();
 }
@@ -125,17 +135,19 @@ template<class T>
 void SelectionMenu::draw_output(std::shared_ptr<T> link) {
     ImGui::PushID(link.get());
 
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
-    ImGui::Text("%s",link->getName().c_str());
+    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
+//    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Text("%s",link->getName().c_str());
+        ImGui::SameLine();
+        bool isOutput = link->internalData().template has<ParamExportOut>();
 
-    ImGui::SameLine();
-    bool isOutput = link->internalData().template has<ParamExportOut>();
-
-    ImGui::SameLine();
-    if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-        if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
-        else link->internalData().template clear<ParamExportOut>();
-    }
+        ImGui::SameLine();
+        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+            if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
+            else link->internalData().template clear<ParamExportOut>();
+        }
+//        ImGui::TreePop();
+//    }
 
     ImGui::EndChild();
     ImGui::PopID();
