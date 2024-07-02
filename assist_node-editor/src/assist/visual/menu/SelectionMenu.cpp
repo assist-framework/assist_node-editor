@@ -42,7 +42,7 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 //        ImGui::Separator();
         ImGui::PushID(nodegui);
 
-        if (ImGui::TreeNodeEx(nodegui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::TreeNodeEx(nodegui->getNode().lock()->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
 
 
             if (NodeTaskGui * task = dynamic_cast<NodeTaskGui*>(nodegui)) draw_task(task);
@@ -59,10 +59,11 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 }
 
 void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
-
-    ImGui::PushID(params.get());
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
-    if (ImGui::TreeNodeEx("",ImGuiTreeNodeFlags_DefaultOpen)) {
+    ImGuiID id = (size_t) params.get();
+//    ImGui::PushID(params.get());
+    ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
+//    if (ImGui::TreeNodeEx("",ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::TreeNodeEx("",0)) {
         ImGui::SameLine();
         ImGui::Text("%s",params->getName().c_str());
         ImGui::SameLine();
@@ -105,16 +106,20 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
         }
 
         ImGui::TreePop();
+    } else {
+        ImGui::SameLine();
+        ImGui::Text("%s",params->getName().c_str());
     }
+
     ImGui::EndChild();
-    ImGui::PopID();
+//    ImGui::PopID();
 }
 
 template<class T>
 void SelectionMenu::draw_input(std::shared_ptr<T> link) {
-    ImGui::PushID(link.get());
-
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
+//    ImGui::PushID(link.get());
+    ImGuiID id = (size_t) link.get();
+    ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
 
 //    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("%s",link->getName().c_str());
@@ -128,14 +133,14 @@ void SelectionMenu::draw_input(std::shared_ptr<T> link) {
 //        ImGui::TreePop();
 //    }
     ImGui::EndChild();
-    ImGui::PopID();
+//    ImGui::PopID();
 }
 
 template<class T>
 void SelectionMenu::draw_output(std::shared_ptr<T> link) {
-    ImGui::PushID(link.get());
-
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
+//    ImGui::PushID(link.get());
+    ImGuiID id = (size_t) link.get();
+    ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
 //    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("%s",link->getName().c_str());
         ImGui::SameLine();
@@ -150,14 +155,15 @@ void SelectionMenu::draw_output(std::shared_ptr<T> link) {
 //    }
 
     ImGui::EndChild();
-    ImGui::PopID();
+//    ImGui::PopID();
 }
 
 template<class T>
 void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
-    ImGui::PushID(link.get());
+//    ImGui::PushID(link.get());
 
-    ImGui::BeginChild("##WindodgetChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
+    ImGuiID id = (size_t) link.get();
+    ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
     ImGui::Text("%s",link->getName().c_str());
 
     ImGui::SameLine();
@@ -176,7 +182,7 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
     }
 
     ImGui::EndChild();
-    ImGui::PopID();
+//    ImGui::PopID();
 }
 
 
@@ -189,28 +195,31 @@ void SelectionMenu::draw_task(NodeTaskGui * taskgui) {
         drawParam(*it);
     }
 
-    for (auto it=task->getInputLinks().cbegin();it!=task->getInputLinks().cend();it++) {
-        draw_input(*it);
-    }
+    if (ImGui::TreeNode("Links")) {
+        for (auto it=task->getInputLinks().cbegin();it!=task->getInputLinks().cend();it++) {
+            draw_input(*it);
+        }
 
-    for (auto it=task->getOutputLinks().cbegin();it!=task->getOutputLinks().cend();it++) {
-        draw_output(*it);
-    }
+        for (auto it=task->getOutputLinks().cbegin();it!=task->getOutputLinks().cend();it++) {
+            draw_output(*it);
+        }
 
-    for (auto it=task->getInOutputLinks().cbegin();it!=task->getInOutputLinks().cend();it++) {
-        draw_inoutput(*it);
-    }
+        for (auto it=task->getInOutputLinks().cbegin();it!=task->getInOutputLinks().cend();it++) {
+            draw_inoutput(*it);
+        }
 
-    for (auto it=task->getInputSignals().cbegin();it!=task->getInputSignals().cend();it++) {
-        draw_input(*it);
-    }
+        for (auto it=task->getInputSignals().cbegin();it!=task->getInputSignals().cend();it++) {
+            draw_input(*it);
+        }
 
-    for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-        draw_output(*it);
-    }
+        for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+            draw_output(*it);
+        }
 
-    for (auto it=task->getDataListInput().cbegin();it!=task->getDataListInput().cend();it++) {
-        draw_input(*it);
+        for (auto it=task->getDataListInput().cbegin();it!=task->getDataListInput().cend();it++) {
+            draw_input(*it);
+        }
+        ImGui::TreePop();
     }
 }
 
