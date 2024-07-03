@@ -427,17 +427,14 @@ public:
 //        links.push_back(&m_internal_link);
     }
 
-    bool canConnect(bool /*type*/,Connectable * /*c*/) override {
-        //PARAMS OUT CAN NEVER BE CONNECTED !!!
-        //CONNECTION CAN ONLY BE CREATED BY INPUT PARAMS
-//        if (type) {
+    bool canConnect(bool type,Connectable * c) override {
+//        if (! type) {
 //            auto owner = m_owner.lock();
 //            if(!owner) return false;
 //            return owner->canConnect(c->getTypeInfo());
 //        } else {
-        return false;
+//            return false;
 //        }
-//        return true;
     }
 
     void connect(bool /*type*/,Connectable * /*c*/) override {
