@@ -57,22 +57,22 @@ public:
 
     void draw_resize(NodeView * fw);
 
-    bool canConnect(bool /*type*/, Connectable * /*c*/) override {
-//        if (c->canHandleConnection())
-//            return c->canConnect(!type, this);
+//    bool canConnect(bool /*type*/, Connectable * /*c*/) override {
+////        if (c->canHandleConnection())
+////            return c->canConnect(!type, this);
 
-        return false;
-    }
+//        return false;
+//    }
 
-    void connect(bool /*type*/, Connectable * /*c*/) override {
-//        if (c->canHandleConnection())
-//            c->connect(!type, this);
-    }
+//    void connect(bool /*type*/, Connectable * /*c*/) override {
+////        if (c->canHandleConnection())
+////            c->connect(!type, this);
+//    }
 
-    void disconnect(bool /*type*/, Connectable * /*c*/) override {
-//        if (c->canHandleConnection())
-//            c->disconnect(!type, c);
-    }
+//    void disconnect(bool /*type*/, Connectable * /*c*/) override {
+////        if (c->canHandleConnection())
+////            c->disconnect(!type, c);
+//    }
 
 //    const std::type_info & getTypeInfo() const {
 //        if (!m_data.lock()) return typeid(NULL);

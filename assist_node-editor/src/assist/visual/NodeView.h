@@ -161,64 +161,50 @@ public:
                 }
 			}
 
-			//link creation
-            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
-			{
-				for(auto & link : currPC.first->getInputLinks())
-				{
-					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-
-					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-					if(! linkedInout) continue;
-					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
-					if (! tn) continue;
-
-					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
-                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-
-				}
-				for(auto & link : currPC.first->getOutputLinks())
-				{
-					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-				}
-
-				for(auto & link : currPC.first->getInOutputLinks())
-				{
-					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-					{
-                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-						continue;
-					}
-
-					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-					if(! linkedInout) continue;
-					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
-					if (! tn) continue;
-
-					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
-                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-					}
-				}
-
-//            for(auto & link : currPC.first->getSignal())
+//			//link creation
+//            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
 //			{
-//                const std::set<core::BaseDataContainer*> linkedData = link->getLinked();
-//				for(auto linkedSignal : linkedData)
+//				for(auto & link : currPC.first->getInputLinks())
 //				{
-//                    std::cerr << "I DON'T KNOW HOW TO DUPLICATE SIGNALS .... PAUL ??? " << std::endl;
-//					auto destOwner = taskParentChildMap.find(dynamic_cast<core::TaskNode*>(linkedSignal->getOwner()));
-//					if( destOwner != taskParentChildMap.end())
-//						core::utils::getObjectFromName(link->getName(),currPC.second->getSignaIn())->connect(core::utils::getObjectFromName(linkedSignal->getName(),destOwner->second->getSignalOut()));
+//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+//                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+
+//					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+//					if(! linkedInout) continue;
+//					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
+//					if (! tn) continue;
+
+//					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
+//                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
 
 //				}
+//				for(auto & link : currPC.first->getOutputLinks())
+//				{
+//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+//                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+//				}
 
+//				for(auto & link : currPC.first->getInOutputLinks())
+//				{
+//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+//					{
+//                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+//						continue;
+//					}
+
+//					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+//					if(! linkedInout) continue;
+//					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
+//					if (! tn) continue;
+
+//					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
+//                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
+//					}
+//				}
 //			}
-			}
 
 //			nodesDuplicated(taskParentChildMap,dataParentChildMap);
 
