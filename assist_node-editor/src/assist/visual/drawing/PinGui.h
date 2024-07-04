@@ -342,14 +342,13 @@ public:
 
         if (owner->hasInput()) {
             std::vector<core::BaseConnectable*> c;
-            owner->getInput(c);
+            owner->getInputs(c);
             for (unsigned i=0;i<c.size();i++) {
                 m_internal_link.set_links(owner.get(),c[i]);
             }
         } else {
             m_internal_link.set_links(owner.get(),NULL);
         }
-
     }
 
     void draw_links(NodeView * n) override {
@@ -518,12 +517,12 @@ public:
 
 //        int alpha = INVALID_ALPHA;
 //        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-        bool isConnected = owner->isConnected();
+        bool isConnected = owner->hasInput();
 
         float posX = ImGui::GetCursorPosX();
         if (!isConnected) pin_in->draw(fw,false,INVALID_ALPHA);
         else if (owner->isLocalValid()) pin_in->draw(fw,true,VALID_ALPHA);
-        else pin_in->draw(fw,owner->isConnected(),INVALID_ALPHA);
+        else pin_in->draw(fw,isConnected,INVALID_ALPHA);
 
         ImGui::SameLine(0);
 
@@ -640,10 +639,10 @@ public:
 
         PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node);
 
-        bool connected = owner->isConnected();
+        bool connected = owner->hasInput();
         int alpha = INVALID_ALPHA;
         if (connected && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-        pin_in->draw(fw,owner->isConnected(),alpha);
+        pin_in->draw(fw,connected,alpha);
 
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
@@ -745,10 +744,9 @@ public:
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
-        bool connected = owner->isConnected();
+        bool connected = owner->hasOutput();
         int alpha = INVALID_ALPHA;
         if (connected && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-
         pin_out->draw(fw,connected,alpha);
 
         return calc;
