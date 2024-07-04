@@ -221,20 +221,6 @@ public:
 
 };
 
-class NodePinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
-public :
-
-    typedef std::shared_ptr<NodePinGui> SPtr;
-
-    virtual ~NodePinGui() {}
-
-    virtual float draw(NodeView * fw,unsigned size) = 0;
-
-    virtual void draw_links(NodeView * ) = 0;
-
-    virtual std::string getInternalDataName() { return "NodePinGui"; }
-};
-
 class LinkGui {
 public:
 
@@ -293,6 +279,85 @@ private:
     core::InternalDataOwner* m_out;
 };
 
+class NodePinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
+public :
+
+    typedef std::shared_ptr<NodePinGui> SPtr;
+
+    virtual ~NodePinGui() {}
+
+    virtual core::BaseConnectable* getOwner() = 0;
+
+    virtual float draw(NodeView * ,unsigned ) = 0;
+
+    void update_links() {
+        if (! getOwner()) return;
+        std::vector<core::BaseConnectable *> in;
+        std::vector<core::BaseConnectable *> out;
+        getOwner()->getInputs(in);
+        getOwner()->getOutputs(out);
+
+        std::set<core::BaseConnectable*> toerase;
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            if (!isConnectedTo(in,out,it->first))
+                toerase.insert(it->first);
+        }
+
+        for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
+            m_internal_link.erase(*it);
+        }
+
+        for (auto it=in.cbegin();it!=in.cend();it++) {
+            auto link = m_internal_link.find(*it);
+            if (link == m_internal_link.cend()) {
+                std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
+                sptr->set_links(getOwner(),*it);
+                m_internal_link[*it] = sptr;
+            } else {
+                link->second->set_links(getOwner(),*it);
+            }
+        }
+
+        for (auto it=out.cbegin();it!=out.cend();it++) {
+            auto link = m_internal_link.find(*it);
+            if (link == m_internal_link.cend()) {
+                std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
+                sptr->set_links(*it,getOwner());
+                m_internal_link[*it] = sptr;
+            } else {
+                link->second->set_links(*it,getOwner());
+            }
+        }
+    }
+
+    void draw_links(NodeView * n) {
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            it->second->draw_link(n);
+        }
+    }
+
+    void getLinks(std::vector<LinkGui*> & links) {
+        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+            links.push_back(it->second.get());
+        }
+    }
+
+    virtual std::string getInternalDataName() { return "NodePinGui"; }
+
+private:
+   std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;
+
+   inline bool isConnectedTo(const std::vector<core::BaseConnectable *> & in,const std::vector<core::BaseConnectable *> & out,core::BaseConnectable * l) {
+       for (unsigned i=0;i<in.size();i++) {
+           if (in[i] == l) return true;
+       }
+       for (unsigned i=0;i<out.size();i++) {
+           if (out[i] == l) return true;
+       }
+       return false;
+   }
+};
+
 class ParamInPin : public NodePinGui {
 public:
 
@@ -336,66 +401,11 @@ public:
         return calc;
     }
 
-    void update_links() {
-        auto owner = m_owner.lock();
-        if(!owner) return ;
-
-        if (owner->hasInput()) {
-            std::vector<core::BaseConnectable*> c;
-            owner->getInputs(c);
-            for (unsigned i=0;i<c.size();i++) {
-                m_internal_link.set_links(owner.get(),c[i]);
-            }
-        } else {
-            m_internal_link.set_links(owner.get(),NULL);
-        }
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
-
-    void draw_links(NodeView * n) override {
-        m_internal_link.draw_link(n);
-    }
-
-    void getLinks(std::vector<LinkGui*> & links) override {
-        if (m_internal_link.isValid())
-            links.push_back(&m_internal_link);
-    }
-
-//    bool canConnect(bool type,Connectable * c) override {
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-
-//        if (type) return owner->canAddInput(c->getBaseConnectable(false).lock().get());
-//        else return owner->canAddOutput(c->getBaseConnectable(true).lock().get());
-//    }
-
-//    void connect(bool type,Connectable * c) override {
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return ;
-
-//            auto d = c->getBaseConnectable(!type).lock();
-//            if(d) owner->connect(d.get());
-//        } else {
-////            if (c->canHandleConnection())
-////                c->connect(!type, this);
-//        }
-//    }
-
-//    void disconnect(bool type,Connectable * c) {
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return ;
-//            auto d = c->getBaseConnectable(!type).lock();
-
-//            if (d) owner->disconnect(d.get());
-//        } else {
-////            if (c->canHandleConnection())
-////                c->disconnect(!type, this);
-//        }
-//    }
 
 private:
-    LinkGui m_internal_link;
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
@@ -445,52 +455,11 @@ public:
         return calc;
     }
 
-    void update_links() {}
-
-    void draw_links(NodeView * /*n*/) override {
-//        auto owner = m_owner.lock();
-//        if(!owner) return;
-
-//        m_internal_link.set_links(owner.get(),owner->getLinked());
-//        m_internal_link.draw_link(n);
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
-
-    void getLinks(std::vector<LinkGui*> & /*links*/) override {
-//        links.push_back(&m_internal_link);
-    }
-
-//    bool canConnect(bool type,Connectable * c) override {
-////        if (! type) {
-////            auto owner = m_owner.lock();
-////            if(!owner) return false;
-////            return owner->canConnect(c->getTypeInfo());
-////        } else {
-////            return false;
-////        }
-//    }
-
-//    void connect(bool /*type*/,Connectable * /*c*/) override {
-////        if (! type) return;
-
-////        auto owner = m_owner.lock();
-////        if(!owner) return ;
-
-////        auto d = c->getBaseConnectable().lock();
-////        if (d) owner->connect(d.get());
-//    }
-
-//    void disconnect(bool /*type*/,Connectable * /*c*/) {
-////        if (! type) return;
-
-////        auto owner = m_owner.lock();
-////        if(!owner) return ;
-
-////        auto d = c->getBaseConnectable().lock();
-////        if (d) owner->disconnect(d.get());
-//    }
 
 private:
-//    LinkGui m_internal_link;
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
@@ -553,60 +522,11 @@ public:
         return m_owner;
     }
 
-//    bool canConnect(bool type, Connectable * c) override {
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return false;
-//            return owner->canConnect(c->getTypeInfo());
-//        } else {
-//            return false;
-//        }
-//    }
-
-//    void connect(bool type, Connectable * c) override {
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return ;
-
-//            auto d = c->getBaseConnectable(!type).lock();
-//            if(d) owner->connect(d.get());
-//        } else {
-////            if (c->canHandleConnection())
-////                c->connect(!type, this);
-//        }
-//    }
-
-//    void disconnect(bool type, Connectable * c) {
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return ;
-//            auto d = c->getBaseConnectable(!type).lock();
-
-//            if (d) owner->disconnect(d.get());
-//        } else {
-////            if (c->canHandleConnection())
-////                c->disconnect(!type, this);
-//        }
-//    }
-
-    void update_links() {
-        auto owner = m_owner.lock();
-        if(!owner) return ;
-
-        m_internal_link.set_links(owner.get(),owner->getLinked());
-    }
-
-    void draw_links(NodeView * n) override {
-        m_internal_link.draw_link(n);
-    }
-
-    void getLinks(std::vector<LinkGui*> & links) override {
-        if (m_internal_link.isValid())
-            links.push_back(&m_internal_link);
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
 
 private:
-    LinkGui m_internal_link;
     core::BaseDataLinkInOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
@@ -655,52 +575,11 @@ public:
         return calc;
     }
 
-    void update_links() {
-        auto owner = m_owner.lock();
-        if(!owner) return;
-        m_internal_link.set_links(owner.get(),owner->getLinked());
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
-
-    void draw_links(NodeView * n) override {
-        m_internal_link.draw_link(n);
-    }
-
-    void getLinks(std::vector<LinkGui*> & links) override {
-        if (m_internal_link.isValid())
-            links.push_back(&m_internal_link);
-    }
-
-//    bool canConnect(bool type,Connectable * c) override {
-//        if (! type) return false;
-//        auto d = c->getBaseConnectable(false).lock();
-//        if (! d) return false;
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-//        return owner->canConnect(c->getTypeInfo());
-//    }
-
-//    void connect(bool type,Connectable * c) override {
-//        if (! type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(false).lock();
-//        if (d) owner->connect(d.get());
-//    }
-
-//    void disconnect(bool type,Connectable * c) {
-//        if (! type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(false).lock();
-//        if (d) owner->disconnect(d.get());
-//    }
 
 private:
-    LinkGui m_internal_link;
     core::BaseDataLinkIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
@@ -752,56 +631,14 @@ public:
         return calc;
     }
 
-//    bool canConnect(bool type, Connectable * c) override {
-//        if (type) return false;
-//        auto d = c->getBaseConnectable(true).lock();
-//        if (! d) return false;
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-//        return owner->canConnect(c->getTypeInfo());
-//    }
-
-//    void connect(bool type, Connectable * c) override {
-//        if (type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(true).lock();
-//        if (d) owner->connect(d.get());
-//    }
-
-//    void disconnect(bool type, Connectable * c) override {
-//        if (type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(true).lock();
-//        if (d) owner->disconnect(d.get());
-//    }
-
-    void update_links() {
-        auto owner = m_owner.lock();
-        if(!owner) return;
-
-        m_internal_link.set_links(owner->getLinked(),owner.get());
-    }
-
-    void draw_links(NodeView * n) override {
-        m_internal_link.draw_link(n);
-    }
-
-    void getLinks(std::vector<LinkGui*> & links) override {
-        if (m_internal_link.isValid())
-            links.push_back(&m_internal_link);
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
 
 private:
     core::BaseDataLinkOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
-    LinkGui m_internal_link;
 };
 
 class SignalOutPin : public NodePinGui {
@@ -844,18 +681,9 @@ public:
         else return m_owner;
     }
 
-//    bool canConnect(bool , Connectable * ) override { return false; }
-
-//    void connect(bool , Connectable * ) override {}
-
-//    void disconnect(bool , Connectable * ) override {}
-
-    void update_links() {}
-
-    //Only pins are resposible for draw connection no data
-    void draw_links(NodeView * ) override {}
-
-    void getLinks(std::vector<LinkGui*> & ) override {}
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
+    }
 
 private:
     core::BaseSignalOut::WPtr m_owner;
@@ -904,80 +732,14 @@ public:
        else return core::BaseDataContainer::WPtr();
    }
 
-//   bool canConnect(bool type, Connectable * c) override {
-//       if (!type) return false;
-////       auto d = c->getBaseConnectable().lock();
-////       if (! d) return false;
-//       auto owner = m_owner.lock();
-//       if(!owner) return false;
-
-//       return owner->canConnect(c->getTypeInfo());
-//   }
-
-//   void connect(bool type, Connectable * c) override {
-//       if (!type) return;
-
-//       auto owner = m_owner.lock();
-//       if(!owner) return ;
-
-//       auto d = c->getBaseConnectable(false).lock();
-//       if (d) owner->connect(d.get());
-//   }
-
-//   void disconnect(bool type, Connectable * c) override {
-//       if (!type) return;
-
-//       auto owner = m_owner.lock();
-//       if(!owner) return ;
-
-//       auto d = c->getBaseConnectable(false).lock();
-//       if (d) owner->disconnect(d.get());
-//       owner->disconnect(NULL);
-//   }
-
-   void update_links() {
-       auto owner = m_owner.lock();
-       if(!owner) return;
-
-       std::set<core::BaseDataContainer*> toerase;
-       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-           if (!owner->isConnected(it->first))
-               toerase.insert(it->first);
-       }
-
-       for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
-           m_internal_link.erase(*it);
-       }
-
-       for (auto it=owner->getLinked().cbegin();it!=owner->getLinked().cend();it++) {
-           auto link = m_internal_link.find(*it);
-           if (link == m_internal_link.cend()) {
-               std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
-               sptr->set_links(owner.get(),*it);
-               m_internal_link[*it] = sptr;
-           } else {
-               link->second->set_links(owner.get(),*it);
-           }
-       }
-   }
-
-   void draw_links(NodeView * n) override {
-       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-           it->second->draw_link(n);
-       }
-   }
-
-   void getLinks(std::vector<LinkGui*> & links) override {
-       for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-           links.push_back(it->second.get());
-       }
+   core::BaseConnectable* getOwner() override {
+       return m_owner.lock().get();
    }
 
 private:
    core::BaseDataListInput::WPtr m_owner;
    BaseNodeGui * m_owner_node;
    const std::type_info & m_type_info;
-   std::map<core::BaseDataContainer*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
 class SignalInputPin : public NodePinGui {
@@ -1021,79 +783,14 @@ public:
         return core::BaseDataContainer::WPtr();
     }
 
-//    bool canConnect(bool type, Connectable * c) override {
-//        if (!type) return false;
-////        auto d = c->getData().lock();
-////        if (! d) return false;
-//        auto owner = m_owner.lock();
-//        if(!owner) return false;
-//        return owner->canConnect(c->getTypeInfo());
-//    }
-
-//    void connect(bool type, Connectable * c) override {
-//        if (!type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(false).lock();
-//        if (d) owner->connect(d.get());
-//    }
-
-//    void disconnect(bool type, Connectable * c) override {
-//        if (!type) return;
-
-//        auto owner = m_owner.lock();
-//        if(!owner) return ;
-
-//        auto d = c->getBaseConnectable(false).lock();
-//        if (d) owner->disconnect(d.get());
-//        else owner->disconnect(NULL);
-//    }
-
-    void update_links() {
-        auto owner = m_owner.lock();
-        if(!owner) return;
-
-        std::set<core::BaseConnectable*> toerase;
-        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-            if (!owner->hasInput(it->first))
-                toerase.insert(it->first);
-        }
-
-        for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
-            m_internal_link.erase(*it);
-        }
-
-        for (auto it=owner->getLinked().cbegin();it!=owner->getLinked().cend();it++) {
-            auto link = m_internal_link.find(*it);
-            if (link == m_internal_link.cend()) {
-                std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
-                sptr->set_links(owner.get(),*it);
-                m_internal_link[*it] = sptr;
-            } else {
-                link->second->set_links(owner.get(),*it);
-            }
-        }
-    }
-
-    void draw_links(NodeView * n) override {
-        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-            it->second->draw_link(n);
-        }
-    }
-
-    void getLinks(std::vector<LinkGui*> & links) override {
-        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-            links.push_back(it->second.get());
-        }
+    core::BaseConnectable* getOwner() override {
+        return m_owner.lock().get();
     }
 
 private:
     core::BaseSignalIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
-    std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;
 };
 
 
