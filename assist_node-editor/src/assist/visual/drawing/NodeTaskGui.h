@@ -64,6 +64,8 @@ public:
 
     void draw_resize(NodeView * fw);
 
+    BaseWidgetData::SPtr getWidget();
+
     void renderWidget(int , NodeView * ) override;
 
     core::TaskNode::WPtr getTask() { return m_node; }
