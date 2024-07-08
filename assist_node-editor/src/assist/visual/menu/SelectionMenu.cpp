@@ -83,10 +83,10 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
         }
 
 
-        WidgetData::SPtr widget = params->internalData().get<WidgetData>();
+        BaseWidgetData::SPtr widget = params->internalData().get<BaseWidgetData>();
         if (widget==NULL) {
             widget = WidgetFactory::getFactory()->create(params);
-            if (widget != NULL) params->internalData().set<WidgetData>(widget);
+            if (widget != NULL) params->internalData().set<BaseWidgetData>(widget);
         }
 
 
@@ -231,10 +231,10 @@ void SelectionMenu::draw_data(DataNodeGui * datagui) {
     ImGui::BeginChild("##DataChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
     ImGui::Text("Value");
 
-    WidgetData::SPtr widget = data->internalData().get<WidgetData>();
+    BaseWidgetData::SPtr widget = data->internalData().get<BaseWidgetData>();
     if (widget==NULL) {
         widget = WidgetFactory::getFactory()->create(data);
-        if (widget != NULL) data->internalData().set<WidgetData>(widget);
+        if (widget != NULL) data->internalData().set<BaseWidgetData>(widget);
     }
 
     if (widget != NULL) {
