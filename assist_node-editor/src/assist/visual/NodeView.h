@@ -70,6 +70,7 @@ public:
     , m_show_data_links(true)
     , m_show_signals(true)
     , m_show_tasks(true)
+    , m_show_widget(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -811,6 +812,7 @@ public:
     bool * get_show_data_links() { return &m_show_data_links; }
     bool * get_show_signals() { return &m_show_signals; }
     bool * get_show_tasks() { return &m_show_tasks; }
+    bool * get_show_widget() { return &m_show_widget; }
 
 private:
     GuiPinData * m_startLinkPin;
@@ -825,6 +827,7 @@ private:
     bool m_show_data_links;
     bool m_show_signals;
     bool m_show_tasks;
+    bool m_show_widget;
 
     MenuNodeView m_menu;
     NodeInsight m_insight;

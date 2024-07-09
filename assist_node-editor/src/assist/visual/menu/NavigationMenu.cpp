@@ -13,6 +13,7 @@ void NavigationMenu::draw(NodeView * view) {
         ImGui::Checkbox("Show Signals",view->get_show_signals());ImGui::SameLine();
         ImGui::Checkbox("Show Data",view->get_show_data_links());
         ImGui::Checkbox("Show Tasks",view->get_show_tasks());
+        ImGui::Checkbox("Show Widget",view->get_show_widget());
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
@@ -44,43 +45,45 @@ void NavigationMenu::draw(NodeView * view) {
 //    if (ImGui::TreeNode("Nodes")) {
         bool fit_to_new_selection = false;
         core::Context * root = core::Context::getRootContext();
-        for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
+        for (auto it = root->getNodes().cbegin(); it != root->getNodes().cend(); ++it) {
             if (!filter.empty()) {
-                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
-                             to_lower((*it)->getClassName()).find(filter) != std::string::npos;
+                auto match = to_lower(it->second->getName()).find(filter) != std::string::npos ||
+                             to_lower(it->second->getClassName()).find(filter) != std::string::npos ||
+                             std::to_string(it->first).find(filter) != std::string::npos;
                 if (! match) continue;
             }
 
-            DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
             if (gui) {
                 if (! gui->isInContext(view->getContextId())) continue;
 
                 bool selected = ed::IsNodeSelected(gui->getId());
-                if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
+                if (ImGui::Selectable(it->second->getName().c_str(), selected)) {
                     if (!selected) fit_to_new_selection = true;
                     ed::SelectNode(gui->getId());
                 }
             }
         }
 
-        for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
-            if (!filter.empty()) {
-                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
-                             to_lower((*it)->getClassName()).find(filter) != std::string::npos;
-                if (! match) continue;
-            }
+//        for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
+//            if (!filter.empty()) {
+//                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
+//                             to_lower((*it)->getClassName()).find(filter) != std::string::npos ||
+//                             std::to_string((*it)->getId()).find(filter) != std::string::npos;
+//                if (! match) continue;
+//            }
 
-            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
-            if (gui) {
-                if (! gui->isInContext(view->getContextId())) continue;
+//            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+//            if (gui) {
+//                if (! gui->isInContext(view->getContextId())) continue;
 
-                bool selected = ed::IsNodeSelected(gui->getId());
-                if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
-                    if (!selected) fit_to_new_selection = true;
-                    ed::SelectNode(gui->getId());
-                }
-            }
-        }
+//                bool selected = ed::IsNodeSelected(gui->getId());
+//                if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
+//                    if (!selected) fit_to_new_selection = true;
+//                    ed::SelectNode(gui->getId());
+//                }
+//            }
+//        }
 
 
 //        ImGui::TreePop();
