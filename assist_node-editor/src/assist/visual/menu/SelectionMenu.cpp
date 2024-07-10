@@ -109,6 +109,21 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
     } else {
         ImGui::SameLine();
         ImGui::Text("%s",params->getName().c_str());
+        ImGui::SameLine();
+    //                    ImGui::SetCursorPosX(x);
+        bool isInput = params->internalData().has<ParamExportIn>();
+        bool isOutput = params->internalData().has<ParamExportOut>();
+
+        if (ImGui::Checkbox("##INPUT",&isInput)) {
+            if (isInput) params->internalData().get_or_create<ParamExportIn>();
+            else params->internalData().clear<ParamExportIn>();
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
+            else params->internalData().clear<ParamExportOut>();
+        }
     }
 
     ImGui::EndChild();
