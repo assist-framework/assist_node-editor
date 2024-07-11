@@ -651,7 +651,8 @@ public:
         m_menu.preDraw(this);
 
         auto posNow = ImGui::GetCursorPos();
-        showWidgets(posNow.y - posTab.y);
+        if (m_show_widget)
+            showWidgets(posNow.y - posTab.y);
 
 //        ImGui::Text("Node View");
         ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
