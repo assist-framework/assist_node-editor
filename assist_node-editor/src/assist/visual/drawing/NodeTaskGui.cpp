@@ -460,54 +460,49 @@ BaseWidgetData::SPtr NodeTaskGui::getWidget() {
 }
 
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
-//    std::cout << "RENDER" << std::endl;
-//    ContextParam & node_param = m_params[fw->getContextId()];
-//    if (!node_param.show_widget) return;
+    ContextParam & node_param = m_params[fw->getContextId()];
+    if (!node_param.show_widget) return;
 
-//    //these infos should not depend on the view since they may be shared byu other node editors
-//    Vec2d widget_pos;
-//    widget_pos[0] = node_param.position[0] + 6;
-//    widget_pos[1] = node_param.position[1] + node_param.header_size[1] + node_param.pin_size[1] + 16;
+    //these infos should not depend on the view since they may be shared byu other node editors
+    Vec2d widget_pos;
+    widget_pos[0] = node_param.position[0] + 6;
+    widget_pos[1] = node_param.position[1] + node_param.header_size[1] + node_param.pin_size[1] + 16;
 
-//    Vec2d widget_size;
-//    widget_size[0] = node_param.size[0] + 6;
-//    widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
+    Vec2d widget_size;
+    widget_size[0] = node_param.size[0] + 6;
+    widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
 
-//    std::cout << "RENDER 1 :: " << widget_size[0] << " " << widget_size[1] << std::endl;
-//    if (widget_size[1]<=20) return;
+    if (widget_size[1]<=20) return;
 
-//    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-//    if (! view_rect.Overlaps(ImRect(widget_pos[0],
-//                                    widget_pos[1],
-//                                    widget_pos[0]+widget_size[0],
-//                                    widget_pos[1]+widget_size[1]))) return;
+    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+    if (! view_rect.Overlaps(ImRect(widget_pos[0],
+                                    widget_pos[1],
+                                    widget_pos[0]+widget_size[0],
+                                    widget_pos[1]+widget_size[1]))) return;
 
-//    std::cout << "RENDER 2 " << std::endl;
-//    BaseWidgetData::SPtr widget = getWidget();
-//    if (widget==NULL) return;
+    BaseWidgetData::SPtr widget = getWidget();
+    if (widget==NULL) return;
 
-//    std::cout << "RENDER 3" << std::endl;
-//    if (widget_size[1]<=widget->getMinimumHeight()) return;
+    if (widget_size[1]<=widget->getMinimumHeight()) return;
 
-//    std::cout << "RENDER 4" << std::endl;
-//    ImVec2 posNow = ImGui::GetCursorPos();
+    ImVec2 posNow = ImGui::GetCursorPos();
 
-//    double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
-////    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
-//    double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
-//    double width = widget_size[0]/ed::GetCurrentZoom();
-//    double height = widget_size[1]/ed::GetCurrentZoom();
+    double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
+//    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
+    double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
+    double width = widget_size[0]/ed::GetCurrentZoom();
+    double height = widget_size[1]/ed::GetCurrentZoom();
 
-//    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
+    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-//    ImGuiID id((long) widget.get());
-//    ImGui::BeginChild(id, ImVec2(width,height));
-//        ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-//        widget->draw_widget(width-6,height-6);
-//        ImGui::SetWindowFontScale(1);
-//    ImGui::EndChild();
+    ImGuiID id((long) widget.get());
+    ImGui::BeginChild(id, ImVec2(width,height));
+        ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
+        widget->draw_widget(width-6,height-6);
+        ImGui::SetWindowFontScale(1);
+    ImGui::EndChild();
 
-//    ImGui::SetCursorPos(posNow) ;
+    ImGui::SetCursorPos(posNow) ;
 }
 
 
