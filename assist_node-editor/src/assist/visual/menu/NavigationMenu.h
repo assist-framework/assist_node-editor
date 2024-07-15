@@ -35,6 +35,11 @@ public:
 
 private:
     char m_filter[256];
+
+    void showNode(NodeView * view, core::BaseNode::SPtr node, const std::string & filter,bool & fit_to_new_selection);
+    void showGroup(NodeView * view, core::GroupNode::SPtr node, const std::string & filter,bool & fit_to_new_selection);
+    bool match_filter(core::BaseNode::SPtr node, const std::string & filter);
+    bool match_filter(core::BaseNode::SPtr node, const std::string & filter,const std::set<core::BaseNode::SPtr> & childs);
 };
 
 }
