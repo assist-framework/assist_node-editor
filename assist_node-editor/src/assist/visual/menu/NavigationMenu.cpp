@@ -31,14 +31,13 @@ void NavigationMenu::showNode(NodeView * view, core::BaseNode::SPtr node, const 
     if (! match_filter(node,filter)) return;
 
     BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-    if (gui) {
-        if (! gui->isInContext(view->getContextId())) return;
+    if (!gui) return;
+    if (! gui->isInContext(view->getContextId())) return;
 
-        bool selected = ed::IsNodeSelected(gui->getId());
-        if (ImGui::Selectable(node->getName().c_str(), selected)) {
-            if (!selected) fit_to_new_selection = true;
-            ed::SelectNode(gui->getId());
-        }
+    bool selected = ed::IsNodeSelected(gui->getId());
+    if (ImGui::Selectable(node->getName().c_str(), selected)) {
+        if (!selected) fit_to_new_selection = true;
+        ed::SelectNode(gui->getId());
     }
 }
 
@@ -130,7 +129,7 @@ void NavigationMenu::draw(NodeView * view) {
         }
 
         if (ImGui::TreeNode("Tasks")) {
-            for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
+            for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
                 if ((*it)->getGroupId()) continue;
                 showNode(view,*it,filter,fit_to_new_selection);
             }
