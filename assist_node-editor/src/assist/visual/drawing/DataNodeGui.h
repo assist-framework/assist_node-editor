@@ -51,7 +51,7 @@ public:
         return m_data.lock()->getTypeInfo();
     }
 
-    BaseWidgetData::SPtr getWidget();
+    BaseWidget::SPtr getWidget();
 
     core::BaseDataNode::WPtr getDataNode() { return m_data; }
 

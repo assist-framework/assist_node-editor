@@ -484,7 +484,7 @@ public:
 
     bool accept(core::BaseNode::SPtr n) override { return std::dynamic_pointer_cast<core::GroupNode>(n) != NULL; }
 
-    BaseWidgetData::SPtr draw_tree(core::BaseNode::SPtr node) override {
+    BaseWidget::SPtr draw_tree(core::BaseNode::SPtr node) override {
         auto gui = node->internalData().get<BaseNodeGui>();
         if (!gui) return NULL;
 

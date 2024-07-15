@@ -271,15 +271,15 @@ void DataNodeGui::draw_resize(NodeView * fw) {
 //    m_size = m_node->d_size.getValue();
 }
 
-BaseWidgetData::SPtr DataNodeGui::getWidget() {
+BaseWidget::SPtr DataNodeGui::getWidget() {
     auto data = m_data.lock();
     if (!data) return NULL;
 
-    BaseWidgetData::SPtr widget = data->internalData().get<BaseWidgetData>();
+    BaseWidget::SPtr widget = data->internalData().get<BaseWidget>();
     if (widget==NULL) {
         widget = WidgetFactory::getFactory()->create(data);
         if (widget == NULL) return NULL;
-        data->internalData().set<BaseWidgetData>(widget);
+        data->internalData().set<BaseWidget>(widget);
     }
     return widget;
 }
@@ -334,7 +334,7 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    BaseWidgetData::SPtr widget = getWidget();
+    BaseWidget::SPtr widget = getWidget();
     if (widget==NULL) return;
 
     if (widget_size[1]<=widget->getMinimumHeight()) return;

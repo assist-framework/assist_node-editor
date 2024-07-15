@@ -64,7 +64,7 @@ public:
 
     void draw_resize(NodeView * fw);
 
-    BaseWidgetData::SPtr getWidget();
+    BaseWidget::SPtr getWidget();
 
     void renderWidget(int , NodeView * ) override;
 
