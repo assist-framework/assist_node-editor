@@ -78,7 +78,7 @@ void ContextSelection::draw(NodeView * view) {
     if (m_edited && !view->getContextId().empty()) {
         if (ImGui::Button("Rename")) {
             for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
-                core::BaseNode::SPtr tn = it->second;
+                core::BaseNode::SPtr tn = *it;
 
                 BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
                 if (!nodegui) continue;
@@ -132,7 +132,7 @@ void ContextSelection::draw(NodeView * view) {
         if (same_line) ImGui::Separator();
 
         for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
-            core::BaseNode::SPtr tn = it->second;
+            core::BaseNode::SPtr tn = *it;
 
             BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
@@ -183,7 +183,7 @@ void ContextSelection::draw(NodeView * view) {
         }
 
         for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
-            core::BaseNode::SPtr bn = it->second;
+            core::BaseNode::SPtr bn = *it;
 
             BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;

@@ -133,7 +133,6 @@ private:
     bool m_resizing[4];
 //    bool m_expanded;
     ed::NodeId m_ID;
-
     ResizeAreaGui<GroupNodeGui> m_resize;
 
 protected:

@@ -594,7 +594,7 @@ public:
     inline void showWidgets(int tabs_y) {
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui::SPtr gui = it->second->internalData().get<BaseNodeGui>();
+            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
 
             if (! gui) continue;
             if (! gui->isInContext(getContextId())) continue;
@@ -610,7 +610,7 @@ public:
         m_links.clear();
         //We first update all links even if grouped or not in context
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            auto gui = BaseNodeGui::get_or_create(it->second);
+            auto gui = BaseNodeGui::get_or_create(*it);
             if (gui==NULL) continue;
 
             gui->update_links();
@@ -619,7 +619,7 @@ public:
 
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
         for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            auto gui = BaseNodeGui::get_or_create(it->second);
+            auto gui = BaseNodeGui::get_or_create(*it);
             if (gui==NULL) continue;
             if (gui->isGrouped(getContextId())) continue;
             if (! gui->isInContext(getContextId())) continue;
