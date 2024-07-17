@@ -269,7 +269,10 @@ void SelectionMenu::draw_data(DataNodeGui * datagui) {
     }
 }
 
-void SelectionMenu::draw_group(GroupNodeGui * group) {
+void SelectionMenu::draw_group(GroupNodeGui * g) {
+    core::GroupNode::SPtr group = g->getGroup().lock();
+    if (!group) return;
+
     for (auto it=group->getParams().cbegin();it!=group->getParams().cend();it++) {
         drawParam(*it);
     }

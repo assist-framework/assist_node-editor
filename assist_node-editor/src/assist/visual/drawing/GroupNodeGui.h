@@ -125,6 +125,8 @@ public:
 
     void fit_size_to_childs(NodeView *fw);
 
+    core::GroupNode::WPtr getGroup() { return m_node; }
+
 private:
     core::GroupNode::WPtr m_node;
     float m_right_column;

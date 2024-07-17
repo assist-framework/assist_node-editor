@@ -171,37 +171,20 @@ void GroupNodeGui::dragAction(NodeView * fw) {
 }
 
 void GroupNodeGui::draw(NodeView * fw) {
-//    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(255, 0, 0, 0));
-//    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
-//    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
-//    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0,0));
-//    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0);
-
     Vec4f c = fw->getColor(getId());
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ContextParam & node_param = m_params[fw->getContextId()];
 
-//    const Vec2d & size = node_param.size;
-
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
 
     ed::BeginNode(getId());
-//    auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(fw->getEditor())->GetNodeBuilder();
-//    builder.m_IsGroup = true;
     ImVec2 posc = ImGui::GetCursorPos();
     node_param.cursor_position = Vec2d(posc.x,posc.y);
 
     if (isExpanded())
         ImGui::Dummy(ImVec2(node_param.size[0],node_param.header_size[1]-20));
-
-//    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
-//    double w = (float) size[0]+RESIZE_PADDING;
-//    double h = (float) size[1]+RESIZE_PADDING;
-
-//    ImVec2 size_resize(w ,h );
-
 
     drawHeader(fw);
 
@@ -214,17 +197,9 @@ void GroupNodeGui::draw(NodeView * fw) {
     if (node_param.size[0]<m_minimum_size[0]) node_param.size[0] = m_minimum_size[0];
     if (node_param.size[1]<m_minimum_size[1]) node_param.size[1] = m_minimum_size[1];
 
-//    ed::Group(size_resize);
-//    ImVec2 posHeader = ImGui::GetCursorScreenPos();
-//    ImGui::Dummy(size_resize);
-//    builder.m_GroupBounds = ImRect(posHeader, posHeader + size_resize);
-//    builder.m_GroupBounds.Floor();
-
     ed::EndNode();
     ImGui::PopStyleVar();
-//    ed::PopStyleColor();
     ed::PopStyleColor();
-//    ed::PopStyleVar();
 
     if (isExpanded()) {
         draw_resize(fw);
@@ -500,8 +475,34 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
     }
 
+    float pos_y_inout = ImGui::GetCursorPosY();
+
+    float sz_in;
+    for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
+        core::BaseParameter::SPtr param = *it;
+
+        if (param->internalData().has<ParamExportIn>()) {
+            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
+            float calc = data_link->draw(fw, node_param.size[0]);
+            sz_in = std::max(sz_in, calc);
+        }
+    }
+
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
+
+    float sz_out;
+    for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
+        core::BaseParameter::SPtr param = *it;
+
+        if (param->internalData().has<ParamExportOut>()) {
+            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
+            float calc = data_link->draw(fw, node_param.size[0]);
+            sz_out = std::max(sz_out, calc);
+        }
+    }
+
     node_param.header_size = Vec2d(sx,
-                                   ImGui::GetCursorPos().y - node_param.cursor_position[1]+20);
+                                   std::max(ImGui::GetCursorPos().y,pos_y_inout) - node_param.cursor_position[1]+20);
 }
 
 class GroupMenu : public ActionMenuNodeDrawer {

@@ -160,8 +160,8 @@ void PinSignalOut::draw(NodeView * /*fw*/, bool connected, int alpha) {
 
 void PinDataIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {
     ed::BeginPin(m_ID, ed::PinKind::Input);
-//    ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
-    ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+    ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
+//    ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
     const int s_PinIconSize = 24;
     ImColor color = type_to_color(m_info,alpha);
