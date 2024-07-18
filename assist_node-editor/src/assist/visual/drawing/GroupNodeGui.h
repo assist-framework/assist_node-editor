@@ -46,7 +46,7 @@ public:
 
     void show_nodes(NodeView * fw);
 
-    bool isExpanded() { return p_expanded.getValue(); }
+    bool isExpanded() const { return p_expanded.getValue(); }
 
     void group() { p_expanded.setValue(false); }
 
@@ -54,6 +54,12 @@ public:
 
     inline ed::NodeId getId() const { return m_ID; }
 
+    virtual Vec2d getSize(const std::string & cid) const {
+        if (isExpanded()) return BaseNodeGui::getSize(cid);
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return Vec2d();
+        return it->second.header_size;
+    }
 //    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
 ////        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
 ////            auto view_node = core::helper::TreeElement::create(getInternalDataName());

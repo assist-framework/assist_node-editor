@@ -44,7 +44,7 @@ struct ContextParam {
     bool show_widget;
 
 //        Vec2d widget_pos;
-//        Vec2d widget_size;
+        Vec2d widget_size;
 };
 
 /// Base class to draw a node
@@ -103,7 +103,7 @@ public:
         return it->second.size[1];
     }
 
-    inline Vec2d getSize(const std::string & cid) const {
+    virtual Vec2d getSize(const std::string & cid) const {
         auto it = m_params.find(cid);
         if(it==m_params.cend()) return Vec2d();
         return it->second.size;

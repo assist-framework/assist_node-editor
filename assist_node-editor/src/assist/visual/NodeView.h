@@ -739,6 +739,8 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
+        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
+
         m_grouping_group = 0;
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
@@ -752,6 +754,7 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
+        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
         m_grouping_group = 0;
 
         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
