@@ -65,22 +65,50 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
 //    if (ImGui::TreeNodeEx("",ImGuiTreeNodeFlags_DefaultOpen)) {
     if (ImGui::TreeNodeEx("",0)) {
         ImGui::SameLine();
-        ImGui::Text("%s",params->getName().c_str());
-        ImGui::SameLine();
     //                    ImGui::SetCursorPosX(x);
         bool isInput = params->internalData().has<ParamExportIn>();
         bool isOutput = params->internalData().has<ParamExportOut>();
 
-        if (ImGui::Checkbox("##INPUT",&isInput)) {
-            if (isInput) params->internalData().get_or_create<ParamExportIn>();
-            else params->internalData().clear<ParamExportIn>();
+        if (isInput) {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+                params->internalData().clear<ParamExportIn>();
+        } else {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+                params->internalData().get_or_create<ParamExportIn>();
+        }
+//        if (ImGui::Checkbox("{##INPUT}",&isInput)) {
+//            if (isInput) params->internalData().get_or_create<ParamExportIn>();
+//            else params->internalData().clear<ParamExportIn>();
+//        }
+
+        ImGui::SameLine();
+        ImGui::Text("%s",params->getName().c_str());
+
+        ImGui::SameLine();
+        if (isOutput) {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+                params->internalData().clear<ParamExportOut>();
+        } else {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+                params->internalData().get_or_create<ParamExportOut>();
         }
 
         ImGui::SameLine();
-        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
-            else params->internalData().clear<ParamExportOut>();
+        bool save = params->hasFlag(core::BaseConnectable::NO_SAVE);
+        if (ImGui::Checkbox("Save",&save)) {
+            if (save) params->addFlag(core::BaseConnectable::NO_SAVE);
+            else params->delFlag(core::BaseConnectable::NO_SAVE);
         }
+
+//        if (ImGui::Checkbox("}",&isOutput)) {
+//            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
+//            else params->internalData().clear<ParamExportOut>();
+//        }
+
+//        if (ImGui::ArrowButtonEx("}",ImGuiDir_Left,ImVec2(10,10),0)) {
+
+//        }
+//        ImGui::ColorButton("S",ImVec4(255,0,0,255));
 
 
         BaseWidget::SPtr widget = params->internalData().get<BaseWidget>();
@@ -107,22 +135,44 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
 
         ImGui::TreePop();
     } else {
-        ImGui::SameLine();
-        ImGui::Text("%s",params->getName().c_str());
+
         ImGui::SameLine();
     //                    ImGui::SetCursorPosX(x);
         bool isInput = params->internalData().has<ParamExportIn>();
         bool isOutput = params->internalData().has<ParamExportOut>();
 
-        if (ImGui::Checkbox("##INPUT",&isInput)) {
-            if (isInput) params->internalData().get_or_create<ParamExportIn>();
-            else params->internalData().clear<ParamExportIn>();
+//        if (ImGui::Checkbox("##INPUT",&isInput)) {
+//            if (isInput) params->internalData().get_or_create<ParamExportIn>();
+//            else params->internalData().clear<ParamExportIn>();
+//        }
+        if (isInput) {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+                params->internalData().clear<ParamExportIn>();
+        } else {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+                params->internalData().get_or_create<ParamExportIn>();
         }
 
         ImGui::SameLine();
-        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
-            else params->internalData().clear<ParamExportOut>();
+        ImGui::Text("%s",params->getName().c_str());
+
+        ImGui::SameLine();
+
+        if (isOutput) {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+                params->internalData().clear<ParamExportOut>();
+        } else {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+                params->internalData().get_or_create<ParamExportOut>();
+        }
+
+
+
+        ImGui::SameLine();
+        bool save = params->hasFlag(core::BaseConnectable::NO_SAVE);
+        if (ImGui::Checkbox("Save",&save)) {
+            if (save) params->addFlag(core::BaseConnectable::NO_SAVE);
+            else params->delFlag(core::BaseConnectable::NO_SAVE);
         }
     }
 
@@ -137,14 +187,24 @@ void SelectionMenu::draw_input(std::shared_ptr<T> link) {
     ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
 
 //    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Text("%s",link->getName().c_str());
-        ImGui::SameLine();
+
         bool isInput = link->internalData().template has<ParamExportIn>();
 
-        if (ImGui::Checkbox("##INPUT",&isInput)) {
-            if (isInput) link->internalData().template get_or_create<ParamExportIn>();
-            else link->internalData().template clear<ParamExportIn>();
+        if (isInput) {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+                link->internalData().template clear<ParamExportIn>();
+        } else {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+                link->internalData().template get_or_create<ParamExportIn>();
         }
+
+        ImGui::SameLine();
+        ImGui::Text("%s",link->getName().c_str());
+
+//        if (ImGui::Checkbox("##INPUT",&isInput)) {
+//            if (isInput) link->internalData().template get_or_create<ParamExportIn>();
+//            else link->internalData().template clear<ParamExportIn>();
+//        }
 //        ImGui::TreePop();
 //    }
     ImGui::EndChild();
@@ -162,10 +222,19 @@ void SelectionMenu::draw_output(std::shared_ptr<T> link) {
         bool isOutput = link->internalData().template has<ParamExportOut>();
 
         ImGui::SameLine();
-        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-            if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
-            else link->internalData().template clear<ParamExportOut>();
+        if (isOutput) {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+                link->internalData().template clear<ParamExportOut>();
+        } else {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+                link->internalData().template get_or_create<ParamExportOut>();
         }
+
+
+//        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+//            if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
+//            else link->internalData().template clear<ParamExportOut>();
+//        }
 //        ImGui::TreePop();
 //    }
 
@@ -179,21 +248,41 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
 
     ImGuiID id = (size_t) link.get();
     ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
-    ImGui::Text("%s",link->getName().c_str());
 
-    ImGui::SameLine();
+
+
     bool isInput = link->internalData().template has<ParamExportIn>();
     bool isOutput = link->internalData().template has<ParamExportOut>();
 
-    if (ImGui::Checkbox("##INPUT",&isInput)) {
-        if (isInput) link->internalData().template get_or_create<ParamExportIn>();
-        else link->internalData().template clear<ParamExportIn>();
+//    if (ImGui::Checkbox("##INPUT",&isInput)) {
+//        if (isInput) link->internalData().template get_or_create<ParamExportIn>();
+//        else link->internalData().template clear<ParamExportIn>();
+//    }
+
+    if (isInput) {
+        if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+            link->internalData().template clear<ParamExportIn>();
+    } else {
+        if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+            link->internalData().template get_or_create<ParamExportIn>();
     }
 
     ImGui::SameLine();
-    if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
-        if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
-        else link->internalData().template clear<ParamExportOut>();
+
+    ImGui::Text("%s",link->getName().c_str());
+
+    ImGui::SameLine();
+//    if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
+//        if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
+//        else link->internalData().template clear<ParamExportOut>();
+//    }
+
+    if (isOutput) {
+        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+            link->internalData().template clear<ParamExportOut>();
+    } else {
+        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+            link->internalData().template get_or_create<ParamExportOut>();
     }
 
     ImGui::EndChild();

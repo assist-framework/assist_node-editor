@@ -358,7 +358,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     //Pin IN
     drawPinsIn(fw,rendered);
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.header_size[0],
+    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.header_size[0] - 40,
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
     //Pin Out
