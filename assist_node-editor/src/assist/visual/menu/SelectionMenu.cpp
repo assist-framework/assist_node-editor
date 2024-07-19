@@ -201,6 +201,9 @@ void SelectionMenu::draw_input(std::shared_ptr<T> link) {
         ImGui::SameLine();
         ImGui::Text("%s",link->getName().c_str());
 
+
+        ImGui::Text("%s",link->getLinkPath().c_str());
+
 //        if (ImGui::Checkbox("##INPUT",&isInput)) {
 //            if (isInput) link->internalData().template get_or_create<ParamExportIn>();
 //            else link->internalData().template clear<ParamExportIn>();
@@ -229,7 +232,6 @@ void SelectionMenu::draw_output(std::shared_ptr<T> link) {
             if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
                 link->internalData().template get_or_create<ParamExportOut>();
         }
-
 
 //        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
 //            if (isOutput) link->internalData().template get_or_create<ParamExportOut>();
@@ -284,6 +286,8 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
         if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
             link->internalData().template get_or_create<ParamExportOut>();
     }
+
+    ImGui::Text("%s",link->getLinkPath().c_str());
 
     ImGui::EndChild();
 //    ImGui::PopID();

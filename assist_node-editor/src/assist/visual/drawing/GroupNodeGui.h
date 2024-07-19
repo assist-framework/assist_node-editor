@@ -18,7 +18,8 @@ public:
     : p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_node(node)
     , m_ID(this)
-    , m_resize(this) {}
+//    , m_resize(this)
+    {}
 
     virtual ~GroupNodeGui() { }
 
@@ -135,13 +136,13 @@ public:
 
 private:
     core::GroupNode::WPtr m_node;
-    float m_right_column;
+//    float m_right_column;
     ImVec2 m_minimum_size;
-    double m_click_time;
-    bool m_resizing[4];
+//    double m_click_time;
+//    bool m_resizing[4];
 //    bool m_expanded;
     ed::NodeId m_ID;
-    ResizeAreaGui<GroupNodeGui> m_resize;
+//    ResizeAreaGui<GroupNodeGui> m_resize;
 
 protected:
 

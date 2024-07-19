@@ -477,7 +477,10 @@ public:
                     core::BaseNode::SPtr node = core::Context::getRootContext()->createNode(&arg_data);
                     if (node) {
                         auto gui = BaseNodeGui::get_or_create(node);
-                        if (gui) gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                        if (gui) {
+                            gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                            gui->init_pins();
+                        }
                         core::Context::getRootContext()->addNode(node);
                     }
                     node->init();

@@ -255,6 +255,8 @@ public:
         node->setGroup(groupId);        
     }
 
+    virtual void init_pins() {}
+
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;

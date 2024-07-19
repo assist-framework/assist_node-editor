@@ -37,7 +37,7 @@ void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
     else expand();
 }
 
-void GroupNodeGui::resizeAction(NodeView * fw) {
+void GroupNodeGui::resizeAction(NodeView * /*fw*/) {
 //    ImGuiIO& io = ImGui::GetIO();
 
 //    auto it=m_params.find(fw->getContextId());
