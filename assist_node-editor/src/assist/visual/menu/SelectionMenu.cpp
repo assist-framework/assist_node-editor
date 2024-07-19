@@ -63,6 +63,13 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
 //    ImGui::PushID(params.get());
     ImGui::BeginChild(id,ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border|ImGuiChildFlags_FrameStyle);
 //    if (ImGui::TreeNodeEx("",ImGuiTreeNodeFlags_DefaultOpen)) {
+    bool save = params->hasFlag(core::BaseConnectable::NO_SAVE);
+    if (ImGui::Checkbox("##SAVE",&save)) {
+        if (save) params->addFlag(core::BaseConnectable::NO_SAVE);
+        else params->delFlag(core::BaseConnectable::NO_SAVE);
+    }
+    ImGui::SameLine();
+
     if (ImGui::TreeNodeEx("",0)) {
         ImGui::SameLine();
     //                    ImGui::SetCursorPosX(x);
@@ -93,12 +100,6 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
                 params->internalData().get_or_create<ParamExportOut>();
         }
 
-        ImGui::SameLine();
-        bool save = params->hasFlag(core::BaseConnectable::NO_SAVE);
-        if (ImGui::Checkbox("Save",&save)) {
-            if (save) params->addFlag(core::BaseConnectable::NO_SAVE);
-            else params->delFlag(core::BaseConnectable::NO_SAVE);
-        }
 
 //        if (ImGui::Checkbox("}",&isOutput)) {
 //            if (isOutput) params->internalData().get_or_create<ParamExportOut>();
@@ -135,7 +136,6 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
 
         ImGui::TreePop();
     } else {
-
         ImGui::SameLine();
     //                    ImGui::SetCursorPosX(x);
         bool isInput = params->internalData().has<ParamExportIn>();
@@ -164,15 +164,6 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
         } else {
             if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
                 params->internalData().get_or_create<ParamExportOut>();
-        }
-
-
-
-        ImGui::SameLine();
-        bool save = params->hasFlag(core::BaseConnectable::NO_SAVE);
-        if (ImGui::Checkbox("Save",&save)) {
-            if (save) params->addFlag(core::BaseConnectable::NO_SAVE);
-            else params->delFlag(core::BaseConnectable::NO_SAVE);
         }
     }
 
