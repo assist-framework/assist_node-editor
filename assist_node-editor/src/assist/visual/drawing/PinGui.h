@@ -673,7 +673,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        if (! owner->internalData().has<ParamExportOut>()) return 0.0;
+        if (owner->internalData().has<LinkHideOut>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
@@ -777,7 +777,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        if (! owner->internalData().has<ParamExportIn>()) return 0.0;
+        if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
