@@ -12,7 +12,7 @@ void SelectionMenu::draw(NodeView * /*view*/) {
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
     selectedNodes.resize(nodeCount);
 
-//    if (nodeCount==0)
+//    if (nodeCount>1) return;
 //        memset(m_filter,0,256);
 
     ImGui::GetWindowDrawList()->AddRectFilled(
@@ -44,13 +44,11 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 
         if (ImGui::TreeNodeEx(nodegui->getNode().lock()->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
 
-
-            if (NodeTaskGui * task = dynamic_cast<NodeTaskGui*>(nodegui)) draw_task(task);
-            else if (DataNodeGui * data = dynamic_cast<DataNodeGui*>(nodegui)) draw_data(data);
-            else if (GroupNodeGui * data = dynamic_cast<GroupNodeGui*>(nodegui)) draw_group(data);
-
-
-
+            if (nodeCount==1) {
+                if (NodeTaskGui * task = dynamic_cast<NodeTaskGui*>(nodegui)) draw_task(task);
+                else if (DataNodeGui * data = dynamic_cast<DataNodeGui*>(nodegui)) draw_data(data);
+                else if (GroupNodeGui * data = dynamic_cast<GroupNodeGui*>(nodegui)) draw_group(data);
+            }
 
             ImGui::TreePop();
         }
@@ -179,21 +177,18 @@ void SelectionMenu::draw_input(std::shared_ptr<T> link) {
 
 //    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
 
-        bool isInput = link->internalData().template has<ParamExportIn>();
+        bool isInput = link->internalData().template has<LinkHideIn>();
 
-        if (isInput) {
-            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
-                link->internalData().template clear<ParamExportIn>();
-        } else {
+        if (isInput) {            
             if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
-                link->internalData().template get_or_create<ParamExportIn>();
+                link->internalData().template clear<LinkHideIn>();
+        } else {
+            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+                link->internalData().template get_or_create<LinkHideIn>();
         }
 
         ImGui::SameLine();
         ImGui::Text("%s",link->getName().c_str());
-
-
-        ImGui::Text("%s",link->getLinkPath().c_str());
 
 //        if (ImGui::Checkbox("##INPUT",&isInput)) {
 //            if (isInput) link->internalData().template get_or_create<ParamExportIn>();
@@ -213,15 +208,15 @@ void SelectionMenu::draw_output(std::shared_ptr<T> link) {
 //    if (ImGui::TreeNodeEx(link->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("%s",link->getName().c_str());
         ImGui::SameLine();
-        bool isOutput = link->internalData().template has<ParamExportOut>();
+        bool isOutput = link->internalData().template has<LinkHideOut>();
 
         ImGui::SameLine();
         if (isOutput) {
-            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
-                link->internalData().template clear<ParamExportOut>();
-        } else {
             if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
-                link->internalData().template get_or_create<ParamExportOut>();
+                link->internalData().template clear<LinkHideOut>();
+        } else {
+            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+                link->internalData().template get_or_create<LinkHideOut>();
         }
 
 //        if (ImGui::Checkbox("##OUTPUT",&isOutput)) {
@@ -244,8 +239,8 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
 
 
 
-    bool isInput = link->internalData().template has<ParamExportIn>();
-    bool isOutput = link->internalData().template has<ParamExportOut>();
+    bool isInput = link->internalData().template has<LinkHideIn>();
+    bool isOutput = link->internalData().template has<LinkHideOut>();
 
 //    if (ImGui::Checkbox("##INPUT",&isInput)) {
 //        if (isInput) link->internalData().template get_or_create<ParamExportIn>();
@@ -253,11 +248,11 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
 //    }
 
     if (isInput) {
-        if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
-            link->internalData().template clear<ParamExportIn>();
-    } else {
         if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
-            link->internalData().template get_or_create<ParamExportIn>();
+            link->internalData().template clear<LinkHideIn>();
+    } else {
+        if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+            link->internalData().template get_or_create<LinkHideIn>();
     }
 
     ImGui::SameLine();
@@ -271,20 +266,16 @@ void SelectionMenu::draw_inoutput(std::shared_ptr<T> link) {
 //    }
 
     if (isOutput) {
-        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
-            link->internalData().template clear<ParamExportOut>();
-    } else {
         if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
-            link->internalData().template get_or_create<ParamExportOut>();
+            link->internalData().template clear<LinkHideOut>();
+    } else {
+        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+            link->internalData().template get_or_create<LinkHideOut>();
     }
-
-    ImGui::Text("%s",link->getLinkPath().c_str());
 
     ImGui::EndChild();
 //    ImGui::PopID();
 }
-
-
 
 void SelectionMenu::draw_task(NodeTaskGui * taskgui) {
     core::TaskNode::SPtr task = taskgui->getTask().lock();
@@ -307,17 +298,18 @@ void SelectionMenu::draw_task(NodeTaskGui * taskgui) {
             draw_inoutput(*it);
         }
 
-        for (auto it=task->getInputSignals().cbegin();it!=task->getInputSignals().cend();it++) {
-            draw_input(*it);
-        }
-
-        for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-            draw_output(*it);
-        }
-
         for (auto it=task->getDataListInput().cbegin();it!=task->getDataListInput().cend();it++) {
             draw_input(*it);
         }
+
+//        for (auto it=task->getInputSignals().cbegin();it!=task->getInputSignals().cend();it++) {
+//            draw_input(*it);
+//        }
+
+//        for (auto it=task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+//            draw_output(*it);
+//        }
+
         ImGui::TreePop();
     }
 }
@@ -329,6 +321,13 @@ void SelectionMenu::draw_data(DataNodeGui * datagui) {
     ImGui::PushID(data.get());
     ImGui::BeginChild("##DataChild",ImVec2(0,0),ImGuiChildFlags_AutoResizeY|ImGuiChildFlags_Border);
     ImGui::Text("Value");
+
+    ImGui::SameLine();
+    bool save = data->hasFlag(core::BaseConnectable::NO_SAVE);
+    if (ImGui::Checkbox("##SAVE",&save)) {
+        if (save) data->addFlag(core::BaseConnectable::NO_SAVE);
+        else data->delFlag(core::BaseConnectable::NO_SAVE);
+    }
 
     BaseWidget::SPtr widget = data->internalData().get<BaseWidget>();
     if (widget==NULL) {

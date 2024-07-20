@@ -257,13 +257,13 @@ public:
     }
 
     inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-        if (in && out &&
-            (in != m_in || out != m_out)) {
-            //if in and out are not null it's a valid connection
-            //in this case we force the export of the pin
-            if (in) in->internalData().get_or_create<ParamExportIn>();
-            if (out) out->internalData().get_or_create<ParamExportOut>();
-        }
+//        if (in && out &&
+//            (in != m_in || out != m_out)) {
+//            //if in and out are not null it's a valid connection
+//            //in this case we force the export of the pin
+//            if (in) in->internalData().get_or_create<ParamExportIn>();
+//            if (out) out->internalData().get_or_create<ParamExportOut>();
+//        }
 
         m_in = in;
         m_out = out;
@@ -382,6 +382,8 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
+        if (! owner->internalData().has<ParamExportIn>()) return 0.0;
+
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
         PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node);
@@ -435,6 +437,8 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
+        if (! owner->internalData().has<ParamExportOut>()) return 0.0;
+
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
@@ -480,37 +484,45 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node);
-        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node);
-
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
-
-//        int alpha = INVALID_ALPHA;
-//        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-        bool isConnected = owner->hasInput();
+        float calc = 0.0;
 
         float posX = ImGui::GetCursorPosX();
-        if (!isConnected) pin_in->draw(fw,false,INVALID_ALPHA);
-        else if (owner->isLocalValid()) pin_in->draw(fw,true,VALID_ALPHA);
-        else pin_in->draw(fw,isConnected,INVALID_ALPHA);
 
-        ImGui::SameLine(0);
+        if (! owner->internalData().has<LinkHideIn>()) {
+            PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node);
+            calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+
+    //        int alpha = INVALID_ALPHA;
+    //        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
+            bool isConnected = owner->hasInput();
+
+            if (!isConnected) pin_in->draw(fw,false,INVALID_ALPHA);
+            else if (owner->isLocalValid()) pin_in->draw(fw,true,VALID_ALPHA);
+            else pin_in->draw(fw,isConnected,INVALID_ALPHA);
 
 
-        ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
+            if (! owner->internalData().has<LinkHideOut>()) ImGui::SameLine(0);
+        }
 
-        const int s_PinIconSize = 24;
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        if (! owner->internalData().has<LinkHideOut>()) {
+            calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        ImGui::Text("%s",owner->getName().c_str());
-        ImGui::SameLine(0);
+            PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node);
+            ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
 
-        ImGui::SetCursorPosY(initY);
-        ImGui::SetCursorPosX(posX + size - 25);
+            const int s_PinIconSize = 24;
+            float initY = ImGui::GetCursorPosY() ;
+            ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
-        if (owner->isLocalValid()) pin_out->draw(fw,true,INVALID_ALPHA);
-        else pin_out->draw(fw,true,VALID_ALPHA);
+            ImGui::Text("%s",owner->getName().c_str());
+            ImGui::SameLine(0);
+
+            ImGui::SetCursorPosY(initY);
+            ImGui::SetCursorPosX(posX + size - 25);
+
+            if (owner->isLocalValid()) pin_out->draw(fw,true,INVALID_ALPHA);
+            else pin_out->draw(fw,true,VALID_ALPHA);
+        }
 
         return calc;
     }
@@ -555,6 +567,8 @@ public:
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
+
+        if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
@@ -611,6 +625,8 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
+        if (owner->internalData().has<LinkHideOut>()) return 0.0;
+
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
@@ -656,6 +672,8 @@ public:
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
+
+        if (! owner->internalData().has<ParamExportOut>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
@@ -705,6 +723,8 @@ public:
    float draw(NodeView * fw,unsigned ) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
+
+       if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
@@ -756,6 +776,8 @@ public:
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
+
+        if (! owner->internalData().has<ParamExportIn>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 

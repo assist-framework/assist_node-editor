@@ -479,7 +479,6 @@ public:
                         auto gui = BaseNodeGui::get_or_create(node);
                         if (gui) {
                             gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                            gui->init_pins();
                         }
                         core::Context::getRootContext()->addNode(node);
                     }

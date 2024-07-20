@@ -179,7 +179,6 @@ void GroupNodeGui::draw(NodeView * fw) {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl))
             fit_size_to_childs(fw);
     }
-
 }
 
 void GroupNodeGui::draw_resize(NodeView * fw) {
@@ -209,7 +208,19 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
         auto gui = BaseNodeGui::get_or_create(*it);
         if (gui==NULL) continue;
 
+        if (fw->getContextId().empty() && !gui->hasParam(fw->getContextId())) {
+            //Automatic created nodes !
+            auto it=m_params.find(fw->getContextId());
+            if (it!=m_params.cend()) {
+                gui->setPosition(fw->getContextId(),Vec2d(it->second.position[0]+10,
+                                                          it->second.position[1]+it->second.header_size[1]+10));
+
+            }
+        }
+
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
+
+
             ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(0,255,0,255));
             gui->draw(fw);
             ed::PopStyleColor();
@@ -406,6 +417,16 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
 //    }
 //    ImGui::PopItemWidth();
 
+    ImGui::PushID(&p_expanded);
+    if (isExpanded()) {
+        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Down,ImVec2(15,15),0)) group();
+    } else {
+        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0)) expand();
+    }
+    ImGui::PopID();
+
+    ImGui::SameLine();
+
     ImGui::TextUnformatted(node->getName().c_str());
 
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
@@ -428,11 +449,9 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
     for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
 
-        if (param->internalData().has<ParamExportIn>()) {
-            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
-            float calc = data_link->draw(fw, node_param.size[0]);
-            sz_in = std::max(sz_in, calc);
-        }
+        ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
+        float calc = data_link->draw(fw, node_param.size[0]);
+        sz_in = std::max(sz_in, calc);
     }
 
     float s_in = ImGui::GetCursorPos().y;
@@ -442,11 +461,9 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
     for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
 
-        if (param->internalData().has<ParamExportOut>()) {
-            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
-            float calc = data_link->draw(fw, getSize(fw->getContextId())[0]);
-            sz_out = std::max(sz_out, calc);
-        }
+        ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
+        float calc = data_link->draw(fw, getSize(fw->getContextId())[0]);
+        sz_out = std::max(sz_out, calc);
     }
 
     float s_out = ImGui::GetCursorPos().y;

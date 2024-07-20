@@ -128,7 +128,9 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     auto data = m_data.lock();
     if (!data) return;
 
-    std::string fullName = data->getClassName();
+    bool save = data->hasFlag(core::BaseConnectable::NO_SAVE);
+
+    std::string fullName = data->getClassName();    
     if (data->getTemplateName().size()) fullName += "<" + data->getTemplateName() + ">";
     std::string short_template_name = data->getClassName() + std::string("<...>");
 
@@ -140,18 +142,22 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     ImVec2 posc(node_param.cursor_position[0],node_param.cursor_position[1]);
 
     ImGui::SetCursorPos(ImVec2(posc.x + node_param.size[0] * 0.5 - name_size * 0.5, posc.y));
-    ImGui::TextUnformatted(data->getName().c_str());
+    ImColor color;
+    if (save) color = ImColor(255,0,0,255);
+    else color = ImColor(0,255,0,255);
+
+    ImGui::TextColored(color,"%s",data->getName().c_str());
 
     //text
     if (node_param.size[0]>=(class_template_size + 20)) {
         ImGui::SetCursorPos(ImVec2(posc.x+ node_param.size[0] * 0.5 - class_template_size * 0.5,posc.y + 15));
-        ImGui::TextUnformatted(fullName.c_str());
+        ImGui::TextColored(color,"%s",fullName.c_str());
     } else if(node_param.size[0]>=(short_template_size + 20)) {
         ImGui::SetCursorPos(ImVec2(posc.x + node_param.size[0] * 0.5 - short_template_size * 0.5, posc.y + 15));
-        ImGui::TextUnformatted((data->getClassName() + std::string("<...>")).c_str());
+        ImGui::TextColored(color,"%s",(data->getClassName() + std::string("<...>")).c_str());
     } else {
         ImGui::SetCursorPos(ImVec2(posc.x+ node_param.size[0] * 0.5 - 10, posc.y + 15));
-        ImGui::TextUnformatted(std::string("...").c_str());
+        ImGui::TextColored(color,"%s",std::string("...").c_str());
     }
 
     ImGui::GetWindowDrawList()->AddRectFilled(
@@ -193,22 +199,18 @@ void DataNodeGui::drawPins(NodeView * fw) {
     double pos_y_in = ImGui::GetCursorPosY();
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
-        if (param->internalData().has<ParamExportIn>()) {
-            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
-            float calc = data_link->draw(fw, 0);
-            sz_in = std::max(sz_in, calc);
-        }
+        ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
+        float calc = data_link->draw(fw, 0);
+        sz_in = std::max(sz_in, calc);
     }
 
     float sz_out = 0;
     ImGui::SetCursorPosY(pos_y_in);
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
-        if (param->internalData().has<ParamExportOut>()) {
-            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
-            float calc = data_link->draw(fw, size.x);
-            sz_out = std::max(sz_out, calc);
-        }
+        ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
+        float calc = data_link->draw(fw, size.x);
+        sz_out = std::max(sz_out, calc);
     }
 
     ImGui::GetWindowDrawList()->AddRectFilled(

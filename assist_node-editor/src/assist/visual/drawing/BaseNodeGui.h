@@ -255,7 +255,10 @@ public:
         node->setGroup(groupId);        
     }
 
-    virtual void init_pins() {}
+    inline bool hasParam(const std::string & cid) const {
+        auto it=m_params.find(cid);
+        return it!=m_params.cend();
+    }
 
 protected:
     ed::NodeId m_ID;
