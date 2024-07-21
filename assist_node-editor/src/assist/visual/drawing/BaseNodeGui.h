@@ -168,10 +168,10 @@ public:
         return p_tag.getValue();
     }
 
-    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
+    void saveToXml(core::helper::TreeElement::SPtr baseNodeGui) override {
 //        core::InternalDataContainer::InternalDataWithParams::saveToXml(currXmlElem);
 
-        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
+//        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
 
         for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
             baseNodeGui->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
@@ -190,7 +190,7 @@ public:
             baseNodeGui->insertEndChild(view_node);
         }
 
-        currXmlElem->insertEndChild(baseNodeGui);
+//        currXmlElem->insertEndChild(baseNodeGui);
     }
 
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {        

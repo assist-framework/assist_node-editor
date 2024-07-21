@@ -9,10 +9,11 @@ TagEditor::TagEditor()
     memset(m_buf,0,256);
 }
 
-void TagEditor::draw(NodeView * fw) {
+void TagEditor::draw(NodeView * /*fw*/) {
     if (ImGui::InputText("Tag Name",m_buf,256,ImGuiInputTextFlags_EnterReturnsTrue)) {
         std::string tag(m_buf);
-        fw->setTagColors(tag,m_color);
+        auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        editor->setTagColors(tag,m_color);
     }
 
 
@@ -20,7 +21,8 @@ void TagEditor::draw(NodeView * fw) {
     std::string tag(m_buf);
 
     if (ImGui::Button("Add Tag")) {
-        fw->setTagColors(tag,m_color);
+        auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        editor->setTagColors(tag,m_color);
     }
 
     ImGui::SameLine();
@@ -44,19 +46,20 @@ void TagEditor::draw(NodeView * fw) {
 
     ImGui::Separator();
 
-    for (auto it=fw->getTagColors().cbegin();it!=fw->getTagColors().cend();it++) {
+    auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    for (auto it=editor->getTagColors().cbegin();it!=editor->getTagColors().cend();it++) {
         Vec4f color = it->second;
 
         ImGui::PushID(it->first.c_str());
 
         if (ImGui::Button("X")) {
-            fw->clearTagColors(it->first);
+            editor->clearTagColors(it->first);
         }
 
 
         ImGui::SameLine();
         if (ImGui::ColorEdit4(it->first.c_str(), color.data())) {
-            fw->setTagColors(it->first,color);
+            editor->setTagColors(it->first,color);
         }
 
 

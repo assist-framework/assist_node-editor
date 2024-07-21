@@ -24,6 +24,7 @@
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/ActionMenuNodeFactory.h>
+#include <assist/visual/NodeEditor.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -425,10 +426,10 @@ public:
         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) return Vec4f(0,0,0,255);
 
-
         if (!nodegui->getTag().empty()) {
-            auto it = m_tag_color.find(nodegui->getTag());
-            if (it!=m_tag_color.cend()) return it->second;
+            auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+            auto it = node_editor->getTagColors().find(nodegui->getTag());
+            if (it!=node_editor->getTagColors().cend()) return it->second;
         }
 
         if (dynamic_cast<DataNodeGui*>(nodegui)) return p_data_color.getValue();
@@ -782,37 +783,32 @@ public:
             nodegui->ungroup();
     }
 
-    const std::map<std::string,Vec4f> & getTagColors() { return m_tag_color; }
 
-    void clearTagColors(const std::string & tag) { m_tag_color.erase(tag); }
+//    void loadFromXml(core::helper::TreeElement::SPtr c) override {
 
-    void setTagColors(const std::string & tag,const Vec4f c) { m_tag_color[tag] = c; }
+//        for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
+//            core::helper::TreeElement::SPtr e = *it;
 
-    void loadFromXml(core::helper::TreeElement::SPtr c) override {
+//            if (e->Value() == std::string("Tag")) {
+//                std::string tag;
+//                Vec4f color;
 
-        for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
-            core::helper::TreeElement::SPtr e = *it;
+//                e->getAttribute("tag",tag);
+//                e->getAttribute("color",color);
 
-            if (e->Value() == std::string("Tag")) {
-                std::string tag;
-                Vec4f color;
+//                m_tag_color[tag] = color;
+//            }
+//        }
+//    }
 
-                e->getAttribute("tag",tag);
-                e->getAttribute("color",color);
-
-                m_tag_color[tag] = color;
-            }
-        }
-    }
-
-    void saveToXml(core::helper::TreeElement::SPtr c) override {
-        for (auto it=m_tag_color.cbegin();it!=m_tag_color.cend();it++) {
-            core::helper::TreeElement::SPtr t = core::helper::TreeElement::create("Tag");
-            t->setAttribute("tag",it->first);
-            t->setAttribute("color",it->second);
-            c->insertEndChild(t);
-        }
-    }
+//    void saveToXml(core::helper::TreeElement::SPtr c) override {
+//        for (auto it=m_tag_color.cbegin();it!=m_tag_color.cend();it++) {
+//            core::helper::TreeElement::SPtr t = core::helper::TreeElement::create("Tag");
+//            t->setAttribute("tag",it->first);
+//            t->setAttribute("color",it->second);
+//            c->insertEndChild(t);
+//        }
+//    }
 
     bool * get_save_view() { return &m_save_view; }
     bool * get_show_data_links() { return &m_show_data_links; }
@@ -845,9 +841,11 @@ private:
     ed::PinId m_contextPinId;
 
     ed::NodeId m_grouping_group;
-    std::map<std::string,Vec4f> m_tag_color;
+
     std::vector<LinkGui*> m_links;
 
 };
+
+
 
 }
