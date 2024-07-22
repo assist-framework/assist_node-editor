@@ -1,5 +1,6 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/ParamInternalData.h>
 
 namespace assist::visual {
 
@@ -502,6 +503,67 @@ void NodeTaskGui::dragAction(NodeView * fw) {
     ImGuiIO& io = ImGui::GetIO();
     if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
     else fw->try_group_or_ungroup(getId());
+}
+
+template<class T>
+inline void savePinExport(const T & it, core::helper::TreeElement::SPtr e) {
+    if (it->internalData().template has<visual::ParamExportIn>()) {
+        auto child = core::helper::TreeElement::create("ParamExportIn");
+        child->setAttribute("name",it->getName());
+        e->insertEndChild(child);
+    }
+
+    if (it->internalData().template has<ParamExportOut>()) {
+        auto child = core::helper::TreeElement::create("ParamExportOut");
+        child->setAttribute("name",it->getName());
+        e->insertEndChild(child);
+    }
+
+    if (it->internalData().template has<LinkHideIn>()) {
+        auto child = core::helper::TreeElement::create("LinkHideIn");
+        child->setAttribute("name",it->getName());
+        e->insertEndChild(child);
+    }
+
+    if (it->internalData().template has<LinkHideOut>()) {
+        auto child = core::helper::TreeElement::create("LinkHideOut");
+        child->setAttribute("name",it->getName());
+        e->insertEndChild(child);
+    }
+}
+
+
+void NodeTaskGui::save_pin_export(core::helper::TreeElement::SPtr e) {
+    auto node = getTask().lock();
+    if (! node) return;
+
+    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+        savePinExport(*it,e);
+    }
+
+    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+        savePinExport(*it,e);
+    }
 }
 
 }

@@ -257,13 +257,13 @@ public:
     }
 
     inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-//        if (in && out &&
-//            (in != m_in || out != m_out)) {
-//            //if in and out are not null it's a valid connection
-//            //in this case we force the export of the pin
-//            if (in) in->internalData().get_or_create<ParamExportIn>();
-//            if (out) out->internalData().get_or_create<ParamExportOut>();
-//        }
+        if (in && out &&
+            (in != m_in || out != m_out)) {
+            //if in and out are not null it's a valid connection
+            //in this case we force the export of the pin
+            if (in) in->internalData().get_or_create<ParamExportIn>();
+            if (out) out->internalData().get_or_create<ParamExportOut>();
+        }
 
         m_in = in;
         m_out = out;

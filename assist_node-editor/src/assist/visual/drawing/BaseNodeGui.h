@@ -9,6 +9,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/core/Context.h>
+#include <assist/visual/ParamInternalData.h>
 
 namespace assist::visual {
 #define VALID_ALPHA 255
@@ -190,8 +191,11 @@ public:
             baseNodeGui->insertEndChild(view_node);
         }
 
+        save_pin_export(baseNodeGui);
 //        currXmlElem->insertEndChild(baseNodeGui);
     }
+
+    virtual void save_pin_export(core::helper::TreeElement::SPtr ) {}
 
     void loadFromXml(core::helper::TreeElement::SPtr loadedInternalData) override {        
 //        core::InternalDataContainer::InternalDataWithParams::loadFromXml(loadedInternalData);
@@ -204,6 +208,9 @@ public:
         loadedInternalData->getAttribute("position",p.position);
         loadedInternalData->getAttribute("size",p.size);
 
+        auto node = getNode().lock();
+        if (! node) return;
+
         for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
             auto c = loadedInternalData->childs()[i];
             if (c->Value() == "Param") {
@@ -212,6 +219,26 @@ public:
                 auto & param = m_params[cid];
                 c->getAttribute("position",param.position);
                 c->getAttribute("size",param.size);
+            } else if (c->Value() == "ParamExportOut") {
+                std::string name;
+                c->getAttribute("name",name);
+                auto p = node->getConnectable(name,"OUTPUT");
+                if (p) p->internalData().get_or_create<ParamExportOut>();
+            } else if (c->Value() == "ParamExportIn") {
+                std::string name;
+                c->getAttribute("name",name);
+                auto p = node->getConnectable(name,"INPUT");
+                if (p) p->internalData().get_or_create<ParamExportIn>();
+            } else if (c->Value() == "LinkHideIn") {
+                std::string name;
+                c->getAttribute("name",name);
+                auto p = node->getConnectable(name,"INPUT");
+                if (p) p->internalData().get_or_create<LinkHideIn>();
+            } else if (c->Value() == "LinkHideIn") {
+                std::string name;
+                c->getAttribute("name",name);
+                auto p = node->getConnectable(name,"OUTPUT");
+                if (p) p->internalData().get_or_create<LinkHideOut>();
             }
         }
 

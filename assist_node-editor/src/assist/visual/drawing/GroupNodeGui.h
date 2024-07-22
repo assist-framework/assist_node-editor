@@ -108,6 +108,37 @@ public:
 
 //    }
 
+    void save_pin_export(core::helper::TreeElement::SPtr e) {
+        auto node = getGroup().lock();
+        if (! node) return;
+
+        for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+            if ((*it)->internalData().has<ParamExportIn>()) {
+                auto child = core::helper::TreeElement::create("ParamExportIn");
+                child->setAttribute("name",(*it)->getName());
+                e->insertEndChild(child);
+            }
+
+            if ((*it)->internalData().has<ParamExportOut>()) {
+                auto child = core::helper::TreeElement::create("ParamExportOut");
+                child->setAttribute("name",(*it)->getName());
+                e->insertEndChild(child);
+            }
+
+            if ((*it)->internalData().has<LinkHideIn>()) {
+                auto child = core::helper::TreeElement::create("LinkHideIn");
+                child->setAttribute("name",(*it)->getName());
+                e->insertEndChild(child);
+            }
+
+            if ((*it)->internalData().has<LinkHideOut>()) {
+                auto child = core::helper::TreeElement::create("LinkHideOut");
+                child->setAttribute("name",(*it)->getName());
+                e->insertEndChild(child);
+            }
+        }
+    }
+
     void translate(const std::string & cid,const Vec2d & t) override;
 
     void draw_resize(NodeView * fw);

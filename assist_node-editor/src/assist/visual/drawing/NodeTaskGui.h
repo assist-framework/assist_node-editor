@@ -57,6 +57,8 @@ public:
 
     core::TaskNode::WPtr getTask() { return m_node; }
 
+    void save_pin_export(core::helper::TreeElement::SPtr e);
+
 private:
     core::TaskNode::WPtr m_node;
     float m_right_column;
