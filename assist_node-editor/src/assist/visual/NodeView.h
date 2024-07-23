@@ -105,7 +105,8 @@ public:
 		return std::string("NodeView");
 	}
 
-    void testKeys() {
+    void testKeys() override {
+        BaseCustomGUI::testKeys();
 		//Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
             std::unordered_map<core::TaskNode*,core::TaskNode::SPtr> taskParentChildMap;
