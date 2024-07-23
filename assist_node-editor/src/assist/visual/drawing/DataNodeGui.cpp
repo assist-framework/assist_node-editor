@@ -128,7 +128,6 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     auto data = m_data.lock();
     if (!data) return;
 
-    bool save = data->hasFlag(core::BaseConnectable::NO_SAVE);
 
     std::string fullName = data->getClassName();    
     if (data->getTemplateName().size()) fullName += "<" + data->getTemplateName() + ">";
@@ -142,9 +141,13 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     ImVec2 posc(node_param.cursor_position[0],node_param.cursor_position[1]);
 
     ImGui::SetCursorPos(ImVec2(posc.x + node_param.size[0] * 0.5 - name_size * 0.5, posc.y));
+
+    bool save = data->hasFlag(core::BaseConnectable::NO_SAVE);
     ImColor color;
-    if (save) color = ImColor(255,0,0,255);
-    else color = ImColor(0,255,0,255);
+    if (save) {
+        if (data->hasFlag(core::BaseConnectable::SAVE_XML)) color = ImColor(255,255,0,255);
+        else color = ImColor(255,0,0,255);
+    } else color = ImColor(0,255,0,255);
 
     ImGui::TextColored(color,"%s",data->getName().c_str());
 

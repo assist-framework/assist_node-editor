@@ -70,8 +70,8 @@ public:
     , m_save_view(true)
     , m_show_data_links(true)
     , m_show_signals(true)
-    , m_show_tasks(true)
-    , m_show_widget(true)
+    , m_show_tasks(false)
+    , m_show_widget(false)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -483,8 +483,14 @@ public:
                             gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
                         core::Context::getRootContext()->addNode(node);
+                        node->init();
+
+                        for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
+                            if (std::dynamic_pointer_cast<core::BaseDataOut>(*it)) {
+                                (*it)->internalData().get_or_create<ParamExportOut>();
+                            }
+                        }
                     }
-                    node->init();
 
 //                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
 //                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
@@ -537,27 +543,6 @@ public:
         ImGui::PopStyleVar();
         ed::Resume();
     }
-
-//    void action_group(MainWindow * /*mw*/,GroupNodeGui * groupgui) {
-//        ed::Suspend();
-//        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-//        if (ImGui::BeginPopup("Node Menu")) {
-//            ImGui::Text("%s",groupgui->getName().c_str());
-//            ImGui::Separator();
-
-//            if (groupgui->isExpanded()) {
-//                if (ImGui::MenuItem("Group")) groupgui->group();
-//            } else {
-//                if (ImGui::MenuItem("Expand")) groupgui->expand();
-//            }
-
-//            ImGui::EndPopup();
-//        }
-
-//        ImGui::PopStyleVar();
-//        ed::Resume();
-//    }
 
     void actionPinMenu(MainWindow * mw) {
         ed::Suspend();
