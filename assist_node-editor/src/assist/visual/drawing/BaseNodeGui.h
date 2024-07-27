@@ -32,9 +32,6 @@ public:
 };
 
 struct ContextParam {
-
-    ContextParam() : show_widget(true) {}
-
     Vec2d position;
     Vec2d cursor_position;
     Vec2d size;
@@ -42,10 +39,7 @@ struct ContextParam {
     Vec2d header_size;
     Vec2d pin_size;
 
-    bool show_widget;
-
-//        Vec2d widget_pos;
-        Vec2d widget_size;
+    Vec2d widget_size;
 };
 
 /// Base class to draw a node
@@ -192,7 +186,13 @@ public:
         }
 
         save_pin_export(baseNodeGui);
-//        currXmlElem->insertEndChild(baseNodeGui);
+
+        auto node = getNode().lock();
+        if (node != NULL) {
+            if (node->internalData().has<HideWidget>()) {
+                baseNodeGui->insertEndChild(core::helper::TreeElement::create("HideWidget"));
+            }
+        }
     }
 
     virtual void save_pin_export(core::helper::TreeElement::SPtr ) {}
@@ -239,6 +239,8 @@ public:
                 c->getAttribute("name",name);
                 auto p = node->getConnectable(name,"OUTPUT");
                 if (p) p->internalData().get_or_create<LinkHideOut>();
+            } else if (c->Value() == "HideWidget") {
+                node->internalData().get_or_create<HideWidget>();
             }
         }
 
@@ -256,14 +258,6 @@ public:
     virtual std::string getInternalDataName() = 0;
 
     virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
-
-    bool getShowWidget(const std::string & cid) {
-        return m_params[cid].show_widget;
-    }
-
-    void setShowWidget(const std::string & cid,bool b) {
-        m_params[cid].show_widget = b;
-    }
 
     static BaseNodeGui::SPtr get_or_create(core::BaseNode::SPtr n);
 

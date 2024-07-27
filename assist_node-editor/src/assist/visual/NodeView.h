@@ -70,8 +70,8 @@ public:
     , m_save_view(true)
     , m_show_data_links(true)
     , m_show_signals(true)
-    , m_show_tasks(false)
-    , m_show_widget(false)
+    , m_show_tasks(true)
+    , m_show_widget(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;

@@ -319,8 +319,11 @@ void DataNodeGui::update_links() {
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
+    auto n = getNode().lock();
+    if (n == NULL) return;
+    if (n->internalData().has<HideWidget>()) return;
+
     ContextParam & node_param = m_params[fw->getContextId()];
-    if (!node_param.show_widget) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;

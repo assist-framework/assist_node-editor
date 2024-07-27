@@ -117,6 +117,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
+    node_param.pin_size = Vec2d(0,0);
+
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
@@ -421,9 +423,19 @@ void NodeTaskGui::draw(NodeView * fw) {
 
     m_minimum_size = minimumSize;
 
-    double widget_width = node_param.size[0] - 20;
-    double widget_height = node_param.size[1] - minimumSize.y - 12;
-    ImGui::Dummy(ImVec2(widget_width,widget_height));
+    Vec2d & widget_size = node_param.widget_size;
+    widget_size[0] = node_param.size[0] + 6;
+    widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
+
+    if (getWidget() && node_param.widget_size[1]>=20) {
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    }
+
+
+    ImGui::Dummy(ImVec2(node_param.widget_size[0],node_param.widget_size[1]));
 
     ed::EndNode();
 
@@ -450,19 +462,18 @@ BaseWidget::SPtr NodeTaskGui::getWidget() {
 }
 
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
+    auto n = getNode().lock();
+    if (n == NULL) return;
+    if (n->internalData().has<HideWidget>()) return;
+
     ContextParam & node_param = m_params[fw->getContextId()];
-    if (!node_param.show_widget) return;
+    Vec2d widget_size = node_param.widget_size;
+    if (widget_size[1]<=20) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;
     widget_pos[0] = node_param.position[0] + 6;
     widget_pos[1] = node_param.position[1] + node_param.header_size[1] + node_param.pin_size[1] + 16;
-
-    Vec2d widget_size;
-    widget_size[0] = node_param.size[0] + 6;
-    widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
-
-    if (widget_size[1]<=20) return;
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(widget_pos[0],
