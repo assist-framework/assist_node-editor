@@ -204,6 +204,7 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
     if (!node) return;
     std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
 
+    ContextParam & node_param = m_params[fw->getContextId()];
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = BaseNodeGui::get_or_create(*it);
         if (gui==NULL) continue;
@@ -219,6 +220,12 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
         }
 
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
+            auto pos = gui->getPosition(fw->getContextId());
+            if (pos[0] < node_param.position[0]) {
+                gui->setPosition(fw->getContextId(),node_param.position[0]+10,pos[1]);
+                pos[0] = node_param.position[0]+10;
+            }
+            if (pos[1] < node_param.position[1] + node_param.header_size[1]) gui->setPosition(fw->getContextId(),pos[0],node_param.position[1] + node_param.header_size[1]);
 
 
             ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(0,255,0,255));
