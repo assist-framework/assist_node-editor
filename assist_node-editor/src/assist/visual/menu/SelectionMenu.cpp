@@ -125,7 +125,8 @@ void SelectionMenu::drawParam(core::BaseParameter::SPtr params) {
     if (widget != NULL) {
         ImGui::SameLine();
         if (ImGui::Button("[]")) {
-            visual::MainWindow::getActiveWindow()->addPopupWidget(widget);
+            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+            backend->getActiveWindow()->addPopupWidget(widget);
         }
     }
 
@@ -314,7 +315,8 @@ void SelectionMenu::draw_data(DataNodeGui * datagui) {
     if (widget != NULL) {
         ImGui::SameLine();
         if (ImGui::Button("[]")) {
-            visual::MainWindow::getActiveWindow()->addPopupWidget(widget);
+            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+            backend->getActiveWindow()->addPopupWidget(widget);
         }
 
         widget->draw_widget(ImGui::GetWindowSize().x-20,ImGui::GetWindowSize().x-20);

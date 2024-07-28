@@ -62,8 +62,10 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Separator();
 
         auto w = ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
-        if (w && MainWindow::getActiveWindow()) {
-            MainWindow::getActiveWindow()->addPopupWidget(w);
+        if (w) {
+            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+            auto window = backend->getActiveWindow();
+            if (window) window->addPopupWidget(w);
         }
 
         ImGui::EndPopup();
@@ -72,8 +74,10 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 
 void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
     auto w = WidgetFactory::getFactory()->create(m_data);
-    if (w && MainWindow::getActiveWindow()) {
-        MainWindow::getActiveWindow()->addPopupWidget(w);
+    if (w) {
+        auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+        auto window = backend->getActiveWindow();
+        if (window) window->addPopupWidget(w);
     }
 }
 

@@ -15,14 +15,16 @@ public:
         auto node_gui = node->internalData().get<BaseNodeGui>();
         if (node_gui == NULL) return NULL;
 
-        if (ImGui::BeginMenu("Widget")) {
-            bool show_gui = node->internalData().has<HideWidget>();
-            if (ImGui::Checkbox("Show Widget",&show_gui)) {
-                if (show_gui) node->internalData().get_or_create<HideWidget>();
-                else node->internalData().clear<HideWidget>();
-            }
+        if (node->internalData().get<BaseWidget>() != NULL) {
+            if (ImGui::BeginMenu("Widget")) {
+                bool show_gui = node->internalData().has<HideWidget>();
+                if (ImGui::Checkbox("Hide Widget",&show_gui)) {
+                    if (show_gui) node->internalData().get_or_create<HideWidget>();
+                    else node->internalData().clear<HideWidget>();
+                }
 
-            ImGui::EndMenu();
+                ImGui::EndMenu();
+            }
         }
 
         return NULL;

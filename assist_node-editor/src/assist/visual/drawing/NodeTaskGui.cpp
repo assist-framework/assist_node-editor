@@ -62,8 +62,10 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         ImGui::Separator();
 
         auto w = ActionMenuFactory::draw_as_tree(m_node.lock());
-        if (w && MainWindow::getActiveWindow()) {
-            MainWindow::getActiveWindow()->addPopupWidget(w);
+        if (w) {
+            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+            auto window = backend->getActiveWindow();
+            if (window) window->addPopupWidget(w);
         }
 
         ImGui::EndPopup();
