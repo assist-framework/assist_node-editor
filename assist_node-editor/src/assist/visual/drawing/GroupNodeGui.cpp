@@ -105,7 +105,7 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 
         if (g_pos[0]>pos[0]-10) g_pos[0] = pos[0]-10;
         if (g_pos[1]>pos[1]-node_param.header_size[1]) g_pos[1] = pos[1] - node_param.header_size[1];
-        if (max_pos[0] < pos[0]+sz[0]+10) max_pos[0] = pos[0]+sz[0]+10;
+        if (max_pos[0] < pos[0]+sz[0]+40) max_pos[0] = pos[0]+sz[0]+40;
         if (max_pos[1] < pos[1]+sz[1]+30) max_pos[1] = pos[1]+sz[1]+30;
     }
 

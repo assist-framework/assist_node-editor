@@ -426,7 +426,7 @@ void NodeTaskGui::draw(NodeView * fw) {
     m_minimum_size = minimumSize;
 
     Vec2d & widget_size = node_param.widget_size;
-    widget_size[0] = node_param.size[0] + 6;
+    widget_size[0] = node_param.size[0];
     widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
 
     if (getWidget() && node_param.widget_size[1]>=20) {
