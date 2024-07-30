@@ -11,9 +11,9 @@ public:
 
     bool accept(core::BaseNode::SPtr ) override { return true; }
 
-    BaseWidget::SPtr draw_tree(core::BaseNode::SPtr node) override {
+    void draw_tree(core::BaseNode::SPtr node) override {
         auto node_gui = node->internalData().get<BaseNodeGui>();
-        if (node_gui == NULL) return NULL;
+        if (node_gui == NULL) return;
 
         if (node->internalData().get<BaseWidget>() != NULL) {
             if (ImGui::BeginMenu("Widget")) {
@@ -26,8 +26,6 @@ public:
                 ImGui::EndMenu();
             }
         }
-
-        return NULL;
     }
 };
 

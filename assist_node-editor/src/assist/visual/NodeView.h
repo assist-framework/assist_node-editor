@@ -544,7 +544,7 @@ public:
         ed::Resume();
     }
 
-    void actionPinMenu(MainWindow * mw) {
+    void actionPinMenu(MainWindow * /*mw*/) {
         ed::Suspend();
 
         if (ed::ShowPinContextMenu(&m_contextPinId)) {
@@ -566,8 +566,7 @@ public:
             ImGui::Text("%s",pin->getName().c_str());
             ImGui::Separator();
 
-            auto w = ActionMenuFactory::draw_as_tree(pin);
-            if (w) mw->addPopupWidget(w);
+            ActionMenuFactory::draw_as_tree(pin);
 
             ImGui::EndPopup();
         }

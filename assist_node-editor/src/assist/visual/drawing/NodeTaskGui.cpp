@@ -1,6 +1,7 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/ParamInternalData.h>
+#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual {
 
@@ -61,19 +62,16 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         ImGui::Text("%s",m_node.lock()->getName().c_str());
         ImGui::Separator();
 
-        auto w = ActionMenuFactory::draw_as_tree(m_node.lock());
-        if (w) {
-            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-            auto window = backend->getActiveWindow();
-            if (window) window->addPopupWidget(w);
-        }
+        ActionMenuFactory::draw_as_tree(m_node.lock());
 
         ImGui::EndPopup();
     }
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
-
+    auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+    BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
+    backend->getActiveWindow()->addPopupWidget(widget, getTask().lock()->getName());
 }
 
 void NodeTaskGui::drawHeader(NodeView * fw) {

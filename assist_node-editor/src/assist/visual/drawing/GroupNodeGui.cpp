@@ -1,6 +1,7 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual {
 
@@ -9,12 +10,7 @@ void GroupNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Text("%s",m_node.lock()->getName().c_str());
         ImGui::Separator();
 
-        auto w = ActionMenuFactory::draw_as_tree(m_node);
-        if (w) {
-            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-            auto window = backend->getActiveWindow();
-            if (window) window->addPopupWidget(w);
-        }
+        ActionMenuFactory::draw_as_tree(m_node);
 
         ImGui::EndPopup();
     }
@@ -35,8 +31,11 @@ void GroupNodeGui::update_links() {
 }
 
 void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
-    if (isExpanded()) group();
-    else expand();
+//    if (isExpanded()) group();
+//    else expand();
+    auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+    BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
+    backend->getActiveWindow()->addPopupWidget(widget,getNode().lock()->getName());
 }
 
 void GroupNodeGui::resizeAction(NodeView * /*fw*/) {
@@ -487,12 +486,12 @@ public:
 
     bool accept(core::BaseNode::SPtr n) override { return std::dynamic_pointer_cast<core::GroupNode>(n) != NULL; }
 
-    BaseWidget::SPtr draw_tree(core::BaseNode::SPtr node) override {
+    void draw_tree(core::BaseNode::SPtr node) override {
         auto gui = node->internalData().get<BaseNodeGui>();
-        if (!gui) return NULL;
+        if (!gui) return;
 
         GroupNodeGui::SPtr node_gui = std::dynamic_pointer_cast<GroupNodeGui>(gui);
-        if (!node_gui) return NULL;
+        if (!node_gui) return;
 
         if (node_gui->isExpanded()) {
             if (ImGui::MenuItem("Group")) {
@@ -503,8 +502,6 @@ public:
                 node_gui->expand();
             }
         }
-
-        return NULL;
     }
 
 };

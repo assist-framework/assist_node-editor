@@ -1,5 +1,6 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual {
 
@@ -61,24 +62,22 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Text("%s",m_data.lock()->getName().c_str());
         ImGui::Separator();
 
-        auto w = ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
-        if (w) {
-            auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-            auto window = backend->getActiveWindow();
-            if (window) window->addPopupWidget(w);
-        }
+        ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
 
         ImGui::EndPopup();
     }
 }
 
 void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
-    auto w = WidgetFactory::getFactory()->create(m_data);
-    if (w) {
-        auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-        auto window = backend->getActiveWindow();
-        if (window) window->addPopupWidget(w);
-    }
+//    auto w = WidgetFactory::getFactory()->create(m_data);
+//    if (w) {
+//        auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+//        auto window = backend->getActiveWindow();
+//        if (window) window->addPopupWidget(w);
+//    }
+    auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+    BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
+    backend->getActiveWindow()->addPopupWidget(widget,getData().lock()->getName());
 }
 
 void DataNodeGui::draw(NodeView * fw) {
