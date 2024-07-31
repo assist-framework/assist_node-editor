@@ -72,6 +72,7 @@ public:
     , m_show_signals(true)
     , m_show_tasks(true)
     , m_show_widget(true)
+    , m_show_flow(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -89,6 +90,7 @@ public:
         ed::SetCurrentEditor(m_Editor);
         auto& editorStyle = ed::GetStyle();
         editorStyle.Colors[ed::StyleColor_NodeBg] = ImVec4(0,0,0,0);
+        editorStyle.FlowDuration = 0.1;
     }
 
     ~NodeView()
@@ -624,8 +626,6 @@ public:
     }
 
     void draw(MainWindow * mw) override {
-        auto timer = core::helper::AdvancedTimer::stepBegin("Node view");
-
         ImGui::BeginChild("NodeView");
 
         ed::SetCurrentEditor(m_Editor);
@@ -643,10 +643,20 @@ public:
             showWidgets(posNow.y - posTab.y);
 
 //        ImGui::Text("Node View");
-        ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
-                                   d_viewLocation.getValue().Min.y,
-                                   d_viewLocation.getValue().Max.x,
-                                   d_viewLocation.getValue().Max.y);
+        if (m_menu.getWidth()<MINIMUM_SPLITTER_WIDTH) {
+            if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
+                m_menu.setWidth(200);
+            }
+        } else {
+            if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
+                m_menu.setWidth(0);
+            }
+        }
+//        ImGui::SameLine();
+//        ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
+//                                   d_viewLocation.getValue().Min.y,
+//                                   d_viewLocation.getValue().Max.x,
+//                                   d_viewLocation.getValue().Max.y);
         ImGui::SetCursorPos(posNow);
 
         handleViewResetPosition();
@@ -672,8 +682,6 @@ public:
         ImGui::EndChild();
 
         ImGui::EndChild();
-
-        core::helper::AdvancedTimer::stepEnd(timer);
     }
 
     void handleViewResetPosition() {
@@ -769,37 +777,20 @@ public:
     }
 
 
-//    void loadFromXml(core::helper::TreeElement::SPtr c) override {
+    void loadFromXml(core::helper::TreeElement::SPtr c) override {
+        m_menu.loadFromXml(c);
+    }
 
-//        for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
-//            core::helper::TreeElement::SPtr e = *it;
+    void saveToXml(core::helper::TreeElement::SPtr c) override {
+        m_menu.saveToXml(c);
+    }
 
-//            if (e->Value() == std::string("Tag")) {
-//                std::string tag;
-//                Vec4f color;
-
-//                e->getAttribute("tag",tag);
-//                e->getAttribute("color",color);
-
-//                m_tag_color[tag] = color;
-//            }
-//        }
-//    }
-
-//    void saveToXml(core::helper::TreeElement::SPtr c) override {
-//        for (auto it=m_tag_color.cbegin();it!=m_tag_color.cend();it++) {
-//            core::helper::TreeElement::SPtr t = core::helper::TreeElement::create("Tag");
-//            t->setAttribute("tag",it->first);
-//            t->setAttribute("color",it->second);
-//            c->insertEndChild(t);
-//        }
-//    }
-
-    bool * get_save_view() { return &m_save_view; }
-    bool * get_show_data_links() { return &m_show_data_links; }
-    bool * get_show_signals() { return &m_show_signals; }
-    bool * get_show_tasks() { return &m_show_tasks; }
-    bool * get_show_widget() { return &m_show_widget; }
+    bool & get_show_flow() { return m_show_flow; }
+    bool & get_save_view() { return m_save_view; }
+    bool & get_show_data_links() { return m_show_data_links; }
+    bool & get_show_signals() { return m_show_signals; }
+    bool & get_show_tasks() { return m_show_tasks; }
+    bool & get_show_widget() { return m_show_widget; }
 
 private:
     GuiPinData * m_startLinkPin;
@@ -815,6 +806,7 @@ private:
     bool m_show_signals;
     bool m_show_tasks;
     bool m_show_widget;
+    bool m_show_flow;
 
     MenuNodeView m_menu;
     NodeInsight m_insight;

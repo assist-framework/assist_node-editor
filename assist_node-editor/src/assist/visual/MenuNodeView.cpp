@@ -12,7 +12,7 @@ int MenuNodeView::addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f
 }
 
 MenuNodeView::MenuNodeView()
-: m_menuWidth(200.0)
+: m_loaded(NULL)
 {}
 
 void MenuNodeView::preDraw(NodeView * v) {
@@ -40,6 +40,8 @@ void MenuNodeView::postDraw(NodeView * v) {
 }
 
 void MenuNodeView::draw_menu(NodeView * view) {
+    if (m_leftPaneWidth<MINIMUM_SPLITTER_WIDTH) return;
+
     //sync menu with factory
     for (auto it=s_menu_creator.cbegin();it!=s_menu_creator.cend();it++) {
         auto menu = m_menu.find(it->first);
@@ -47,12 +49,11 @@ void MenuNodeView::draw_menu(NodeView * view) {
     }
 
 
-    m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_menuWidth;
-    Splitter("##Splitter", true, 4.0f, &m_menuWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
+    m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_leftPaneWidth;
+    Splitter("##Splitter", true, 4.0f, &m_leftPaneWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
 
-    ImGui::BeginChild("Selection", ImVec2(m_menuWidth, 0), false);
-    if (m_menuWidth>MINIMUM_SPLITTER_WIDTH) ShowMenu(view);
-
+    ImGui::BeginChild("MenuNodeViewSelection", ImVec2(m_leftPaneWidth, 0), false);
+    ShowMenu(view);
     ImGui::EndChild();
 
     ImGui::SameLine();

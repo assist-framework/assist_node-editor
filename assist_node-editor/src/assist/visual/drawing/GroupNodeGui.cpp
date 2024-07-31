@@ -427,9 +427,9 @@ void GroupNodeGui::drawHeader(NodeView * fw) {
 
     ImGui::PushID(&p_expanded);
     if (isExpanded()) {
-        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Down,ImVec2(15,15),0)) group();
+        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
     } else {
-        if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0)) expand();
+        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
     }
     ImGui::PopID();
 

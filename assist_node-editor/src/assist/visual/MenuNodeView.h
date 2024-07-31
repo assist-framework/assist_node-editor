@@ -4,13 +4,16 @@
 #include <vector>
 #include <map>
 #include <memory>
+#include <assist/core/helper/NameDecoder.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/model/links/Params.h>
 
 namespace assist::visual {
 
 class NodeView;
 class MainWindow;
 
-class BaseMenuNodeEditor {
+class BaseMenuNodeEditor : public core::ParametricObject {
 public:
     typedef std::shared_ptr<BaseMenuNodeEditor> SPtr;
 
@@ -27,6 +30,12 @@ public:
     virtual void postDraw(NodeView * ) {}
 
     virtual const char * name() const = 0;
+
+    virtual const std::string className() const { return assist::core::helper::NameDecoder::decodeClassName(typeid(*this)); }
+
+    virtual void loadFromXml(core::helper::TreeElement::SPtr ) {}
+
+    virtual void saveToXml(core::helper::TreeElement::SPtr ) {}
 
 };
 
@@ -48,23 +57,61 @@ public:
         return addMenu(id,[](){ return BaseMenuNodeEditor::SPtr(new T()); });
     }
 
+    void loadFromXml(core::helper::TreeElement::SPtr menu) {
+        for (unsigned i=0;i<menu->childs().size();i++) {
+            if (menu->childs()[i]->Value() == "MenuNodeView") {
+                menu->getAttribute("width",m_leftPaneWidth);
+                menu->removeChild(menu->childs()[i]);
+                break;
+            }
+        }
+
+        for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
+            for (unsigned j=0;j<menu->childs().size();j++) {
+                if (menu->childs()[j]->Value() == it->second->className()) {
+
+
+                    for (auto attr = menu->childs()[j]->attributes().cbegin();attr != menu->childs()[j]->attributes().cend(); attr++) {
+                        it->second->setAttribute(attr->first,attr->second);
+                    }
+
+                    it->second->loadFromXml(menu->childs()[j]);
+
+                    menu->removeChild(menu->childs()[j]);
+                    break;
+                }
+            }
+        }
+    }
+
+    void saveToXml(core::helper::TreeElement::SPtr menu) {
+        core::helper::TreeElement::SPtr submenu = core::helper::TreeElement::create("MenuNodeView");
+        submenu->setAttribute("width",m_leftPaneWidth);
+        menu->insertEndChild(submenu);
+
+        for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
+            core::helper::TreeElement::SPtr submenu = core::helper::TreeElement::create(it->second->className());
+
+            for (auto attr = it->second->getParams().cbegin();attr != it->second->getParams().cend(); attr++) {
+                (*attr)->save(submenu);
+            }
+
+            it->second->saveToXml(menu);
+
+            if (submenu->childs().size() || submenu->attributes().size())
+                menu->insertEndChild(submenu);
+        }
+
+    }
+
+    void setWidth(float w) { m_leftPaneWidth = w; }
+
+    float getWidth() { return m_leftPaneWidth; }
+
 private:
-//    bool m_save_view;
-    float m_menuWidth, m_rightPaneWidth;
+    float m_leftPaneWidth,m_rightPaneWidth;
+    core::helper::TreeElement::SPtr m_loaded;
     std::map<size_t,BaseMenuNodeEditor::SPtr> m_menu;
-//    std::vector
-
-//    SelectionInsight m_selectionPane;
-//    ContextSelection m_contextSelection;
-//    NodeLayout m_nodeLayout;
-//    StyleEditor m_styleEditor;
-//    NodeInsight m_node_insight;
-//    ParamEditor m_param_editor;
-
-//    bool m_showStyleEditor;
-//    bool m_showGraphEdit;
-//    bool m_showContextSelection;
-//    bool m_showParamEditor;
 
     void ShowMenu(NodeView * view);
 

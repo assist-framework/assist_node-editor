@@ -109,6 +109,18 @@ void LinkGui::draw_link(NodeView * fw) {
         link->m_StartPin = (ax::NodeEditor::Detail::Pin*) &m_src_strenght;
         link->m_EndPin = (ax::NodeEditor::Detail::Pin*) &m_dst_strenght;
     }
+
+    if (fw->get_show_flow()) {
+        if (m_in_last_event != pin_in->getNbEvent()) {
+            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Forward);
+            m_in_last_event = pin_in->getNbEvent();
+        }
+
+        if (m_out_last_event != pin_out->getNbEvent()) {
+            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
+            m_out_last_event = pin_out->getNbEvent();
+        }
+    }
 }
 
 void DataSignalPinIn::draw(NodeView * /*fw*/, bool callBack, int alpha) {

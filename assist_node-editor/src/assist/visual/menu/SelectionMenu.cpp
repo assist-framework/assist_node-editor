@@ -33,7 +33,7 @@ void SelectionMenu::draw(NodeView * /*view*/) {
 
             ImGui::TreePop();
         }
-        ImGui::PopID();
+//        ImGui::PopID();
     }
 }
 

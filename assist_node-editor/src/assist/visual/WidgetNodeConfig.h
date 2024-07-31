@@ -54,10 +54,10 @@ private:
         bool isOutput = params->internalData().has<ParamExportOut>();
 
         if (isInput) {
-            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##INPUT",ImGuiDir_Left))
                 params->internalData().clear<ParamExportIn>();
         } else {
-            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##INPUT",ImGuiDir_None))
                 params->internalData().get_or_create<ParamExportIn>();
         }
     //        if (ImGui::Checkbox("{##INPUT}",&isInput)) {
@@ -95,10 +95,10 @@ private:
 
         ImGui::SameLine();
         if (isOutput) {
-            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right))
                 params->internalData().clear<ParamExportOut>();
         } else {
-            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_None))
                 params->internalData().get_or_create<ParamExportOut>();
         }
 
@@ -143,10 +143,10 @@ private:
             bool isInput = link->internalData().template has<LinkHideIn>();
 
             if (isInput) {
-                if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+                if (ImGui::ArrowButton("##INPUT",ImGuiDir_None))
                     link->internalData().template clear<LinkHideIn>();
             } else {
-                if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+                if (ImGui::ArrowButton("##INPUT",ImGuiDir_Left))
                     link->internalData().template get_or_create<LinkHideIn>();
             }
 
@@ -175,10 +175,10 @@ private:
 
             ImGui::SameLine();
             if (isOutput) {
-                if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_None))
                     link->internalData().template clear<LinkHideOut>();
             } else {
-                if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right))
                     link->internalData().template get_or_create<LinkHideOut>();
             }
 
@@ -211,10 +211,10 @@ private:
     //    }
 
         if (isInput) {
-            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_None,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##INPUT",ImGuiDir_None))
                 link->internalData().template clear<LinkHideIn>();
         } else {
-            if (ImGui::ArrowButtonEx("##INPUT",ImGuiDir_Left,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##INPUT",ImGuiDir_Left))
                 link->internalData().template get_or_create<LinkHideIn>();
         }
 
@@ -229,10 +229,10 @@ private:
     //    }
 
         if (isOutput) {
-            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_None,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_None))
                 link->internalData().template clear<LinkHideOut>();
         } else {
-            if (ImGui::ArrowButtonEx("##OUTPUT",ImGuiDir_Right,ImVec2(15,15),0))
+            if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right))
                 link->internalData().template get_or_create<LinkHideOut>();
         }
 

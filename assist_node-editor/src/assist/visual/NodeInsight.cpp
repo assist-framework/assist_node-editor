@@ -272,7 +272,7 @@ void NodeInsight::showPinInsights() {
 
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
         if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data))
-            msg << "(" << d->getNumberOfModification() << ")" << std::endl;
+            msg << "(" << d->getNbModification() << ")" << std::endl;
         else msg << std::endl;
 
         msg << "****************************" << std::endl;

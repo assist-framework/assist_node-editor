@@ -77,11 +77,12 @@ void NavigationMenu::showGroup(NodeView * view, core::GroupNode::SPtr node, cons
 }
 
 void NavigationMenu::draw(NodeView * view) {
-        ImGui::Checkbox("Save view",view->get_save_view());
-        ImGui::Checkbox("Show Signals",view->get_show_signals());ImGui::SameLine();
-        ImGui::Checkbox("Show Data",view->get_show_data_links());
-        ImGui::Checkbox("Show Tasks",view->get_show_tasks());
-        ImGui::Checkbox("Show Widget",view->get_show_widget());
+        ImGui::Checkbox("Save view",&view->get_save_view());ImGui::SameLine();
+        ImGui::Checkbox("Show Flow",&view->get_show_flow());
+        ImGui::Checkbox("Show Signals",&view->get_show_signals());ImGui::SameLine();
+        ImGui::Checkbox("Show Data",&view->get_show_data_links());
+        ImGui::Checkbox("Show Tasks",&view->get_show_tasks());ImGui::SameLine();
+        ImGui::Checkbox("Show Widget",&view->get_show_widget());
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
