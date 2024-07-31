@@ -359,7 +359,7 @@ void NodeTaskGui::draw_resize(NodeView * fw) {
         ed::DeselectNode(resize_id);
     }
 
-    const float RESIZE_PADDING = fw->p_resizePadding.getValue();
+    const float RESIZE_PADDING = fw->get_resizePadding();
 
     ed::SetNodePosition(resize_id, ed::GetNodePosition(getId())+ ImVec2(-RESIZE_PADDING,-RESIZE_PADDING)*0.5);
 

@@ -14,7 +14,7 @@ public:
 
     ContextSelection();
 
-    void draw(NodeView *) override;
+    void draw() override;
 
 //    const std::string & getCid() const { return m_context_id; }
 
@@ -26,10 +26,10 @@ public:
 
     const char * name() const override { return "Context"; }
 
-    void preDraw(NodeView * ) override;
+    void preDraw() override;
 //    void showTabs(NodeView * );
 
-    void postDraw(NodeView * ) override;
+    void postDraw() override;
 
 private:
 

@@ -29,7 +29,7 @@ public:
 
     NavigationMenu();
 
-    void draw(NodeView *);
+    void draw();
 
     const char * name() const override { return "Navigation"; }
 

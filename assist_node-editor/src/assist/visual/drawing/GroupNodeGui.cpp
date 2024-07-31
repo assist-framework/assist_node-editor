@@ -194,8 +194,10 @@ void GroupNodeGui::draw_resize(NodeView * fw) {
     ImVec2 size_resize(w ,h );
 
     auto drawList  = ImGui::GetWindowDrawList();
-    drawList->AddRectFilled(posHeader,posHeader + size_resize,ImColor(20, 20, 20, 80),fw->p_nodeRounding.getValue(),0);
-    drawList->AddRect(posHeader,posHeader + size_resize,ImColor(200, 200, 200, 200),fw->p_nodeRounding.getValue(),0,5);
+
+    auto& editorStyle = ed::GetStyle();
+    drawList->AddRectFilled(posHeader,posHeader + size_resize,ImColor(20, 20, 20, 80),editorStyle.NodeRounding,0);
+    drawList->AddRect(posHeader,posHeader + size_resize,ImColor(200, 200, 200, 200),editorStyle.NodeRounding,0,5);
 }
 
 void GroupNodeGui::show_nodes(NodeView * fw) {

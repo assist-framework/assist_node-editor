@@ -37,12 +37,12 @@ NodeLayout::NodeLayout()
 {}
 
 
-void NodeLayout::draw(NodeView * view) {
-    showGraphEdit(view);
+void NodeLayout::draw() {
+    showGraphEdit(getView());
     m_drawing = true;
 }
 
-void NodeLayout::postDraw(NodeView * view) {
+void NodeLayout::postDraw() {
 
     if (ed::GetSelectedObjectCount() == 0) {
         m_recompute_center = true;
@@ -66,7 +66,7 @@ void NodeLayout::postDraw(NodeView * view) {
             if (!nodegui) continue;
 
 
-            G+=nodegui->getPosition(view->getContextId());
+            G+=nodegui->getPosition(getView()->getContextId());
 
             auto sz = ed::GetNodeSize(node);
             if (sz.x>m_max_node_size_x) m_max_node_size_x = sz.x;
@@ -83,10 +83,10 @@ void NodeLayout::postDraw(NodeView * view) {
     ImVec2 p0(m_min_x,m_min_y);
     ImVec2 p1(m_max_x + m_max_node_size_x,m_max_y + m_max_node_size_y);
 
-    if (p0.x<view->getClipRect().Min.x) p0.x = view->getClipRect().Min.x;
-    if (p0.y<view->getClipRect().Min.y) p0.y = view->getClipRect().Min.y;
-    if (p1.x>view->getClipRect().Max.x) p1.x = view->getClipRect().Max.x;
-    if (p1.y>view->getClipRect().Max.y) p1.y = view->getClipRect().Max.x;
+    if (p0.x<getView()->getClipRect().Min.x) p0.x = getView()->getClipRect().Min.x;
+    if (p0.y<getView()->getClipRect().Min.y) p0.y = getView()->getClipRect().Min.y;
+    if (p1.x>getView()->getClipRect().Max.x) p1.x = getView()->getClipRect().Max.x;
+    if (p1.y>getView()->getClipRect().Max.y) p1.y = getView()->getClipRect().Max.x;
 
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     draw_list->AddRect(p0, p1, IM_COL32(90, 90, 120, 255),1.0,0,5.0);

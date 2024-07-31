@@ -47,24 +47,24 @@ class NodeView : public BaseCustomGUI {
 
 public:
 
-    Params<Vec4f> p_task_color;
-    Params<Vec4f> p_data_color;
-    Params<Vec4f> p_group_color;
+//    Params<Vec4f> p_task_color;
+//    Params<Vec4f> p_data_color;
+//    Params<Vec4f> p_group_color;
     Params <ImRect> d_viewLocation;
-    Params <float> p_resizePadding;
-    Params <float> p_nodeRounding;
-    Params <float> p_borderWidth;
-    Params <float> p_selectionWidth;
+//    Params <float> p_resizePadding;
+//    Params <float> p_nodeRounding;
+//    Params <float> p_borderWidth;
+//    Params <float> p_selectionWidth;
 
     NodeView()
-    : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
-    , p_data_color(initParams(&p_data_color,Vec4f(0.4, 0.08, 0.08, 0.9), "data_color","Data color"))
-    , p_group_color(initParams(&p_group_color,Vec4f(0.18, 0.4, 0.08, 0.9), "group_color","Data color"))
-    , d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
-    , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
-    , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
-    , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
-    , p_selectionWidth(initParams(&p_selectionWidth, 3.0f, "selectionWidth", "Resize padding"))
+//    : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
+//    , p_data_color(initParams(&p_data_color,Vec4f(0.4, 0.08, 0.08, 0.9), "data_color","Data color"))
+//    , p_group_color(initParams(&p_group_color,Vec4f(0.18, 0.4, 0.08, 0.9), "group_color","Data color"))
+    : d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
+//    , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
+//    , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
+//    , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
+//    , p_selectionWidth(initParams(&p_selectionWidth, 3.0f, "selectionWidth", "Resize padding"))
     , m_context_id("")
     , m_reset_view_later(0)
     , m_save_view(true)
@@ -73,6 +73,7 @@ public:
     , m_show_tasks(true)
     , m_show_widget(true)
     , m_show_flow(true)
+    , m_menu(this)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -91,6 +92,11 @@ public:
         auto& editorStyle = ed::GetStyle();
         editorStyle.Colors[ed::StyleColor_NodeBg] = ImVec4(0,0,0,0);
         editorStyle.FlowDuration = 0.1;
+
+        m_task_color = Vec4f(0.15,0.15,0.15, 0.9);
+        m_data_color = Vec4f(0.4, 0.08, 0.08, 0.9);
+        m_group_color = Vec4f(0.18, 0.4, 0.08, 0.9);
+        m_resizePadding = 4.0f;
     }
 
     ~NodeView()
@@ -435,9 +441,9 @@ public:
             if (it!=node_editor->getTagColors().cend()) return it->second;
         }
 
-        if (dynamic_cast<DataNodeGui*>(nodegui)) return p_data_color.getValue();
-        else if (dynamic_cast<NodeTaskGui*>(nodegui)) return p_task_color.getValue();
-        else if (dynamic_cast<GroupNodeGui*>(nodegui)) return p_group_color.getValue();
+        if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
+        else if (dynamic_cast<NodeTaskGui*>(nodegui)) return m_task_color;
+        else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
 
         return Vec4f(0,0,0,255);
     }
@@ -630,13 +636,13 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        m_menu.draw_menu(this);
+        m_menu.draw_menu();
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
         auto posTab = ImGui::GetCursorPos();
 
-        m_menu.preDraw(this);
+        m_menu.preDraw();
 
         auto posNow = ImGui::GetCursorPos();
         if (m_show_widget)
@@ -670,11 +676,11 @@ public:
 
             mouseClickPorts();
             menuDelete();
-            m_menu.drawInNodeED(this);
+            m_menu.drawInNodeED();
         ed::End();
 
         m_insight.draw(this);
-        m_menu.postDraw(this);
+        m_menu.postDraw();
 
         processActions();
         testKeys();        
@@ -791,6 +797,10 @@ public:
     bool & get_show_signals() { return m_show_signals; }
     bool & get_show_tasks() { return m_show_tasks; }
     bool & get_show_widget() { return m_show_widget; }
+    Vec4f & get_task_color() { return m_task_color; }
+    Vec4f & get_data_color() { return m_data_color; }
+    Vec4f & get_group_color() { return m_group_color; }
+    float & get_resizePadding() { return m_resizePadding; }
 
 private:
     GuiPinData * m_startLinkPin;
@@ -807,6 +817,12 @@ private:
     bool m_show_tasks;
     bool m_show_widget;
     bool m_show_flow;
+
+    Vec4f m_task_color;
+    Vec4f m_data_color;
+    Vec4f m_group_color;
+
+    float m_resizePadding;
 
     MenuNodeView m_menu;
     NodeInsight m_insight;

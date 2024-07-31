@@ -76,13 +76,13 @@ void NavigationMenu::showGroup(NodeView * view, core::GroupNode::SPtr node, cons
     }
 }
 
-void NavigationMenu::draw(NodeView * view) {
-        ImGui::Checkbox("Save view",&view->get_save_view());ImGui::SameLine();
-        ImGui::Checkbox("Show Flow",&view->get_show_flow());
-        ImGui::Checkbox("Show Signals",&view->get_show_signals());ImGui::SameLine();
-        ImGui::Checkbox("Show Data",&view->get_show_data_links());
-        ImGui::Checkbox("Show Tasks",&view->get_show_tasks());ImGui::SameLine();
-        ImGui::Checkbox("Show Widget",&view->get_show_widget());
+void NavigationMenu::draw() {
+        ImGui::Checkbox("Save view",&getView()->get_save_view());ImGui::SameLine();
+        ImGui::Checkbox("Show Flow",&getView()->get_show_flow());
+        ImGui::Checkbox("Show Signals",&getView()->get_show_signals());ImGui::SameLine();
+        ImGui::Checkbox("Show Data",&getView()->get_show_data_links());
+        ImGui::Checkbox("Show Tasks",&getView()->get_show_tasks());ImGui::SameLine();
+        ImGui::Checkbox("Show Widget",&getView()->get_show_widget());
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();
@@ -118,13 +118,13 @@ void NavigationMenu::draw(NodeView * view) {
 
         for (auto it = root->getGroups().cbegin(); it != root->getGroups().cend(); ++it) {
             if ((*it)->getGroupId()) continue;
-            showGroup(view,*it,filter,fit_to_new_selection);
+            showGroup(getView(),*it,filter,fit_to_new_selection);
         }
 
         if (ImGui::TreeNode("Data")) {
             for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
                 if ((*it)->getGroupId()) continue;
-                showNode(view,*it,filter,fit_to_new_selection);
+                showNode(getView(),*it,filter,fit_to_new_selection);
             }
             ImGui::TreePop();
         }
@@ -132,7 +132,7 @@ void NavigationMenu::draw(NodeView * view) {
         if (ImGui::TreeNode("Tasks")) {
             for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
                 if ((*it)->getGroupId()) continue;
-                showNode(view,*it,filter,fit_to_new_selection);
+                showNode(getView(),*it,filter,fit_to_new_selection);
             }
             ImGui::TreePop();
         }
