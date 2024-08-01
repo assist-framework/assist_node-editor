@@ -18,12 +18,6 @@ public:
 
     virtual core::BaseConnectable::WPtr getBaseConnectable(bool type) = 0;
 
-//    virtual bool canConnect(bool type, Connectable * c) = 0;
-
-//    virtual void connect(bool type, Connectable * c) = 0;
-
-//    virtual void disconnect(bool type, Connectable * c) = 0;
-
     bool canConnect(bool type,Connectable * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return false;
@@ -46,22 +40,11 @@ public:
 
         if (type) return owner->delInput(c->getBaseConnectable(false).lock().get());
         else return owner->delOutput(c->getBaseConnectable(true).lock().get());
-
-//        if (type) {
-//            auto owner = m_owner.lock();
-//            if(!owner) return ;
-//            auto d = c->getBaseConnectable(!type).lock();
-
-//            if (d) owner->disconnect(d.get());
-//        } else {
-////            if (c->canHandleConnection())
-////                c->disconnect(!type, this);
-//        }
     }
 
     virtual void getLinks(std::vector<LinkGui*> & links) = 0;
 
-    virtual unsigned getNbEvent() const { return 0; }
+    void update_event(LinkGui * link);
 };
 
 class GuiPinData : public core::InternalDataContainer::InternalData {
@@ -106,8 +89,6 @@ public:
     virtual bool type() = 0; // true input / false output
 
     inline BaseNodeGui * getOwnerNode() { return m_owner_node; }
-
-    inline unsigned getNbEvent() const { return m_owner->getNbEvent(); }
 
 protected:
     ed::PinId m_ID;
@@ -234,8 +215,8 @@ public:
     : m_linkID(this)
     , m_in(PinIn::WPtr())
     , m_out(PinOut::WPtr())
-    , m_in_last_event(0)
-    , m_out_last_event(0) {}
+    , m_in_flow(0)
+    , m_out_flow(0) {}
 
     void draw_link(NodeView * fw);
 
@@ -275,6 +256,10 @@ public:
 
     ed::LinkId getId() { return m_linkID; }
 
+    void update_in_event(unsigned ev) { m_in_flow = ev; }
+
+    void update_out_event(unsigned ev) { m_out_flow = ev; }
+
 private:
     char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
     char m_dst_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
@@ -282,8 +267,8 @@ private:
     ed::LinkId m_linkID;
     PinIn::WPtr m_in;
     PinOut::WPtr m_out;
-    unsigned m_in_last_event;
-    unsigned m_out_last_event;
+    unsigned m_in_flow;
+    unsigned m_out_flow;
 };
 
 class NodePinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
@@ -350,6 +335,7 @@ public :
     }
 
     virtual std::string getInternalDataName() { return "NodePinGui"; }
+
 
 private:
    std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;
@@ -468,16 +454,6 @@ public:
 
     core::BaseConnectable* getOwner() override {
         return m_owner.lock().get();
-    }
-
-    unsigned getNbEvent() const override {
-        auto s = m_owner.lock();
-        if (s == NULL) return 0;
-        unsigned res = 0;
-        for (auto it=s->getOutputSignals().cbegin();it!=s->getOutputSignals().cend();it++) {
-            res += (*it)->getNbEvent();
-        }
-        return res;
     }
 
 private:
@@ -718,12 +694,6 @@ public:
 
     core::BaseConnectable* getOwner() override {
         return m_owner.lock().get();
-    }
-
-    unsigned getNbEvent() const override {
-        auto s = m_owner.lock();
-        if (s == NULL) return 0;
-        return s->getNbEvent();
     }
 
 private:

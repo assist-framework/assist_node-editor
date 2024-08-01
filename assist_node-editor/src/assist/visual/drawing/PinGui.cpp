@@ -7,6 +7,63 @@
 
 namespace assist::visual {
 
+void Connectable::update_event(LinkGui * link) {
+//        auto s = getOwner();
+//        if (s == NULL) return;
+
+    if (link->getPinIn()->getOwner() == this) {
+        core::BaseConnectable * in = getBaseConnectable(true).lock().get();
+        core::BaseConnectable * out = link->getPinOut()->getOwner()->getBaseConnectable(false).lock().get();
+
+
+        link->update_in_event(in->getNbEvent(out));
+        link->update_out_event(out->getNbEvent(in));
+
+//        std::vector<core::BaseConnectable *> _in;
+//        std::vector<core::BaseConnectable *> _out;
+//        in->getInputs(_in);
+//        out->getOutputs(_out);
+
+//        for (unsigned i=0;i<_in.size();i++) {
+//            if (_in[i] == out) {
+//                link->update_in_event(in->getNbEvent(out));
+//            }
+//        }
+
+//        for (unsigned i=0;i<_out.size();i++) {
+//            if (_out[i] == in) {
+//                link->update_in_event(out->getNbEvent(in));
+//            }
+//        }
+
+    }
+
+    if (link->getPinOut()->getOwner() == this) {
+        core::BaseConnectable * in = link->getPinIn()->getOwner()->getBaseConnectable(true).lock().get();
+        core::BaseConnectable * out = getBaseConnectable(false).lock().get();
+
+        link->update_in_event(in->getNbEvent(out));
+        link->update_out_event(out->getNbEvent(in));
+
+//        std::vector<core::BaseConnectable *> _in;
+//        std::vector<core::BaseConnectable *> _out;
+
+//        in->getInputs(_in);
+//        out->getOutputs(_out);
+
+//        for (unsigned i=0;i<_in.size();i++) {
+//            if (_in[i] == out) {
+//                link->update_out_event(out->getNbEvent(in));
+//            }
+//        }
+
+//        for (unsigned i=0;i<_out.size();i++) {
+//            if (_out[i] == in) {
+//                link->update_in_event(in->getNbEvent(out));
+//            }
+//        }
+    }
+}
 
 inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     int type = type_info.hash_code();
@@ -111,15 +168,14 @@ void LinkGui::draw_link(NodeView * fw) {
     }
 
     if (fw->get_show_flow()) {
-        if (m_in_last_event != pin_in->getNbEvent()) {
-            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Forward);
-            m_in_last_event = pin_in->getNbEvent();
-        }
+        unsigned prev_in =  m_in_flow;
+        unsigned prev_out =  m_out_flow;
 
-        if (m_out_last_event != pin_out->getNbEvent()) {
-            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
-            m_out_last_event = pin_out->getNbEvent();
-        }
+        pin_in->getOwner()->update_event(this);
+        pin_out->getOwner()->update_event(this);
+
+        if (m_in_flow != prev_in) ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
+        if (m_out_flow != prev_out) ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
     }
 }
 
