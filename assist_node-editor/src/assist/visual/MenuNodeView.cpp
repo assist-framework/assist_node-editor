@@ -16,7 +16,7 @@ int MenuNodeView::addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f
 MenuNodeView::MenuNodeView(NodeView * owner)
 : m_owner(owner)
 , m_leftPaneWidth(200)
-, m_loaded(NULL)
+, m_shareLoad(NULL)
 {}
 
 void MenuNodeView::preDraw() {
@@ -52,6 +52,7 @@ void MenuNodeView::draw_menu() {
         if (menu == m_menu.cend()) {
             auto menu = it->second();
             menu->m_menu = this;
+            initFromXml(menu.get());
             m_menu[it->first] = menu;
         }
     }
