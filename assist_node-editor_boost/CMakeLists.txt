@@ -27,5 +27,4 @@ target_link_libraries(${PROJECT_NAME}
                       ${Boost_LIBRARIES}
 )
 
-                      
-create_package()
+assist_create_plugin(${PROJECT_NAME})
