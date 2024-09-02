@@ -28,5 +28,5 @@ target_link_libraries(${PROJECT_NAME}
                       imgui-node-editor
 )
                       
-assist_create_autoload(${PROJECT_NAME} assist_imgui)
+assist_create_plugin(${PROJECT_NAME} assist_imgui)
             
