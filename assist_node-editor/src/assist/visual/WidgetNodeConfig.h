@@ -77,17 +77,23 @@ private:
         }
 
         if (ImGui::Button(params->getName().c_str())) {
-            if (params->hasFlag(core::BaseParameter::NO_SAVE)) {
-                if (params->hasFlag(core::BaseParameter::SAVE_XML)) {
-                    params->delFlag(core::BaseParameter::NO_SAVE);
-                    params->delFlag(core::BaseParameter::SAVE_XML);
-                } else {
-                    params->addFlag(core::BaseParameter::SAVE_XML);
-                }
-            } else {
-                params->delFlag(core::BaseParameter::SAVE_XML);
-                params->addFlag(core::BaseParameter::NO_SAVE);
+            // if (params->hasFlag(core::BaseParameter::NO_SAVE)) {
+            //     if (params->hasFlag(core::BaseParameter::SAVE_XML)) {
+            //         params->delFlag(core::BaseParameter::NO_SAVE);
+            //         params->delFlag(core::BaseParameter::SAVE_XML);
+            //     } else {
+            //         params->addFlag(core::BaseParameter::SAVE_XML);
+            //     }
+            // } else {
+            //     params->delFlag(core::BaseParameter::SAVE_XML);
+            //     params->addFlag(core::BaseParameter::NO_SAVE);
+            // }
+            BaseWidget::SPtr widget = WidgetFactory::getFactory()->create(params);
+            if (widget) {
+                auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+                backend->getActiveWindow()->addPopupWidget(widget,node->getName() + ":" + params->getName());
             }
+
         }
     //    ImGui::Text("%s",params->getName().c_str());
 
@@ -102,14 +108,14 @@ private:
                 params->internalData().get_or_create<ParamExportOut>();
         }
 
-        ImGui::SameLine();
-        if (ImGui::Button("[]")) {
-            BaseWidget::SPtr widget = WidgetFactory::getFactory()->create(params);
-            if (widget) {
-                auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-                backend->getActiveWindow()->addPopupWidget(widget,node->getName() + ":" + params->getName());
-            }
-        }
+        // ImGui::SameLine();
+        // if (ImGui::Button("[]")) {
+        //     BaseWidget::SPtr widget = WidgetFactory::getFactory()->create(params);
+        //     if (widget) {
+        //         auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+        //         backend->getActiveWindow()->addPopupWidget(widget,node->getName() + ":" + params->getName());
+        //     }
+        // }
 
         ImGui::Separator();
 
