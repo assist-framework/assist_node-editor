@@ -12,11 +12,11 @@ public:
     StyleEditor()
     {}
 
-    void draw() {
+    void draw(NodeView * view) {
         auto& editorStyle = ed::GetStyle();
-//        editorStyle.NodeRounding = getView()->p_nodeRounding.getValue();
-//        editorStyle.NodeBorderWidth = getView()->p_borderWidth.getValue();
-//        editorStyle.SelectedNodeBorderWidth = getView()->p_selectionWidth.getValue();
+//        editorStyle.NodeRounding = view->p_nodeRounding.getValue();
+//        editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();
+//        editorStyle.SelectedNodeBorderWidth = view->p_selectionWidth.getValue();
 
         ImGui::TextUnformatted("Values");
 
@@ -25,10 +25,10 @@ public:
 
         ImGui::Spacing();
 
-        ImGui::ColorEdit4("Task Color", getView()->get_task_color().data());
-        ImGui::ColorEdit4("Data Color", getView()->get_data_color().data());
-        ImGui::ColorEdit4("Group Color", getView()->get_group_color().data());
-        ImGui::DragFloat("Resize Padding", &getView()->get_resizePadding(), 0.1f, 0.0f, 40.0f);
+        ImGui::ColorEdit4("Task Color", view->get_task_color().data());
+        ImGui::ColorEdit4("Data Color", view->get_data_color().data());
+        ImGui::ColorEdit4("Group Color", view->get_group_color().data());
+        ImGui::DragFloat("Resize Padding", &view->get_resizePadding(), 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Node Rounding", &editorStyle.NodeRounding, 0.1f, 0.0f, 40.0f);
         ImGui::DragFloat("Border Width", &editorStyle.NodeBorderWidth, 0.02f, 0.0f, 15.0f);
 

@@ -15,7 +15,7 @@ public:
 
     TagEditor();
 
-    void draw();
+    void draw(NodeView * view);
 
     const char * name() const override { return "Tag"; }
 

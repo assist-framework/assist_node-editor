@@ -20,16 +20,16 @@ public:
     typedef std::shared_ptr<BaseMenuNodeEditor> SPtr;
 
     //during menu draw
-    virtual void draw() = 0;
+    virtual void draw(NodeView * ) = 0;
 
     //During Node Editor
-    virtual void preDraw() {}
+    virtual void preDraw(NodeView * ) {}
 
     //During Node Editor
-    virtual void drawInNodeED() {}
+    virtual void drawInNodeED(NodeView * ) {}
 
     //During Node Editor
-    virtual void postDraw() {}
+    virtual void postDraw(NodeView * ) {}
 
     virtual const char * name() const = 0;
 
@@ -39,8 +39,6 @@ public:
 
     virtual void saveToXml(core::helper::TreeElement::SPtr ) {}
 
-    NodeView * getView();
-
 protected:
     MenuNodeView * m_menu;
 };
@@ -48,15 +46,15 @@ protected:
 class MenuNodeView {
 public:
 
-    MenuNodeView(NodeView * owner);
+    MenuNodeView();
 
-    void draw_menu();
+    void draw_menu(NodeView * v);
 
-    void preDraw();
+    void preDraw(NodeView * v);
 
-    void drawInNodeED();
+    void drawInNodeED(NodeView * v);
 
-    void postDraw();
+    void postDraw(NodeView * v);
 
     template<class T>
     static inline int addMenu(int id = typeid(T).hash_code()) {
@@ -104,15 +102,12 @@ public:
 
     float getWidth() { return m_leftPaneWidth; }
 
-    inline NodeView * getView() { return m_owner; }
-
 private:
-    NodeView * m_owner;
     float m_leftPaneWidth,m_rightPaneWidth;
     core::helper::TreeElement::SPtr m_shareLoad;
     std::map<size_t,BaseMenuNodeEditor::SPtr> m_menu;
 
-    void ShowMenu();
+    void ShowMenu(NodeView *v);
 
     static int addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f);
 

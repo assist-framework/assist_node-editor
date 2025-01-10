@@ -8,7 +8,7 @@ ContextSelection::ContextSelection()
 , m_context_changed(false)
 {}
 
-void ContextSelection::preDraw() {
+void ContextSelection::preDraw(NodeView * view) {
     std::set<std::string> non_empty_context;
     for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
         DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
@@ -22,7 +22,7 @@ void ContextSelection::preDraw() {
         gui->getActiveContexts(non_empty_context);
     }
 
-    non_empty_context.insert(getView()->getContextId());
+    non_empty_context.insert(view->getContextId());
 
     if (non_empty_context.size()>1) {
         ImGui::BeginTabBar("NeedViewContext",ImGuiTabBarFlags_Reorderable);
@@ -30,12 +30,12 @@ void ContextSelection::preDraw() {
         for (auto it = non_empty_context.cbegin(); it != non_empty_context.cend(); ++it) {
             std::string ss = (*it).empty() ? "Main" : *it;
 
-            int flag = (getView()->getContextId()==*it) ? ImGuiTabItemFlags_SetSelected : 0;
+            int flag = (view->getContextId()==*it) ? ImGuiTabItemFlags_SetSelected : 0;
             if (ImGui::BeginTabItem(ss.c_str(),NULL,flag)) {
                 ImGui::EndTabItem();
             }
 
-            if (ImGui::IsItemClicked()) getView()->setCid(*it);
+            if (ImGui::IsItemClicked()) view->setCid(*it);
         }
 
         ImGui::EndTabBar();
@@ -43,7 +43,7 @@ void ContextSelection::preDraw() {
 
 }
 
-void ContextSelection::draw() {
+void ContextSelection::draw(NodeView * view) {
     m_context_changed = false;
 
 //        ImGui::BeginChild("Selection", ImVec2(0, 0),true );
@@ -58,7 +58,7 @@ void ContextSelection::draw() {
 //    int cid = m_context_id;
 
     if (! m_edited)
-        strncpy(m_buffer,getView()->getContextId().c_str(),255);
+        strncpy(m_buffer,view->getContextId().c_str(),255);
 
     if (ImGui::InputText("Context",m_buffer,255)) {
         m_edited = true;
@@ -72,20 +72,20 @@ void ContextSelection::draw() {
     ImGui::Separator();
 
     bool same_line = false;
-    if (m_edited && !getView()->getContextId().empty()) {
+    if (m_edited && !view->getContextId().empty()) {
         if (ImGui::Button("Rename")) {
             for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
                 core::BaseNode::SPtr tn = *it;
 
                 BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
                 if (!nodegui) continue;
-                bool b = nodegui->isInContext(getView()->getContextId());
+                bool b = nodegui->isInContext(view->getContextId());
                 if (! b) continue;
 
-                nodegui->moveToContext(getView()->getContextId(),m_buffer);
+                nodegui->moveToContext(view->getContextId(),m_buffer);
             }
 
-            getView()->setCid(m_buffer);
+            view->setCid(m_buffer);
         }
         same_line=true;
     }
@@ -100,17 +100,17 @@ void ContextSelection::draw() {
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
-                nodegui->addToContext(getView()->getContextId(),m_buffer);
+                nodegui->addToContext(view->getContextId(),m_buffer);
             }
 
-            getView()->setCid(m_buffer);
+            view->setCid(m_buffer);
         }
         same_line = true;
     } else {
         ImGui::Text("Select a node to associate to the context");
     }
 
-    if (selectedNodes.size() && !getView()->getContextId().empty()) {
+    if (selectedNodes.size() && !view->getContextId().empty()) {
         if (same_line) ImGui::SameLine();
         if (ImGui::Button("Remove selection")) {
             for(auto node: selectedNodes) {
@@ -119,13 +119,13 @@ void ContextSelection::draw() {
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
-                nodegui->delToContext(getView()->getContextId());
+                nodegui->delToContext(view->getContextId());
             }
         }
         same_line = true;
     }
 
-    if (! getView()->getContextId().empty()) {
+    if (! view->getContextId().empty()) {
         if (same_line) ImGui::Separator();
 
         for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
@@ -133,14 +133,14 @@ void ContextSelection::draw() {
 
             BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
-            bool b = nodegui->isInContext(getView()->getContextId());
+            bool b = nodegui->isInContext(view->getContextId());
             if (! b) continue;
 
             ImGui::PushID(nodegui.get());
             std::stringstream ss;
             ss << "##" << nodegui;
             if (ImGui::Checkbox(ss.str().c_str(), &b)) {
-                nodegui->delToContext(getView()->getContextId());
+                nodegui->delToContext(view->getContextId());
             }
 
             ImGui::SameLine();
@@ -158,7 +158,7 @@ void ContextSelection::draw() {
             BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
 
-            bool b = nodegui->isInContext(getView()->getContextId());
+            bool b = nodegui->isInContext(view->getContextId());
             if (b) continue;
 
             core::BaseNode::SPtr basenode = nodegui->getNode().lock();
@@ -168,7 +168,7 @@ void ContextSelection::draw() {
             std::stringstream ss;
             ss << "##" << nodegui;
             if (ImGui::Checkbox(ss.str().c_str(), &b)) {
-                nodegui->addToContext(std::string(""),getView()->getContextId());
+                nodegui->addToContext(std::string(""),view->getContextId());
             }
 
             ImGui::SameLine();
@@ -184,7 +184,7 @@ void ContextSelection::draw() {
 
             BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
-            bool b = nodegui->isInContext(getView()->getContextId());
+            bool b = nodegui->isInContext(view->getContextId());
             if (b) continue;
             if (ed::IsNodeSelected(nodegui->getId())) continue;
 
@@ -192,7 +192,7 @@ void ContextSelection::draw() {
             std::stringstream ss;
             ss << "##" << nodegui;
             if (ImGui::Checkbox(ss.str().c_str(), &b)) {
-                nodegui->addToContext(std::string(""),getView()->getContextId());
+                nodegui->addToContext(std::string(""),view->getContextId());
             }
 
             ImGui::SameLine();
@@ -214,7 +214,7 @@ void ContextSelection::draw() {
     }
 }
 
-void ContextSelection::postDraw() {
+void ContextSelection::postDraw(NodeView * view) {
     if (m_context_changed) {
         std::vector<ed::NodeId> selectedNodes;
         selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -230,7 +230,7 @@ void ContextSelection::postDraw() {
             BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
             if (!nodegui) continue;
 
-            if (nodegui->isInContext(getView()->getContextId())) empty_selection = false;
+            if (nodegui->isInContext(view->getContextId())) empty_selection = false;
 //            else deselect.push_back(nodegui);
         }
 

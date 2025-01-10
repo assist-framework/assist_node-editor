@@ -8,7 +8,7 @@ namespace assist::visual::menu {
 class SelectionMenu : public BaseMenuNodeEditor {
 public:
 
-    void draw();
+    void draw(NodeView * );
 
     const char * name() const override { return "Selection"; }
 };

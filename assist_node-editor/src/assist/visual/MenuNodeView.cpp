@@ -6,44 +6,41 @@ namespace assist::visual {
 
 static std::map<size_t,std::function<BaseMenuNodeEditor::SPtr()> > s_menu_creator;
 
-NodeView * BaseMenuNodeEditor::getView() { return m_menu->getView(); }
-
 int MenuNodeView::addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f) {
     s_menu_creator[id] = f;
     return s_menu_creator.size();
 }
 
-MenuNodeView::MenuNodeView(NodeView * owner)
-: m_owner(owner)
-, m_leftPaneWidth(200)
+MenuNodeView::MenuNodeView()
+: m_leftPaneWidth(200)
 , m_shareLoad(NULL)
 {}
 
-void MenuNodeView::preDraw() {
+void MenuNodeView::preDraw(NodeView * v) {
 //    m_contextSelection.showTabs(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
-        it->second->preDraw();
+        it->second->preDraw(v);
     }
 }
 
-void MenuNodeView::drawInNodeED() {
+void MenuNodeView::drawInNodeED(NodeView * v) {
 //    if (m_showGraphEdit)
 //        m_nodeLayout.node_draw(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
-        it->second->drawInNodeED();
+        it->second->drawInNodeED(v);
     }
 }
 
-void MenuNodeView::postDraw() {
+void MenuNodeView::postDraw(NodeView * v) {
 //    m_node_insight.draw(v);
 //    m_contextSelection.postDrawContextSelection(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
-        it->second->postDraw();
+        it->second->postDraw(v);
     }
 
 }
 
-void MenuNodeView::draw_menu() {
+void MenuNodeView::draw_menu(NodeView * v) {
     if (m_leftPaneWidth<MINIMUM_SPLITTER_WIDTH) return;
 
     //sync menu with factory
@@ -62,18 +59,18 @@ void MenuNodeView::draw_menu() {
     Splitter("##Splitter", true, 4.0f, &m_leftPaneWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
 
     ImGui::BeginChild("MenuNodeViewSelection", ImVec2(m_leftPaneWidth, 0), false);
-    ShowMenu();
+    ShowMenu(v);
     ImGui::EndChild();
 
     ImGui::SameLine();
 }
 
-void MenuNodeView::ShowMenu() {
+void MenuNodeView::ShowMenu(NodeView * v) {
     ImGui::BeginTabBar("NodeviewMenuBar",ImGuiTabBarFlags_Reorderable);    
 
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
         if (ImGui::BeginTabItem(it->second->name())) {
-            it->second->draw();
+            it->second->draw(v);
             ImGui::EndTabItem();
         }
     }

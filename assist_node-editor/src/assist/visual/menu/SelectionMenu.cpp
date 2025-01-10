@@ -4,7 +4,7 @@
 
 namespace assist::visual::menu {
 
-void SelectionMenu::draw() {
+void SelectionMenu::draw(NodeView * ) {
     std::vector<ed::NodeId> selectedNodes;
     selectedNodes.resize(ed::GetSelectedObjectCount());
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));

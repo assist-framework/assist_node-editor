@@ -73,7 +73,6 @@ public:
     , m_show_tasks(true)
     , m_show_widget(true)
     , m_show_flow(true)
-    , m_menu(this)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -636,13 +635,13 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        m_menu.draw_menu();
+        m_menu.draw_menu(this);
 
         ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
 
         auto posTab = ImGui::GetCursorPos();
 
-        m_menu.preDraw();
+        m_menu.preDraw(this);
 
         auto posNow = ImGui::GetCursorPos();
         if (m_show_widget)
@@ -676,11 +675,11 @@ public:
 
             mouseClickPorts();
             menuDelete();
-            m_menu.drawInNodeED();
+            m_menu.drawInNodeED(this);
         ed::End();
 
         m_insight.draw(this);
-        m_menu.postDraw();
+        m_menu.postDraw(this);
 
         processActions();
         testKeys();        

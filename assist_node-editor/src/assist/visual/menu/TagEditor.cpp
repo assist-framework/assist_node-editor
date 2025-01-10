@@ -9,7 +9,7 @@ TagEditor::TagEditor()
     memset(m_buf,0,256);
 }
 
-void TagEditor::draw() {
+void TagEditor::draw(NodeView *) {
     if (ImGui::InputText("Tag Name",m_buf,256,ImGuiInputTextFlags_EnterReturnsTrue)) {
         std::string tag(m_buf);
         auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();

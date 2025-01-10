@@ -12,13 +12,13 @@ public:
 
     NodeLayout();
 
-    void draw() override;
+    void draw(NodeView * view) override;
 
     void showGraphEdit(NodeView *);
 
     void doGraphPlanar(NodeView *);
 
-    void postDraw() override;
+    void postDraw(NodeView * view) override;
 
     const char * name() const override { return "layout"; }
 
