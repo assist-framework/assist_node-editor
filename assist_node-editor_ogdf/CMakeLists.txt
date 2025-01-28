@@ -29,6 +29,7 @@ file(GLOB_RECURSE SOURCE_FILES
 find_package(assist_node-editor REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
+target_compile_options(${PROJECT_NAME} PRIVATE -w) #Disable warnings
            
 target_link_libraries(${PROJECT_NAME} PUBLIC
                       assist_core
