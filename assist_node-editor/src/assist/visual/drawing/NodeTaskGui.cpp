@@ -235,6 +235,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             core::LocalTask* task = node->getTasks()[t].get();
             double name_size = ImGui::CalcTextSize(task->getName().c_str()).x;
 
+            ImGuiID id = (long) task;
+            ImGui::PushID(id);
             bool selected = false;
             ImGui::SetCursorPosX(node_param.cursor_position[0]);
             ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
@@ -245,6 +247,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
                 ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName().c_str());
             else
                 ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName().c_str());
+            ImGui::PopID();
         }
     }
 
