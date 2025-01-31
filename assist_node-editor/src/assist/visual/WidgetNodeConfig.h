@@ -22,7 +22,7 @@ public:
 
         if (core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node)) draw_task(task);
         else if (core::BaseDataNode::SPtr data = std::dynamic_pointer_cast<core::BaseDataNode>(node)) draw_data(data);
-        else if (core::GroupNode::SPtr data = std::dynamic_pointer_cast<core::GroupNode>(node)) draw_group(data);
+        else if (core::GroupNode::SPtr group = std::dynamic_pointer_cast<core::GroupNode>(node)) draw_group(group);
 
         ImGui::PopID();
     }
