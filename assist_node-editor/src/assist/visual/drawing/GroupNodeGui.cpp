@@ -115,17 +115,24 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 }
 
 void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
-    m_params[cid].position += t;
-
     auto node = m_node.lock();
     if (!node) return;
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-//    Vec2d t = Vec2d(pos.x,pos.y) - prev_pos;
 
+    auto & params = m_params[cid];
+    params.position += t;
+
+    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
     for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
         auto gui = BaseNodeGui::get_or_create((*it));
         if (gui==NULL) continue;
-        gui->translate(cid,t);
+
+        Vec2d translation = t;
+
+//        Vec2d pos = gui->getPosition(cid);
+//        if (pos[0]+t[0]<params.position[0]+10) translation[0] = 0;
+//        if (pos[1]+t[1]<params.position[1]+params.header_size[1]+10) translation[1] = 0;
+
+        gui->translate(cid,translation);
     }
 }
 
@@ -158,8 +165,8 @@ void GroupNodeGui::draw(NodeView * fw) {
 
     drawHeader(fw);
 
-    m_minimum_size = ImVec2(std::max(node_param.header_size[0],node_param.pin_size[0]),
-                                     node_param.header_size[1]+node_param.pin_size[1]);
+    m_minimum_size = Vec2d(std::max(node_param.header_size[0],node_param.pin_size[0]),
+                                    node_param.header_size[1]+node_param.pin_size[1]);
 
     if (! isExpanded())
         drawPins(fw);
@@ -212,24 +219,17 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
         auto gui = BaseNodeGui::get_or_create(*it);
         if (gui==NULL) continue;
 
-        if (fw->getContextId().empty() && !gui->hasParam(fw->getContextId())) {
+        if (!gui->hasParam(fw->getContextId())) {
             //Automatic created nodes !
-            auto it=m_params.find(fw->getContextId());
-            if (it!=m_params.cend()) {
-                gui->setPosition(fw->getContextId(),Vec2d(it->second.position[0]+10,
-                                                          it->second.position[1]+it->second.header_size[1]+10));
+            gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
+                                                      node_param.position[1]+node_param.header_size[1]+10));
 
-            }
         }
 
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
             auto pos = gui->getPosition(fw->getContextId());
-            if (pos[0] < node_param.position[0]) {
-                gui->setPosition(fw->getContextId(),node_param.position[0]+10,pos[1]);
-                pos[0] = node_param.position[0]+10;
-            }
-            if (pos[1] < node_param.position[1] + node_param.header_size[1]) gui->setPosition(fw->getContextId(),pos[0],node_param.position[1] + node_param.header_size[1]);
-
+            if (pos[0] < node_param.position[0]) gui->setPositionX(fw->getContextId(),node_param.position[0]+10);
+            if (pos[1] < node_param.position[1] + node_param.header_size[1]) gui->setPositionY(fw->getContextId(),node_param.position[1] + node_param.header_size[1]);
 
             ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(0,255,0,255));
             gui->draw(fw);
@@ -357,7 +357,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
         if ((*it)->type()) (*it)->draw(fw);
     }
-    float sx = ImGui::GetCursorPosY()-node_param.cursor_position[1];
+    double sx = ImGui::GetCursorPosY()-node_param.cursor_position[1];
 
     ImGui::SetCursorPosY(node_param.cursor_position[1] + node_param.header_size[1]);
 
@@ -367,7 +367,7 @@ void GroupNodeGui::drawPins(NodeView * fw) {
 
         if (! (*it)->type()) (*it)->draw(fw);
     }
-    float sy = ImGui::GetCursorPosY()-node_param.cursor_position[1];
+    double sy = ImGui::GetCursorPosY()-node_param.cursor_position[1];
 
     node_param.header_size[1] = std::max(std::max(sx,sy),m_minimum_size[1]);
 //    if (node_param.size[1]<m_minimum_size[1]) node_param.size[1]=m_minimum_size[1];

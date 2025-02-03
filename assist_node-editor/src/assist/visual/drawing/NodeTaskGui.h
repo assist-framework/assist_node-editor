@@ -63,7 +63,6 @@ private:
     core::TaskNode::WPtr m_node;
     float m_right_column;
     core::LocalTask * m_task_hovered;
-    ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<NodeTaskGui> m_resize;

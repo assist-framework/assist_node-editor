@@ -55,12 +55,12 @@ public:
 
     inline ed::NodeId getId() const { return m_ID; }
 
-    virtual Vec2d getSize(const std::string & cid) const {
-        if (isExpanded()) return BaseNodeGui::getSize(cid);
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return Vec2d();
-        return it->second.header_size;
-    }
+//    virtual Vec2d getSize(const std::string & cid) const {
+//        if (isExpanded()) return BaseNodeGui::getSize(cid);
+//        auto it = m_params.find(cid);
+//        if(it==m_params.cend()) return Vec2d();
+//        return it->second.header_size;
+//    }
 //    void saveToXml(core::helper::TreeElement::SPtr currXmlElem) override {
 ////        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
 ////            auto view_node = core::helper::TreeElement::create(getInternalDataName());
@@ -167,13 +167,7 @@ public:
 
 private:
     core::GroupNode::WPtr m_node;
-//    float m_right_column;
-    ImVec2 m_minimum_size;
-//    double m_click_time;
-//    bool m_resizing[4];
-//    bool m_expanded;
     ed::NodeId m_ID;
-//    ResizeAreaGui<GroupNodeGui> m_resize;
 
 protected:
 

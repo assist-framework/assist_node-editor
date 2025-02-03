@@ -204,7 +204,22 @@ public:
         ImGui::Separator();
     }
 
-    void compute_ogdf(NodeView * v) {
+    void compute_subnodes(size_t groupid, NodeView * v) {
+        std::vector<core::BaseNode::SPtr> local_nodes;
+
+        for (auto it = core::Context::getRootContext()->getNodes().cbegin(); it != core::Context::getRootContext()->getNodes().cend(); it++) {
+            std::shared_ptr<BaseNodeGui> gui = (*it)->internalData().get<BaseNodeGui>();
+            if (! gui) continue;
+            if (! gui->isInContext(v->getContextId())) continue;
+
+            if ((*it)->getGroupId() == groupid) {
+                if (GroupNodeGui::SPtr group = std::dynamic_pointer_cast<GroupNodeGui>(gui)) {
+                    compute_subnodes(group->getNodeId(),v);
+                }
+                local_nodes.push_back(*it);
+            }
+        }
+
         // Créer un graphe
         ogdf::Graph G;
 
@@ -214,8 +229,14 @@ public:
         std::map<BaseNodeGui*,ogdf::node> nodeDataMap;
         std::vector<LinkGui*> links;
 
+        // Valeurs initiales pour la boîte englobante
+        double minX = std::numeric_limits<double>::max();
+        double minY = std::numeric_limits<double>::max();
+        double maxX = std::numeric_limits<double>::lowest();
+        double maxY = std::numeric_limits<double>::lowest();
+
         // Associer les nœuds avec leurs positions et tailles initiales
-        for (auto it = core::Context::getRootContext()->getNodes().cbegin(); it != core::Context::getRootContext()->getNodes().cend(); it++) {
+        for (auto it = local_nodes.cbegin(); it != local_nodes.cend(); it++) {
             core::BaseNode::SPtr node = *it;
 
             auto ogdf_node = G.newNode();
@@ -223,41 +244,79 @@ public:
             std::shared_ptr<BaseNodeGui> gui = node->internalData().get<BaseNodeGui>();
             if (! gui) continue;
 
+            if (!gui->isInContext(v->getContextId())) continue;
+
             GA.x(ogdf_node) = gui->getPosition(v->getContextId())[0];  // Position X du nœud
             GA.y(ogdf_node) = gui->getPosition(v->getContextId())[1];  // Position Y du nœud
             GA.width(ogdf_node) = gui->getSize(v->getContextId())[0];  // Largeur du nœud
-            GA.height(ogdf_node) = gui->getSize(v->getContextId())[1];  // Hauteur du nœud
+            GA.height(ogdf_node) = gui->getSize(v->getContextId())[1]; // Hauteur du nœud
 
             gui->getLinks(links);
 
             nodeDataMap[gui.get()] = ogdf_node;
         }
 
-        for (unsigned i=0;i<links.size();i++) {
+        for (unsigned i = 0; i < links.size(); i++) {
+            if (links[i]->getPinIn() == NULL || links[i]->getPinOut() == NULL) continue;
+            if (links[i]->getPinIn()->getOwnerNode() == NULL || links[i]->getPinOut()->getOwnerNode() == NULL) continue;
+
             auto gui1 = links[i]->getPinIn()->getOwnerNode();
             auto gui2 = links[i]->getPinOut()->getOwnerNode();
 
             auto it1 = nodeDataMap.find(gui1);
             auto it2 = nodeDataMap.find(gui2);
 
-            if (it1 == nodeDataMap.cend()) continue;
-            if (it2 == nodeDataMap.cend()) continue;
+            if (it1 == nodeDataMap.cend() || it2 == nodeDataMap.cend()) continue;
 
             ogdf::node n1 = it1->second;
             ogdf::node n2 = it2->second;
 
-            // Créer des arêtes (connexions) entre les nœuds
-            G.newEdge(n1, n2);  // Connexion entre Node 1 et Node 2
+            // Créer des arêtes (connexions) entre les noeuds
+            G.newEdge(n1, n2);
         }
 
-        // Appliquer un algorithme de mise en page (par exemple, DavidsonHarelLayout)
-        m_layout->call(GA);  // Applique l'algorithme de mise en page sur le graphe
+        // Appliquer un algorithme de mise en page
+        m_layout->call(GA);
 
-        // Afficher les positions des nœuds après la mise en page
-        for (auto it = nodeDataMap.cbegin();it!=nodeDataMap.cend();it++) {
-            it->first->setPosition(v->getContextId(),Vec2d(GA.x(it->second),GA.y(it->second)));
+        // Calculer la boîte englobante après la mise en page
+        for (auto it = nodeDataMap.cbegin(); it != nodeDataMap.cend(); it++) {
+            double x = GA.x(it->second);
+            double y = GA.y(it->second);
+            double width = GA.width(it->second);
+            double height = GA.height(it->second);
+
+            minX = std::min(minX, x);
+            minY = std::min(minY, y);
+            maxX = std::max(maxX, x + width);
+            maxY = std::max(maxY, y + height);
+        }        
+
+        if (groupid) {
+            auto group = core::Context::getRootContext()->getGroup(groupid);
+            if (!group) return;
+
+            std::shared_ptr<BaseNodeGui> group_gui = group->internalData().get<BaseNodeGui>();
+            if (! group_gui) return;
+
+            std::cout << "GROUP = " << groupid << " nodesz = " << local_nodes.size() << " " << group->getName() << " bbox = " << Vec4d(minX, minY, maxX-minX, maxY-minY) << std::endl;
+            group_gui->setPosition(v->getContextId(), minX,minY);
+            group_gui->resize(v->getContextId(), maxX-minX,maxY-minY);
         }
-        std::cout << "FIN" << std::endl;
+
+        for (auto it = nodeDataMap.cbegin(); it != nodeDataMap.cend(); it++) {
+            double x = GA.x(it->second);
+            double y = GA.y(it->second);
+
+            Vec2d pos2d_ogdf(x, y);
+            Vec2d pos2d = it->first->getPosition(v->getContextId());
+
+//            std::cout << " --- --- -- GROUP = " << groupid << " " << it->first->getNode().lock()->getName() << " pos= " << it->first->getPosition(v->getContextId()) << " sz = " << it->first->getSize(v->getContextId()) << " to === " << pos2d << std::endl;
+            it->first->translate(v->getContextId(),pos2d_ogdf-pos2d);
+        }
+    }
+
+    void compute_ogdf(NodeView * v) {
+        compute_subnodes(0,v);
     }
 
     const char * name() const override { return "OGDF Layout"; }

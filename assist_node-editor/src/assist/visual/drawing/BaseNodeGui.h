@@ -77,6 +77,9 @@ public:
     bool isGrouped(const std::string & cid);
 
     void resize(const std::string & cid,double w,double h) {
+        if (w<m_minimum_size[0]) w = m_minimum_size[0];
+        if (h<m_minimum_size[1]) h = m_minimum_size[1];
+
         m_params[cid].size = Vec2d(w,h);
     }
 
@@ -86,21 +89,21 @@ public:
 
     inline double width(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return 0;
+        if(it==m_params.cend()) return m_minimum_size[0];
 
         return it->second.size[0];
     }
 
     inline double height(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return 0;
+        if(it==m_params.cend()) return m_minimum_size[1];
 
         return it->second.size[1];
     }
 
-    virtual Vec2d getSize(const std::string & cid) const {
+    inline Vec2d getSize(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return Vec2d();
+        if(it==m_params.cend()) return m_minimum_size;
         return it->second.size;
     }
 
@@ -108,6 +111,14 @@ public:
         auto it=m_params.find(cid);
         if (it==m_params.cend()) return Vec2d();
         return it->second.position;
+    }
+
+    inline void setPositionX(const std::string & cid,double x) {
+        m_params[cid].position[0] = x;
+    }
+
+    inline void setPositionY(const std::string & cid,double y) {
+        m_params[cid].position[1] = y;
     }
 
     virtual void setPosition(const std::string & cid,double x,double y) {
@@ -284,6 +295,7 @@ public:
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
+    Vec2d m_minimum_size;
 };
 
 template<class T>

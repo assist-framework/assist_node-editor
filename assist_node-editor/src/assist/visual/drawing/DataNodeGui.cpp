@@ -110,7 +110,7 @@ void DataNodeGui::draw(NodeView * fw) {
     if (node_param.size[0]<minimumSize[0]) node_param.size[0] = minimumSize[0];
     if (node_param.size[1]<minimumSize[1]) node_param.size[1] = minimumSize[1];
 
-    m_minimum_size = minimumSize;
+    m_minimum_size = Vec2d(minimumSize.x,minimumSize.y);
 
     double widget_width = node_param.size[0] - 20;
     double widget_height = node_param.size[1] - minimumSize.y - 12;
@@ -261,8 +261,8 @@ void DataNodeGui::draw_resize(NodeView * fw) {
 
     Vec2d size = getSize(fw->getContextId());
 
-    double w = std::max((float) size[0]+RESIZE_PADDING,m_minimum_size.x);
-    double h = std::max((float) size[1]+RESIZE_PADDING,m_minimum_size.y);
+    double w = std::max((double) size[0]+RESIZE_PADDING,m_minimum_size[0]);
+    double h = std::max((double) size[1]+RESIZE_PADDING,m_minimum_size[1]);
 
     ImVec2 size_resize(w ,h );
 

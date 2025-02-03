@@ -118,7 +118,6 @@ public:
 
 private:
     core::BaseDataNode::WPtr m_data;
-    ImVec2 m_minimum_size;
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
