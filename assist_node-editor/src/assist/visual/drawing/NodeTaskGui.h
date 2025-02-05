@@ -7,21 +7,12 @@
 namespace assist::visual {
 
 class NodeTaskGui : public BaseNodeGui {
+    friend class NodeGuiFactory;
+
 public:
 
     typedef std::shared_ptr<NodeTaskGui> SPtr;
     typedef std::weak_ptr<NodeTaskGui> WPtr;
-
-    NodeTaskGui(core::TaskNode::WPtr node)
-    : m_node(node)
-    , m_task_hovered(NULL)
-    , m_resize(this) {
-        auto task = node.lock();
-        if (task) {
-            task->signal_connection.internalData().get_or_create<LinkHideOut>();
-            task->signal_disconnection.internalData().get_or_create<LinkHideOut>();
-        }
-    }
 
     virtual ~NodeTaskGui() { }
 
@@ -66,6 +57,18 @@ private:
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<NodeTaskGui> m_resize;
+
+protected:
+    NodeTaskGui(core::TaskNode::WPtr node)
+        : m_node(node)
+        , m_task_hovered(NULL)
+        , m_resize(this) {
+        auto task = node.lock();
+        if (task) {
+            task->signal_connection.internalData().get_or_create<LinkHideOut>();
+            task->signal_disconnection.internalData().get_or_create<LinkHideOut>();
+        }
+    }
 
 };
 

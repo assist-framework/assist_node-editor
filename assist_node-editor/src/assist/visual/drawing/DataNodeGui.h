@@ -15,13 +15,12 @@ namespace assist::visual {
 class NodeView;
 
 class DataNodeGui : public BaseNodeGui, public Connectable {
+    friend class NodeGuiFactory;
+
 public:
 
     typedef std::shared_ptr<DataNodeGui> SPtr;
 
-    DataNodeGui(core::BaseDataNode::SPtr node)
-    : m_data(node)
-    , m_resize(this) {}
 
     virtual ~DataNodeGui() { }
 
@@ -121,6 +120,11 @@ private:
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
+
+    DataNodeGui(core::BaseDataNode::SPtr node)
+    : m_data(node)
+    , m_resize(this) {}
+
 };
 
 }

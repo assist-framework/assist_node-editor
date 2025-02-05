@@ -96,7 +96,7 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 
     std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = BaseNodeGui::get_or_create(*it);
+        auto gui = NodeGuiFactory::create(*it);
         if (gui==NULL) continue;
 
         auto pos = gui->getPosition(fw->getContextId());
@@ -123,7 +123,7 @@ void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
 
     std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
     for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
-        auto gui = BaseNodeGui::get_or_create((*it));
+        auto gui = NodeGuiFactory::create(*it);
         if (gui==NULL) continue;
 
         Vec2d translation = t;
@@ -216,7 +216,7 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 
     ContextParam & node_param = m_params[fw->getContextId()];
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = BaseNodeGui::get_or_create(*it);
+        auto gui = NodeGuiFactory::create(*it);
         if (gui==NULL) continue;
 
         if (!gui->hasParam(fw->getContextId())) {

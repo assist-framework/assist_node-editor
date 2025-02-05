@@ -7,19 +7,14 @@
 namespace assist::visual {
 
 class GroupNodeGui : public BaseNodeGui {
+    friend class NodeGuiFactory;
+
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     Params<bool> p_expanded;
-
-    GroupNodeGui(core::GroupNode::WPtr node)
-    : p_expanded(initParams(&p_expanded,false,"expanded",""))
-    , m_node(node)
-    , m_ID(this)
-//    , m_resize(this)
-    {}
 
     virtual ~GroupNodeGui() { }
 
@@ -176,6 +171,13 @@ protected:
 
     void get_internal_nodes(size_t  nodeid, std::set<core::BaseNode::SPtr> & nodes);
 
+
+    GroupNodeGui(core::GroupNode::WPtr node)
+        : p_expanded(initParams(&p_expanded,false,"expanded",""))
+        , m_node(node)
+        , m_ID(this)
+    //    , m_resize(this)
+    {}
 };
 
 }

@@ -49,12 +49,9 @@ class BaseNodeGui : public NodeActionGui, public core::InternalDataContainer::In
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
+    typedef std::weak_ptr<BaseNodeGui> WPtr;
 
     Params<std::string> p_tag;
-
-    BaseNodeGui()
-    : p_tag(initParams(&p_tag,"tag",""))
-    , m_ID(this) {}
 
     virtual ~BaseNodeGui() {
         ed::DeselectNode(m_ID);
@@ -270,8 +267,6 @@ public:
 
     virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
-    static BaseNodeGui::SPtr get_or_create(core::BaseNode::SPtr n);
-
     void ungroup() {
         auto node = getNode().lock();
         if (!node) return;
@@ -296,6 +291,10 @@ protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
+
+    BaseNodeGui()
+    : p_tag(initParams(&p_tag,"tag",""))
+    , m_ID(this) {}
 };
 
 template<class T>

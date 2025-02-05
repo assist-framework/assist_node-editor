@@ -4,11 +4,37 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/NodeGuiFactory.h>
 
 namespace assist::visual {
 
 class NodeEditor : public core::InternalDataContainer::InternalData {
 public:
+
+    typedef std::shared_ptr<NodeEditor> SPtr;
+
+    static NodeEditor::SPtr getContext() {
+        return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    }
+
+    void update() {
+        m_models.clear();
+
+        for(auto it = core::Context::getRootContext()->getNodes().cbegin(); it!=core::Context::getRootContext()->getNodes().cend(); ++it) {
+            auto model = *it;
+
+            //Shouldn't we try to draw tasks as well ?
+            BaseNodeGui::SPtr nodegui = model->internalData().get<BaseNodeGui>();
+            if (! nodegui) {
+                if (nodegui = NodeGuiFactory::getFactory()->create(model)) {
+                    model->internalData().set<BaseNodeGui>(nodegui);
+                }
+            }
+
+            if (nodegui)
+                m_models.push_back(nodegui);
+        }
+    }
 
     void loadTagColor(core::helper::TreeElement::SPtr c) {
         for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
@@ -40,16 +66,21 @@ public:
             return;
         }
 
-        if (auto node = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
-            auto gui = node->internalData().get_or_create<BaseNodeGui,DataNodeGui>(node);
-            gui->loadFromXml(c);
-        } else if (auto node = std::dynamic_pointer_cast<core::TaskNode>(n)) {
-            auto gui = node->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(node);
-            gui->loadFromXml(c);
-        } else if (auto node = std::dynamic_pointer_cast<core::GroupNode>(n)) {
-            auto gui = node->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(node);
-            gui->loadFromXml(c);
+        auto node_gui = NodeGuiFactory::create(n);
+
+        if (node_gui) {
+            node_gui->loadFromXml(c);
         }
+
+        // if (auto node = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
+        //     auto gui = node->internalData().get_or_create<BaseNodeGui,DataNodeGui>(node);
+        // } else if (auto node = std::dynamic_pointer_cast<core::TaskNode>(n)) {
+        //     auto gui = node->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(node);
+        //     gui->loadFromXml(c);
+        // } else if (auto node = std::dynamic_pointer_cast<core::GroupNode>(n)) {
+        //     auto gui = node->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(node);
+        //     gui->loadFromXml(c);
+        // }
 //        BaseNodeGui::createAndloadXml(node,c);
 //        n->internalData().get_or_create<BaseNodeGui>loadFromXml(c);
 
@@ -181,7 +212,10 @@ public:
 
     void setTagColors(const std::string & tag,const Vec4f c) { m_tag_color[tag] = c; }
 
+    const std::vector<BaseNodeGui::WPtr>& getNodes() { return m_models; }
+
 private:
+    std::vector<BaseNodeGui::WPtr> m_models;
     std::map<std::string,Vec4f> m_tag_color;
 };
 

@@ -140,6 +140,7 @@ public:
                 currObject.templateName = n->getTemplateName();
 
                 core::BaseNode::SPtr newNode = core::Context::getRootContext()->createNode(&currObject);
+                core::Context::getRootContext()->addNode(newNode);
 
                 if (core::TaskNode::SPtr newTask = std::dynamic_pointer_cast<core::TaskNode>(newNode)) {
                     taskParentChildMap[newTask.get()] = newTask;
@@ -150,10 +151,10 @@ public:
                             newTask->setAttribute(param->getName(),param->getValueString());
                     }
 
-                    NodeTaskGui::SPtr internalData = newTask->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(newTask);
-                    internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-
-                    core::Context::getRootContext()->addNode(newNode);
+                    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(newTask);
+                    if (internalData) {
+                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+                    }
                 } else if (core::BaseDataNode::SPtr newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
                     dataParentChildMap[newData.get()] = newData;
 
@@ -163,11 +164,12 @@ public:
                             newData->setAttribute(param->getName(),param->getValueString());
                     }
 
-                    DataNodeGui::SPtr internalData = newData->internalData().get_or_create<BaseNodeGui,DataNodeGui>(newData);
-                    internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-                    internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
+                    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(newData);
+                    if (internalData) {
+                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
+                        internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
+                    }
 
-                    core::Context::getRootContext()->addNode(newNode);
                 }
 			}
 
@@ -485,7 +487,7 @@ public:
 
                     core::BaseNode::SPtr node = core::Context::getRootContext()->createNode(&arg_data);
                     if (node) {
-                        auto gui = BaseNodeGui::get_or_create(node);
+                        auto gui = NodeGuiFactory::create(node);
                         if (gui) {
                             gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
@@ -587,11 +589,11 @@ public:
     }
 
     inline void showWidgets(int tabs_y) {
-        const auto & nodes = core::Context::getRootContext()->getNodes();
+        const auto & nodes = NodeEditor::getContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui>();
-
+            BaseNodeGui::SPtr gui = (*it).lock();
             if (! gui) continue;
+
             if (! gui->isInContext(getContextId())) continue;
             if (gui->isGrouped(getContextId())) continue;
 
@@ -604,8 +606,8 @@ public:
     inline void showNodes() {
         m_links.clear();
         //We first update all links even if grouped or not in context
-        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            auto gui = BaseNodeGui::get_or_create(*it);
+        for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
+            auto gui = (*it).lock();
             if (gui==NULL) continue;
 
             gui->update_links();
@@ -613,9 +615,10 @@ public:
         }
 
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
-        for (auto it=core::Context::getRootContext()->getNodes().cbegin();it!=core::Context::getRootContext()->getNodes().cend();it++) {
-            auto gui = BaseNodeGui::get_or_create(*it);
+        for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
+            auto gui = (*it).lock();
             if (gui==NULL) continue;
+
             if (gui->isGrouped(getContextId())) continue;
             if (! gui->isInContext(getContextId())) continue;
 
@@ -745,8 +748,11 @@ public:
         m_grouping_group = 0;
 
         for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
-            if (group_gui==NULL) continue;
+            auto node = NodeGuiFactory::create(*it);
+            if (node==NULL) continue;
+
+            GroupNodeGui::SPtr group_gui = std::dynamic_pointer_cast<GroupNodeGui>(node);
+            if (! group_gui) continue;
             if (group_gui->getGroupId() != 0) continue;
 
             m_grouping_group = group_gui->can_group(getContextId(), id, this);
