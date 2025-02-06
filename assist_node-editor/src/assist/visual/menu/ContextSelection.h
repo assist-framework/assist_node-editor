@@ -4,7 +4,7 @@
 #include <vector>
 #include <map>
 
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/visual/MenuNodeView.h>
 
 namespace assist::visual::menu {

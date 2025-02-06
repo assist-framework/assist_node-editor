@@ -26,7 +26,7 @@ public:
             //Shouldn't we try to draw tasks as well ?
             BaseNodeGui::SPtr nodegui = model->internalData().get<BaseNodeGui>();
             if (! nodegui) {
-                if (nodegui = NodeGuiFactory::getFactory()->create(model)) {
+                if ((nodegui = NodeGuiFactory::getFactory()->create(model))) {
                     model->internalData().set<BaseNodeGui>(nodegui);
                 }
             }
