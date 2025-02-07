@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <functional>
 #include <assist/visual/ActionMenuNodeFactory.h>
 

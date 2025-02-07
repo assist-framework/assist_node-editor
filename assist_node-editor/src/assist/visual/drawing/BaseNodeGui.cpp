@@ -1,14 +1,14 @@
 #include <assist/visual/node-editor.h>
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeView.h>
-#include <assist/core/model/TaskNode.h>
-#include <assist/core/model/DataNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
+#include <assist/core/model/nodes/DataNode.h>
 
 namespace assist::visual {
 

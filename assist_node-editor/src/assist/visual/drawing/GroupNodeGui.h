@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/core/model/GroupNode.h>
+#include <assist/core/model/nodes/GroupNode.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 

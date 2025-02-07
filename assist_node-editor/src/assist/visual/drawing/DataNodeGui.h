@@ -1,8 +1,13 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/core/model/DataNode.h>
+<<<<<<< Updated upstream
+#include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/links/Params.h>
+=======
+#include <assist/core/model/nodes/DataNode.h>
+#include <assist/core/model/links/DataLinks.h>
+>>>>>>> Stashed changes
 #include <assist/core/model/links/DataLinks.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
