@@ -251,6 +251,7 @@ void NodeLayout::doGraphPlanar(NodeView * view) {
     typedef adjacency_list< listS, vecS, undirectedS,property< vertex_name_t, std::string > > Graph;
 
     Graph g(global_id);
+#ifdef NOGROUP
     for (unsigned i=0;i<m_links.size();i++) {
         auto pin_in = m_links[i]->getPinIn();
         auto pin_out = m_links[i]->getPinOut();
@@ -269,7 +270,7 @@ void NodeLayout::doGraphPlanar(NodeView * view) {
 
         add_edge(id1,id2,g);
     }
-
+#endif
     typedef std::vector< point_type > PositionVec;
     PositionVec position_vec(num_vertices(g));
 

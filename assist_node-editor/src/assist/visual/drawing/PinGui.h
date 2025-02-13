@@ -49,13 +49,11 @@ public:
         else return owner->delOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
-    void update_event(LinkGui * link);
+    // void update_event(LinkGui * link);
 };
 
 class GuiPinData {
 public:
-
-    typedef std::shared_ptr<GuiPinData> SPtr;
 
     GuiPinData(Connectable * owner)
     : m_ID(this)
@@ -105,8 +103,6 @@ protected:
 
 class DataSignalPinIn : public GuiPinData {
 public:
-    typedef std::shared_ptr<DataSignalPinIn> SPtr;
-    typedef std::weak_ptr<DataSignalPinIn> WPtr;
 
     DataSignalPinIn(Connectable * owner)
     : GuiPinData(owner) {}
@@ -120,9 +116,6 @@ public:
 class PinIn : public GuiPinData {
 public:
 
-    typedef std::shared_ptr<PinIn> SPtr;
-    typedef std::weak_ptr<PinIn> WPtr;
-
     PinIn(Connectable * owner)
     : GuiPinData(owner) {}
 
@@ -135,9 +128,6 @@ public:
 class PinOut : public GuiPinData {
 public:
 
-    typedef std::shared_ptr<PinOut> SPtr;
-    typedef std::weak_ptr<PinOut> WPtr;
-
     PinOut(Connectable * owner)
     : GuiPinData(owner) {}
 
@@ -149,9 +139,6 @@ public:
 class PinDataIn : public PinIn {
 public:
 
-    typedef std::shared_ptr<PinDataIn> SPtr;
-    typedef std::weak_ptr<PinDataIn> WPtr;
-
     PinDataIn(Connectable * owner)
     : PinIn(owner) {}
 
@@ -161,9 +148,6 @@ public:
 
 class PinDataOut : public PinOut {
 public:
-
-    typedef std::shared_ptr<PinDataOut> SPtr;
-    typedef std::weak_ptr<PinDataOut> WPtr;
 
     PinDataOut(Connectable * owner)
     : PinOut(owner) {}
@@ -175,9 +159,6 @@ public:
 class PinSignalOut : public PinOut {
 public:
 
-    typedef std::shared_ptr<PinSignalOut> SPtr;
-    typedef std::weak_ptr<PinSignalOut> WPtr;
-
     PinSignalOut(Connectable * owner)
     : PinOut(owner) {}
 
@@ -188,8 +169,6 @@ public:
 class PinSig : public PinIn {
 public:
 
-    typedef std::shared_ptr<PinSig> SPtr;
-    typedef std::weak_ptr<PinSig> WPtr;
 
     PinSig(Connectable * owner)
     : PinIn(owner) {}
@@ -201,9 +180,6 @@ public:
 class PinList : public PinIn {
 public:
 
-    typedef std::shared_ptr<PinList> SPtr;
-    typedef std::weak_ptr<PinList> WPtr;
-
     PinList(Connectable * owner)
     : PinIn(owner) {}
 
@@ -211,18 +187,21 @@ public:
 
 };
 
+class NodePinGui;
+
 class LinkGui {
 public:
 
     typedef std::shared_ptr<LinkGui> SPtr;
     typedef std::weak_ptr<LinkGui> WPtr;
 
-    LinkGui()
+    LinkGui(std::weak_ptr<NodePinGui> in,std::weak_ptr<NodePinGui> out)
     : m_linkID(this)
-    , m_in(PinIn::WPtr())
-    , m_out(PinOut::WPtr())
-    , m_in_flow(0)
-    , m_out_flow(0) {}
+    , m_pinIn(in)
+    , m_pinOut(out)
+    // , m_in_flow(0)
+    // , m_out_flow(0)
+    {}
 
     virtual ~LinkGui() {
         ed::DeleteLink(m_linkID);
@@ -230,53 +209,21 @@ public:
 
     void draw_link(NodeView * fw);
 
-    inline void disconnect() {
-        PinIn::SPtr pin_in = getPinIn();
-        if (pin_in == NULL) return;
-
-        PinOut::SPtr pin_out = getPinOut();
-        if (pin_out == NULL) return;
-
-        pin_out->disconnect(pin_in.get());
-        pin_in->disconnect(pin_out.get());
-    }
-
-
-    PinIn::SPtr getPinIn() { return m_in.lock(); }
-
-    PinOut::SPtr getPinOut() { return m_out.lock(); }
-
-    inline void set_links(core::BaseConnectable* in, core::BaseConnectable* out) {
-        PinIn::SPtr _in = in->internalData().get<PinIn>();
-        PinOut::SPtr _out = out->internalData().get<PinOut>();
-
-        if (_in && _out &&
-           (_in != getPinIn() || _out != getPinOut())) {
-            //if in and out are not null it's a valid connection
-            //in this case we force the export of the pin
-            if (in) in->internalData().get_or_create<ParamExportIn>();
-            if (out) out->internalData().get_or_create<ParamExportOut>();
-        }
-
-        m_in = _in;
-        m_out = _out;
-    }
-
-    bool isValid() { return getPinIn()!=NULL && getPinOut()!=NULL; }
+    void disconnect();
 
     ed::LinkId getId() { return m_linkID; }
 
-    void update_in_event(unsigned ev) { m_in_flow = ev; }
+    // void update_in_event(unsigned ev) { m_in_flow = ev; }
 
-    void update_out_event(unsigned ev) { m_out_flow = ev; }
+    // void update_out_event(unsigned ev) { m_out_flow = ev; }
 
 private:
     char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
     char m_dst_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
 
     ed::LinkId m_linkID;
-    PinIn::WPtr m_in;
-    PinOut::WPtr m_out;
+    std::weak_ptr<NodePinGui> m_pinIn;
+    std::weak_ptr<NodePinGui> m_pinOut;
     unsigned m_in_flow;
     unsigned m_out_flow;
 };
@@ -285,8 +232,7 @@ class NodePinGui : public core::InternalDataContainer::InternalData, public virt
 public :
 
     typedef std::shared_ptr<NodePinGui> SPtr;
-
-    virtual ~NodePinGui() {}
+    typedef std::weak_ptr<NodePinGui> WPtr;
 
     virtual float draw(NodeView * ,unsigned ) = 0;
 
@@ -309,11 +255,13 @@ public :
             for (auto it=in.cbegin();it!=in.cend();it++) {
                 auto link = m_internal_link_in.find(*it);
                 if (link == m_internal_link_in.cend()) {
-                    std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
-                    sptr->set_links(c_in.get(),*it);
-                    m_internal_link_in[*it] = sptr;
-                } else {
-                    link->second->set_links(c_in.get(),*it);
+                    auto win = c_in->internalData().get<NodePinGui>();
+                    auto wout = (*it)->internalData().get<NodePinGui>();
+
+                    if (win != NULL && wout != NULL) {
+                        std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui(win,wout));
+                        m_internal_link_in[*it] = sptr;
+                    }
                 }
             }
         }
@@ -336,11 +284,13 @@ public :
             for (auto it=out.cbegin();it!=out.cend();it++) {
                 auto link = m_internal_link_out.find(*it);
                 if (link == m_internal_link_out.cend()) {
-                    std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
-                    sptr->set_links(*it,c_out.get());
-                    m_internal_link_out[*it] = sptr;
-                } else {
-                    link->second->set_links(*it,c_out.get());
+                    auto win = (*it)->internalData().get<NodePinGui>();
+                    auto wout = c_out->internalData().get<NodePinGui>();
+
+                    if (win != NULL && wout != NULL) {
+                        std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui(win,wout));
+                        m_internal_link_out[*it] = sptr;
+                    }
                 }
             }
         }
@@ -366,6 +316,9 @@ public :
 
     virtual std::string getInternalDataName() { return "NodePinGui"; }
 
+    virtual ed::PinId getInPinId() = 0;
+
+    virtual ed::PinId getOutPinId() = 0;
 
 private:
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
@@ -426,6 +379,10 @@ public:
         return calc;
     }
 
+    ed::PinId getInPinId() override { return m_pin_draw.getId(); }
+
+    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
+
 private:
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
@@ -478,6 +435,10 @@ public:
 
         return calc;
     }
+
+    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
+
+    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
 private:
     core::BaseParameter::WPtr m_owner;
@@ -552,6 +513,12 @@ public:
         return m_owner;
     }
 
+
+    ed::PinId getInPinId() override { return m_pin_in.getId(); }
+
+    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
+
+
 private:
     core::BaseDataLinkInOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
@@ -603,6 +570,11 @@ public:
 
         return calc;
     }
+
+    ed::PinId getInPinId() override { return m_pin_in.getId(); }
+
+    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
+
 
 private:
     core::BaseDataLinkIn::WPtr m_owner;
@@ -660,6 +632,10 @@ public:
     }
 
 
+    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
+
+    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
+
 private:
     core::BaseDataLinkOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
@@ -708,6 +684,11 @@ public:
         if (type == INPUT) return core::BaseConnectable::WPtr();
         else return m_owner;
     }
+
+
+    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
+
+    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
 private:
     core::BaseSignalOut::WPtr m_owner;
@@ -759,6 +740,12 @@ public:
        else return core::BaseDataContainer::WPtr();
    }
 
+
+   ed::PinId getInPinId() override { return m_pin_in.getId(); }
+
+   ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
+
+
 private:
    core::BaseDataListInput::WPtr m_owner;
    BaseNodeGui * m_owner_node;
@@ -808,6 +795,11 @@ public:
         if (type == INPUT) return m_owner;
         return core::BaseDataContainer::WPtr();
     }
+
+    ed::PinId getInPinId() override { return m_pin_in.getId(); }
+
+    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
+
 
 private:
     core::BaseSignalIn::WPtr m_owner;

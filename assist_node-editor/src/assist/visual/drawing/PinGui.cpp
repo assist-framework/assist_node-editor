@@ -7,63 +7,63 @@
 
 namespace assist::visual {
 
-void Connectable::update_event(LinkGui * link) {
-//        auto s = getOwner();
-//        if (s == NULL) return;
+// void Connectable::update_event(LinkGui * link) {
+// //        auto s = getOwner();
+// //        if (s == NULL) return;
 
-    if (link->getPinIn()->getOwner() == this) {
-        core::BaseConnectable * in = getBaseConnectable(INPUT).lock().get();
-        core::BaseConnectable * out = link->getPinOut()->getOwner()->getBaseConnectable(OUTPUT).lock().get();
+//     if (link->getPinIn()->getOwner() == this) {
+//         core::BaseConnectable * in = getBaseConnectable(INPUT).lock().get();
+//         core::BaseConnectable * out = link->getPinOut()->getOwner()->getBaseConnectable(OUTPUT).lock().get();
 
 
-        link->update_in_event(in->getNbEvent(out));
-        link->update_out_event(out->getNbEvent(in));
+//         link->update_in_event(in->getNbEvent(out));
+//         link->update_out_event(out->getNbEvent(in));
 
-//        std::vector<core::BaseConnectable *> _in;
-//        std::vector<core::BaseConnectable *> _out;
-//        in->getInputs(_in);
-//        out->getOutputs(_out);
+// //        std::vector<core::BaseConnectable *> _in;
+// //        std::vector<core::BaseConnectable *> _out;
+// //        in->getInputs(_in);
+// //        out->getOutputs(_out);
 
-//        for (unsigned i=0;i<_in.size();i++) {
-//            if (_in[i] == out) {
-//                link->update_in_event(in->getNbEvent(out));
-//            }
-//        }
+// //        for (unsigned i=0;i<_in.size();i++) {
+// //            if (_in[i] == out) {
+// //                link->update_in_event(in->getNbEvent(out));
+// //            }
+// //        }
 
-//        for (unsigned i=0;i<_out.size();i++) {
-//            if (_out[i] == in) {
-//                link->update_in_event(out->getNbEvent(in));
-//            }
-//        }
+// //        for (unsigned i=0;i<_out.size();i++) {
+// //            if (_out[i] == in) {
+// //                link->update_in_event(out->getNbEvent(in));
+// //            }
+// //        }
 
-    }
+//     }
 
-    if (link->getPinOut()->getOwner() == this) {
-        core::BaseConnectable * in = link->getPinIn()->getOwner()->getBaseConnectable(INPUT).lock().get();
-        core::BaseConnectable * out = getBaseConnectable(OUTPUT).lock().get();
+//     if (link->getPinOut()->getOwner() == this) {
+//         core::BaseConnectable * in = link->getPinIn()->getOwner()->getBaseConnectable(INPUT).lock().get();
+//         core::BaseConnectable * out = getBaseConnectable(OUTPUT).lock().get();
 
-        link->update_in_event(in->getNbEvent(out));
-        link->update_out_event(out->getNbEvent(in));
+//         link->update_in_event(in->getNbEvent(out));
+//         link->update_out_event(out->getNbEvent(in));
 
-//        std::vector<core::BaseConnectable *> _in;
-//        std::vector<core::BaseConnectable *> _out;
+// //        std::vector<core::BaseConnectable *> _in;
+// //        std::vector<core::BaseConnectable *> _out;
 
-//        in->getInputs(_in);
-//        out->getOutputs(_out);
+// //        in->getInputs(_in);
+// //        out->getOutputs(_out);
 
-//        for (unsigned i=0;i<_in.size();i++) {
-//            if (_in[i] == out) {
-//                link->update_out_event(out->getNbEvent(in));
-//            }
-//        }
+// //        for (unsigned i=0;i<_in.size();i++) {
+// //            if (_in[i] == out) {
+// //                link->update_out_event(out->getNbEvent(in));
+// //            }
+// //        }
 
-//        for (unsigned i=0;i<_out.size();i++) {
-//            if (_out[i] == in) {
-//                link->update_in_event(in->getNbEvent(out));
-//            }
-//        }
-    }
-}
+// //        for (unsigned i=0;i<_out.size();i++) {
+// //            if (_out[i] == in) {
+// //                link->update_in_event(in->getNbEvent(out));
+// //            }
+// //        }
+//     }
+// }
 
 inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     int type = type_info.hash_code();
@@ -74,16 +74,43 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     return ImColor(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
 }
 
-void LinkGui::draw_link(NodeView * fw) {
-    PinIn::SPtr pin_in = getPinIn();
-    PinOut::SPtr pin_out = getPinOut();
+void LinkGui::disconnect() {
+    // ed::DeleteLink(m_linkID);
 
+    auto pin_in = m_pinIn.lock();
     if (pin_in == NULL) return;
+    auto pin_out = m_pinOut.lock();
     if (pin_out == NULL) return;
 
+    auto base_c_in = pin_in->getBaseConnectable(INPUT).lock();
+    if (base_c_in == NULL) return;
+
+    auto base_c_out = pin_out->getBaseConnectable(OUTPUT).lock();
+    if (base_c_out == NULL) return;
+
+    base_c_in->delInput(base_c_out.get());
+    base_c_in->delOutput(base_c_out.get());
+    base_c_out->delInput(base_c_in.get());
+    base_c_out->delOutput(base_c_in.get());
+
+    // m_pinIn = std::weak_ptr<NodePinGui>();
+    // m_pinOut = std::weak_ptr<NodePinGui>();
+}
+
+void LinkGui::draw_link(NodeView * fw) {
     ImColor color_link(255,255,255);
 
-    ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+    auto pin_in = m_pinIn.lock();
+    if (pin_in == NULL) return;
+    auto pin_out = m_pinOut.lock();
+    if (pin_out == NULL) return;
+
+    auto p_in_id = pin_in->getInPinId();
+    if (p_in_id == ed::PinId::Invalid) return;
+    auto p_out_id = pin_out->getOutPinId();
+    if (p_out_id == ed::PinId::Invalid) return;
+
+    ed::Link(m_linkID,p_in_id,p_out_id,color_link, 2.0f);
 
 
 #ifdef DISABLE8DURING_NOGROUP
@@ -173,14 +200,23 @@ void LinkGui::draw_link(NodeView * fw) {
     }
 #endif
     if (fw->get_show_flow()) {
-        unsigned prev_in =  m_in_flow;
-        unsigned prev_out =  m_out_flow;
+        auto base_c_in = pin_in->getBaseConnectable(INPUT).lock();
+        if (base_c_in == NULL) return;
+        auto base_c_out = pin_out->getBaseConnectable(OUTPUT).lock();
+        if (base_c_out == NULL) return;
 
-        pin_in->getOwner()->update_event(this);
-        pin_out->getOwner()->update_event(this);
+        unsigned nb_in = base_c_in->getNbEvent(base_c_out.get());
+        unsigned nb_out = base_c_out->getNbEvent(base_c_in.get());
 
-        if (m_in_flow != prev_in) ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
-        if (m_out_flow != prev_out) ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
+        if (m_in_flow != nb_in) {
+            m_in_flow = nb_in;
+            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Forward);
+        }
+
+        if (m_out_flow != nb_out) {
+            m_out_flow = nb_out;
+            ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
+        }
     }
 }
 
