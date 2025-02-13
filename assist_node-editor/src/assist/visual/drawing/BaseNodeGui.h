@@ -54,7 +54,7 @@ public:
     Params<std::string> p_tag;
 
     virtual ~BaseNodeGui() {
-        ed::DeselectNode(m_ID);
+        ed::DeleteNode(m_ID);
     }
 
     virtual void getLinks(std::vector<LinkGui*> & ) = 0;

@@ -44,7 +44,7 @@ public:
 
     core::BaseNode::WPtr getNode() override { return m_data; }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool ) override { return m_data; }
+    core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_data; }
 
     const std::type_info & getTypeInfo() const override {
         return m_data.lock()->getTypeInfo();

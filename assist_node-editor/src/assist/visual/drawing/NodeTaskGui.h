@@ -14,7 +14,7 @@ public:
     typedef std::shared_ptr<NodeTaskGui> SPtr;
     typedef std::weak_ptr<NodeTaskGui> WPtr;
 
-    virtual ~NodeTaskGui() { }
+    // virtual ~NodeTaskGui() { }
 
     void drawHeader(NodeView * fw) override;
 

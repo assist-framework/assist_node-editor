@@ -12,8 +12,8 @@ void Connectable::update_event(LinkGui * link) {
 //        if (s == NULL) return;
 
     if (link->getPinIn()->getOwner() == this) {
-        core::BaseConnectable * in = getBaseConnectable(true).lock().get();
-        core::BaseConnectable * out = link->getPinOut()->getOwner()->getBaseConnectable(false).lock().get();
+        core::BaseConnectable * in = getBaseConnectable(INPUT).lock().get();
+        core::BaseConnectable * out = link->getPinOut()->getOwner()->getBaseConnectable(OUTPUT).lock().get();
 
 
         link->update_in_event(in->getNbEvent(out));
@@ -39,8 +39,8 @@ void Connectable::update_event(LinkGui * link) {
     }
 
     if (link->getPinOut()->getOwner() == this) {
-        core::BaseConnectable * in = link->getPinIn()->getOwner()->getBaseConnectable(true).lock().get();
-        core::BaseConnectable * out = getBaseConnectable(false).lock().get();
+        core::BaseConnectable * in = link->getPinIn()->getOwner()->getBaseConnectable(INPUT).lock().get();
+        core::BaseConnectable * out = getBaseConnectable(OUTPUT).lock().get();
 
         link->update_in_event(in->getNbEvent(out));
         link->update_out_event(out->getNbEvent(in));
@@ -84,6 +84,11 @@ void LinkGui::draw_link(NodeView * fw) {
     ImColor color_link(255,255,255);
 
     ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+
+
+#ifdef DISABLE8DURING_NOGROUP
+    //this code was supposed to compute new control point if node was on the left or wirte of the pin
+    //it uses getOwnerNode that has disapeared since sofaref do not have assist nodes
 
     auto in = fw->getNodeEditor()->FindPin(pin_in->getId());
     auto out = fw->getNodeEditor()->FindPin(pin_out->getId());
@@ -166,7 +171,7 @@ void LinkGui::draw_link(NodeView * fw) {
         link->m_StartPin = (ax::NodeEditor::Detail::Pin*) &m_src_strenght;
         link->m_EndPin = (ax::NodeEditor::Detail::Pin*) &m_dst_strenght;
     }
-
+#endif
     if (fw->get_show_flow()) {
         unsigned prev_in =  m_in_flow;
         unsigned prev_out =  m_out_flow;

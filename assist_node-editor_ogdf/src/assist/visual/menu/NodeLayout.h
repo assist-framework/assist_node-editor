@@ -256,6 +256,7 @@ public:
             nodeDataMap[gui.get()] = ogdf_node;
         }
 
+#ifdef DISABLE8DURING_NOGROUP
         for (unsigned i = 0; i < links.size(); i++) {
             if (links[i]->getPinIn() == NULL || links[i]->getPinOut() == NULL) continue;
             if (links[i]->getPinIn()->getOwnerNode() == NULL || links[i]->getPinOut()->getOwnerNode() == NULL) continue;
@@ -274,7 +275,7 @@ public:
             // Créer des arêtes (connexions) entre les noeuds
             G.newEdge(n1, n2);
         }
-
+#endif
         // Appliquer un algorithme de mise en page
         m_layout->call(GA);
 

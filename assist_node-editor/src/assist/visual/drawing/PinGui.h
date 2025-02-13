@@ -13,35 +13,40 @@ namespace assist::visual {
 class NodeView;
 class LinkGui;
 
+enum PinType {
+    INPUT = 0,
+    OUTPUT = 1
+};
+
 class Connectable : public core::Base {
 public:
 
-    virtual core::BaseConnectable::WPtr getBaseConnectable(bool type) = 0;
+    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType type) = 0;
 
     virtual void getLinks(std::vector<LinkGui*> & links) = 0;
 
-    bool canConnect(bool type,Connectable * c) {
+    bool canConnect(PinType type,Connectable * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return false;
 
-        if (type) return owner->canAddInput(c->getBaseConnectable(false).lock().get());
-        else return owner->canAddOutput(c->getBaseConnectable(true).lock().get());
+        if (type == INPUT) return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
+        else return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
-    void connect(bool type,Connectable * c) {
+    void connect(PinType type,Connectable * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return;
 
-        if (type) return owner->addInput(c->getBaseConnectable(false).lock().get());
-        else return owner->addOutput(c->getBaseConnectable(true).lock().get());
+        if (type == INPUT) return owner->addInput(c->getBaseConnectable(OUTPUT).lock().get());
+        else return owner->addOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
-    void disconnect(bool type,Connectable * c) {
+    void disconnect(PinType type,Connectable * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return;
 
-        if (type) return owner->delInput(c->getBaseConnectable(false).lock().get());
-        else return owner->delOutput(c->getBaseConnectable(true).lock().get());
+        if (type == INPUT) return owner->delInput(c->getBaseConnectable(OUTPUT).lock().get());
+        else return owner->delOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
     void update_event(LinkGui * link);
@@ -55,11 +60,13 @@ public:
     GuiPinData(Connectable * owner,BaseNodeGui * owner_node)
     : m_ID(this)
     , m_owner(owner)
-    , m_owner_node(owner_node)
+    // , m_owner_node(owner_node)
     , m_info(owner->getTypeInfo())
     {}
 
-    virtual ~GuiPinData() { }
+    virtual ~GuiPinData() {
+        // ed::de
+    }
 
     inline ed::PinId getId() const { return m_ID; }
 
@@ -86,14 +93,14 @@ public:
 
     inline Connectable * getOwner() { return m_owner; }
 
-    virtual bool type() = 0; // true input / false output
+    virtual PinType type() = 0; // true input / false output
 
-    inline BaseNodeGui * getOwnerNode() { return m_owner_node; }
+    // inline BaseNodeGui * getOwnerNode() { return m_owner_node; }
 
 protected:
     ed::PinId m_ID;
     Connectable * m_owner;
-    BaseNodeGui * m_owner_node;
+    // BaseNodeGui * m_owner_node;
     const std::type_info & m_info;
 };
 
@@ -107,7 +114,7 @@ public:
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
-    bool type() override { return true; }
+    PinType type() override { return INPUT; }
 
 };
 
@@ -122,7 +129,7 @@ public:
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
-    bool type() override { return true; }
+    PinType type() override { return INPUT; }
 
 };
 
@@ -137,7 +144,7 @@ public:
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
-    virtual bool type() override { return false; }
+    virtual PinType type() override { return OUTPUT; }
 };
 
 class PinDataIn : public PinIn {
@@ -218,6 +225,10 @@ public:
     , m_in_flow(0)
     , m_out_flow(0) {}
 
+    virtual ~LinkGui() {
+        ed::DeleteLink(m_linkID);
+    }
+
     void draw_link(NodeView * fw);
 
     inline void disconnect() {
@@ -281,47 +292,54 @@ public :
     virtual float draw(NodeView * ,unsigned ) = 0;
 
     void update_links() {
-        // std::set<core::BaseConnectable*> toerase;
-        // for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
-        //     if (!isConnectedTo(in,out,it->first))
-        //         toerase.insert(it->first);
-        // }
-
-        // for (auto it=toerase.cbegin();it!=toerase.cend();it++) {
-        //     m_internal_link.erase(*it);
-        // }
-
-
-
-
-        auto c_in = getBaseConnectable(true).lock();
+        core::BaseConnectable::SPtr c_in = getBaseConnectable(INPUT).lock();
         if (c_in != NULL) {
             std::vector<core::BaseConnectable *> in;
             c_in->getInputs(in);
+            c_in->getOutputs(in);
+
+            std::vector<core::BaseConnectable *> toerase_in;
+            for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
+                if (!isInVector(it->first,in))
+                     toerase_in.push_back(it->first);
+            }
+            for (auto it=toerase_in.cbegin();it!=toerase_in.cend();it++) {
+                m_internal_link_in.erase(*it);
+            }
 
             for (auto it=in.cbegin();it!=in.cend();it++) {
-                auto link = m_internal_link.find(*it);
-                if (link == m_internal_link.cend()) {
+                auto link = m_internal_link_in.find(*it);
+                if (link == m_internal_link_in.cend()) {
                     std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
                     sptr->set_links(c_in.get(),*it);
-                    m_internal_link[*it] = sptr;
+                    m_internal_link_in[*it] = sptr;
                 } else {
                     link->second->set_links(c_in.get(),*it);
                 }
             }
-
         }
 
-        auto c_out = getBaseConnectable(false).lock();
+        core::BaseConnectable::SPtr c_out = getBaseConnectable(OUTPUT).lock();
         if (c_out != NULL) {
             std::vector<core::BaseConnectable *> out;
+            c_out->getInputs(out);
             c_out->getOutputs(out);
+
+            std::vector<core::BaseConnectable *> toerase_out;
+            for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
+                if (!isInVector(c_out.get(),out))
+                    toerase_out.push_back(it->first);
+            }
+            for (auto it=toerase_out.cbegin();it!=toerase_out.cend();it++) {
+                m_internal_link_out.erase(*it);
+            }
+
             for (auto it=out.cbegin();it!=out.cend();it++) {
-                auto link = m_internal_link.find(*it);
-                if (link == m_internal_link.cend()) {
+                auto link = m_internal_link_out.find(*it);
+                if (link == m_internal_link_out.cend()) {
                     std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui());
                     sptr->set_links(*it,c_out.get());
-                    m_internal_link[*it] = sptr;
+                    m_internal_link_out[*it] = sptr;
                 } else {
                     link->second->set_links(*it,c_out.get());
                 }
@@ -330,13 +348,19 @@ public :
     }
 
     void draw_links(NodeView * n) {
-        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+        for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
+            it->second->draw_link(n);
+        }
+        for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
             it->second->draw_link(n);
         }
     }
 
     void getLinks(std::vector<LinkGui*> & links) {
-        for (auto it=m_internal_link.cbegin();it!=m_internal_link.cend();it++) {
+        for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
+            links.push_back(it->second.get());
+        }
+        for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
             links.push_back(it->second.get());
         }
     }
@@ -345,14 +369,12 @@ public :
 
 
 private:
-   std::map<core::BaseConnectable*,std::shared_ptr<LinkGui> > m_internal_link;
+    std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
+    std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_out;
 
-   inline bool isConnectedTo(const std::vector<core::BaseConnectable *> & in,const std::vector<core::BaseConnectable *> & out,core::BaseConnectable * l) {
-       for (unsigned i=0;i<in.size();i++) {
-           if (in[i] == l) return true;
-       }
-       for (unsigned i=0;i<out.size();i++) {
-           if (out[i] == l) return true;
+   inline bool isInVector(const core::BaseConnectable * c,const std::vector<core::BaseConnectable *> & vec) {
+       for (unsigned i=0;i<vec.size();i++) {
+           if (vec[i] == c) return true;
        }
        return false;
    }
@@ -372,7 +394,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type) return m_owner;
         else return core::BaseConnectable::WPtr();
     }
@@ -423,7 +445,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type) return core::BaseConnectable::WPtr();
         else return m_owner;
     }
@@ -522,7 +544,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool /*type*/) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
         return m_owner;
     }
 
@@ -546,7 +568,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type) return m_owner;
         else return core::BaseConnectable::WPtr();
     }
@@ -599,7 +621,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type) return core::BaseDataContainer::WPtr();
         else return m_owner;
     }
@@ -675,8 +697,8 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_type_info; }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
-        if (type) return core::BaseConnectable::WPtr();
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+        if (type == INPUT) return core::BaseConnectable::WPtr();
         else return m_owner;
     }
 
@@ -724,8 +746,8 @@ public:
        return m_type_info;
    }
 
-   core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
-       if (type) return m_owner;
+   core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+       if (type == INPUT) return m_owner;
        else return core::BaseDataContainer::WPtr();
    }
 
@@ -773,8 +795,8 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(bool type) override {
-        if (type) return m_owner;
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+        if (type == INPUT) return m_owner;
         return core::BaseDataContainer::WPtr();
     }
 
