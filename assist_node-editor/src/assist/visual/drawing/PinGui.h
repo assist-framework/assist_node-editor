@@ -52,15 +52,14 @@ public:
     void update_event(LinkGui * link);
 };
 
-class GuiPinData : public core::InternalDataContainer::InternalData {
+class GuiPinData {
 public:
 
     typedef std::shared_ptr<GuiPinData> SPtr;
 
-    GuiPinData(Connectable * owner,BaseNodeGui * owner_node)
+    GuiPinData(Connectable * owner)
     : m_ID(this)
     , m_owner(owner)
-    // , m_owner_node(owner_node)
     , m_info(owner->getTypeInfo())
     {}
 
@@ -109,8 +108,8 @@ public:
     typedef std::shared_ptr<DataSignalPinIn> SPtr;
     typedef std::weak_ptr<DataSignalPinIn> WPtr;
 
-    DataSignalPinIn(Connectable * owner,BaseNodeGui * owner_node)
-    : GuiPinData(owner,owner_node) {}
+    DataSignalPinIn(Connectable * owner)
+    : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -124,8 +123,8 @@ public:
     typedef std::shared_ptr<PinIn> SPtr;
     typedef std::weak_ptr<PinIn> WPtr;
 
-    PinIn(Connectable * owner,BaseNodeGui * owner_node)
-    : GuiPinData(owner,owner_node) {}
+    PinIn(Connectable * owner)
+    : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -139,8 +138,8 @@ public:
     typedef std::shared_ptr<PinOut> SPtr;
     typedef std::weak_ptr<PinOut> WPtr;
 
-    PinOut(Connectable * owner,BaseNodeGui * owner_node)
-    : GuiPinData(owner,owner_node) {}
+    PinOut(Connectable * owner)
+    : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -153,8 +152,8 @@ public:
     typedef std::shared_ptr<PinDataIn> SPtr;
     typedef std::weak_ptr<PinDataIn> WPtr;
 
-    PinDataIn(Connectable * owner,BaseNodeGui * owner_node)
-    : PinIn(owner,owner_node) {}
+    PinDataIn(Connectable * owner)
+    : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -166,8 +165,8 @@ public:
     typedef std::shared_ptr<PinDataOut> SPtr;
     typedef std::weak_ptr<PinDataOut> WPtr;
 
-    PinDataOut(Connectable * owner,BaseNodeGui * owner_node)
-    : PinOut(owner,owner_node) {}
+    PinDataOut(Connectable * owner)
+    : PinOut(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -179,8 +178,8 @@ public:
     typedef std::shared_ptr<PinSignalOut> SPtr;
     typedef std::weak_ptr<PinSignalOut> WPtr;
 
-    PinSignalOut(Connectable * owner,BaseNodeGui * owner_node)
-    : PinOut(owner,owner_node) {}
+    PinSignalOut(Connectable * owner)
+    : PinOut(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
 
@@ -192,8 +191,8 @@ public:
     typedef std::shared_ptr<PinSig> SPtr;
     typedef std::weak_ptr<PinSig> WPtr;
 
-    PinSig(Connectable * owner,BaseNodeGui * owner_node)
-    : PinIn(owner,owner_node) {}
+    PinSig(Connectable * owner)
+    : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -205,8 +204,8 @@ public:
     typedef std::shared_ptr<PinList> SPtr;
     typedef std::weak_ptr<PinList> WPtr;
 
-    PinList(Connectable * owner,BaseNodeGui * owner_node)
-    : PinIn(owner,owner_node) {}
+    PinList(Connectable * owner)
+    : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
@@ -388,7 +387,9 @@ public:
     ParamInPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()) {}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_draw(this)
+    {}
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -407,12 +408,12 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node);
+        // PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node);
 
         bool connected = true;//owner->isConnected();
         int alpha = INVALID_ALPHA;
         if (connected /*&& owner->getLinked()->isValid()*/) alpha = VALID_ALPHA;
-        pin_in->draw(fw,true,alpha);
+        m_pin_draw.draw(fw,true,alpha);
 
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
@@ -429,6 +430,7 @@ private:
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinDataIn m_pin_draw;
 };
 
 class ParamOutPin : public NodePinGui {
@@ -439,7 +441,9 @@ public:
     ParamOutPin(core::BaseParameter::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()) {}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_out(this)
+    {}
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -463,8 +467,6 @@ public:
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
-        PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node);
-
         ImGui::Text("%s",owner->getName().c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
@@ -472,7 +474,7 @@ public:
         int alpha = INVALID_ALPHA;
         if (owner->isValid()) alpha = VALID_ALPHA;
 
-        pin_out->draw(fw,true,alpha);
+        m_pin_out.draw(fw,true,alpha);
 
         return calc;
     }
@@ -481,6 +483,7 @@ private:
     core::BaseParameter::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinDataOut m_pin_out;
 };
 
 class DataLinkInOutPin : public NodePinGui {
@@ -491,7 +494,10 @@ public:
     DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()) {}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_in(this)
+    , m_pin_out(this)
+    {}
 
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
@@ -502,16 +508,15 @@ public:
         float posX = ImGui::GetCursorPosX();
 
         if (! owner->internalData().has<LinkHideIn>()) {
-            PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node);
             calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
     //        int alpha = INVALID_ALPHA;
     //        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
             bool isConnected = owner->hasInput();
 
-            if (!isConnected) pin_in->draw(fw,false,INVALID_ALPHA);
-            else if (owner->isLocalValid()) pin_in->draw(fw,true,VALID_ALPHA);
-            else pin_in->draw(fw,isConnected,INVALID_ALPHA);
+            if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
+            else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
+            else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
 
 
             if (! owner->internalData().has<LinkHideOut>()) ImGui::SameLine(0);
@@ -520,7 +525,6 @@ public:
         if (! owner->internalData().has<LinkHideOut>()) {
             calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-            PinDataOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinDataOut>(this,m_owner_node);
             ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
 
             const int s_PinIconSize = 24;
@@ -533,8 +537,8 @@ public:
             ImGui::SetCursorPosY(initY);
             ImGui::SetCursorPosX(posX + size - 25);
 
-            if (owner->isLocalValid()) pin_out->draw(fw,true,INVALID_ALPHA);
-            else pin_out->draw(fw,true,VALID_ALPHA);
+            if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
+            else m_pin_out.draw(fw,true,VALID_ALPHA);
         }
 
         return calc;
@@ -552,6 +556,8 @@ private:
     core::BaseDataLinkInOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinIn m_pin_in;
+    PinOut m_pin_out;
 };
 
 class DataLinkInPin : public NodePinGui {
@@ -562,7 +568,9 @@ public:
     DataLinkInPin(core::BaseDataLinkIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()) {}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_in(this)
+    {}
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -581,18 +589,15 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        PinIn::SPtr pin_in = owner->internalData().get_or_create<PinIn>(this,m_owner_node);
-
         bool connected = owner->hasInput();
         int alpha = INVALID_ALPHA;
         if (connected && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-        pin_in->draw(fw,connected,alpha);
+        m_pin_in.draw(fw,connected,alpha);
 
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
-
 
         ImGui::Text("%s",owner->getName().c_str());
 
@@ -603,6 +608,7 @@ private:
     core::BaseDataLinkIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinIn m_pin_in;
 };
 
 class DataLinkOutPin : public NodePinGui {
@@ -613,7 +619,9 @@ public:
     DataLinkOutPin(core::BaseDataLinkOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()) {}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_out(this)
+    {}
 
     virtual ~DataLinkOutPin () {}
 
@@ -639,8 +647,6 @@ public:
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
-        PinOut::SPtr pin_out = owner->internalData().get_or_create<PinOut>(this,m_owner_node);
-
         ImGui::Text("%s",owner->getName().c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
@@ -648,7 +654,7 @@ public:
         bool connected = owner->hasOutput();
         int alpha = INVALID_ALPHA;
         if (connected && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-        pin_out->draw(fw,connected,alpha);
+        m_pin_out.draw(fw,connected,alpha);
 
         return calc;
     }
@@ -658,6 +664,7 @@ private:
     core::BaseDataLinkOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinOut m_pin_out;
 };
 
 class SignalOutPin : public NodePinGui {
@@ -667,7 +674,9 @@ public:
     SignalOutPin(core::BaseSignalOut::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()){}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_out(this)
+    {}
 
     virtual ~SignalOutPin () {}
 
@@ -684,13 +693,11 @@ public:
         float initY = ImGui::GetCursorPosY() ;
         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
-        PinSignalOut::SPtr pin_out = owner->internalData().get_or_create<PinOut,PinSignalOut>(this,m_owner_node);
-
         ImGui::Text("%s",owner->getName().c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
-        pin_out->draw(fw,true,VALID_ALPHA);
+        m_pin_out.draw(fw,true,VALID_ALPHA);
 
         return calc;
     }
@@ -706,6 +713,7 @@ private:
     core::BaseSignalOut::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinSignalOut m_pin_out;
 };
 
 class DataListInputPin : public NodePinGui {
@@ -716,7 +724,9 @@ public:
    DataListInputPin(core::BaseDataListInput::SPtr l,BaseNodeGui * o)
    : m_owner(l)
    , m_owner_node(o)
-   , m_type_info(l->getTypeInfo()){}
+   , m_type_info(l->getTypeInfo())
+   , m_pin_in(this)
+   {}
 
    float draw(NodeView * fw,unsigned ) override {
        auto owner = m_owner.lock();
@@ -726,9 +736,7 @@ public:
 
        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-       PinList::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinList>(this,m_owner_node);
-
-       pin_in->draw(fw,owner->getLinked().size());
+       m_pin_in.draw(fw,owner->getLinked().size());
        ImGui::SameLine(0);
 
 
@@ -755,6 +763,7 @@ private:
    core::BaseDataListInput::WPtr m_owner;
    BaseNodeGui * m_owner_node;
    const std::type_info & m_type_info;
+   PinList m_pin_in;
 };
 
 class SignalInputPin : public NodePinGui {
@@ -765,7 +774,9 @@ public:
     SignalInputPin(core::BaseSignalIn::SPtr l,BaseNodeGui * o)
     : m_owner(l)
     , m_owner_node(o)
-    , m_type_info(l->getTypeInfo()){}
+    , m_type_info(l->getTypeInfo())
+    , m_pin_in(this)
+    {}
 
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
@@ -775,9 +786,7 @@ public:
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        PinSig::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinSig>(this,m_owner_node);
-
-        pin_in->draw(fw,owner->getLinked().size());
+        m_pin_in.draw(fw,owner->getLinked().size());
         ImGui::SameLine(0);
 
 
@@ -804,6 +813,7 @@ private:
     core::BaseSignalIn::WPtr m_owner;
     BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
+    PinSig m_pin_in;
 };
 
 

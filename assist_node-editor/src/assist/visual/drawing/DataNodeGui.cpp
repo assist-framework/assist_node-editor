@@ -180,8 +180,6 @@ void DataNodeGui::drawPins(NodeView * fw) {
     if (!data) return;
 
     //pins
-    PinIn::SPtr pin_in = data->internalData().get_or_create<PinIn>(this,this);
-    PinOut::SPtr pin_out = data->internalData().get_or_create<PinOut,PinDataOut>(this,this);
     ContextParam & node_param = m_params[fw->getContextId()];
     ImVec2 size(node_param.size[0],node_param.size[1]);
 
@@ -191,12 +189,12 @@ void DataNodeGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1]));
 
-    pin_in->draw(fw,valid,valid_alpha);
+    m_pin_in.draw(fw,valid,valid_alpha);
 
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] - 25,
                                node_param.cursor_position[1]));
 
-    pin_out->draw(fw,valid,valid_alpha);
+    m_pin_out.draw(fw,valid,valid_alpha);
 
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1] + node_param.header_size[1]));

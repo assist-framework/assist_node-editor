@@ -120,10 +120,15 @@ private:
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
+    PinIn m_pin_in;
+    PinIn m_pin_out;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
-    , m_resize(this) {}
+    , m_resize(this)
+    , m_pin_in(this)
+    , m_pin_out(this)
+    {}
 
 };
 
