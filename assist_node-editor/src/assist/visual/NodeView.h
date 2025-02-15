@@ -625,8 +625,6 @@ public:
             gui->draw(this);
         }
 
-        std::cout << "LINK : " << m_links.size() << std::endl;
-
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
@@ -637,7 +635,6 @@ public:
 
     void draw(MainWindow * mw) override {
         ImGui::BeginChild("NodeView");
-        std::cout << ">NEDEVIEW_DRAW" << std::endl;
 
         ed::SetCurrentEditor(m_Editor);
 
@@ -672,35 +669,30 @@ public:
 
         handleViewResetPosition();
         ed::Begin("Node editor");
-        std::cout << ">SHOW NODE" << std::endl;
             showNodes();
-        std::cout << "<SHOW NODE" << std::endl;
+
             actionPinMenu(mw);
             actionNodeMenu(mw);
             actionContextMenu();
             actionDoubleClick(mw);
-std::cout << "<ACTION" << std::endl;
+
             mouseClickPorts();
-std::cout << "<CLICK" << std::endl;
+
             menuDelete();
-std::cout << "<DELETE" << std::endl;
+
             m_menu.drawInNodeED(this);
-std::cout << "<MENU" << std::endl;
         ed::End();
 
         m_insight.draw(this);
-std::cout << "<INSIGHT" << std::endl;
         m_menu.postDraw(this);
-std::cout << "<POST" << std::endl;
+
         processActions();
-std::cout << "<POST ACC" << std::endl;
-        testKeys();        
-std::cout << "<TESTKEY" << std::endl;
-        ImGui::EndChild();
+
+        testKeys();
 
         ImGui::EndChild();
 
-        std::cout << "<NEDEVIEW_DRAW" << std::endl;
+        ImGui::EndChild();
     }
 
     void handleViewResetPosition() {

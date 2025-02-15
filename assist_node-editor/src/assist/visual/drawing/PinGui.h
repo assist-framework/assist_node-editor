@@ -248,11 +248,11 @@ public :
                 if (!isInVector(it->first,in))
                      toerase_in.push_back(it->first);
             }
+
             for (auto it=toerase_in.cbegin();it!=toerase_in.cend();it++) {
                 m_internal_link_in.erase(*it);
             }
 
-            std::cout << getInternalDataName() << " INPUT " << in.size() << std::endl;
             for (auto it=in.cbegin();it!=in.cend();it++) {
                 auto link = m_internal_link_in.find(*it);
                 if (link == m_internal_link_in.cend()) {
@@ -275,21 +275,21 @@ public :
 
             std::vector<core::BaseConnectable *> toerase_out;
             for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
-                if (!isInVector(c_out.get(),out))
+                if (!isInVector(it->first,out)) {
                     toerase_out.push_back(it->first);
+                }
             }
+
             for (auto it=toerase_out.cbegin();it!=toerase_out.cend();it++) {
                 m_internal_link_out.erase(*it);
             }
 
-            std::cout << getInternalDataName() << " OUTPUT " << out.size() << std::endl;
             for (auto it=out.cbegin();it!=out.cend();it++) {
                 auto link = m_internal_link_out.find(*it);
                 if (link == m_internal_link_out.cend()) {
                     auto win = (*it)->internalData().get<NodePinGui>();
                     auto wout = c_out->internalData().get<NodePinGui>();
 
-                    std::cout << "WIN = "  << win.get() << " WOUT = " << wout << std::endl;
                     if (win != NULL && wout != NULL) {
                         std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui(win,wout));
                         m_internal_link_out[*it] = sptr;
@@ -309,7 +309,6 @@ public :
     }
 
     void getLinks(std::vector<LinkGui*> & links) {
-        std::cout << getInternalDataName() << " " << m_internal_link_in.size() << " " << m_internal_link_out.size() << std::endl;
         for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
             links.push_back(it->second.get());
         }
@@ -328,7 +327,7 @@ private:
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_out;
 
-   inline bool isInVector(const core::BaseConnectable * c,const std::vector<core::BaseConnectable *> & vec) {
+   inline bool isInVector(core::BaseConnectable * c,const std::vector<core::BaseConnectable *> & vec) {
        for (unsigned i=0;i<vec.size();i++) {
            if (vec[i] == c) return true;
        }
