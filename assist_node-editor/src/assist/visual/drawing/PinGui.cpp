@@ -89,8 +89,8 @@ void LinkGui::disconnect() {
     if (base_c_out == NULL) return;
 
     base_c_in->delInput(base_c_out.get());
-    base_c_in->delOutput(base_c_out.get());
-    base_c_out->delInput(base_c_in.get());
+    // base_c_in->delOutput(base_c_out.get());
+    // base_c_out->delInput(base_c_in.get());
     base_c_out->delOutput(base_c_in.get());
 
     // m_pinIn = std::weak_ptr<NodePinGui>();

@@ -19,8 +19,35 @@ class DataNodeGui : public BaseNodeGui, public Connectable {
 
 public:
 
-    typedef std::shared_ptr<DataNodeGui> SPtr;
+    class DataNodePin : public NodePinGui {
+    public:
 
+        DataNodePin(DataNodeGui * node)
+        : m_node(node)
+        , m_pin_in(node)
+        , m_pin_out(node) {}
+
+        float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
+
+        void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) { m_pin_in.draw(fw,callBack,alpha); }
+
+        void draw_out(NodeView * fw, bool callBack = true, int alpha = 255) { m_pin_out.draw(fw,callBack,alpha);  }
+
+        ed::PinId getInPinId() override { return m_pin_in.getId(); }
+
+        ed::PinId getOutPinId() override { return m_pin_out.getId(); }
+
+        core::BaseConnectable::WPtr getBaseConnectable(PinType ) { return m_node->m_node_wptr; }
+
+        const std::type_info& getTypeInfo() const { return m_node->getTypeInfo(); }
+
+    private:
+        DataNodeGui * m_node;
+        PinIn m_pin_in;
+        PinOut m_pin_out;
+    };
+
+    typedef std::shared_ptr<DataNodeGui> SPtr;
 
     virtual ~DataNodeGui() { }
 
@@ -120,14 +147,12 @@ private:
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
-    PinIn m_pin_in;
-    PinIn m_pin_out;
+    core::BaseConnectable::WPtr m_node_wptr;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
     , m_resize(this)
-    , m_pin_in(this)
-    , m_pin_out(this)
+        , m_node_wptr(node)
     {}
 
 };

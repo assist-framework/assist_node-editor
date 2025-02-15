@@ -241,7 +241,7 @@ public :
         if (c_in != NULL) {
             std::vector<core::BaseConnectable *> in;
             c_in->getInputs(in);
-            c_in->getOutputs(in);
+            // c_in->getOutputs(in);
 
             std::vector<core::BaseConnectable *> toerase_in;
             for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
@@ -252,6 +252,7 @@ public :
                 m_internal_link_in.erase(*it);
             }
 
+            std::cout << getInternalDataName() << " INPUT " << in.size() << std::endl;
             for (auto it=in.cbegin();it!=in.cend();it++) {
                 auto link = m_internal_link_in.find(*it);
                 if (link == m_internal_link_in.cend()) {
@@ -269,7 +270,7 @@ public :
         core::BaseConnectable::SPtr c_out = getBaseConnectable(OUTPUT).lock();
         if (c_out != NULL) {
             std::vector<core::BaseConnectable *> out;
-            c_out->getInputs(out);
+            // c_out->getInputs(out);
             c_out->getOutputs(out);
 
             std::vector<core::BaseConnectable *> toerase_out;
@@ -281,12 +282,14 @@ public :
                 m_internal_link_out.erase(*it);
             }
 
+            std::cout << getInternalDataName() << " OUTPUT " << out.size() << std::endl;
             for (auto it=out.cbegin();it!=out.cend();it++) {
                 auto link = m_internal_link_out.find(*it);
                 if (link == m_internal_link_out.cend()) {
                     auto win = (*it)->internalData().get<NodePinGui>();
                     auto wout = c_out->internalData().get<NodePinGui>();
 
+                    std::cout << "WIN = "  << win.get() << " WOUT = " << wout << std::endl;
                     if (win != NULL && wout != NULL) {
                         std::shared_ptr<LinkGui> sptr = std::shared_ptr<LinkGui>(new LinkGui(win,wout));
                         m_internal_link_out[*it] = sptr;
@@ -306,6 +309,7 @@ public :
     }
 
     void getLinks(std::vector<LinkGui*> & links) {
+        std::cout << getInternalDataName() << " " << m_internal_link_in.size() << " " << m_internal_link_out.size() << std::endl;
         for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
             links.push_back(it->second.get());
         }
@@ -314,7 +318,7 @@ public :
         }
     }
 
-    virtual std::string getInternalDataName() { return "NodePinGui"; }
+    std::string getInternalDataName() { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 
     virtual ed::PinId getInPinId() = 0;
 
@@ -331,6 +335,7 @@ private:
        return false;
    }
 };
+
 
 class ParamInPin : public NodePinGui {
 public:
