@@ -217,6 +217,10 @@ public:
 
     // void update_out_event(unsigned ev) { m_out_flow = ev; }
 
+    std::weak_ptr<NodePinGui> getPinIn() { return m_pinIn; }
+
+    std::weak_ptr<NodePinGui> getPinOut() { return m_pinOut; }
+
 private:
     char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
     char m_dst_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
