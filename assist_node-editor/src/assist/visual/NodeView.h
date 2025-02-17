@@ -50,7 +50,7 @@ public:
 //    Params<Vec4f> p_task_color;
 //    Params<Vec4f> p_data_color;
 //    Params<Vec4f> p_group_color;
-    Params <ImRect> d_viewLocation;
+    Data <ImRect> d_viewLocation;
 //    Params <float> p_resizePadding;
 //    Params <float> p_nodeRounding;
 //    Params <float> p_borderWidth;
@@ -60,7 +60,7 @@ public:
 //    : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
 //    , p_data_color(initParams(&p_data_color,Vec4f(0.4, 0.08, 0.08, 0.9), "data_color","Data color"))
 //    , p_group_color(initParams(&p_group_color,Vec4f(0.18, 0.4, 0.08, 0.9), "group_color","Data color"))
-    : d_viewLocation(initParams(&d_viewLocation, "viewLocation", "view location"))
+    : d_viewLocation(initData(&d_viewLocation, "viewLocation", "view location"))
 //    , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
 //    , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
 //    , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))

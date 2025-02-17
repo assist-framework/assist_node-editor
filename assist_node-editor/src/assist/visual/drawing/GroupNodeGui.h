@@ -14,7 +14,7 @@ public:
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
-    Params<bool> p_expanded;
+    Data<bool> p_expanded;
 
     virtual ~GroupNodeGui() { }
 
@@ -173,7 +173,7 @@ protected:
 
 
     GroupNodeGui(core::GroupNode::WPtr node)
-        : p_expanded(initParams(&p_expanded,false,"expanded",""))
+        : p_expanded(initData(&p_expanded,false,"expanded",""))
         , m_node(node)
         , m_ID(this)
     //    , m_resize(this)
