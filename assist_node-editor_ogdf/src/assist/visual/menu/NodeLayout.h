@@ -207,19 +207,20 @@ public:
     void compute_subnodes(size_t groupid, NodeView * v) {
         std::vector<core::BaseNode::SPtr> local_nodes;
 
+#ifdef NOGROUP
         for (auto it = core::Context::getRootContext()->getNodes().cbegin(); it != core::Context::getRootContext()->getNodes().cend(); it++) {
             std::shared_ptr<BaseNodeGui> gui = (*it)->internalData().get<BaseNodeGui>();
             if (! gui) continue;
             if (! gui->isInContext(v->getContextId())) continue;
 
-            if ((*it)->getGroupId() == groupid) {
+            if (gui->getGroupId() == groupid) {
                 if (GroupNodeGui::SPtr group = std::dynamic_pointer_cast<GroupNodeGui>(gui)) {
                     compute_subnodes(group->getNodeId(),v);
                 }
                 local_nodes.push_back(*it);
             }
         }
-
+#endif
         // Créer un graphe
         ogdf::Graph G;
 
@@ -290,8 +291,8 @@ public:
             minY = std::min(minY, y);
             maxX = std::max(maxX, x + width);
             maxY = std::max(maxY, y + height);
-        }        
-
+        }
+#ifdef NOGROUP
         if (groupid) {
             auto group = core::Context::getRootContext()->getGroup(groupid);
             if (!group) return;
@@ -303,7 +304,7 @@ public:
             group_gui->setPosition(v->getContextId(), minX,minY);
             group_gui->resize(v->getContextId(), maxX-minX,maxY-minY);
         }
-
+#endif
         for (auto it = nodeDataMap.cbegin(); it != nodeDataMap.cend(); it++) {
             double x = GA.x(it->second);
             double y = GA.y(it->second);

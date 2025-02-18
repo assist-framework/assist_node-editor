@@ -71,7 +71,12 @@ public:
 
     inline ed::NodeId getId() const { return m_ID; }
 
-    bool isGrouped(const std::string & cid);
+    bool isGrouped(const std::string & cid) {
+        // auto it=m_params.find(cid);
+        // if (it!=m_params.cend()) return false;
+
+        return m_group_ID != 0;
+    }
 
     void resize(const std::string & cid,double w,double h) {
         if (w<m_minimum_size[0]) w = m_minimum_size[0];
@@ -268,18 +273,11 @@ public:
     virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
     void ungroup() {
-        auto node = getNode().lock();
-        if (!node) return;
-
-        node->clearGroup();
+        m_group_ID = 0;
     }
 
-
     void group(size_t groupId) {
-        auto node = getNode().lock();
-        if (!node) return;
-
-        node->setGroup(groupId);        
+        m_group_ID = groupId;
     }
 
     inline bool hasParam(const std::string & cid) const {
@@ -287,14 +285,18 @@ public:
         return it!=m_params.cend();
     }
 
+    size_t getGroupId() { return m_group_ID; }
+
 protected:
     ed::NodeId m_ID;
+    size_t m_group_ID;
     std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
 
     BaseNodeGui()
     : p_tag(initData(&p_tag,"tag",""))
-    , m_ID(this) {}
+    , m_ID(this)
+        , m_group_ID(0) {}
 };
 
 template<class T>

@@ -22,7 +22,6 @@ public:
 
         if (core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node)) draw_task(task);
         else if (core::BaseDataNode::SPtr data = std::dynamic_pointer_cast<core::BaseDataNode>(node)) draw_data(data);
-        else if (core::GroupNode::SPtr group = std::dynamic_pointer_cast<core::GroupNode>(node)) draw_group(group);
 
         ImGui::PopID();
     }
@@ -320,13 +319,6 @@ private:
             drawParam(data,*it);
         }
     }
-
-    void draw_group(core::GroupNode::SPtr group) {
-        for (auto it=group->getParams().cbegin();it!=group->getParams().cend();it++) {
-            drawParam(group,*it);
-        }
-    }
-
 };
 
 }

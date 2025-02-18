@@ -214,8 +214,11 @@ public:
 
     const std::vector<BaseNodeGui::WPtr>& getNodes() { return m_models; }
 
+    const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
+
 private:
     std::vector<BaseNodeGui::WPtr> m_models;
+    std::set<GroupNodeGui::SPtr> m_groups;
     std::map<std::string,Vec4f> m_tag_color;
 };
 

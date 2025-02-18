@@ -750,13 +750,8 @@ public:
 
         m_grouping_group = 0;
 
-        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto node = NodeGuiFactory::create(*it);
-            if (node==NULL) continue;
-
-            GroupNodeGui::SPtr group_gui = std::dynamic_pointer_cast<GroupNodeGui>(node);
-            if (! group_gui) continue;
-            if (group_gui->getGroupId() != 0) continue;
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            GroupNodeGui::SPtr group_gui = *it;
 
             m_grouping_group = group_gui->can_group(getContextId(), id, this);
             if (m_grouping_group) return; //already find in childs of the group
@@ -772,10 +767,8 @@ public:
         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) return;
 
-        for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-            auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
-            if (group_gui==NULL) continue;
-            if (group_gui->getGroupId()!=0) continue;
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto group_gui = (*it);
 
             ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
             if (group_id) {

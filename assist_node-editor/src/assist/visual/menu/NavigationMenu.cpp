@@ -3,7 +3,7 @@
 #include <assist/visual/NodeView.h>
 
 namespace assist::visual::menu {
-
+#ifdef NOGROUP
 NavigationMenu::NavigationMenu() {
     memset(m_filter,0,256);
 }
@@ -13,7 +13,7 @@ bool NavigationMenu::match_filter(core::BaseNode::SPtr node, const std::string &
 
 
     if (auto g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
-        std::set<core::BaseNode::SPtr> childs = core::Context::getRootContext()->getGroupedNodes(g->getId());
+        std::set<BaseNodeGui::SPtr> & childs = g->getGroupedNodes(g->getId());
 
         for (auto it=childs.cbegin();it!=childs.cend();it++) {
             if (match_filter(*it,filter)) return true;
@@ -170,5 +170,5 @@ void NavigationMenu::draw(NodeView * view) {
 
 //Force id to 1 to show in second
 int navigation_menu = MenuNodeView::addMenu<NavigationMenu>(1);
-
+#endif
 }

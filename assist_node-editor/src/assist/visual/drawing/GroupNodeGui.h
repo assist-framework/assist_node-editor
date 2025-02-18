@@ -1,12 +1,11 @@
 #pragma once
 
-#include <assist/core/model/nodes/GroupNode.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 
 namespace assist::visual {
 
-class GroupNodeGui : public BaseNodeGui {
+class GroupNodeGui : public NodeActionGui, public core::DataContainer {
     friend class NodeGuiFactory;
 
 public:
@@ -16,19 +15,22 @@ public:
 
     Data<bool> p_expanded;
 
+    GroupNodeGui()
+        : p_expanded(initData(&p_expanded,false,"expanded",""))
+        , m_ID(this)
+    {}
+
     virtual ~GroupNodeGui() { }
 
-    void draw(NodeView * fw) override;
+    void draw(NodeView * fw);
 
-    void drawHeader(NodeView * fw)  override;
+    void drawHeader(NodeView * fw);
 
-    void drawPins(NodeView * fw) override;
+    void drawPins(NodeView * fw);
 
-    core::BaseNode::WPtr getNode() override { return m_node; }
+    void update_links();
 
-    void update_links() override;
-
-    void getLinks(std::vector<LinkGui*> & ) override;
+    void getLinks(std::vector<LinkGui*> & );
 
     void dragAction(NodeView * /*fw*/) override;
 
@@ -37,8 +39,6 @@ public:
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
-
-    std::string getInternalDataName() { return std::string("GroupNodeGui"); }
 
     void show_nodes(NodeView * fw);
 
@@ -104,6 +104,7 @@ public:
 //    }
 
     void save_pin_export(core::helper::TreeElement::SPtr e) {
+#ifdef DISABLE_NOGROUP
         auto node = getGroup().lock();
         if (! node) return;
 
@@ -132,9 +133,10 @@ public:
                 e->insertEndChild(child);
             }
         }
+#endif
     }
 
-    void translate(const std::string & cid,const Vec2d & t) override;
+    void translate(const std::string & cid,const Vec2d & t);
 
     void draw_resize(NodeView * fw);
 
@@ -142,27 +144,19 @@ public:
 
 //    void group(const std::string & cid, ed::NodeId id, NodeView * fw);
 
-    size_t getNodeId() {
-        auto node = m_node.lock();
-        if (!node) return 0;
-        return node->getId();
-    }
-
     size_t getGroupId() {
-        auto node = m_node.lock();
-        if (!node) return 0;
-        return node->getGroupId();
+        return m_ID.Get();
     }
-
-    void renderWidget(int ,NodeView * ) override {}
 
     void fit_size_to_childs(NodeView *fw);
 
-    core::GroupNode::WPtr getGroup() { return m_node; }
+    const std::set<BaseNodeGui::SPtr> & getGroupedNodes() {
+        return m_childs;
+    }
 
 private:
-    core::GroupNode::WPtr m_node;
     ed::NodeId m_ID;
+    std::set<BaseNodeGui::SPtr> m_childs;
 
 protected:
 
@@ -172,12 +166,7 @@ protected:
     void get_internal_nodes(size_t  nodeid, std::set<core::BaseNode::SPtr> & nodes);
 
 
-    GroupNodeGui(core::GroupNode::WPtr node)
-        : p_expanded(initData(&p_expanded,false,"expanded",""))
-        , m_node(node)
-        , m_ID(this)
-    //    , m_resize(this)
-    {}
+
 };
 
 }
