@@ -44,7 +44,7 @@ public:
     private:
         DataNodeGui * m_node;
         PinIn m_pin_in;
-        PinOut m_pin_out;
+        PinDataOut m_pin_out;
     };
 
     typedef std::shared_ptr<DataNodeGui> SPtr;
