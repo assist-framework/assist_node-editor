@@ -303,6 +303,9 @@ void DataNodeGui::getLinks(std::vector<LinkGui*> & c) {
     auto node = m_data.lock();
     if (!node) return;
 
+    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
+    pin_data_connection->getLinks(c);
+
     for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
         core::BaseParameter::SPtr param = *it;
         ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
@@ -317,6 +320,9 @@ void DataNodeGui::getLinks(std::vector<LinkGui*> & c) {
 void DataNodeGui::update_links() {
     auto node = m_data.lock();
     if (!node) return;
+
+    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
+    pin_data_connection->update_links();
 
     for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
         core::BaseParameter::SPtr param = *it;
