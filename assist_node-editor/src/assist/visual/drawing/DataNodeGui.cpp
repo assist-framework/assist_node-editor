@@ -166,10 +166,12 @@ void DataNodeGui::drawHeader(NodeView * fw) {
         ImGui::TextColored(color,"%s",std::string("...").c_str());
     }
 
-    ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
-    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    if (m_export.size()) {
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+        ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    }
 
     node_param.header_size = Vec2d(name_size,
                                    ImGui::GetCursorPos().y - node_param.cursor_position[1]);
@@ -205,6 +207,8 @@ void DataNodeGui::drawPins(NodeView * fw) {
     double pos_y_in = ImGui::GetCursorPosY();
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
+        if (is_hidden(param.get())) continue;
+
         ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
         float calc = data_link->draw(fw, 0);
         sz_in = std::max(sz_in, calc);
@@ -214,6 +218,8 @@ void DataNodeGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPosY(pos_y_in);
     for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
         core::BaseParameter::SPtr param = *it;
+        if (is_hidden(param.get())) continue;
+
         ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
         float calc = data_link->draw(fw, size.x);
         sz_out = std::max(sz_out, calc);

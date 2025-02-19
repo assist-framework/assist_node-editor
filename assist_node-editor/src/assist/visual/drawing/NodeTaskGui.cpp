@@ -132,7 +132,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
             core::BaseSignalIn::SPtr link = *it;
-
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link,this);
             float calc = data_link->draw(fw, size.x);
@@ -145,7 +145,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
             core::BaseSignalOut::SPtr link = *it;
-            if (link->internalData().has<LinkHideOut>()) continue;
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);
@@ -168,6 +168,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     if (fw->show_data_links()) {
         for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
             core::BaseDataLinkInOut::SPtr link = *it;
+            if (! is_hidden(link.get())) continue;
+
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);
             sz_inout = std::max(sz_inout,calc);
@@ -177,6 +179,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
             core::BaseParameter::SPtr param = *it;
+            if (! is_hidden(param.get())) continue;
 
             ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
             float calc = data_link->draw(fw, size.x);
@@ -184,7 +187,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
         for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
             core::BaseDataListInput::SPtr link = *it;
-//            if (link->internalData().has<LinkHideIn>()) continue;
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link,this);
             float calc = data_link->draw(fw, size.x);
@@ -193,7 +196,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
             core::BaseDataLinkIn::SPtr link = *it;
-//            if (link->internalData().has<LinkHideIn>()) continue;
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this);
             float calc = data_link->draw(fw,size.x);
@@ -205,6 +208,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
             core::BaseParameter::SPtr param = *it;
+            if (! is_hidden(param.get())) continue;
 
             ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
             float calc = data_link->draw(fw, size.x);
@@ -213,7 +217,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
             core::BaseDataOut::SPtr link = *it;
-//            if (link->internalData().has<LinkHideOut>()) continue;
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);
@@ -222,7 +226,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
             core::BaseDataLinkOut::SPtr link = *it;
-//            if (link->internalData().has<LinkHideOut>()) continue;
+            if (! is_hidden(link.get())) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);
@@ -277,6 +281,12 @@ void NodeTaskGui::update_links() {
         pin_out->update_links();
     }
 
+    for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+        core::BaseDataOut::SPtr link = *it;
+        DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this);
+        data_link->update_links();
+    }
+
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
         core::BaseDataLinkInOut::SPtr link = *it;
         DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link,this);
@@ -325,6 +335,12 @@ void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
 
         ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
         pin_out->getLinks(c);
+    }
+
+    for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+        core::BaseDataOut::SPtr link = *it;
+        DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this);
+        data_link->getLinks(c);
     }
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {

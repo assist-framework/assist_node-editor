@@ -66,8 +66,8 @@ protected:
         auto task = node.lock();
         if (! task) return;
 
-//        hide_pin(task->signal_connection);
-//        hide_pin(task->signal_disconnection);
+        hide_pin(&task->signal_connection);
+        hide_pin(&task->signal_disconnection);
 
     }
 
