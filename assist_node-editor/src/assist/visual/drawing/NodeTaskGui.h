@@ -64,10 +64,11 @@ protected:
         , m_task_hovered(NULL)
         , m_resize(this) {
         auto task = node.lock();
-        if (task) {
-            task->signal_connection.internalData().get_or_create<LinkHideOut>();
-            task->signal_disconnection.internalData().get_or_create<LinkHideOut>();
-        }
+        if (! task) return;
+
+//        hide_pin(task->signal_connection);
+//        hide_pin(task->signal_disconnection);
+
     }
 
 };

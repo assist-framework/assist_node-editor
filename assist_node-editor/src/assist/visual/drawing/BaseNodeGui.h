@@ -200,12 +200,12 @@ public:
 
         save_pin_export(baseNodeGui);
 
-        auto node = getNode().lock();
-        if (node != NULL) {
-            if (node->internalData().has<HideWidget>()) {
-                baseNodeGui->insertEndChild(core::helper::TreeElement::create("HideWidget"));
-            }
-        }
+//        auto node = getNode().lock();
+//        if (node != NULL) {
+//            if (node->internalData().has<HideWidget>()) {
+//                baseNodeGui->insertEndChild(core::helper::TreeElement::create("HideWidget"));
+//            }
+//        }
     }
 
     virtual void save_pin_export(core::helper::TreeElement::SPtr ) {}
@@ -221,41 +221,41 @@ public:
         loadedInternalData->getAttribute("position",p.position);
         loadedInternalData->getAttribute("size",p.size);
 
-        auto node = getNode().lock();
-        if (! node) return;
+//        auto node = getNode().lock();
+//        if (! node) return;
 
-        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
-            auto c = loadedInternalData->childs()[i];
-            if (c->Value() == "Param") {
-                std::string cid("");
-                c->getAttribute("context",cid);
-                auto & param = m_params[cid];
-                c->getAttribute("position",param.position);
-                c->getAttribute("size",param.size);
-            } else if (c->Value() == "ParamExportOut") {
-                std::string name;
-                c->getAttribute("name",name);
-                auto p = node->getConnectable(name,"OUTPUT");
-                if (p) p->internalData().get_or_create<ParamExportOut>();
-            } else if (c->Value() == "ParamExportIn") {
-                std::string name;
-                c->getAttribute("name",name);
-                auto p = node->getConnectable(name,"INPUT");
-                if (p) p->internalData().get_or_create<ParamExportIn>();
-            } else if (c->Value() == "LinkHideIn") {
-                std::string name;
-                c->getAttribute("name",name);
-                auto p = node->getConnectable(name,"INPUT");
-                if (p) p->internalData().get_or_create<LinkHideIn>();
-            } else if (c->Value() == "LinkHideIn") {
-                std::string name;
-                c->getAttribute("name",name);
-                auto p = node->getConnectable(name,"OUTPUT");
-                if (p) p->internalData().get_or_create<LinkHideOut>();
-            } else if (c->Value() == "HideWidget") {
-                node->internalData().get_or_create<HideWidget>();
-            }
-        }
+//        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
+//            auto c = loadedInternalData->childs()[i];
+//            if (c->Value() == "Param") {
+//                std::string cid("");
+//                c->getAttribute("context",cid);
+//                auto & param = m_params[cid];
+//                c->getAttribute("position",param.position);
+//                c->getAttribute("size",param.size);
+//            } else if (c->Value() == "ParamExportOut") {
+//                std::string name;
+//                c->getAttribute("name",name);
+//                auto p = node->getConnectable(name,"OUTPUT");
+//                if (p) p->internalData().get_or_create<ParamExportOut>();
+//            } else if (c->Value() == "ParamExportIn") {
+//                std::string name;
+//                c->getAttribute("name",name);
+//                auto p = node->getConnectable(name,"INPUT");
+//                if (p) p->internalData().get_or_create<ParamExportIn>();
+//            } else if (c->Value() == "LinkHideIn") {
+//                std::string name;
+//                c->getAttribute("name",name);
+//                auto p = node->getConnectable(name,"INPUT");
+//                if (p) p->internalData().get_or_create<LinkHideIn>();
+//            } else if (c->Value() == "LinkHideIn") {
+//                std::string name;
+//                c->getAttribute("name",name);
+//                auto p = node->getConnectable(name,"OUTPUT");
+//                if (p) p->internalData().get_or_create<LinkHideOut>();
+//            } else if (c->Value() == "HideWidget") {
+//                node->internalData().get_or_create<HideWidget>();
+//            }
+//        }
 
     }
 
@@ -292,6 +292,7 @@ protected:
     size_t m_group_ID;
     std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
+    std::set<core::BaseConnectable*> m_export;
 
     BaseNodeGui()
     : p_tag(initData(&p_tag,"tag",""))

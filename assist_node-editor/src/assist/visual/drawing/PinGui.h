@@ -365,8 +365,6 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        if (! owner->internalData().has<ParamExportIn>()) return 0.0;
-
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
         // PinDataIn::SPtr pin_in = owner->internalData().get_or_create<PinIn,PinDataIn>(this,m_owner_node);
@@ -422,8 +420,6 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        if (! owner->internalData().has<ParamExportOut>()) return 0.0;
-
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
@@ -454,6 +450,60 @@ private:
     PinDataOut m_pin_out;
 };
 
+class DataOutPin : public NodePinGui {
+public:
+
+    typedef std::shared_ptr<DataOutPin> SPtr;
+
+    DataOutPin(core::BaseDataOut::SPtr l,BaseNodeGui * o)
+    : m_owner(l)
+    , m_owner_node(o)
+    , m_type_info(l->getTypeInfo())
+    , m_pin_out(this)
+    {}
+
+    const std::type_info & getTypeInfo() const override {
+        return m_type_info;
+    }
+
+    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+        return m_owner;
+    }
+
+    float draw(NodeView * fw,unsigned size) override {
+        auto owner = m_owner.lock();
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
+
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+
+        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(initY);
+
+        int alpha = INVALID_ALPHA;
+        if (owner->isValid()) alpha = VALID_ALPHA;
+
+        m_pin_out.draw(fw,true,alpha);
+
+        return calc;
+    }
+
+    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
+
+    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
+
+private:
+    core::BaseDataOut::WPtr m_owner;
+    BaseNodeGui * m_owner_node;
+    const std::type_info & m_type_info;
+    PinDataOut m_pin_out;
+};
+
 class DataLinkInOutPin : public NodePinGui {
 public:
 
@@ -475,7 +525,6 @@ public:
 
         float posX = ImGui::GetCursorPosX();
 
-        if (! owner->internalData().has<LinkHideIn>()) {
             calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
     //        int alpha = INVALID_ALPHA;
@@ -486,11 +535,6 @@ public:
             else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
             else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
 
-
-            if (! owner->internalData().has<LinkHideOut>()) ImGui::SameLine(0);
-        }
-
-        if (! owner->internalData().has<LinkHideOut>()) {
             calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
             ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
@@ -507,7 +551,6 @@ public:
 
             if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
             else m_pin_out.draw(fw,true,VALID_ALPHA);
-        }
 
         return calc;
     }
@@ -558,8 +601,6 @@ public:
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
-
-        if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
@@ -617,8 +658,6 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        if (owner->internalData().has<LinkHideOut>()) return 0.0;
-
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
@@ -666,8 +705,6 @@ public:
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
-
-        if (owner->internalData().has<LinkHideOut>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
@@ -719,8 +756,6 @@ public:
    float draw(NodeView * fw,unsigned ) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
-
-       if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
@@ -775,8 +810,6 @@ public:
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
-
-        if (owner->internalData().has<LinkHideIn>()) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 

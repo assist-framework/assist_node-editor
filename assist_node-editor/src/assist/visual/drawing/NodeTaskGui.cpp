@@ -184,7 +184,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
         for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
             core::BaseDataListInput::SPtr link = *it;
-            if (link->internalData().has<LinkHideIn>()) continue;
+//            if (link->internalData().has<LinkHideIn>()) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link,this);
             float calc = data_link->draw(fw, size.x);
@@ -193,7 +193,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
             core::BaseDataLinkIn::SPtr link = *it;
-            if (link->internalData().has<LinkHideIn>()) continue;
+//            if (link->internalData().has<LinkHideIn>()) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link,this);
             float calc = data_link->draw(fw,size.x);
@@ -211,9 +211,18 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             sz_out = std::max(sz_out, calc);
         }
 
+        for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+            core::BaseDataOut::SPtr link = *it;
+//            if (link->internalData().has<LinkHideOut>()) continue;
+
+            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this);
+            float calc = data_link->draw(fw,size.x);
+            sz_out = std::max(sz_out,calc);
+        }
+
         for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
             core::BaseDataLinkOut::SPtr link = *it;
-            if (link->internalData().has<LinkHideOut>()) continue;
+//            if (link->internalData().has<LinkHideOut>()) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link,this);
             float calc = data_link->draw(fw,size.x);

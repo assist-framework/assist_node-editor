@@ -220,6 +220,7 @@ private:
     std::vector<BaseNodeGui::WPtr> m_models;
     std::set<GroupNodeGui::SPtr> m_groups;
     std::map<std::string,Vec4f> m_tag_color;
+
 };
 
 }
