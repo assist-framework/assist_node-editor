@@ -29,8 +29,13 @@ public:
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return false;
 
-        if (type == INPUT) return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
-        else return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
+        if (type == INPUT) {
+            std::cout << "INPUT " << std::endl;
+            return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
+        } else {
+            std::cout << "OUTPUT " << std::endl;
+            return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
+        }
     }
 
     void connect(PinType type,Connectable * c) {
@@ -594,7 +599,7 @@ public:
     }
 
     core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
-        if (type) return m_owner;
+        if (type == INPUT) return m_owner;
         else return core::BaseConnectable::WPtr();
     }
 
@@ -650,8 +655,8 @@ public:
     }
 
     core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
-        if (type) return core::BaseDataContainer::WPtr();
-        else return m_owner;
+        if (type == OUTPUT) return m_owner;
+        else return core::BaseDataContainer::WPtr();
     }
 
     float draw(NodeView * fw,unsigned size) override {
