@@ -477,13 +477,14 @@ public:
 //                core::Context::getRootContext()->createGroup();
 //            }
 
-            if (ImGui::MenuItem("Group")) {
-                auto group = NodeEditor::createGroup();
-                group->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+            if (filter.empty()) {
+                if (ImGui::MenuItem("Group")) {
+                    auto group = NodeEditor::createGroup();
+                    group->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
 
-                ImGui::EndMenu();
+                    ImGui::EndMenu();
+                }
             }
-
 
             core::BaseObjectDescription arg_data;
             for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
