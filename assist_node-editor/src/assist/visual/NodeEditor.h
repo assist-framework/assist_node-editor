@@ -68,19 +68,9 @@ public:
 
         auto node_gui = NodeGuiFactory::create(n);
 
-        if (node_gui) {
-            node_gui->loadFromXml(c);
-        }
+        if (node_gui) node_gui->loadFromXml(c);
 
-        // if (auto node = std::dynamic_pointer_cast<core::BaseDataNode>(n)) {
-        //     auto gui = node->internalData().get_or_create<BaseNodeGui,DataNodeGui>(node);
-        // } else if (auto node = std::dynamic_pointer_cast<core::TaskNode>(n)) {
-        //     auto gui = node->internalData().get_or_create<BaseNodeGui,NodeTaskGui>(node);
-        //     gui->loadFromXml(c);
-        // } else if (auto node = std::dynamic_pointer_cast<core::GroupNode>(n)) {
-        //     auto gui = node->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(node);
-        //     gui->loadFromXml(c);
-        // }
+
 //        BaseNodeGui::createAndloadXml(node,c);
 //        n->internalData().get_or_create<BaseNodeGui>loadFromXml(c);
 
@@ -113,6 +103,7 @@ public:
     }
 
     void loadFromXml(core::helper::TreeElement::SPtr c) {
+        update();
         for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
             if (c->Value() == "TagColor") loadTagColor(c);
         }
