@@ -206,6 +206,12 @@ public:
         currXmlElem->insertEndChild(context);
     }
 
+    static GroupNodeGui::SPtr createGroup() {
+        GroupNodeGui::SPtr group(new GroupNodeGui());
+        getContext()->m_groups.insert(group);
+        return group;
+    }
+
     const std::map<std::string,Vec4f> & getTagColors() { return m_tag_color; }
 
     void clearTagColors(const std::string & tag) { m_tag_color.erase(tag); }

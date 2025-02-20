@@ -477,8 +477,15 @@ public:
 //                core::Context::getRootContext()->createGroup();
 //            }
 
-            core::BaseObjectDescription arg_data;
+            if (ImGui::MenuItem("Group")) {
+                auto group = NodeEditor::createGroup();
+                group->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
 
+                ImGui::EndMenu();
+            }
+
+
+            core::BaseObjectDescription arg_data;
             for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
                 const core::ObjectFactory * factory = it->second;
 

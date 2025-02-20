@@ -16,8 +16,8 @@ public:
     Data<bool> p_expanded;
 
     GroupNodeGui()
-        : p_expanded(initData(&p_expanded,false,"expanded",""))
-        , m_ID(this)
+    : p_expanded(initData(&p_expanded,false,"expanded",""))
+    , m_ID(this)
     {}
 
     virtual ~GroupNodeGui() { }
@@ -49,6 +49,18 @@ public:
     void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const { return m_ID; }
+
+    inline void setPositionX(const std::string & cid,double x) {
+        // m_params[cid].position[0] = x;
+    }
+
+    inline void setPositionY(const std::string & cid,double y) {
+        // m_params[cid].position[1] = y;
+    }
+
+    virtual void setPosition(const std::string & cid,double x,double y) {
+        // m_params[cid].position = Vec2d(x,y);
+    }
 
 //    virtual Vec2d getSize(const std::string & cid) const {
 //        if (isExpanded()) return BaseNodeGui::getSize(cid);
