@@ -145,7 +145,6 @@ void GroupNodeGui::dragAction(NodeView * fw) {
 }
 
 void GroupNodeGui::draw(NodeView * fw) {
-//#ifdef NOGROUP
     Vec4f c = fw->get_group_color();
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
@@ -185,7 +184,6 @@ void GroupNodeGui::draw(NodeView * fw) {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl))
             fit_size_to_childs(fw);
     }
-//#endif
 }
 
 void GroupNodeGui::draw_resize(NodeView * fw) {

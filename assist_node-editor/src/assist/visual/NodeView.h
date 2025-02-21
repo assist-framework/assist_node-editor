@@ -505,8 +505,10 @@ public:
 
                         //Shouldn't we try to draw tasks as well ?
                         BaseNodeGui::SPtr nodegui = NodeGuiFactory::getFactory()->create(node);
-                        if (nodegui) node->internalData().set<BaseNodeGui>(nodegui);
-                        nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                        if (nodegui) {
+                            node->internalData().set<BaseNodeGui>(nodegui);
+                            nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                        }
 
 //                        for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
 //                            if (std::dynamic_pointer_cast<core::BaseDataOut>(*it)) {
