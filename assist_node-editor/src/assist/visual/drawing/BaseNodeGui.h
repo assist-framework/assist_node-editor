@@ -72,8 +72,8 @@ public:
     inline ed::NodeId getId() const { return m_ID; }
 
     bool isGrouped(const std::string & cid) {
-        // auto it=m_params.find(cid);
-        // if (it!=m_params.cend()) return false;
+         auto it=m_params.find(cid);
+         if (it!=m_params.cend()) return false;
 
         return m_group_ID != 0;
     }

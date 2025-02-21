@@ -397,6 +397,7 @@ public:
 
             while (ed::QueryDeletedLink(&linkId)) {
                 if (ed::AcceptDeletedItem()) {
+                    std::cout << "QUERRY" << std::endl;
                     LinkGui * data = linkId.AsPointer<LinkGui>();
 //					DataLinkGui * data = reinterpret_cast<DataLinkGui*>(linkId.AsPointer<LinkGui>());
                     data->disconnect();
@@ -608,7 +609,16 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->isGrouped(getContextId())) continue;
+
+            gui->renderWidget(tabs_y,this);
+        }
+
+        const auto & groups = NodeEditor::getContext()->getGroups();
+        for (auto it=groups.cbegin();it!=groups.cend();it++) {
+            auto gui = (*it);
+            if (! gui) continue;
+
+            if (! gui->isInContext(getContextId())) continue;
 
             gui->renderWidget(tabs_y,this);
         }
@@ -632,7 +642,16 @@ public:
             auto gui = (*it).lock();
             if (gui==NULL) continue;
 
-            if (gui->isGrouped(getContextId())) continue;
+            if (! gui->isInContext(getContextId())) continue;
+
+            gui->draw(this);
+        }
+
+        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto gui = (*it);
+            if (gui==NULL) continue;
+
             if (! gui->isInContext(getContextId())) continue;
 
             gui->draw(this);

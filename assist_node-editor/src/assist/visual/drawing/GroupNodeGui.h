@@ -13,10 +13,12 @@ public:
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
+    Data<std::string> p_name;
     Data<bool> p_expanded;
 
     GroupNodeGui()
-    : p_expanded(initData(&p_expanded,false,"expanded",""))
+    : p_name(initData(&p_name,std::string("group"),"name",""))
+    , p_expanded(initData(&p_expanded,false,"expanded",""))
     , m_ID(this)
     {}
 
@@ -44,6 +46,13 @@ public:
 
     bool isExpanded() const { return p_expanded.getValue(); }
 
+    inline bool isInContext(const std::string & cid) const {
+        if (cid.empty()) return true;
+
+        auto it=m_params.find(cid);
+        return it!=m_params.cend();
+    }
+
     void group() { p_expanded.setValue(false); }
 
     void expand() { p_expanded.setValue(true); }
@@ -51,15 +60,15 @@ public:
     inline ed::NodeId getId() const { return m_ID; }
 
     inline void setPositionX(const std::string & cid,double x) {
-        // m_params[cid].position[0] = x;
+         m_params[cid].position[0] = x;
     }
 
     inline void setPositionY(const std::string & cid,double y) {
-        // m_params[cid].position[1] = y;
+         m_params[cid].position[1] = y;
     }
 
     virtual void setPosition(const std::string & cid,double x,double y) {
-        // m_params[cid].position = Vec2d(x,y);
+         m_params[cid].position = Vec2d(x,y);
     }
 
 //    virtual Vec2d getSize(const std::string & cid) const {
@@ -150,6 +159,43 @@ public:
 
     void translate(const std::string & cid,const Vec2d & t);
 
+    void resize(const std::string & cid,double w,double h) {
+        if (w<m_minimum_size[0]) w = m_minimum_size[0];
+        if (h<m_minimum_size[1]) h = m_minimum_size[1];
+
+        m_params[cid].size = Vec2d(w,h);
+    }
+
+    void resize(const std::string & cid,ImVec2 size) {
+        resize(cid,size.x,size.y);
+    }
+
+    inline double width(const std::string & cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return m_minimum_size[0];
+
+        return it->second.size[0];
+    }
+
+    inline double height(const std::string & cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return m_minimum_size[1];
+
+        return it->second.size[1];
+    }
+
+    inline Vec2d getSize(const std::string & cid) const {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return m_minimum_size;
+        return it->second.size;
+    }
+
+    inline Vec2d getPosition(const std::string & cid) const {
+        auto it=m_params.find(cid);
+        if (it==m_params.cend()) return Vec2d();
+        return it->second.position;
+    }
+
     void draw_resize(NodeView * fw);
 
     ed::NodeId can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
@@ -162,13 +208,21 @@ public:
 
     void fit_size_to_childs(NodeView *fw);
 
-    const std::set<BaseNodeGui::SPtr> & getGroupedNodes() {
+    const std::set<BaseNodeGui::WPtr> & getGroupedNodes() {
         return m_childs;
     }
 
+
+    inline void renderWidget(int tabs_y, NodeView * fw) {
+
+    }
+
+
 private:
     ed::NodeId m_ID;
-    std::set<BaseNodeGui::SPtr> m_childs;
+    std::set<BaseNodeGui::WPtr> m_childs;
+    std::map<std::string,ContextParam> m_params;
+    Vec2d m_minimum_size;
 
 protected:
 
