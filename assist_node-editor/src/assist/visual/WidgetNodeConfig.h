@@ -22,6 +22,7 @@ public:
 
         if (core::TaskNode::SPtr task = std::dynamic_pointer_cast<core::TaskNode>(node)) draw_task(task);
         else if (core::BaseDataNode::SPtr data = std::dynamic_pointer_cast<core::BaseDataNode>(node)) draw_data(data);
+        else draw_node(node);
 
         ImGui::PopID();
     }
@@ -276,6 +277,12 @@ private:
     //        }
 
             ImGui::TreePop();
+        }
+    }
+
+    void draw_node(core::BaseNode::SPtr data) {
+        for (auto it=data->getParams().cbegin();it!=data->getParams().cend();it++) {
+            drawParam(data,*it);
         }
     }
 
