@@ -1,7 +1,6 @@
 #pragma once
 
 #include <assist/core/model/nodes/TaskNode.h>
-#include <functional>
 #include <assist/visual/ActionMenuNodeFactory.h>
 
 namespace assist::visual {
@@ -18,16 +17,6 @@ public:
 private:
     std::chrono::system_clock::time_point m_beginHooverTime;
     void * m_hoover;
-
-    void showTaskInsights();
-
-    void showPinInsights();
-
-    void showDataNodeInsights(core::BaseNode * node);
-
-    void showlocalTaskInsights(core::LocalTask * task);
-
-    void showTaskNodeInsights(core::TaskNode * task);
 };
 
 }

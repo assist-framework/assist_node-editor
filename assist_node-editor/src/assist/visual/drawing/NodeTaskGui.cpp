@@ -5,6 +5,171 @@
 
 namespace assist::visual {
 
+void NodeTaskGui::drawTreeMenu(NodeView * fw) {
+
+}
+
+inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
+    msg << sig->getName() << std::endl;
+
+    if (sig->getRequirements().size()) {
+        msg << "\t-Test Requirement on :" << std::endl;
+        for (auto req: sig->getRequirements()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+
+    if (sig->getInputs().size()) {
+        msg << "\t-Notify Inputs on :" << std::endl;
+        for (auto req: sig->getInputs()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+
+    if (sig->getExecMap().size()) {
+        msg << "\t-Exec :" << std::endl;
+        for (auto in: sig->getExecMap()) {
+            for (auto t : in.second) {
+                msg << "\t  *" << t->getName() << std::endl;
+            }
+        }
+    }
+    msg << std::endl;
+}
+
+void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
+    std::stringstream msg;
+    msg << task->getName() << std::endl;
+    msg << "Nb exec : " << task->getNumberOfExecution() << std::endl;
+    msg << "****************************" << std::endl;
+
+    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+        fill_signal_message(msg,(*it).get());
+    }
+
+    ImVec2 initCursor = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImGui::GetMousePos());
+    ImVec2 currCursor = ImGui::GetCursorPos();
+
+    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+    float padding = ImGui::GetTextLineHeight() ;
+
+    ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                              ImColor(122, 86, 86), padding*0.2);
+    ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+    ImGui::SetCursorPos(initCursor);
+}
+
+
+void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
+    std::stringstream msg;
+    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
+
+    auto help = task->internalData().get_from_xml<core::InternalDataHelp>();
+    if (help) {
+        msg << "-----------NOTE-----------" << std::endl;
+        msg << help->d_help.getValue() << std::endl;
+    }
+
+    msg << "****************************" << std::endl;
+
+    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+        fill_signal_message(msg,(*it).get());
+    }
+
+
+    ImVec2 initCursor = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImGui::GetMousePos());
+    ImVec2 currCursor = ImGui::GetCursorPos();
+
+    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+    float padding = ImGui::GetTextLineHeight() ;
+
+    ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                              ImColor(122, 86, 153), padding*0.2);
+    ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+    ImGui::SetCursorPos(initCursor);
+}
+
+void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
+    if (getHoveredTask()) {
+        if (getHoveredTask() != hoover) {
+            beginHooverTime = std::chrono::system_clock::now();
+            hoover = getHoveredTask();
+            return;
+        }
+
+        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
+        {
+            showlocalTaskInsights(getHoveredTask());
+        }
+    } else {
+        core::TaskNode::SPtr task = m_node.lock();
+        if (task == NULL) return;
+
+        if (task.get() != hoover) {
+            beginHooverTime = std::chrono::system_clock::now();
+            hoover = task.get();
+            return;
+        }
+
+        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
+        {
+            showTaskNodeInsights(task.get());
+        }
+    }
+}
+
+const std::string & NodeTaskGui::getName() {
+    core::BaseNode::WPtr delNode = getNode();
+    auto n = delNode.lock();
+    if (!n) return "???";
+    return n->getName();
+}
+
+void NodeTaskGui::deleteNode() {
+    core::BaseNode::WPtr delNode = getNode();
+    auto n = delNode.lock();
+    if (!n) return;
+
+    core::Context::getRootContext()->delNode(n);
+
+    // core::helper::Scheduler::executeLater([delNode](){
+    //     auto n = delNode.lock();
+    //     if (!n) return;
+
+    //     core::Context::getRootContext()->delNode(n);
+    // });
+}
+
+core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
+    auto n = getNode().lock();
+    if (!n) return NULL;
+
+    core::BaseObjectDescription currObject;
+    currObject.className = n->getClassName();
+    currObject.templateName = n->getTemplateName();
+
+    auto res = core::Context::getRootContext()->createNode(&currObject);
+
+    if (res) {
+        //copy params
+        for(auto param : n->getParams()) {
+            if (param->getName()!=std::string("name"))
+                res->setAttribute(param->getName(),param->getValueString());
+        }
+    }
+
+    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res);
+    if (internalData) {
+        internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
+    }
+
+    return res;
+}
+
 void NodeTaskGui::resizeAction(NodeView * fw) {
     ImGuiIO& io = ImGui::GetIO();
 
@@ -422,11 +587,34 @@ void NodeTaskGui::draw_resize(NodeView * fw) {
 //    m_size = m_node->d_size.getValue();
 }
 
+Vec4f NodeTaskGui::getColor(NodeView * fw) {
+    if (getId() == fw->getGroupingGroup()) return Vec4f(0,255,0,255);
+
+    //     NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
+    //     if (!actiongui) return Vec4f(0,0,0,255);
+
+    //     BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+    //     if (!nodegui) return Vec4f(0,0,0,255);
+
+        if (!getTag().empty()) {
+            auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+            auto it = node_editor->getTagColors().find(getTag());
+            if (it!=node_editor->getTagColors().cend()) return it->second;
+        }
+
+    //     if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
+    //     else if (dynamic_cast<NodeTaskGui*>(nodegui))
+    return fw->get_task_color();
+    //     else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
+
+    // return Vec4f(0,0,0,255);
+}
+
 void NodeTaskGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
 
 //    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = fw->getColor(getId());
+    Vec4f c = getColor(fw);
 
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);

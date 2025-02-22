@@ -4,7 +4,7 @@
 
 namespace assist::visual::menu {
 
-void SelectionMenu::draw(NodeView * ) {
+void SelectionMenu::draw(NodeView * fw) {
     std::vector<ed::NodeId> selectedNodes;
     selectedNodes.resize(ed::GetSelectedObjectCount());
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
@@ -27,12 +27,14 @@ void SelectionMenu::draw(NodeView * ) {
         auto *nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
         if (!nodegui) continue;
 
-        if (ImGui::TreeNodeEx(nodegui->getNode().lock()->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
-            WidgetNodeConfig config(nodegui->getNode());
-            config.draw(0,0);
-
+        if (ImGui::TreeNodeEx(nodegui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+            nodegui->drawTreeMenu(fw);
             ImGui::TreePop();
         }
+
+            // WidgetNodeConfig config(nodegui->getNode());
+            // config.draw(0,0);
+
 //        ImGui::PopID();
     }
 }

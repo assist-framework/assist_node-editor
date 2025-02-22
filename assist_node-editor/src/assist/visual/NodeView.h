@@ -4,21 +4,16 @@
 #include <vector>
 #include <map>
 
-#include <assist/core/model/nodes/TaskNode.h>
-#include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/NodeTaskGui.h>
-#include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/core/ObjectFactory.h>
 
+#include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
-#include <assist/core/ObjectFactory.h>
 #include <assist/visual/MenuNodeView.h>
 #include <assist/visual/NodeInsight.h>
 
@@ -72,7 +67,7 @@ public:
     , m_show_signals(true)
     , m_show_tasks(true)
     , m_show_widget(true)
-    , m_show_flow(true)
+    , m_show_flow(false)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -116,8 +111,7 @@ public:
         BaseCustomGUI::testKeys();
 		//Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
-            std::unordered_map<core::TaskNode*,core::TaskNode::SPtr> taskParentChildMap;
-            std::unordered_map<core::BaseDataNode*,core::BaseDataNode::SPtr> dataParentChildMap;
+            std::map<BaseNodeGui*,core::BaseNode::SPtr> parentChildMap;
 
             std::vector<ed::NodeId> selectedNodes;
             selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -132,111 +126,18 @@ public:
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
-                auto n = nodegui->getNode().lock();
-                if (!n) continue;
-
-                core::BaseObjectDescription currObject;
-                currObject.className = n->getClassName();
-                currObject.templateName = n->getTemplateName();
-
-                core::BaseNode::SPtr newNode = core::Context::getRootContext()->createNode(&currObject);
-                core::Context::getRootContext()->addNode(newNode);
-
-                if (core::TaskNode::SPtr newTask = std::dynamic_pointer_cast<core::TaskNode>(newNode)) {
-                    taskParentChildMap[newTask.get()] = newTask;
-
-                    //copy params
-                    for(auto param : n->getParams()) {
-                        if (param->getName()!=std::string("name"))
-                            newTask->setAttribute(param->getName(),param->getValueString());
-                    }
-
-                    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(newTask);
-                    if (internalData) {
-                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-                    }
-                } else if (core::BaseDataNode::SPtr newData = std::dynamic_pointer_cast<core::BaseDataNode>(newNode)) {
-                    dataParentChildMap[newData.get()] = newData;
-
-                    //copy params
-                    for(auto param : n->getParams()) {
-                        if (param->getName()!=std::string("name"))
-                            newData->setAttribute(param->getName(),param->getValueString());
-                    }
-
-                    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(newData);
-                    if (internalData) {
-                        internalData->setPosition(getContextId(),nodegui->getPosition(getContextId()) + Vec2d(50,0));
-                        internalData->resize(getContextId(),nodegui->getSize(getContextId())[0],nodegui->getSize(getContextId())[1]);
-                    }
-
+                core::BaseNode::SPtr newNode = nodegui->duplicate(this);
+                if (newNode) {
+                    core::Context::getRootContext()->addNode(newNode);
+                    parentChildMap[nodegui] = newNode;
                 }
-			}
+            }
 
-//			//link creation
-//            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
-//			{
-//				for(auto & link : currPC.first->getInputLinks())
-//				{
-//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-//                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-
-//					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-//					if(! linkedInout) continue;
-//					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
-//					if (! tn) continue;
-
-//					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
-//                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-
-//				}
-//				for(auto & link : currPC.first->getOutputLinks())
-//				{
-//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-//                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-//				}
-
-//				for(auto & link : currPC.first->getInOutputLinks())
-//				{
-//					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-//					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-//					{
-//                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-//						continue;
-//					}
-
-//					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-//					if(! linkedInout) continue;
-//					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
-//					if (! tn) continue;
-
-//					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
-//                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-//					}
-//				}
-//			}
-
-//			nodesDuplicated(taskParentChildMap,dataParentChildMap);
-
-//			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
-//              {
-//                  auto & selectedNodes = m_selectionPane.getSelectedNodes();
-//                  //Select newly created nodes
-//                  for(auto node : taskParentChildMap)
-//                  {
-//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-//                  }
-//                  for(auto node : dataParentChildMap)
-//                  {
-//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-//                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-//                  }
-//              });
+            for(auto it=parentChildMap.cbegin();it!=parentChildMap.cend();it++) {
+                BaseNodeGui* gui = it->first;
+                gui->connect_duplicate(parentChildMap);
+            }
         }
-
 
         if(testCtrl_plus_Key(ImGuiKey_KeypadAdd)) {
             std::vector<ed::NodeId> selectedNodes;
@@ -251,9 +152,6 @@ public:
                 if (!actiongui) continue;
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
-
-                auto n = nodegui->getNode().lock();
-                if (!n) continue;
 
                 std::vector<ax::NodeEditor::Detail::Link*> local_links;
                 reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
@@ -279,9 +177,6 @@ public:
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
 
-                auto n = nodegui->getNode().lock();
-                if (!n) continue;
-
                 std::vector<ax::NodeEditor::Detail::Link*> local_links;
                 reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
                 for (unsigned l=0;l<local_links.size();l++) {
@@ -305,9 +200,6 @@ public:
                 if (!actiongui) continue;
                 BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                 if (!nodegui) continue;
-
-                auto n = nodegui->getNode().lock();
-                if (!n) continue;
 
                 std::vector<ax::NodeEditor::Detail::Link*> local_links;
                 reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindLinksForNode(nodegui->getId(),local_links);
@@ -414,41 +306,36 @@ public:
                     BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
                     if (!nodegui) continue;
 
-                    core::BaseNode::WPtr delNode = nodegui->getNode();
+                    nodegui->deleteNode();
 
-                    core::helper::Scheduler::executeLater([delNode](){
-                        auto n = delNode.lock();
-                        if (!n) return;
 
-                        core::Context::getRootContext()->delNode(n);
-                    });
                 }
             }
         }
         ed::EndDelete();
     }
 
-    Vec4f getColor(ed::NodeId gui) {
-        if (gui == m_grouping_group) return Vec4f(0,255,0,255);
+    // Vec4f getColor(ed::NodeId gui) {
+    //     if (gui == m_grouping_group) return Vec4f(0,255,0,255);
 
-        NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
-        if (!actiongui) return Vec4f(0,0,0,255);
+    //     NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
+    //     if (!actiongui) return Vec4f(0,0,0,255);
 
-        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-        if (!nodegui) return Vec4f(0,0,0,255);
+    //     BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+    //     if (!nodegui) return Vec4f(0,0,0,255);
 
-        if (!nodegui->getTag().empty()) {
-            auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
-            auto it = node_editor->getTagColors().find(nodegui->getTag());
-            if (it!=node_editor->getTagColors().cend()) return it->second;
-        }
+    //     if (!nodegui->getTag().empty()) {
+    //         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    //         auto it = node_editor->getTagColors().find(nodegui->getTag());
+    //         if (it!=node_editor->getTagColors().cend()) return it->second;
+    //     }
 
-        if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
-        else if (dynamic_cast<NodeTaskGui*>(nodegui)) return m_task_color;
-        else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
+    //     if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
+    //     else if (dynamic_cast<NodeTaskGui*>(nodegui)) return m_task_color;
+    //     else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
 
-        return Vec4f(0,0,0,255);
-    }
+    //     return Vec4f(0,0,0,255);
+    // }
 
 
     void actionContextMenu() {
@@ -793,28 +680,28 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
-        m_grouping_group = 0;
+        // if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
+        // m_grouping_group = 0;
 
-        NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
-        if (!actiongui) return;
-        BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-        if (!nodegui) return;
+        // NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
+        // if (!actiongui) return;
+        // BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+        // if (!nodegui) return;
 
-        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-            auto group_gui = (*it);
+        // for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+        //     auto group_gui = (*it);
 
-            ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
-            if (group_id) {
-                auto to_group = group_id.AsPointer<BaseNodeGui>();
-                if (! to_group) continue;
-                nodegui->group(to_group->getNode().lock()->getId());
-                return;
-            }
-        }
+        //     ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
+        //     if (group_id) {
+        //         auto to_group = group_id.AsPointer<BaseNodeGui>();
+        //         if (! to_group) continue;
+        //         nodegui->group(to_group->getId());
+        //         return;
+        //     }
+        // }
 
-        if (nodegui->isGrouped(getContextId()))
-            nodegui->ungroup();
+        // if (nodegui->isGrouped(getContextId()))
+        //     nodegui->ungroup();
     }
 
 
@@ -836,6 +723,8 @@ public:
     Vec4f & get_data_color() { return m_data_color; }
     Vec4f & get_group_color() { return m_group_color; }
     float & get_resizePadding() { return m_resizePadding; }
+
+    inline ed::NodeId getGroupingGroup() { return m_grouping_group;}
 
 private:
     GuiPinData * m_startLinkPin;

@@ -1,10 +1,9 @@
 #pragma once
 
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/NodeTaskGui.h>
-#include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeGuiFactory.h>
+#include <assist/visual/drawing/GroupNodeGui.h>
 
 namespace assist::visual {
 
@@ -212,6 +211,10 @@ public:
     const std::vector<BaseNodeGui::WPtr>& getNodes() { return m_models; }
 
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
+
+    const void deleteGroup(GroupNodeGui * g) {
+
+    }
 
 private:
     std::vector<BaseNodeGui::WPtr> m_models;

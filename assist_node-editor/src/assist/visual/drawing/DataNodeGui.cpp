@@ -2,7 +2,102 @@
 #include <assist/visual/NodeView.h>
 #include <assist/visual/WidgetNodeConfig.h>
 
+
 namespace assist::visual {
+
+void DataNodeGui::drawTreeMenu(NodeView * fw) {
+
+}
+
+
+void DataNodeGui::showDataNodeInsights(core::BaseNode * node) {
+    std::stringstream msg;
+    msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
+
+    auto help = node->internalData().get_from_xml<core::InternalDataHelp>();
+    if (help) {
+        msg << "-----------NOTE-----------" << std::endl;
+        msg << help->d_help.getValue() << std::endl;
+    }
+
+    msg << "****************************" << std::endl;
+
+    ImVec2 initCursor = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImGui::GetMousePos());
+    ImVec2 currCursor = ImGui::GetCursorPos();
+    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+    float padding = ImGui::GetTextLineHeight() ;
+
+    ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                              ImColor(122, 86, 153), padding*0.2);
+    ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
+    ImGui::SetCursorPos(initCursor);
+}
+
+void DataNodeGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
+    auto n = getNode().lock();
+    if (n == NULL) return;
+
+    if (n.get() != hoover) {
+        beginHooverTime = std::chrono::system_clock::now();
+        hoover = n.get();
+        return;
+    }
+
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
+    {
+        showDataNodeInsights(n.get());
+    }
+}
+
+const std::string & DataNodeGui::getName() {
+    core::BaseNode::WPtr delNode = getNode();
+    auto n = delNode.lock();
+    if (!n) return "???";
+    return n->getName();
+}
+
+void DataNodeGui::deleteNode() {
+    core::BaseNode::WPtr delNode = getNode();
+    auto n = delNode.lock();
+    if (!n) return;
+
+    core::Context::getRootContext()->delNode(n);
+
+    // core::helper::Scheduler::executeLater([delNode](){
+    //     auto n = delNode.lock();
+    //     if (!n) return;
+
+    //     core::Context::getRootContext()->delNode(n);
+    // });
+}
+
+core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
+    auto n = getNode().lock();
+    if (!n) return NULL;
+
+    core::BaseObjectDescription currObject;
+    currObject.className = n->getClassName();
+    currObject.templateName = n->getTemplateName();
+
+    auto res = core::Context::getRootContext()->createNode(&currObject);
+    if (res) {
+        //copy params
+        for(auto param : n->getParams()) {
+            if (param->getName()!=std::string("name"))
+                res->setAttribute(param->getName(),param->getValueString());
+        }
+
+        BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res);
+        if (internalData) {
+            internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
+            internalData->resize(fw->getContextId(),getSize(fw->getContextId())[0],getSize(fw->getContextId())[1]);
+        }
+    }
+
+    return res;
+}
 
 void DataNodeGui::resizeAction(NodeView * fw) {
     ImGuiIO& io = ImGui::GetIO();
@@ -80,13 +175,25 @@ void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
     backend->getActiveWindow()->addPopupWidget(widget,getData().lock()->getName());
 }
 
+Vec4f DataNodeGui::getColor(NodeView * fw) {
+    if (getId() == fw->getGroupingGroup()) return Vec4f(0,255,0,255);
+
+    if (!getTag().empty()) {
+        auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto it = node_editor->getTagColors().find(getTag());
+        if (it!=node_editor->getTagColors().cend()) return it->second;
+    }
+
+    return fw->get_data_color();
+}
+
 void DataNodeGui::draw(NodeView * fw) {
     const std::string & cid = fw->getContextId();
 
     ContextParam & node_param = m_params[cid];
 
 //    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = fw->getColor(getId());
+    Vec4f c = getColor(fw);
 
 //    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));

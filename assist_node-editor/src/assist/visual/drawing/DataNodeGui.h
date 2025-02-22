@@ -9,6 +9,7 @@
 #include <assist/visual/drawing/PinGui.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/node-editor.h>
+#include <assist/visual/NodeGuiFactory.h>
 
 namespace assist::visual {
 
@@ -69,7 +70,19 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    core::BaseNode::WPtr getNode() override { return m_data; }
+    core::BaseNode::WPtr getNode() { return m_data; }
+
+    void drawTreeMenu(NodeView * fw) override;
+
+    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
+
+    const std::string & getName() override;
+
+    void deleteNode() override;
+
+    core::BaseNode::SPtr duplicate(NodeView * fw) override;
+
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & parentMap) override {}
 
     core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_data; }
 
@@ -136,25 +149,26 @@ public:
 //        return m_data.lock()->getTypeInfo();
 //    }
 
-    std::string getInternalDataName() { return std::string("DataNodeGui"); }
-
     void renderWidget(int tabs_y,NodeView * fw) override;
 
     core::BaseDataNode::WPtr getData() { return m_data; }
 
 private:
     core::BaseDataNode::WPtr m_data;
+    core::BaseConnectable::WPtr m_node_wptr;
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
-    core::BaseConnectable::WPtr m_node_wptr;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
+    , m_node_wptr(node)
     , m_resize(this)
-        , m_node_wptr(node)
     {}
 
+    void showDataNodeInsights(core::BaseNode * node);
+
+    Vec4f getColor(NodeView * fw);
 };
 
 }

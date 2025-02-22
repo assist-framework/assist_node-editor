@@ -10,14 +10,20 @@ ContextSelection::ContextSelection()
 
 void ContextSelection::preDraw(NodeView * view) {
     std::set<std::string> non_empty_context;
-    for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
-        DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
-        if (! gui) continue;
-        gui->getActiveContexts(non_empty_context);
-    }
+    // for (auto it=core::Context::getRootContext()->getDatas().cbegin();it!=core::Context::getRootContext()->getDatas().cend();it++) {
+    //     DataNodeGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,DataNodeGui>();
+    //     if (! gui) continue;
+    //     gui->getActiveContexts(non_empty_context);
+    // }
 
-    for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
-        NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+    // for (auto it=core::Context::getRootContext()->getTasks().cbegin();it!=core::Context::getRootContext()->getTasks().cend();it++) {
+    //     NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
+    //     if (! gui) continue;
+    //     gui->getActiveContexts(non_empty_context);
+    // }
+
+    for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
+        BaseNodeGui::SPtr gui = (*it).lock();
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
@@ -161,8 +167,8 @@ void ContextSelection::draw(NodeView * view) {
             bool b = nodegui->isInContext(view->getContextId());
             if (b) continue;
 
-            core::BaseNode::SPtr basenode = nodegui->getNode().lock();
-            if (!basenode) continue;
+            // core::BaseNode::SPtr basenode = nodegui->getNode().lock();
+            // if (!basenode) continue;
 
             ImGui::PushID(nodegui);
             std::stringstream ss;
@@ -174,7 +180,7 @@ void ContextSelection::draw(NodeView * view) {
             ImGui::SameLine();
 
             bool s = true;
-            ImGui::Selectable(basenode->getName().c_str(),&s);
+            ImGui::Selectable(nodegui->getName().c_str(),&s);
 
             ImGui::PopID();
         }
@@ -209,7 +215,7 @@ void ContextSelection::draw(NodeView * view) {
             if (!nodegui) continue;
 
             bool s = true;
-            ImGui::Selectable(nodegui->getNode().lock()->getName().c_str(),&s);
+            ImGui::Selectable(nodegui->getName().c_str(),&s);
         }
     }
 }

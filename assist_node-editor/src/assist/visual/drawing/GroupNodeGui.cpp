@@ -5,6 +5,20 @@
 
 namespace assist::visual {
 
+void GroupNodeGui::drawTreeMenu(NodeView * fw) {
+
+}
+
+void GroupNodeGui::showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
+
+}
+
+
+void GroupNodeGui::deleteNode() {
+    NodeEditor::getContext()->deleteGroup(this);
+}
+
+
 void GroupNodeGui::menuAction(NodeView * /*fw*/) {
     // if (ImGui::BeginPopup("Node Menu")) {
     //     ImGui::Text("%s",m_node.lock()->getName().c_str());

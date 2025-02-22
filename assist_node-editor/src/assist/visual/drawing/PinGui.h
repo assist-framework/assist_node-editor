@@ -99,6 +99,8 @@ public:
 
     // inline BaseNodeGui * getOwnerNode() { return m_owner_node; }
 
+    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover);
+
 protected:
     ed::PinId m_ID;
     Connectable * m_owner;

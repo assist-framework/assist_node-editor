@@ -5,7 +5,7 @@
 
 namespace assist::visual {
 
-class GroupNodeGui : public NodeActionGui, public core::DataContainer {
+class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
 
 public:
@@ -46,6 +46,18 @@ public:
 
     bool isExpanded() const { return p_expanded.getValue(); }
 
+    void drawTreeMenu(NodeView * fw) override;
+
+    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
+
+    const std::string & getName() override { return p_name.getValue() ; }
+
+    void deleteNode() override;
+
+    core::BaseNode::SPtr duplicate(NodeView * fw) override {}
+
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & parentMap) override {}
+
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;
 
@@ -58,18 +70,6 @@ public:
     void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const { return m_ID; }
-
-    inline void setPositionX(const std::string & cid,double x) {
-         m_params[cid].position[0] = x;
-    }
-
-    inline void setPositionY(const std::string & cid,double y) {
-         m_params[cid].position[1] = y;
-    }
-
-    virtual void setPosition(const std::string & cid,double x,double y) {
-         m_params[cid].position = Vec2d(x,y);
-    }
 
 //    virtual Vec2d getSize(const std::string & cid) const {
 //        if (isExpanded()) return BaseNodeGui::getSize(cid);
@@ -170,32 +170,6 @@ public:
         resize(cid,size.x,size.y);
     }
 
-    inline double width(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size[0];
-
-        return it->second.size[0];
-    }
-
-    inline double height(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size[1];
-
-        return it->second.size[1];
-    }
-
-    inline Vec2d getSize(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size;
-        return it->second.size;
-    }
-
-    inline Vec2d getPosition(const std::string & cid) const {
-        auto it=m_params.find(cid);
-        if (it==m_params.cend()) return Vec2d();
-        return it->second.position;
-    }
-
     void draw_resize(NodeView * fw);
 
     ed::NodeId can_group(const std::string & cid, ed::NodeId id, NodeView * fw);
@@ -221,7 +195,6 @@ public:
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui::WPtr> m_childs;
-    std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
 
 protected:

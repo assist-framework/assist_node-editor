@@ -4,16 +4,18 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/type/Vec.h>
 #include <assist/visual/node-editor.h>
-#include <assist/visual/node-editor.h>
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/core/Context.h>
 #include <assist/visual/ParamInternalData.h>
+#include <assist/core/model/internaldata/InternalDataHelp.h>
 
 namespace assist::visual {
+
 #define VALID_ALPHA 255
 #define INVALID_ALPHA 150
+#define HOVER_TIME 1000
 
 class NodeView;
 class LinkGui;
@@ -67,7 +69,14 @@ public:
 
     virtual void drawPins(NodeView * fw) = 0;
 
-    virtual core::BaseNode::WPtr getNode() = 0;
+    virtual void drawTreeMenu(NodeView * fw) = 0;
+    virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
+    virtual const std::string &getName() = 0;
+    virtual void deleteNode() = 0;
+    virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
+    virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
+
+    // virtual core::BaseNode::WPtr getNode() = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
 
@@ -267,8 +276,6 @@ public:
 //        result.Max.y += y;
 //        return result;
 //    }
-
-    virtual std::string getInternalDataName() = 0;
 
     virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
