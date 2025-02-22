@@ -15,7 +15,6 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/MenuNodeView.h>
-#include <assist/visual/NodeInsight.h>
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/ActionMenuNodeFactory.h>
@@ -604,7 +603,7 @@ public:
             m_menu.drawInNodeED(this);
         ed::End();
 
-        m_insight.draw(this);
+        draw_insight();
         m_menu.postDraw(this);
 
         processActions();
@@ -726,6 +725,20 @@ public:
 
     inline ed::NodeId getGroupingGroup() { return m_grouping_group;}
 
+    void draw_insight() {
+        if (ed::GetHoveredPin()) {
+            GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
+            pin->showInsight(m_beginHooverTime,m_hoover);
+        } else {
+            NodeActionGui * actiongui = ed::GetHoveredNode().AsPointer<NodeActionGui>();
+            if (!actiongui) return;
+            BaseNodeGui * object = dynamic_cast<BaseNodeGui*>(actiongui);
+            if (!object) return;
+
+            object->showInsight(m_beginHooverTime,m_hoover);
+        }
+    }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
@@ -749,7 +762,6 @@ private:
     float m_resizePadding;
 
     MenuNodeView m_menu;
-    NodeInsight m_insight;
 
     char m_buffer[256];
 
@@ -760,6 +772,9 @@ private:
     ed::NodeId m_grouping_group;
 
     std::vector<LinkGui*> m_links;
+
+    std::chrono::system_clock::time_point m_beginHooverTime;
+    void * m_hoover;
 
 };
 

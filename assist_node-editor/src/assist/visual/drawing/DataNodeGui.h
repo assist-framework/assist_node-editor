@@ -54,9 +54,9 @@ public:
 
     void draw(NodeView * fw) override;
 
-    void drawHeader(NodeView * fw) override;
+    void drawHeader(NodeView * fw);
 
-    void drawPins(NodeView * fw) override;
+    void drawPins(NodeView * fw);
 
     void update_links() override;
 

@@ -17,9 +17,9 @@ public:
 
     // virtual ~NodeTaskGui() { }
 
-    void drawHeader(NodeView * fw) override;
+    void drawHeader(NodeView * fw);
 
-    void drawPins(NodeView * fw) override;
+    void drawPins(NodeView * fw);
 
     void draw(NodeView * fw) override;
 
@@ -128,7 +128,6 @@ public:
 
 private:
     core::TaskNode::WPtr m_node;
-    float m_right_column;
     core::LocalTask * m_task_hovered;
     double m_click_time;
     bool m_resizing[4];

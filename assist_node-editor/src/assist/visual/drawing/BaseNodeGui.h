@@ -65,18 +65,12 @@ public:
 
     virtual void update_links() = 0;
 
-    virtual void drawHeader(NodeView * fw) = 0;
-
-    virtual void drawPins(NodeView * fw) = 0;
-
     virtual void drawTreeMenu(NodeView * fw) = 0;
     virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
     virtual const std::string &getName() = 0;
     virtual void deleteNode() = 0;
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
-
-    // virtual core::BaseNode::WPtr getNode() = 0;
 
     inline ed::NodeId getId() const { return m_ID; }
 

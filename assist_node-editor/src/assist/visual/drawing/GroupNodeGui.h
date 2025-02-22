@@ -195,7 +195,6 @@ public:
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui::WPtr> m_childs;
-    Vec2d m_minimum_size;
 
 protected:
 
