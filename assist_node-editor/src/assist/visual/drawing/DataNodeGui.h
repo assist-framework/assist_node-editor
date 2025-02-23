@@ -159,11 +159,13 @@ private:
     double m_click_time;
     bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
+    bool m_show_widget;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
     , m_node_wptr(node)
     , m_resize(this)
+    , m_show_widget(true)
     {}
 
     void showDataNodeInsights(core::BaseNode * node);

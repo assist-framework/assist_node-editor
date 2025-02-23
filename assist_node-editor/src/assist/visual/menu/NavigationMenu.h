@@ -18,7 +18,6 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/ActionMenuNodeFactory.h>
 #include <assist/visual/MenuNodeView.h>
 #include <assist/visual/NodeView.h>
 

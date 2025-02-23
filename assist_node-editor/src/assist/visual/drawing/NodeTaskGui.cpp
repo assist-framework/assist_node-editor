@@ -1,7 +1,5 @@
 #include <assist/visual/drawing/NodeTaskGui.h>
 #include <assist/visual/NodeView.h>
-#include <assist/visual/ParamInternalData.h>
-#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual {
 
@@ -223,20 +221,53 @@ void NodeTaskGui::resizeAction(NodeView * fw) {
 }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {
+    auto node = m_node.lock();
+    if (!node) return;
+
     if (ImGui::BeginPopup("Node Menu")) {
         ImGui::Text("%s",m_node.lock()->getName().c_str());
         ImGui::Separator();
 
-        ActionMenuFactory::draw_as_tree(m_node.lock());
+        if (ImGui::TreeNode("Params")) {
+            // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+            //     ImGui::Checkbox()
+            // }
+            // ActionMenuFactory::draw_as_tree(m_node.lock());
+            ImGui::TreePop();
+
+            // for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+        }
 
         ImGui::EndPopup();
     }
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
-    auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-    BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
-    backend->getActiveWindow()->addPopupWidget(widget, getTask().lock()->getName());
+    // auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+    // BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
+    // backend->getActiveWindow()->addPopupWidget(widget, getTask().lock()->getName());
 }
 
 void NodeTaskGui::drawHeader(NodeView * fw) {
@@ -680,7 +711,7 @@ BaseWidget::SPtr NodeTaskGui::getWidget() {
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
     auto n = getNode().lock();
     if (n == NULL) return;
-    if (n->internalData().has<HideWidget>()) return;
+    // if (n->internalData().has<HideWidget>()) return;
 
     ContextParam & node_param = m_params[fw->getContextId()];
     Vec2d widget_size = node_param.widget_size;
@@ -732,65 +763,65 @@ void NodeTaskGui::dragAction(NodeView * fw) {
     else fw->try_group_or_ungroup(getId());
 }
 
-template<class T>
-inline void savePinExport(const T & it, core::helper::TreeElement::SPtr e) {
-    if (it->internalData().template has<visual::ParamExportIn>()) {
-        auto child = core::helper::TreeElement::create("ParamExportIn");
-        child->setAttribute("name",it->getName());
-        e->insertEndChild(child);
-    }
+// template<class T>
+// inline void savePinExport(const T & it, core::helper::TreeElement::SPtr e) {
+//     if (it->internalData().template has<visual::ParamExportIn>()) {
+//         auto child = core::helper::TreeElement::create("ParamExportIn");
+//         child->setAttribute("name",it->getName());
+//         e->insertEndChild(child);
+//     }
 
-    if (it->internalData().template has<ParamExportOut>()) {
-        auto child = core::helper::TreeElement::create("ParamExportOut");
-        child->setAttribute("name",it->getName());
-        e->insertEndChild(child);
-    }
+//     if (it->internalData().template has<ParamExportOut>()) {
+//         auto child = core::helper::TreeElement::create("ParamExportOut");
+//         child->setAttribute("name",it->getName());
+//         e->insertEndChild(child);
+//     }
 
-    if (it->internalData().template has<LinkHideIn>()) {
-        auto child = core::helper::TreeElement::create("LinkHideIn");
-        child->setAttribute("name",it->getName());
-        e->insertEndChild(child);
-    }
+//     if (it->internalData().template has<LinkHideIn>()) {
+//         auto child = core::helper::TreeElement::create("LinkHideIn");
+//         child->setAttribute("name",it->getName());
+//         e->insertEndChild(child);
+//     }
 
-    if (it->internalData().template has<LinkHideOut>()) {
-        auto child = core::helper::TreeElement::create("LinkHideOut");
-        child->setAttribute("name",it->getName());
-        e->insertEndChild(child);
-    }
-}
+//     if (it->internalData().template has<LinkHideOut>()) {
+//         auto child = core::helper::TreeElement::create("LinkHideOut");
+//         child->setAttribute("name",it->getName());
+//         e->insertEndChild(child);
+//     }
+// }
 
 
-void NodeTaskGui::save_pin_export(core::helper::TreeElement::SPtr e) {
-    auto node = getTask().lock();
-    if (! node) return;
+// void NodeTaskGui::save_pin_export(core::helper::TreeElement::SPtr e) {
+//     auto node = getTask().lock();
+//     if (! node) return;
 
-    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        savePinExport(*it,e);
-    }
+//     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+//         savePinExport(*it,e);
+//     }
 
-    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        savePinExport(*it,e);
-    }
-}
+//     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+//         savePinExport(*it,e);
+//     }
+// }
 
 }

@@ -1,7 +1,6 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual {
 

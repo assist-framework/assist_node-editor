@@ -8,7 +8,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/core/Context.h>
-#include <assist/visual/ParamInternalData.h>
 #include <assist/core/model/internaldata/InternalDataHelp.h>
 
 namespace assist::visual {
@@ -31,6 +30,9 @@ public:
     virtual void doubleClickAction(NodeView * /*fw*/) = 0;
 
 //    virtual void selectAction(NodeView * /*fw*/) = 0;
+
+    virtual void drawTreeMenu(NodeView * fw) = 0;
+
 };
 
 struct ContextParam {
@@ -65,7 +67,6 @@ public:
 
     virtual void update_links() = 0;
 
-    virtual void drawTreeMenu(NodeView * fw) = 0;
     virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
     virtual const std::string &getName() = 0;
     virtual void deleteNode() = 0;
@@ -317,9 +318,11 @@ public:
 
     void resizeAction(NodeView * fw) override { m_node->resizeAction(fw); }
 
-    virtual void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
+    void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
 
-    virtual void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
+    void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
+
+    void drawTreeMenu(NodeView * fw)  override { m_node->drawTreeMenu(fw); }
 
     T * m_node;
 };

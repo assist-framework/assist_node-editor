@@ -1,7 +1,6 @@
 #pragma once
 
 #include <assist/visual/NodeView.h>
-#include <assist/visual/WidgetNodeConfig.h>
 
 namespace assist::visual::menu {
 
