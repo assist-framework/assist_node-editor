@@ -372,14 +372,13 @@ public:
                 }
             }
 
-            core::BaseObjectDescription arg_data;
             for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
                 const core::ObjectFactory * factory = it->second;
 
-                if (draw_menu_tree(factory->getName().c_str(),
-                                   NamespaceMapEntries::parse(factory), arg_data, filter.c_str())) {
+                NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->iterator());
 
-                    core::BaseNode::SPtr node = core::Context::getRootContext()->createNode(&arg_data);
+                if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
+                    core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                     if (node) {
                         auto gui = NodeGuiFactory::create(node);
                         if (gui) {
