@@ -21,6 +21,9 @@ class LinkGui;
 
 class NodeActionGui {
 public:
+
+    typedef std::shared_ptr<NodeActionGui> SPtr;
+
     virtual void dragAction(NodeView * /*fw*/) = 0;
 
     virtual void resizeAction(NodeView * /*fw*/) = 0;
