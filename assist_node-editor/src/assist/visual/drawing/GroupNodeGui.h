@@ -13,12 +13,12 @@ public:
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
-    Data<std::string> p_name;
-    Data<bool> p_expanded;
+    Params<std::string> p_name;
+    Params<bool> p_expanded;
 
     GroupNodeGui()
-    : p_name(initData(&p_name,std::string("group"),"name",""))
-    , p_expanded(initData(&p_expanded,false,"expanded",""))
+    : p_name(initParams(&p_name,std::string("group"),"name",""))
+    , p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_ID(this)
     {}
 

@@ -303,28 +303,6 @@ void DataNodeGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
                                node_param.cursor_position[1] + node_param.header_size[1]));
 
-    float sz_in = 0;
-    double pos_y_in = ImGui::GetCursorPosY();
-    for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
-        core::BaseParameter::SPtr param = *it;
-        if (is_hidden(param.get())) continue;
-
-        ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
-        float calc = data_link->draw(fw, 0);
-        sz_in = std::max(sz_in, calc);
-    }
-
-    float sz_out = 0;
-    ImGui::SetCursorPosY(pos_y_in);
-    for (auto it = data->getParams().cbegin(); it != data->getParams().cend(); it++) {
-        core::BaseParameter::SPtr param = *it;
-        if (is_hidden(param.get())) continue;
-
-        ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
-        float calc = data_link->draw(fw, size.x);
-        sz_out = std::max(sz_out, calc);
-    }
-
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
@@ -405,15 +383,6 @@ void DataNodeGui::getLinks(std::vector<LinkGui*> & c) {
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
     pin_data_connection->getLinks(c);
-
-    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        core::BaseParameter::SPtr param = *it;
-        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
-        pin_in->getLinks(c);
-
-        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
-        pin_out->getLinks(c);
-    }
 }
 
 
@@ -423,15 +392,6 @@ void DataNodeGui::update_links() {
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
     pin_data_connection->update_links();
-
-    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        core::BaseParameter::SPtr param = *it;
-        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
-        pin_in->update_links();
-
-        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
-        pin_out->update_links();
-    }
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {

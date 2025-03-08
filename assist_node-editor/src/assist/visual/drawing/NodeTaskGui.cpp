@@ -373,14 +373,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         double pos_y_inout = ImGui::GetCursorPosY();
 
-        for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
-            core::BaseParameter::SPtr param = *it;
-            if (! is_hidden(param.get())) continue;
-
-            ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
-            float calc = data_link->draw(fw, size.x);
-            sz_in = std::max(sz_in, calc);
-        }
         for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
             core::BaseDataListInput::SPtr link = *it;
             if (! is_hidden(link.get())) continue;
@@ -401,15 +393,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         double height_in = ImGui::GetCursorPosY();
         ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
-
-        for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
-            core::BaseParameter::SPtr param = *it;
-            if (! is_hidden(param.get())) continue;
-
-            ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
-            float calc = data_link->draw(fw, size.x);
-            sz_out = std::max(sz_out, calc);
-        }
 
         for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
             core::BaseDataOut::SPtr link = *it;
@@ -468,15 +451,6 @@ void NodeTaskGui::update_links() {
     auto node = m_node.lock();
     if (!node) return;
 
-    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        core::BaseParameter::SPtr param = *it;
-        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
-        pin_in->update_links();
-
-        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
-        pin_out->update_links();
-    }
-
     for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
         core::BaseDataOut::SPtr link = *it;
         DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link,this);
@@ -523,15 +497,6 @@ void NodeTaskGui::update_links() {
 void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
     auto node = m_node.lock();
     if (!node) return;
-
-    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        core::BaseParameter::SPtr param = *it;
-        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
-        pin_in->getLinks(c);
-
-        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
-        pin_out->getLinks(c);
-    }
 
     for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
         core::BaseDataOut::SPtr link = *it;

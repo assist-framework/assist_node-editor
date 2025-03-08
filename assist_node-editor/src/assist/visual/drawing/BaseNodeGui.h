@@ -58,7 +58,7 @@ public:
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
-    Data<std::string> p_tag;
+    Params<std::string> p_tag;
 
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
@@ -188,7 +188,7 @@ public:
 
 //        auto baseNodeGui = core::helper::TreeElement::create(getInternalDataName());
 
-        for (auto itdp = this->getData().cbegin(); itdp != this->getData().cend(); itdp++)
+        for (auto itdp = this->getParams().cbegin(); itdp != this->getParams().cend(); itdp++)
             baseNodeGui->setAttribute((*itdp)->getName(), (*itdp)->getValueString());
 
         const auto & p = m_params[""];
@@ -306,7 +306,7 @@ protected:
     std::set<core::BaseConnectable*> m_export;
 
     BaseNodeGui()
-    : p_tag(initData(&p_tag,"tag",""))
+    : p_tag(initParams(&p_tag,"tag",""))
     , m_ID(this)
     , m_group_ID(0) {}
 };
