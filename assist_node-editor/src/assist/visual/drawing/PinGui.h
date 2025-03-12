@@ -352,9 +352,8 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataOut::SPtr l,BaseNodeGui * o)
+    DataOutPin(core::BaseDataOut::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
     {}
@@ -363,7 +362,7 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+    core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
         return m_owner;
     }
 
@@ -396,7 +395,6 @@ public:
 
 private:
     core::BaseDataOut::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinDataOut m_pin_out;
 };
@@ -406,9 +404,8 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l,BaseNodeGui * o)
+    DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     , m_pin_out(this)
@@ -468,7 +465,6 @@ public:
 
 private:
     core::BaseDataLinkInOut::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinIn m_pin_in;
     PinOut m_pin_out;
@@ -479,9 +475,8 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn::SPtr l,BaseNodeGui * o)
+    DataLinkInPin(core::BaseDataLinkIn::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     {}
@@ -523,7 +518,6 @@ public:
 
 private:
     core::BaseDataLinkIn::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinIn m_pin_in;
 };
@@ -533,9 +527,8 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut::SPtr l,BaseNodeGui * o)
+    DataLinkOutPin(core::BaseDataLinkOut::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
     {}
@@ -581,7 +574,6 @@ public:
 
 private:
     core::BaseDataLinkOut::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinOut m_pin_out;
 };
@@ -590,9 +582,8 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut::SPtr l,BaseNodeGui * o)
+    SignalOutPin(core::BaseSignalOut::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
     {}
@@ -633,7 +624,6 @@ public:
 
 private:
     core::BaseSignalOut::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinSignalOut m_pin_out;
 };
@@ -643,9 +633,8 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput::SPtr l,BaseNodeGui * o)
+   DataListInputPin(core::BaseDataListInput::SPtr l)
    : m_owner(l)
-   , m_owner_node(o)
    , m_type_info(l->getTypeInfo())
    , m_pin_in(this)
    {}
@@ -687,7 +676,6 @@ public:
 
 private:
    core::BaseDataListInput::WPtr m_owner;
-   BaseNodeGui * m_owner_node;
    const std::type_info & m_type_info;
    PinList m_pin_in;
 };
@@ -697,9 +685,8 @@ public:
 
     typedef std::shared_ptr<SignalInputPin> SPtr;
 
-    SignalInputPin(core::BaseSignalIn::SPtr l,BaseNodeGui * o)
+    SignalInputPin(core::BaseSignalIn::SPtr l)
     : m_owner(l)
-    , m_owner_node(o)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     {}
@@ -740,7 +727,6 @@ public:
 
 private:
     core::BaseSignalIn::WPtr m_owner;
-    BaseNodeGui * m_owner_node;
     const std::type_info & m_type_info;
     PinSig m_pin_in;
 };
