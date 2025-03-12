@@ -3,8 +3,16 @@
 
 namespace assist::visual {
 
-void NodeTaskGui::drawTreeMenu(NodeView * fw) {
+void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
+    auto task = getNode().lock();
+    if (!task) return;
 
+    for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
+        if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+            draw_widget(*it);
+            ImGui::TreePop();
+        }
+    }
 }
 
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
