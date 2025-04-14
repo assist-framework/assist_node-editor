@@ -2,7 +2,6 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/DataNode.h>
-#include <assist/core/model/links/Params.h>
 #include <assist/core/model/links/DataLinks.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>

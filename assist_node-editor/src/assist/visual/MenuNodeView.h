@@ -6,7 +6,6 @@
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/core/model/links/Params.h>
 
 namespace assist::visual {
 
