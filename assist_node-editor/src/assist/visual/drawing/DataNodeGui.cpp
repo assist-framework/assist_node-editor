@@ -253,10 +253,10 @@ void DataNodeGui::drawHeader(NodeView * fw) {
 
     ImGui::SetCursorPos(ImVec2(posc.x + node_param.size[0] * 0.5 - name_size * 0.5, posc.y));
 
-    bool save = data->hasFlag(core::BaseConnectable::NO_SAVE);
+    bool save = data->hasFlag(core::BaseDataContainer::NO_SAVE);
     ImColor color;
     if (save) {
-        if (data->hasFlag(core::BaseConnectable::SAVE_XML)) color = ImColor(255,255,0,255);
+        if (data->hasFlag(core::BaseDataContainer::SAVE_XML)) color = ImColor(255,255,0,255);
         else color = ImColor(255,0,0,255);
     } else color = ImColor(0,255,0,255);
 
