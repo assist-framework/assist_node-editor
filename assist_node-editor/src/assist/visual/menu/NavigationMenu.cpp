@@ -3,77 +3,29 @@
 #include <assist/visual/NodeView.h>
 
 namespace assist::visual::menu {
-#ifdef NOGROUP
+
 NavigationMenu::NavigationMenu() {
     memset(m_filter,0,256);
 }
 
-bool NavigationMenu::match_filter(core::BaseNode::SPtr node, const std::string & filter) {
+bool NavigationMenu::match_filter(BaseNodeGui::SPtr node, const std::string & filter) {
     if (filter.empty()) return true;
 
 
-    if (auto g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
-        std::set<BaseNodeGui::SPtr> & childs = g->getGroupedNodes(g->getId());
+//    if (auto g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
+//        std::set<BaseNodeGui::SPtr> & childs = g->getGroupedNodes(g->getId());
 
-        for (auto it=childs.cbegin();it!=childs.cend();it++) {
-            if (match_filter(*it,filter)) return true;
-        }
+//        for (auto it=childs.cbegin();it!=childs.cend();it++) {
+//            if (match_filter(*it,filter)) return true;
+//        }
 
-    }
+//    }
 
     auto match = to_lower(node->getName()).find(filter) != std::string::npos ||
-                 to_lower(node->getClassName()).find(filter) != std::string::npos ||
-                 std::to_string(node->getId()).find(filter) != std::string::npos;
+                 to_lower(node->getClassName()).find(filter) != std::string::npos;
+//    || std::to_string(node->getId()).find(filter) != std::string::npos;
+
     return match;
-}
-
-void NavigationMenu::showNode(NodeView * view, core::BaseNode::SPtr node, const std::string & filter, bool & fit_to_new_selection) {
-    if (! match_filter(node,filter)) return;
-
-    BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-    if (!gui) return;
-    if (! gui->isInContext(view->getContextId())) return;
-
-    bool selected = ed::IsNodeSelected(gui->getId());
-    if (ImGui::Selectable(node->getName().c_str(), selected)) {
-        if (!selected) fit_to_new_selection = true;
-        ed::SelectNode(gui->getId());
-    }
-}
-
-void NavigationMenu::showGroup(NodeView * view, core::GroupNode::SPtr node, const std::string & filter, bool & fit_to_new_selection) {
-    if (! match_filter(node,filter)) return;
-
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-    BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-    if (gui) {
-        if (! gui->isInContext(view->getContextId())) return;
-
-        bool selected = ed::IsNodeSelected(gui->getId());
-        ImGui::PushID(node.get());
-        if (ImGui::TreeNodeEx("##grouptree",ImGuiTreeNodeFlags_OpenOnArrow)) {
-            ImGui::SameLine();
-            if (ImGui::Selectable(node->getName().c_str(), selected)) {
-                if (!selected) fit_to_new_selection = true;
-                ed::SelectNode(gui->getId());
-            }
-
-            for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-
-                if (auto g = std::dynamic_pointer_cast<core::GroupNode>(*it)) showGroup(view,g,filter,fit_to_new_selection);
-                else showNode(view,*it,filter,fit_to_new_selection);
-            }
-
-            ImGui::TreePop();
-        } else {
-            ImGui::SameLine();
-            if (ImGui::Selectable(node->getName().c_str(), selected)) {
-                if (!selected) fit_to_new_selection = true;
-                ed::SelectNode(gui->getId());
-            }
-        }
-        ImGui::PopID();
-    }
 }
 
 void NavigationMenu::draw(NodeView * view) {
@@ -101,74 +53,45 @@ void NavigationMenu::draw(NodeView * view) {
     ImGui::InputText("Filter", m_filter, 256);
     auto filter = to_lower(m_filter);
 
-//    double paneWidth = ImGui::GetWindowSize().x;
-
-//    ImGui::GetWindowDrawList()->AddRectFilled(
-//            ImGui::GetCursorScreenPos(),
-//            ImGui::GetCursorScreenPos() + ImVec2(paneWidth, ImGui::GetTextLineHeight()),
-//            ImColor(100,000,100), ImGui::GetTextLineHeight() * 0.25f);
-
     if (filter.size()) ImGui::SetNextItemOpen(true);
 
-//    ImGui::Spacing(); ImGui::SameLine();
-//    if (ImGui::TreeNode("Nodes")) {
-        bool fit_to_new_selection = false;
-        core::Context * root = core::Context::getRootContext();
+    bool fit_to_new_selection = false;
 
+    for (auto it = NodeEditor::getContext()->getGroups().cbegin(); it != NodeEditor::getContext()->getGroups().cend(); ++it) {
+        if (! match_filter((*it),filter)) continue;
 
-        for (auto it = root->getGroups().cbegin(); it != root->getGroups().cend(); ++it) {
-            if ((*it)->getGroupId()) continue;
-            showGroup(view,*it,filter,fit_to_new_selection);
-        }
-
-        if (ImGui::TreeNode("Data")) {
-            for (auto it = root->getDatas().cbegin(); it != root->getDatas().cend(); ++it) {
-                if ((*it)->getGroupId()) continue;
-                showNode(view,*it,filter,fit_to_new_selection);
-            }
+        if (ImGui::TreeNodeEx((*it)->getName().c_str(),ImGuiTreeNodeFlags_OpenOnArrow)) {
+            (*it)->drawTreeMenu(view);
             ImGui::TreePop();
         }
 
-        if (ImGui::TreeNode("Tasks")) {
-            for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
-                if ((*it)->getGroupId()) continue;
-                showNode(view,*it,filter,fit_to_new_selection);
-            }
+        if (ImGui::IsItemClicked())
+        {
+            std::cout << "click" << std::endl;
+        }
+    }
+
+    for (auto it = NodeEditor::getContext()->getNodes().cbegin(); it != NodeEditor::getContext()->getNodes().cend(); ++it) {
+        auto node = (*it).lock();
+        if (! match_filter(node,filter)) continue;
+
+        if (ImGui::TreeNodeEx(node->getName().c_str(),ImGuiTreeNodeFlags_OpenOnArrow)) {
+            node->drawTreeMenu(view);
             ImGui::TreePop();
         }
 
-//        for (auto it = root->getTasks().cbegin(); it != root->getTasks().cend(); ++it) {
-//            if (!filter.empty()) {
-//                auto match = to_lower((*it)->getName()).find(filter) != std::string::npos ||
-//                             to_lower((*it)->getClassName()).find(filter) != std::string::npos ||
-//                             std::to_string((*it)->getId()).find(filter) != std::string::npos;
-//                if (! match) continue;
-//            }
-
-//            NodeTaskGui::SPtr gui = (*it)->internalData().get<BaseNodeGui,NodeTaskGui>();
-//            if (gui) {
-//                if (! gui->isInContext(view->getContextId())) continue;
-
-//                bool selected = ed::IsNodeSelected(gui->getId());
-//                if (ImGui::Selectable((*it)->getName().c_str(), selected)) {
-//                    if (!selected) fit_to_new_selection = true;
-//                    ed::SelectNode(gui->getId());
-//                }
-//            }
-//        }
-
-
-//        ImGui::TreePop();
-
-        if (fit_to_new_selection) {
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
+            ed::SelectNode(node->getId());
             ed::NavigateToSelection();
         }
-//    } else {
-//        memset(m_filter,0,256);
-//    }
+    }
+
+    if (fit_to_new_selection) {
+        ed::NavigateToSelection();
+    }
 }
 
 //Force id to 1 to show in second
 int navigation_menu = MenuNodeView::addMenu<NavigationMenu>(1);
-#endif
+
 }
