@@ -309,11 +309,7 @@ public :
         }
     }
 
-    inline bool isConnected() {
-        std::vector<LinkGui*> links;
-        getLinks(links);
-        return links.size() != 0;
-    }
+    bool isConnected(NodeView * fw);
 
     void getLinks(std::vector<LinkGui*> & links) {
         for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {

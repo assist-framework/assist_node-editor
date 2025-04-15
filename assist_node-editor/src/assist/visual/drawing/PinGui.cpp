@@ -8,6 +8,7 @@
 namespace assist::visual {
 
 
+
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
     msg << sig->getName() << std::endl;
 
@@ -34,6 +35,15 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * s
         }
     }
     msg << std::endl;
+}
+
+bool NodePinGui::isConnected(NodeView * fw) {
+    auto & links = fw->getLinks();
+    for (unsigned i=0;i<links.size();i++) {
+        if (links[i]->getPinIn().lock().get() == this) return true;
+        if (links[i]->getPinOut().lock().get() == this) return true;
+    }
+    return false;
 }
 
 void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
