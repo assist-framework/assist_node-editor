@@ -36,6 +36,8 @@ public:
 
     virtual void drawTreeMenu(NodeView * fw) = 0;
 
+    virtual ed::NodeId getId() const = 0;
+
 };
 
 struct ContextParam {
@@ -76,7 +78,7 @@ public:
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
 
-    inline ed::NodeId getId() const { return m_ID; }
+    ed::NodeId getId() const override { return m_ID; }
 
     bool isGrouped(const std::string & cid) {
          auto it=m_params.find(cid);
@@ -326,6 +328,8 @@ public:
     void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
 
     void drawTreeMenu(NodeView * fw)  override { m_node->drawTreeMenu(fw); }
+
+    ed::NodeId getId() const override { return m_node->getId(); }
 
     T * m_node;
 };

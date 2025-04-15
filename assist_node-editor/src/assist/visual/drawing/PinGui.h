@@ -28,13 +28,8 @@ public:
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return false;
 
-        if (type == INPUT) {
-            std::cout << "INPUT " << std::endl;
-            return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
-        } else {
-            std::cout << "OUTPUT " << std::endl;
-            return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
-        }
+        if (type == INPUT) return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
+        else return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
     void connect(PinType type,Connectable * c) {
@@ -207,8 +202,6 @@ public:
     : m_linkID(this)
     , m_pinIn(in)
     , m_pinOut(out)
-    // , m_in_flow(0)
-    // , m_out_flow(0)
     {}
 
     virtual ~LinkGui() {
@@ -220,10 +213,6 @@ public:
     void disconnect();
 
     ed::LinkId getId() { return m_linkID; }
-
-    // void update_in_event(unsigned ev) { m_in_flow = ev; }
-
-    // void update_out_event(unsigned ev) { m_out_flow = ev; }
 
     std::weak_ptr<NodePinGui> getPinIn() { return m_pinIn; }
 
@@ -318,6 +307,12 @@ public :
         for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
             it->second->draw_link(n);
         }
+    }
+
+    inline bool isConnected() {
+        std::vector<LinkGui*> links;
+        getLinks(links);
+        return links.size() != 0;
     }
 
     void getLinks(std::vector<LinkGui*> & links) {
