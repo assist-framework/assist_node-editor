@@ -425,6 +425,15 @@ public:
         ed::Resume();
     }
 
+    inline bool isConnected(NodePinGui * pin) {
+        auto & links = m_links;
+        for (unsigned i=0;i<links.size();i++) {
+            if (links[i]->getPinIn().lock().get() == pin) return true;
+            if (links[i]->getPinOut().lock().get() == pin) return true;
+        }
+        return false;
+    }
+
     void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
 

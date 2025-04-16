@@ -309,8 +309,6 @@ public :
         }
     }
 
-    bool isConnected(NodeView * fw);
-
     void getLinks(std::vector<LinkGui*> & links) {
         for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
             links.push_back(it->second.get());
