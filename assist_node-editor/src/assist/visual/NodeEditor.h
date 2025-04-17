@@ -52,9 +52,8 @@ public:
     }
 
     core::BaseNode::SPtr findNode(core::helper::TreeElement::SPtr c) {
-        if (! c->Attribute("id")) return NULL;
-        size_t id;
-        c->getAttribute("id",id);
+        if (! c->Attribute("name")) return NULL;
+        std::string id(c->Attribute("name"));
         return core::Context::getRootContext()->getNode(id).lock();
     }
 
@@ -172,13 +171,12 @@ public:
             core::helper::TreeElement::SPtr _elem;
             if (std::dynamic_pointer_cast<core::BaseDataNode>(*it)) {
                 _elem = core::helper::TreeElement::create("DataNode");
-                _elem->setAttribute("className", (*it)->getClassName());
+//                _elem->setAttribute("className", (*it)->getClassName());
             } else {
                 _elem = core::helper::TreeElement::create((*it)->getClassName());
             }
 
             if (!(*it)->getTemplateName().empty()) _elem->setAttribute("template", (*it)->getTemplateName());
-            _elem->setAttribute("id", (*it)->getId());
             _elem->setAttribute("name", (*it)->getName());
 
             gui->saveToXml(_elem);
