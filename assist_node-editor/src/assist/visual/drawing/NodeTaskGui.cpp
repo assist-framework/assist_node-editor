@@ -158,7 +158,7 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
     currObject.className = n->getClassName();
     currObject.templateName = n->getTemplateName();
 
-    auto res = core::Context::getRootContext()->createNode(&currObject);
+    auto res = core::ObjectFactory::create(&currObject);
 
     if (res) {
         //copy params
