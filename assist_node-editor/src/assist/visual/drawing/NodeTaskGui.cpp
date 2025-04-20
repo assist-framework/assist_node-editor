@@ -72,7 +72,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
 
-    auto help = task->internalData().get_from_xml<core::InternalDataHelp>();
+    auto help = task->internalData().get_or_create<core::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;
