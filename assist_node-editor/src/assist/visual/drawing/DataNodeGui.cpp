@@ -323,10 +323,6 @@ void DataNodeGui::drawPins(NodeView * fw) {
 void DataNodeGui::dragAction(NodeView * fw) {
     auto pos = ed::GetNodePosition(getId());
     setPosition(fw->getContextId(),pos.x,pos.y);
-
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
-    else fw->try_group_or_ungroup(getId());
 }
 
 void DataNodeGui::draw_resize(NodeView * fw) {

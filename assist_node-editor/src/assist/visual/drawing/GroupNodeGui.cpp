@@ -151,10 +151,6 @@ void GroupNodeGui::dragAction(NodeView * fw) {
     auto pos = ed::GetNodePosition(getId());
 
     translate(fw->getContextId(), Vec2d(pos.x,pos.y) - prev_pos);
-
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
-    else fw->try_group_or_ungroup(getId());
 }
 
 void GroupNodeGui::draw(NodeView * fw) {
@@ -255,7 +251,6 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 }
 
 ed::NodeId GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
-#ifdef NOGROUP
     if (! isInContext(cid)) return 0;
     if (getId() == id) return 0;
 
@@ -292,21 +287,20 @@ ed::NodeId GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::Node
 
 //    }
 
-    auto grouped = core::Context::getRootContext()->getGroupedNodes(getNodeId());
-    //We can group ... now we search in the sub groups
-    for (auto it=grouped.cbegin();it!=grouped.cend();it++) {
-        auto group = std::dynamic_pointer_cast<core::GroupNode>(*it);
-        if (!group) continue;
+//    auto grouped = core::Context::getRootContext()->getGroupedNodes(getNodeId());
+//    //We can group ... now we search in the sub groups
+//    for (auto it=grouped.cbegin();it!=grouped.cend();it++) {
+//        auto group = std::dynamic_pointer_cast<core::GroupNode>(*it);
+//        if (!group) continue;
 
-        auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
-        if (group_gui==NULL) continue;
-        if (group_gui.get() == this) continue;
+//        auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
+//        if (group_gui==NULL) continue;
+//        if (group_gui.get() == this) continue;
 
-        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
-        if (internal_group) return internal_group;
-    }
+//        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
+//        if (internal_group) return internal_group;
+//    }
 
-#endif
     return getId();
 }
 

@@ -644,6 +644,17 @@ public:
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<NodeActionGui>();
                 obj->dragAction(this);
+
+                if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+                    m_grouping_group = 0;
+
+                    ImGuiIO& io = ImGui::GetIO();
+                    if (io.MouseReleased[ImGuiMouseButton_Left]) {
+                        do_group_or_ungroup(obj->getId());
+                    } else {
+                        try_group_or_ungroup(obj->getId());
+                    }
+                }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
@@ -675,8 +686,6 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
-        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
-
         m_grouping_group = 0;
 
         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
@@ -688,28 +697,27 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-        // if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) return;
-        // m_grouping_group = 0;
+         m_grouping_group = 0;
 
-        // NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
-        // if (!actiongui) return;
-        // BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-        // if (!nodegui) return;
+         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
+         if (!actiongui) return;
+         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+         if (!nodegui) return;
 
-        // for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-        //     auto group_gui = (*it);
+         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+             auto group_gui = (*it);
 
-        //     ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
-        //     if (group_id) {
-        //         auto to_group = group_id.AsPointer<BaseNodeGui>();
-        //         if (! to_group) continue;
-        //         nodegui->group(to_group->getId());
-        //         return;
-        //     }
-        // }
+             ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
+             if (group_id) {
+                 auto to_group = group_id.AsPointer<BaseNodeGui>();
+                 if (! to_group) continue;
+                 nodegui->group(to_group->getId());
+                 return;
+             }
+         }
 
-        // if (nodegui->isGrouped(getContextId()))
-        //     nodegui->ungroup();
+         if (nodegui->isGrouped(getContextId()))
+             nodegui->ungroup();
     }
 
 

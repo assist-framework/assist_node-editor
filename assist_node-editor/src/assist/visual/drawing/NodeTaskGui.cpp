@@ -730,10 +730,6 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
 void NodeTaskGui::dragAction(NodeView * fw) {
     auto pos = ed::GetNodePosition(getId());
     setPosition(fw->getContextId(),pos.x,pos.y);
-
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseReleased[ImGuiMouseButton_Left]) fw->do_group_or_ungroup(getId());
-    else fw->try_group_or_ungroup(getId());
 }
 
 // template<class T>

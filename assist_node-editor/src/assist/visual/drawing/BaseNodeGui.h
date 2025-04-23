@@ -84,7 +84,8 @@ public:
          auto it=m_params.find(cid);
          if (it!=m_params.cend()) return false;
 
-        return m_group_ID != 0;
+        if (m_group_ID) return true;
+        return false;
     }
 
     void resize(const std::string & cid,double w,double h) {
@@ -283,7 +284,7 @@ public:
         m_group_ID = 0;
     }
 
-    void group(size_t groupId) {
+    void group(ed::NodeId groupId) {
         m_group_ID = groupId;
     }
 
@@ -292,7 +293,7 @@ public:
         return it!=m_params.cend();
     }
 
-    size_t getGroupId() { return m_group_ID; }
+    ed::NodeId getGroupId() { return m_group_ID; }
 
     void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
 
@@ -302,7 +303,7 @@ public:
 
 protected:
     ed::NodeId m_ID;
-    size_t m_group_ID;
+    ed::NodeId m_group_ID;
     std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
     std::set<core::BaseConnectable*> m_export;
