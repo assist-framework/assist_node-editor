@@ -359,16 +359,10 @@ public:
             ImGui::InputText("##edit", m_buffer, 256);
             auto filter = to_lower(m_buffer);
 
-//            if (ImGui::MenuItem("Group")) {
-//                core::Context::getRootContext()->createGroup();
-//            }
-
             if (filter.empty()) {
                 if (ImGui::MenuItem("Group")) {
                     auto group = NodeEditor::createGroup();
                     group->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-
-                    ImGui::EndMenu();
                 }
             }
 
@@ -393,28 +387,7 @@ public:
                             node->internalData().set<BaseNodeGui>(nodegui);
                             nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
-
-//                        for (auto it = node->getParams().cbegin();it!=node->getParams().cend();it++) {
-//                            if (std::dynamic_pointer_cast<core::BaseDataOut>(*it)) {
-//                                (*it)->internalData().get_or_create<ParamExportOut>();
-//                            }
-//                        }
                     }
-
-//                    if (core::BaseDataNode::SPtr n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
-//                        DataNodeGui::SPtr gui = DataNodeGui::SPtr(new DataNodeGui(n));
-//                        n->internalData().set<BaseNodeGui>(gui);
-//                    } else if (core::TaskNode::SPtr t = std::dynamic_pointer_cast<core::TaskNode>(node)) {
-//                        NodeTaskGui::SPtr gui = NodeTaskGui::SPtr(new NodeTaskGui(t));
-//                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-//                        t->internalData().set<BaseNodeGui>(gui);
-//                        core::Context::getRootContext()->addNode(node);
-//                    } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
-//                        GroupNodeGui::SPtr gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
-//                        gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-//                        t->internalData().set<BaseNodeGui>(gui);
-//                        core::Context::getRootContext()->addNode(node);
-//                    }
                 }
             }
 
@@ -540,6 +513,7 @@ public:
             if (gui==NULL) continue;
 
             if (! gui->isInContext(getContextId())) continue;
+            if (NodeEditor::getContext()->isGrouped(getContextId(), gui->getId())) continue;
 
             gui->draw(this);
         }
@@ -640,14 +614,13 @@ public:
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) return;
 
+
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<NodeActionGui>();
                 obj->dragAction(this);
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-                    m_grouping_group = 0;
-
                     ImGuiIO& io = ImGui::GetIO();
                     if (io.MouseReleased[ImGuiMouseButton_Left]) {
                         do_group_or_ungroup(obj->getId());
@@ -686,8 +659,7 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
-        m_grouping_group = 0;
-
+        m_grouping_group = NULL;
         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
             GroupNodeGui::SPtr group_gui = *it;
 
@@ -697,27 +669,38 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-         m_grouping_group = 0;
+        if (m_grouping_group)
+            m_grouping_group->group(getContextId(),id);
 
-         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
-         if (!actiongui) return;
-         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-         if (!nodegui) return;
+//        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+//            GroupNodeGui::SPtr group_gui = *it;
 
-         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-             auto group_gui = (*it);
+//            m_grouping_group = group_gui->can_group(getContextId(), id, this);
+//            if (m_grouping_group) {
 
-             ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
-             if (group_id) {
-                 auto to_group = group_id.AsPointer<BaseNodeGui>();
-                 if (! to_group) continue;
-                 nodegui->group(to_group->getId());
-                 return;
-             }
-         }
+//                return; //already find in childs of the group
+//            }
+//        }
 
-         if (nodegui->isGrouped(getContextId()))
-             nodegui->ungroup();
+//         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
+//         if (!actiongui) return;
+//         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
+//         if (!nodegui) return;
+
+//         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+//             auto group_gui = (*it);
+
+//             ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
+//             if (group_id) {
+//                 auto to_group = group_id.AsPointer<BaseNodeGui>();
+//                 if (! to_group) continue;
+//                 nodegui->group(to_group->getId());
+//                 return;
+//             }
+//         }
+
+//         if (nodegui->isGrouped(getContextId()))
+//             nodegui->ungroup();
     }
 
 
@@ -740,7 +723,8 @@ public:
     Vec4f & get_group_color() { return m_group_color; }
     float & get_resizePadding() { return m_resizePadding; }
 
-    inline ed::NodeId getGroupingGroup() { return m_grouping_group;}
+    inline GroupNodeGui * getGroupingGroup() { return m_grouping_group;}
+
 
     void draw_insight() {
         if (ed::GetHoveredPin()) {
@@ -786,7 +770,7 @@ private:
     ed::NodeId m_contextNodeId;
     ed::PinId m_contextPinId;
 
-    ed::NodeId m_grouping_group;
+    GroupNodeGui * m_grouping_group;
 
     std::vector<LinkGui*> m_links;
 

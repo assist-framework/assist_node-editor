@@ -592,8 +592,6 @@ void NodeTaskGui::draw_resize(NodeView * fw) {
 }
 
 Vec4f NodeTaskGui::getColor(NodeView * fw) {
-    if (getId() == fw->getGroupingGroup()) return Vec4f(0,255,0,255);
-
     //     NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
     //     if (!actiongui) return Vec4f(0,0,0,255);
 

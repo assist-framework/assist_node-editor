@@ -100,14 +100,13 @@ void GroupNodeGui::resizeAction(NodeView * /*fw*/) {
 }
 
 void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
-#ifdef NOGROUP
     ContextParam & node_param = m_params[fw->getContextId()];
     Vec2d g_pos = node_param.position;
     Vec2d max_pos = node_param.position;
 
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
+    auto & model_grouped_nodes = m_childs;
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = NodeGuiFactory::create(*it);
+        auto gui = (*it).AsPointer<BaseNodeGui>();
         if (gui==NULL) continue;
 
         auto pos = gui->getPosition(fw->getContextId());
@@ -123,7 +122,6 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
     node_param.size = max_pos - g_pos;
 //    if (maxsz[0]>node_param.size[0]) node_param.size[0] = maxsz[0];
 //    if (maxsz[1]>node_param.size[1]-node_param.header_size[1]) node_param.size[1] = maxsz[1]+node_param.header_size[1]+30;
-#endif
 }
 
 void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
@@ -132,7 +130,7 @@ void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
 
     auto & model_grouped_nodes = getGroupedNodes();
     for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
-        auto gui = (*it).lock();
+        auto gui = (*it).AsPointer<BaseNodeGui>();;
         if (gui==NULL) continue;
 
         Vec2d translation = t;
@@ -154,7 +152,7 @@ void GroupNodeGui::dragAction(NodeView * fw) {
 }
 
 void GroupNodeGui::draw(NodeView * fw) {
-    Vec4f c = fw->get_group_color();
+    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : fw->get_group_color();
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
@@ -216,16 +214,10 @@ void GroupNodeGui::draw_resize(NodeView * fw) {
 }
 
 void GroupNodeGui::show_nodes(NodeView * fw) {
-#ifdef NOGROUP
-//    auto node = m_node.lock();
-
-    auto node = m_node.lock();
-    if (!node) return;
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-
     ContextParam & node_param = m_params[fw->getContextId()];
+    auto & model_grouped_nodes = m_childs;
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = NodeGuiFactory::create(*it);
+        auto gui = (*it).AsPointer<BaseNodeGui>();;
         if (gui==NULL) continue;
 
         if (!gui->hasParam(fw->getContextId())) {
@@ -246,63 +238,9 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
             ed::SetNodeZPosition(gui->getId(),25555);
         }
     }
-#endif
-
 }
 
-ed::NodeId GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
-    if (! isInContext(cid)) return 0;
-    if (getId() == id) return 0;
 
-    ContextParam & node_param = m_params[cid];
-    const Vec2d & g_pos = node_param.position;
-    const Vec2d & g_size = node_param.size;
-    const Vec2d & h_size = node_param.header_size;
-
-    auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-
-    if (!isExpanded()) {
-        if (pos[0]<g_pos[0]) return 0;
-        if (pos[0]>g_pos[0]+h_size[0]) return 0;
-        if (pos[1]<g_pos[1]) return 0;
-        if (pos[1]>g_pos[1]+h_size[1]) return 0;
-
-        return getId();
-    } else {
-        if (pos[0]<g_pos[0]) return 0;
-        if (pos[0]>g_pos[0]+g_size[0]) return 0;
-        if (pos[1]<g_pos[1]) return 0;
-        if (pos[1]>g_pos[1]+g_size[1]) return 0;
-    }
-
-    //We can group ... now we search in the sub groups
-//    for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-//        auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
-//        if (group_gui==NULL) continue;
-//        if (group_gui.get() == this) continue;
-//        if (group_gui->getGroupId() != getNodeId()) continue;
-
-//        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
-//        if (internal_group) return internal_group;
-
-//    }
-
-//    auto grouped = core::Context::getRootContext()->getGroupedNodes(getNodeId());
-//    //We can group ... now we search in the sub groups
-//    for (auto it=grouped.cbegin();it!=grouped.cend();it++) {
-//        auto group = std::dynamic_pointer_cast<core::GroupNode>(*it);
-//        if (!group) continue;
-
-//        auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
-//        if (group_gui==NULL) continue;
-//        if (group_gui.get() == this) continue;
-
-//        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
-//        if (internal_group) return internal_group;
-//    }
-
-    return getId();
-}
 
 //Pin IN
 void GroupNodeGui::find_pins(NodeView * fw, std::set<GuiPinData*> & rendered, const std::set<core::BaseNode::SPtr> & in_nodes) {
