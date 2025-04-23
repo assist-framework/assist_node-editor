@@ -479,16 +479,7 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-
-            gui->renderWidget(tabs_y,this);
-        }
-
-        const auto & groups = NodeEditor::getContext()->getGroups();
-        for (auto it=groups.cbegin();it!=groups.cend();it++) {
-            auto gui = (*it);
-            if (! gui) continue;
-
-            if (! gui->isInContext(getContextId())) continue;
+            if (NodeEditor::getContext()->isGrouped(getContextId(), gui->getId())) continue;
 
             gui->renderWidget(tabs_y,this);
         }
@@ -496,7 +487,7 @@ public:
 
     const std::vector<LinkGui*> & getLinks() { return m_links; }
 
-    inline void showNodes() {
+    inline void updateLinks() {
         m_links.clear();
         //We first update all links even if grouped or not in context
         for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
@@ -505,8 +496,10 @@ public:
 
             gui->update_links();
             gui->getLinks(m_links);
-        }
+        }        
+    }
 
+    inline void showNodes() {
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
         for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
             auto gui = (*it).lock();
@@ -572,6 +565,7 @@ public:
 
         handleViewResetPosition();
         ed::Begin("Node editor");
+            updateLinks();
             showNodes();
 
             actionPinMenu(mw);
@@ -669,38 +663,15 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-        if (m_grouping_group)
+        if (m_grouping_group) {
             m_grouping_group->group(getContextId(),id);
-
-//        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-//            GroupNodeGui::SPtr group_gui = *it;
-
-//            m_grouping_group = group_gui->can_group(getContextId(), id, this);
-//            if (m_grouping_group) {
-
-//                return; //already find in childs of the group
-//            }
-//        }
-
-//         NodeActionGui * actiongui = id.AsPointer<NodeActionGui>();
-//         if (!actiongui) return;
-//         BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-//         if (!nodegui) return;
-
-//         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-//             auto group_gui = (*it);
-
-//             ed::NodeId group_id = group_gui->can_group(getContextId(), id, this);
-//             if (group_id) {
-//                 auto to_group = group_id.AsPointer<BaseNodeGui>();
-//                 if (! to_group) continue;
-//                 nodegui->group(to_group->getId());
-//                 return;
-//             }
-//         }
-
-//         if (nodegui->isGrouped(getContextId()))
-//             nodegui->ungroup();
+            m_grouping_group=NULL;
+        } else {
+            for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+                GroupNodeGui::SPtr group_gui = *it;
+                group_gui->ungroup(getContextId(), id);
+            }
+        }
     }
 
 

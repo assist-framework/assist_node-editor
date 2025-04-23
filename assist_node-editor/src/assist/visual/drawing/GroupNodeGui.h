@@ -3,7 +3,18 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 
+namespace ax {
+namespace NodeEditor {
+// Surcharge de l'opérateur <
+// Définition externe de l'opérateur <
+inline bool operator<(const ax::NodeEditor::NodeId& a, const ax::NodeEditor::NodeId& b) {
+    return a.Get() < b.Get(); // ou tout autre critère
+}
+}
+}
+
 namespace assist::visual {
+
 
 class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
@@ -190,12 +201,14 @@ public:
 
         auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
+//        std::cout << "TEST : " << pos.x << " "  << pos.y << " IN " << g_pos << " == " << h_size << std::endl;
         if (!isExpanded()) {
             if (pos[0]<g_pos[0]) return NULL;
             if (pos[0]>g_pos[0]+h_size[0]) return NULL;
             if (pos[1]<g_pos[1]) return NULL;
             if (pos[1]>g_pos[1]+h_size[1]) return NULL;
 
+//            std::cout << "OK" << std::endl;
             return this;
         } else {
             if (pos[0]<g_pos[0]) return NULL;
@@ -234,8 +247,13 @@ public:
     }
 
     void group(const std::string & cid,ed::NodeId id) {
-        m_childs.push_back(id);
+        m_childs.insert(id);
     }
+
+    void ungroup(const std::string & cid,ed::NodeId id) {
+        m_childs.erase(id);
+    }
+
 
     size_t getGroupId() {
         return m_ID.Get();
@@ -243,19 +261,17 @@ public:
 
     void fit_size_to_childs(NodeView *fw);
 
-    const std::vector<ed::NodeId> & getGroupedNodes() {
+    const std::set<ed::NodeId> & getGroupedNodes() {
         return m_childs;
     }
 
 
-    inline void renderWidget(int tabs_y, NodeView * fw) {
-
-    }
+    inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) {}
 
 
 private:
     ed::NodeId m_ID;
-    std::vector<ed::NodeId> m_childs;
+    std::set<ed::NodeId> m_childs;
 
 protected:
 
