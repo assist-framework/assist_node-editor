@@ -673,15 +673,6 @@ public:
         }
     }
 
-
-    void loadFromXml(core::helper::TreeElement::SPtr c) override {
-        m_menu.loadFromXml(c);
-    }
-
-    void saveToXml(core::helper::TreeElement::SPtr c) override {
-        m_menu.saveToXml(c);
-    }
-
     bool & get_show_flow() { return m_show_flow; }
     bool & get_save_view() { return m_save_view; }
     bool & get_show_data_links() { return m_show_data_links; }
@@ -694,7 +685,6 @@ public:
     float & get_resizePadding() { return m_resizePadding; }
 
     inline GroupNodeGui * getGroupingGroup() { return m_grouping_group;}
-
 
     void draw_insight() {
         if (ed::GetHoveredPin()) {

@@ -76,9 +76,6 @@ public:
 
     const char * name() const override { return "Style"; }
 
-    void loadFromXml(core::helper::TreeElement::SPtr ) {}
-
-    void saveToXml(core::helper::TreeElement::SPtr ) {}
 };
 
 }
