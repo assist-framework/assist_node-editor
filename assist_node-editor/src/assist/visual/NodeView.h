@@ -6,7 +6,6 @@
 
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
-#include <assist/core/helper/XmlLoader.h>
 #include <assist/core/ObjectFactory.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
