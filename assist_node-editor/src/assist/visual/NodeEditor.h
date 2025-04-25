@@ -7,7 +7,7 @@
 
 namespace assist::visual {
 
-class NodeEditor : public core::InternalData, public core::InternalLoadingOwner {
+class NodeEditor : public core::InternalData, public core::CreationNotifyer {
 public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;
@@ -34,6 +34,7 @@ public:
             if (! nodegui) {
                 if ((nodegui = NodeGuiFactory::getFactory()->create(model))) {
                     model->internalData().set<BaseNodeGui>(nodegui);
+                    componentCreated(nodegui.get(),typeid(*nodegui.get()));
                 }
             }
 
