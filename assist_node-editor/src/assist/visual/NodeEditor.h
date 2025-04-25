@@ -7,7 +7,7 @@
 
 namespace assist::visual {
 
-class NodeEditor : public core::InternalDataContainer::InternalData {
+class NodeEditor : public core::InternalData {
 public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;

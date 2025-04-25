@@ -229,7 +229,7 @@ private:
     unsigned m_out_flow;
 };
 
-class NodePinGui : public core::InternalDataContainer::InternalData, public virtual Connectable {
+class NodePinGui : public core::InternalData, public virtual Connectable {
 public :
 
     typedef std::shared_ptr<NodePinGui> SPtr;

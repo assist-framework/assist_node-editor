@@ -52,7 +52,7 @@ struct ContextParam {
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public NodeActionGui, public core::InternalDataContainer::InternalData {
+class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
 public:
 
