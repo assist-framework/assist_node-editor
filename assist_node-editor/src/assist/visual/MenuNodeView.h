@@ -59,6 +59,8 @@ public:
 
     float getWidth() { return m_leftPaneWidth; }
 
+    const std::map<size_t,BaseMenuNodeEditor::SPtr> & getMenu() { return m_menu; }
+
 private:
     float m_leftPaneWidth,m_rightPaneWidth;
     std::map<size_t,BaseMenuNodeEditor::SPtr> m_menu;

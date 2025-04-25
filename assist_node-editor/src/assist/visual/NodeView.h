@@ -700,6 +700,8 @@ public:
         }
     }
 
+    MenuNodeView * getMenu() { return &m_menu; }
+
 private:
     GuiPinData * m_startLinkPin;
     GuiPinData * m_endLinkPin;
