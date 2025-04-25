@@ -7,7 +7,7 @@
 
 namespace assist::visual {
 
-class NodeEditor : public core::InternalData {
+class NodeEditor : public core::InternalData, public core::InternalLoadingOwner {
 public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;
@@ -61,6 +61,12 @@ public:
 
     const void deleteGroup(GroupNodeGui * g) {
 
+    }
+
+    void clear() {
+        m_models.clear();
+        m_groups.clear();
+        m_tag_color.clear();
     }
 
 private:
