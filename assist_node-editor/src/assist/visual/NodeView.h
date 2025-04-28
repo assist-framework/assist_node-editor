@@ -39,7 +39,6 @@ class NodeView : public BaseCustomGUI {
 
 public:
 
-//    Params<Vec4f> p_task_color;
 //    Params<Vec4f> p_data_color;
 //    Params<Vec4f> p_group_color;
     Params<ImRect> d_viewLocation;
@@ -47,6 +46,7 @@ public:
 //    Params <float> p_nodeRounding;
 //    Params <float> p_borderWidth;
 //    Params <float> p_selectionWidth;
+    Params<double> d_menu_width;
 
     NodeView()
 //    : p_task_color(initParams(&p_task_color,Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
@@ -56,7 +56,7 @@ public:
 //    , p_resizePadding(initParams(&p_resizePadding, 4.0f, "resizePadding", "Resize padding"))
 //    , p_nodeRounding(initParams(&p_nodeRounding, 12.0f, "nodeRounding", "Resize padding"))
 //    , p_borderWidth(initParams(&p_borderWidth, 1.5f, "borderWidth", "Resize padding"))
-//    , p_selectionWidth(initParams(&p_selectionWidth, 3.0f, "selectionWidth", "Resize padding"))
+    , d_menu_width(initParams(&d_menu_width, 200.0, "menu_width", "Resize padding"))
     , m_context_id("")
     , m_reset_view_later(0)
     , m_save_view(true)
@@ -533,9 +533,22 @@ public:
 
         ed::SetCurrentEditor(m_Editor);
 
-        m_menu.draw_menu(this);
+        float width = d_menu_width.getValue();
+        float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
 
-        ImGui::BeginChild("NodeView",ImVec2(0,0),false,ImGuiWindowFlags_NoScrollbar);
+        if (width>=MINIMUM_SPLITTER_WIDTH) {
+            Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
+
+
+            ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
+            m_menu.update();
+            m_menu.showMenu(this);
+            ImGui::EndChild();
+
+            ImGui::SameLine();
+        }
+
+        ImGui::BeginChild("NodeView",ImVec2(rightPaneWidth,0),false,ImGuiWindowFlags_NoScrollbar);
 
         auto posTab = ImGui::GetCursorPos();
 
@@ -546,13 +559,13 @@ public:
             showWidgets(posNow.y - posTab.y);
 
 //        ImGui::Text("Node View");
-        if (m_menu.getWidth()<MINIMUM_SPLITTER_WIDTH) {
+        if (width<MINIMUM_SPLITTER_WIDTH) {
             if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
-                m_menu.setWidth(200);
+                width = 200;
             }
         } else {
             if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
-                m_menu.setWidth(0);
+                width = 0;
             }
         }
 //        ImGui::SameLine();
@@ -589,6 +602,8 @@ public:
         ImGui::EndChild();
 
         ImGui::EndChild();
+
+        d_menu_width.setValue(width);
     }
 
     void handleViewResetPosition() {

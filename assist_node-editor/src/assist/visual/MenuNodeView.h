@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
+#include <assist/core/model/BaseParams.h>
 
 namespace assist::visual {
 
@@ -12,7 +13,7 @@ class NodeView;
 class MainWindow;
 class MenuNodeView;
 
-class BaseMenuNodeEditor {
+class BaseMenuNodeEditor : public core::ParamsContainer {
     friend class MenuNodeView;
 public:
     typedef std::shared_ptr<BaseMenuNodeEditor> SPtr;
@@ -40,11 +41,11 @@ protected:
 class MenuNodeView {
 public:
 
-    MenuNodeView();
-
-    void draw_menu(NodeView * v);
+    void update();
 
     void preDraw(NodeView * v);
+
+    void showMenu(NodeView *v);
 
     void drawInNodeED(NodeView * v);
 
@@ -55,17 +56,11 @@ public:
         return addMenu(id,[](){ return BaseMenuNodeEditor::SPtr(new T()); });
     }
 
-    void setWidth(float w) { m_leftPaneWidth = w; }
-
-    float getWidth() { return m_leftPaneWidth; }
-
     const std::map<size_t,BaseMenuNodeEditor::SPtr> & getMenu() { return m_menu; }
 
 private:
-    float m_leftPaneWidth,m_rightPaneWidth;
     std::map<size_t,BaseMenuNodeEditor::SPtr> m_menu;
 
-    void ShowMenu(NodeView *v);
 
     static int addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f);
 };

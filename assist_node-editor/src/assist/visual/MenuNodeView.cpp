@@ -11,10 +11,6 @@ int MenuNodeView::addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f
     return s_menu_creator.size();
 }
 
-MenuNodeView::MenuNodeView()
-: m_leftPaneWidth(200)
-{}
-
 void MenuNodeView::preDraw(NodeView * v) {
 //    m_contextSelection.showTabs(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
@@ -39,9 +35,7 @@ void MenuNodeView::postDraw(NodeView * v) {
 
 }
 
-void MenuNodeView::draw_menu(NodeView * v) {
-    if (m_leftPaneWidth<MINIMUM_SPLITTER_WIDTH) return;
-
+void MenuNodeView::update() {
     //sync menu with factory
     for (auto it=s_menu_creator.cbegin();it!=s_menu_creator.cend();it++) {
         auto menu = m_menu.find(it->first);
@@ -52,19 +46,9 @@ void MenuNodeView::draw_menu(NodeView * v) {
             m_menu[it->first] = menu;
         }
     }
-
-
-    m_rightPaneWidth = ImGui::GetWindowWidth()-100-m_leftPaneWidth;
-    Splitter("##Splitter", true, 4.0f, &m_leftPaneWidth, &m_rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
-
-    ImGui::BeginChild("MenuNodeViewSelection", ImVec2(m_leftPaneWidth, 0), false);
-    ShowMenu(v);
-    ImGui::EndChild();
-
-    ImGui::SameLine();
 }
 
-void MenuNodeView::ShowMenu(NodeView * v) {
+void MenuNodeView::showMenu(NodeView * v) {
     ImGui::BeginTabBar("NodeviewMenuBar",ImGuiTabBarFlags_Reorderable);    
 
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
