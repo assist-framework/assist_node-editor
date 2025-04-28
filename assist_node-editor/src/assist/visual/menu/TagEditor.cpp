@@ -47,13 +47,14 @@ void TagEditor::draw(NodeView *) {
     ImGui::Separator();
 
     auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    std::string toDelete;
     for (auto it=editor->getTagColors().cbegin();it!=editor->getTagColors().cend();it++) {
         Vec4f color = it->second;
 
         ImGui::PushID(it->first.c_str());
 
         if (ImGui::Button("X")) {
-            editor->clearTagColors(it->first);
+            toDelete = it->first;
         }
 
 
@@ -86,6 +87,8 @@ void TagEditor::draw(NodeView *) {
         ImGui::PopID();
     }
 
+    if(!toDelete.empty())
+        editor->clearTagColors(toDelete);
 //    std::vector<ed::NodeId> selectedNodes;
 //    selectedNodes.resize(ed::GetSelectedObjectCount());
 //    int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
