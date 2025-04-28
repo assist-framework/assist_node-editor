@@ -190,6 +190,8 @@ public:
 
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
 
+    std::map<std::string,ContextParam> & getContextParams() { return m_params; }
+
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
