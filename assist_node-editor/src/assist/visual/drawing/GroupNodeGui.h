@@ -119,7 +119,7 @@ public:
         ContextParam & node_param = m_params[cid];
         const Vec2d & g_pos = node_param.position;
         const Vec2d & g_size = node_param.size;
-        const Vec2d & h_size = node_param.header_size;
+        const Vec2d & h_size = m_header_size;
 
         auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 

@@ -202,7 +202,7 @@ void DataNodeGui::draw(NodeView * fw) {
 
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
     ImVec2 posc = ImGui::GetCursorPos();
-    node_param.cursor_position = Vec2d(posc.x,posc.y);
+    m_cursor_position = Vec2d(posc.x,posc.y);
     ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]));
 
     drawHeader(fw);
@@ -211,8 +211,8 @@ void DataNodeGui::draw(NodeView * fw) {
 //    double header_height = ImGui::GetCursorPos().y - posc.y;
 //    ImVec2 posHeader = ImVec2(node_param.position[0],node_param.position[1]);//ImGui::GetCursorPos();
 
-    ImVec2 minimumSize = ImVec2(std::max(node_param.header_size[0],node_param.pin_size[0]),
-                                node_param.header_size[1]+node_param.pin_size[1]);
+    ImVec2 minimumSize = ImVec2(std::max(m_header_size[0],m_pin_size[0]),
+                                m_header_size[1]+m_pin_size[1]);
     if (node_param.size[0]<minimumSize[0]) node_param.size[0] = minimumSize[0];
     if (node_param.size[1]<minimumSize[1]) node_param.size[1] = minimumSize[1];
 
@@ -247,7 +247,7 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
     ContextParam & node_param = m_params[fw->getContextId()];
-    ImVec2 posc(node_param.cursor_position[0],node_param.cursor_position[1]);
+    ImVec2 posc(m_cursor_position[0],m_cursor_position[1]);
 
     ImGui::SetCursorPos(ImVec2(posc.x + node_param.size[0] * 0.5 - name_size * 0.5, posc.y));
 
@@ -279,8 +279,8 @@ void DataNodeGui::drawHeader(NodeView * fw) {
         ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
     }
 
-    node_param.header_size = Vec2d(name_size,
-                                   ImGui::GetCursorPos().y - node_param.cursor_position[1]);
+    m_header_size = Vec2d(name_size,
+                          ImGui::GetCursorPos().y - m_cursor_position[1]);
 }
 
 void DataNodeGui::drawPins(NodeView * fw) {
@@ -294,28 +294,28 @@ void DataNodeGui::drawPins(NodeView * fw) {
     bool valid = data->isValid();
     int valid_alpha = 255;//(valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
-                               node_param.cursor_position[1]));
+    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
+                               m_cursor_position[1]));
 
     auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(this);
 
     if (pin_data_connection) pin_data_connection->draw_in(fw,valid,valid_alpha);
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0] + node_param.size[0] - 25,
-                               node_param.cursor_position[1]));
+    ImGui::SetCursorPos(ImVec2(m_cursor_position[0] + node_param.size[0] - 25,
+                               m_cursor_position[1]));
 
     if (pin_data_connection) pin_data_connection->draw_out(fw,valid,valid_alpha);
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
-                               node_param.cursor_position[1] + node_param.header_size[1]));
+    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
+                               m_cursor_position[1] + m_header_size[1]));
 
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
     ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-    node_param.pin_size = Vec2d(60,
-                                ImGui::GetCursorPos().y - node_param.header_size[1] - node_param.cursor_position[1]);
+    m_pin_size = Vec2d(60,
+                       ImGui::GetCursorPos().y - m_header_size[1] - m_cursor_position[1]);
 }
 
 void DataNodeGui::dragAction(NodeView * fw) {
@@ -406,11 +406,11 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;
     widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + node_param.header_size[1] + node_param.pin_size[1] + 16;
+    widget_pos[1] = node_param.position[1] + m_header_size[1] + m_pin_size[1] + 16;
 
     Vec2d widget_size;
     widget_size[0] = node_param.size[0] + 6;
-    widget_size[1] = node_param.size[1] - node_param.header_size[1] - node_param.pin_size[1];
+    widget_size[1] = node_param.size[1] - m_header_size[1] - m_pin_size[1];
 
     if (widget_size[1]<=20) return;
 

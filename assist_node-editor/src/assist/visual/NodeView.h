@@ -478,7 +478,7 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (NodeEditor::getContext()->isGrouped(getContextId(), gui->getId())) continue;
+            if (gui->getGroup(getContextId())) continue;
 
             gui->renderWidget(tabs_y,this);
         }
@@ -505,7 +505,7 @@ public:
             if (gui==NULL) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (NodeEditor::getContext()->isGrouped(getContextId(), gui->getId())) continue;
+            if (gui->getGroup(getContextId())) continue;
 
             gui->draw(this);
         }

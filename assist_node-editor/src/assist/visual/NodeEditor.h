@@ -16,13 +16,6 @@ public:
         return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
     }
 
-    bool isGrouped(const std::string & cid, ed::NodeId id) {
-        for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
-            if ((*it)->isGrouped(cid,id)) return true;
-        }
-        return false;
-    }
-
     void update() {
         m_models.clear();
 

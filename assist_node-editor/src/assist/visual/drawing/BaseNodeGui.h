@@ -41,13 +41,8 @@ public:
 
 struct ContextParam {
     Vec2d position;
-    Vec2d cursor_position;
     Vec2d size;
-
-    Vec2d header_size;
-    Vec2d pin_size;
-
-    Vec2d widget_size;
+    size_t group;
 };
 
 /// Base class to draw a node
@@ -192,11 +187,23 @@ public:
 
     std::map<std::string,ContextParam> & getContextParams() { return m_params; }
 
+    size_t getGroup(const std::string & cid) {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return 0;
+        return it->second.group;
+    }
+
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
     Vec2d m_minimum_size;
     std::set<core::BaseConnectable*> m_export;
+
+    Vec2d m_cursor_position;
+    Vec2d m_header_size;
+    Vec2d m_pin_size;
+    Vec2d m_widget_size;
+
 
     BaseNodeGui()
     : p_tag(initParams(&p_tag,"tag",""))
