@@ -357,8 +357,7 @@ void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
 #endif
 }
 
-void GroupNodeGui::drawHeader(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
     std::string taskType = std::string("Group");
 
     double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;

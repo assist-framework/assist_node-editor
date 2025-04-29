@@ -52,7 +52,7 @@ public:
 
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
 
-    const void deleteGroup(GroupNodeGui * g) {
+    void deleteGroup(GroupNodeGui * g) {
 
     }
 
