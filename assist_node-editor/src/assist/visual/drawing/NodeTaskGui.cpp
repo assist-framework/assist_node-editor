@@ -167,7 +167,7 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
         //copy params
         for(auto param : n->getParams()) {
             if (param->getName()!=std::string("name"))
-                res->setAttribute(param->getName(),param->getValueString());
+                res->setParam(param->getName(),param->getValueString());
         }
     }
 
