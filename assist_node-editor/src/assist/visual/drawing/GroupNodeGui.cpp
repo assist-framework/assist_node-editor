@@ -5,7 +5,9 @@
 namespace assist::visual {
 
 void GroupNodeGui::drawTreeMenu(NodeView * fw) {
-
+    if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TreePop();
+    }
 }
 
 void GroupNodeGui::showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {

@@ -24,13 +24,11 @@ void SelectionMenu::draw(NodeView * fw) {
     for (auto it = selectedNodes.cbegin(); it != selectedNodes.cend(); ++it) {
         NodeActionGui * actiongui = (*it).AsPointer<NodeActionGui>();
         if (!actiongui) continue;
-        auto *nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-        if (!nodegui) continue;
 
-        if (ImGui::TreeNodeEx(nodegui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
-            nodegui->drawTreeMenu(fw);
-            ImGui::TreePop();
-        }
+//        if (ImGui::TreeNodeEx("%s",actiongui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+            actiongui->drawTreeMenu(fw);
+//            ImGui::TreePop();
+//        }
 
             // WidgetNodeConfig config(nodegui->getNode());
             // config.draw(0,0);

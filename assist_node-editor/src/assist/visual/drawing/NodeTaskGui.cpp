@@ -7,11 +7,14 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
     auto task = getNode().lock();
     if (!task) return;
 
-    for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
-        if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-            draw_widget(*it);
-            ImGui::TreePop();
+    if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
+            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+                draw_widget(*it);
+                ImGui::TreePop();
+            }
         }
+        ImGui::TreePop();
     }
 }
 
