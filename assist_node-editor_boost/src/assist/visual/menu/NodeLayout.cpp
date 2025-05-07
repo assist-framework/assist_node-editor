@@ -12,7 +12,7 @@
 #include <boost/graph/topology.hpp>
 #include <boost/random/linear_congruential.hpp>
 #include <boost/shared_ptr.hpp>
-#include <assist/visual/drawing/NodeTaskGui.h>
+#include <assist/visual/drawing/TaskNodeGui.h>
 
 using namespace boost;
 

@@ -16,7 +16,7 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/NodeTaskGui.h>
+#include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/MenuNodeView.h>
 #include <assist/visual/NodeView.h>
