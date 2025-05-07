@@ -408,6 +408,9 @@ public:
 
         float posX = ImGui::GetCursorPosX();
 
+        const int s_PinIconSize = 24;
+        float initY = ImGui::GetCursorPosY() ;
+
             calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
     //        int alpha = INVALID_ALPHA;
@@ -415,6 +418,7 @@ public:
             bool isConnected = owner->hasInput();
 
             if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
+
             else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
             else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
 
@@ -422,8 +426,7 @@ public:
 
             ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
 
-            const int s_PinIconSize = 24;
-            float initY = ImGui::GetCursorPosY() ;
+
             ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
 
             ImGui::Text("%s",owner->getName().c_str());
@@ -456,7 +459,7 @@ private:
     core::BaseDataLinkInOut::WPtr m_owner;
     const std::type_info & m_type_info;
     PinIn m_pin_in;
-    PinOut m_pin_out;
+    PinDataOut m_pin_out;
 };
 
 class DataLinkInPin : public NodePinGui {
