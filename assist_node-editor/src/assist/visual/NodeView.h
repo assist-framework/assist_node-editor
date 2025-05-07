@@ -286,9 +286,7 @@ public:
 
             while (ed::QueryDeletedLink(&linkId)) {
                 if (ed::AcceptDeletedItem()) {
-                    std::cout << "QUERRY" << std::endl;
                     LinkGui * data = linkId.AsPointer<LinkGui>();
-//					DataLinkGui * data = reinterpret_cast<DataLinkGui*>(linkId.AsPointer<LinkGui>());
                     data->disconnect();
                 }
             }
