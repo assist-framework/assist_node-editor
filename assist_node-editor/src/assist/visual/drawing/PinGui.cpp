@@ -74,7 +74,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            }
         //        }
 
-        if (auto sig = std::dynamic_pointer_cast<core::SignalHandler>(data)) {
+        if (auto sig = std::dynamic_pointer_cast<core::BaseDataContainer>(data)) {
             for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {
                 fill_signal_message(msg,(*it).get());
             }

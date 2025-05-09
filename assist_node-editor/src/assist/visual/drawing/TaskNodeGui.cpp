@@ -54,9 +54,10 @@ void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
     msg << "Nb exec : " << task->getNumberOfExecution() << std::endl;
     msg << "****************************" << std::endl;
 
-    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-        fill_signal_message(msg,(*it).get());
-    }
+//    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+    fill_signal_message(msg,&task->signal_task_validation);
+    fill_signal_message(msg,&task->signal_task_invalidation);
+//    }
 
     ImVec2 initCursor = ImGui::GetCursorPos();
     ImGui::SetCursorPos(ImGui::GetMousePos());
