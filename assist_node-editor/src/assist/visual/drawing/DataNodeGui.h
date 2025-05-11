@@ -29,9 +29,13 @@ public:
 
         float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
 
-        void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) { m_pin_in.draw(fw,callBack,alpha); }
+        void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) {
+            m_pin_in.draw(fw,callBack,alpha);
+        }
 
-        void draw_out(NodeView * fw, bool callBack = true, int alpha = 255) { m_pin_out.draw(fw,callBack,alpha);  }
+        void draw_out(NodeView * fw, bool callBack = true, int alpha = 255) {
+            m_pin_out.draw(fw,callBack,alpha);
+        }
 
         ed::PinId getInPinId() override { return m_pin_in.getId(); }
 
@@ -121,6 +125,13 @@ public:
     void renderWidget(int tabs_y,NodeView * fw) override;
 
     core::BaseDataNode::WPtr getData() { return m_data; }
+
+    bool isLocalValid() {
+        auto n = m_data.lock();
+        if (n == NULL) return false;
+
+        return n->isLocalValid();
+    }
 
 private:
     core::BaseDataNode::WPtr m_data;

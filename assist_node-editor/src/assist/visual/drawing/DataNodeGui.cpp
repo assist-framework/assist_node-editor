@@ -292,22 +292,27 @@ void DataNodeGui::drawPins(NodeView * fw) {
 
     //pins
     ContextParam & node_param = m_params[fw->getContextId()];
-    ImVec2 size(node_param.size[0],node_param.size[1]);
+    // ImVec2 size(node_param.size[0],node_param.size[1]);
 
-    bool valid = data->isValid();
-    int valid_alpha = 255;//(valid) ? VALID_ALPHA*2 : INVALID_ALPHA*2;//why do we need to multi by 2 ?
+    bool valid = isLocalValid();
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
                                m_cursor_position[1]));
 
     auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(this);
 
-    if (pin_data_connection) pin_data_connection->draw_in(fw,valid,valid_alpha);
+    if (pin_data_connection) {
+        if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
+        else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
+    }
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0] + node_param.size[0] - 25,
                                m_cursor_position[1]));
 
-    if (pin_data_connection) pin_data_connection->draw_out(fw,valid,valid_alpha);
+    if (pin_data_connection) {
+        if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
+        else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
+    }
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
                                m_cursor_position[1] + m_header_size[1]));
