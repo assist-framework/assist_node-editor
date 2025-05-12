@@ -235,13 +235,7 @@ public :
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
 
-    typedef enum {
-        NONE = 0,
-        HIDE_IN = 1<<1,
-        HIDE_OUT = 1<<2,
-    } FladPinGui;
-
-    virtual float draw(NodeView * ,unsigned sz, FladPinGui flag = NONE) = 0;
+    virtual float draw(NodeView * ,unsigned sz) = 0;
 
     void update_links() {
         core::BaseConnectable::SPtr c_in = getBaseConnectable(INPUT).lock();
@@ -333,6 +327,10 @@ public :
 
     virtual ed::PinId getOutPinId() = 0;
 
+    virtual GuiPinData * getPinDataIn() = 0;
+
+    virtual GuiPinData * getPinDataOut() = 0;
+
 private:
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_out;
@@ -344,10 +342,6 @@ private:
        return false;
    }
 
-protected:
-   inline bool showPinIn(FladPinGui flag) { return ! (flag & HIDE_IN); }
-
-   inline bool showPinOut(FladPinGui flag) { return ! (flag & HIDE_OUT); }
 };
 
 class DataOutPin : public NodePinGui {
@@ -369,9 +363,7 @@ public:
         return m_owner;
     }
 
-    float draw(NodeView * fw,unsigned size, FladPinGui flag) override {
-        if (! showPinOut(flag)) return 0.0;
-
+    float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -398,6 +390,10 @@ public:
 
     ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
+    GuiPinData * getPinDataIn() override { return NULL; }
+
+    GuiPinData * getPinDataOut() override { return &m_pin_out; }
+
 private:
     core::BaseDataOut::WPtr m_owner;
     const std::type_info & m_type_info;
@@ -416,46 +412,38 @@ public:
     , m_pin_out(this)
     {}
 
-    float draw(NodeView * fw,unsigned size, FladPinGui flag) override {
+    float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
         float posX = ImGui::GetCursorPosX();
-        float initY = ImGui::GetCursorPosY() ;
+//        float initY = ImGui::GetCursorPosY() ;
 
-        const int s_PinIconSize = 24;
+//        const int s_PinIconSize = 24;
 
 //        calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
 //        int alpha = INVALID_ALPHA;
 //        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
-        if (showPinIn(flag)) {
-            bool isConnected = owner->hasInput();
-            if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
-            else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
-            else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
-        }
 
+        bool isConnected = owner->hasInput();
+
+        if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
+        else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
+        else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
+
+        ImGui::SameLine(0);
         float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
 
-        if (showPinIn(flag) && showPinOut(flag)) {
-            ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
-            ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
-        }
-
+        ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
         ImGui::Text("%s",owner->getName().c_str());
+
+
         ImGui::SameLine(0);
-
-//        if (showPinIn(flag)) {
-//            ImGui::SetCursorPosY(initY);
-//        }
-
-        if (showPinOut(flag)) {
-            ImGui::SetCursorPosX(posX + size - 25);
-            if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
-            else m_pin_out.draw(fw,true,VALID_ALPHA);
-        }
+        ImGui::SetCursorPosX(posX + size - 25);
+        if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
+        else m_pin_out.draw(fw,true,VALID_ALPHA);
 
         return calc;
     }
@@ -473,6 +461,9 @@ public:
 
     ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
+    GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+    GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
 private:
     core::BaseDataLinkInOut::WPtr m_owner;
@@ -501,9 +492,7 @@ public:
         else return core::BaseConnectable::WPtr();
     }
 
-    float draw(NodeView * fw,unsigned , FladPinGui flag) override {
-        if (!showPinIn(flag)) return 0.0;
-
+    float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -528,6 +517,9 @@ public:
 
     ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
 
+    GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+    GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
     core::BaseDataLinkIn::WPtr m_owner;
@@ -557,9 +549,7 @@ public:
         else return core::BaseDataContainer::WPtr();
     }
 
-    float draw(NodeView * fw,unsigned size, FladPinGui flag) override {
-        if (! showPinOut(flag)) return 0;
-
+    float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -587,6 +577,10 @@ public:
 
     ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
+    GuiPinData * getPinDataIn() override { return NULL; }
+
+    GuiPinData * getPinDataOut() override { return &m_pin_out; }
+
 private:
     core::BaseDataLinkOut::WPtr m_owner;
     const std::type_info & m_type_info;
@@ -605,9 +599,7 @@ public:
 
     virtual ~SignalOutPin () {}
 
-    float draw(NodeView * fw,unsigned size, FladPinGui flag) override {
-        if (!showPinOut(flag)) return 0;
-
+    float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -639,6 +631,10 @@ public:
 
     ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
+    GuiPinData * getPinDataIn() override { return NULL; }
+
+    GuiPinData * getPinDataOut() override { return &m_pin_out; }
+
 private:
     core::BaseSignalOut::WPtr m_owner;
     const std::type_info & m_type_info;
@@ -656,9 +652,7 @@ public:
    , m_pin_in(this)
    {}
 
-   float draw(NodeView * fw,unsigned , FladPinGui flag) override {
-       if (!showPinIn(flag)) return 0;
-
+   float draw(NodeView * fw,unsigned) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
 
@@ -692,6 +686,9 @@ public:
 
    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
 
+   GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+   GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
    core::BaseDataListInput::WPtr m_owner;
@@ -710,9 +707,7 @@ public:
     , m_pin_in(this)
     {}
 
-    float draw(NodeView * fw,unsigned , FladPinGui flag) override {
-        if (!showPinIn(flag)) return 0;
-
+    float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
@@ -745,6 +740,9 @@ public:
 
     ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
 
+    GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+    GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
     core::BaseSignalIn::WPtr m_owner;

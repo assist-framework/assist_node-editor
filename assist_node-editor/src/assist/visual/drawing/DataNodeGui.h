@@ -27,7 +27,7 @@ public:
         , m_pin_in(node)
         , m_pin_out(node) {}
 
-        float draw(NodeView * /*fw*/,unsigned /*size*/, FladPinGui flag) override { return 0.0; }
+        float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
 
         void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) {
             m_pin_in.draw(fw,callBack,alpha);
@@ -44,6 +44,10 @@ public:
         core::BaseConnectable::WPtr getBaseConnectable(PinType ) { return m_node->m_node_wptr; }
 
         const std::type_info& getTypeInfo() const { return m_node->getTypeInfo(); }
+
+        GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+        GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
     private:
         DataNodeGui * m_node;

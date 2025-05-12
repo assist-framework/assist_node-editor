@@ -261,7 +261,7 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 
 
 //Pin IN
-void GroupNodeGui::find_pins(NodeView * fw, std::set<NodePinGui*> & rendered_in,std::set<NodePinGui*> & rendered_out,  const std::set<NodePinGui*> & pin_in_nodes) {
+void GroupNodeGui::find_pins(NodeView * fw, std::set<GuiPinData*>  & rendered_in, std::set<GuiPinData*>  & rendered_out,const std::set<NodePinGui*> & pin_in_nodes) {
     const std::vector<LinkGui* > & links = fw->getLinks();
 
     for (unsigned i=0;i<links.size();i++) {
@@ -275,8 +275,8 @@ void GroupNodeGui::find_pins(NodeView * fw, std::set<NodePinGui*> & rendered_in,
         bool found_in = pin_in_nodes.find(pin_in.get()) != pin_in_nodes.cend();
         bool found_out = pin_in_nodes.find(pin_out.get()) != pin_in_nodes.cend();
 
-        if (found_in && !found_out) rendered_in.insert(pin_in.get());
-        if (!found_in && found_out) rendered_out.insert(pin_out.get());
+        if (found_in && !found_out) rendered_in.insert(pin_in->getPinDataIn());
+        if (!found_in && found_out) rendered_out.insert(pin_out->getPinDataOut());
     }
 }
 
@@ -311,22 +311,24 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     std::set<NodePinGui*> internal_nodes;
     get_internal_pins(internal_nodes);
 
-    std::set<NodePinGui*> rendered_in;
-    std::set<NodePinGui*> rendered_out;
+    std::set<GuiPinData*> rendered_in;
+    std::set<GuiPinData*> rendered_out;
     find_pins(fw,rendered_in,rendered_out,internal_nodes);
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
                                m_cursor_position[1] + m_header_size[1]));
 
-
+    auto pos = ImGui::GetCursorPos();
     for (auto it=rendered_in.cbegin();it!=rendered_in.cend();it++) {
-        (*it)->draw(fw,m_header_size[0]-15,NodePinGui::HIDE_OUT);
+        (*it)->draw(fw,true);
+    }
+    ImGui::SetCursorPosX(pos.x+m_minimum_size[0]-30);
+    ImGui::SetCursorPosY(pos.y);
+    for (auto it=rendered_out.cbegin();it!=rendered_out.cend();it++) {
+        (*it)->draw(fw,true);
     }
 
-    for (auto it=rendered_out.cbegin();it!=rendered_out.cend();it++) {
-        (*it)->draw(fw,m_header_size[0]-15,NodePinGui::HIDE_IN);
-    }
-//    //Pin IN
+    //    //Pin IN
 //    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
 //        if ((*it)->type()) (*it)->draw(fw);
 //    }
