@@ -4,11 +4,25 @@
 namespace assist::visual {
 
 void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
-    auto task = getNode().lock();
+    auto task = getTask().lock();
     if (!task) return;
 
     if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
         for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
+            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+                draw_widget(*it);
+                ImGui::TreePop();
+            }
+        }
+
+        for (auto it=task->getInOutputLinks().cbegin();it!=task->getInOutputLinks().cend();it++) {
+            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+                draw_widget(*it);
+                ImGui::TreePop();
+            }
+        }
+
+        for (auto it=task->getDataOut().cbegin();it!=task->getDataOut().cend();it++) {
             if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
                 draw_widget(*it);
                 ImGui::TreePop();
