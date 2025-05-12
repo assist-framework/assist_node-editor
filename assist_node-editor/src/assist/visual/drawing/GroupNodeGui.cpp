@@ -157,7 +157,7 @@ void GroupNodeGui::draw(NodeView * fw) {
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
         auto n = NodeEditor::toGui(*it);
         if (n == NULL) continue;
-        if (n->getGroup(fw->getContextId()) == getGroupId()) {
+        if (n->getGroup() == getGroupId()) {
             m_childs.insert(n.get());
         }
     }
@@ -226,6 +226,8 @@ void GroupNodeGui::draw_resize(NodeView * fw) {
 void GroupNodeGui::show_nodes(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     auto & model_grouped_nodes = getChilds();
+
+    Vec2d sz(0,0);
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = (*it);
 
@@ -245,94 +247,96 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
             gui->draw(fw);
             ed::PopStyleColor();
             ed::SetNodeZPosition(gui->getId(),25555);
+
+            auto np = ed::GetNodePosition(gui->getId());
+            auto ns = ed::GetNodeSize(gui->getId());
+            sz[0] = std::max(np.x+ns.x-node_param.position[0],sz[0]);
+            sz[1] = std::max(np.y+ns.y-node_param.position[1],sz[1]);
         }
     }
+
+    node_param.size = sz;
 }
 
 
 
 //Pin IN
-void GroupNodeGui::find_pins(NodeView * fw, std::set<GuiPinData*> & rendered, const std::set<core::BaseNode::SPtr> & in_nodes) {
-//    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(getNodeId());
-
-#ifdef DISABLE8DURING_NOGROUP
-
+void GroupNodeGui::find_pins(NodeView * fw, std::set<NodePinGui*> & rendered, const std::set<NodePinGui*> & pin_in_nodes) {
     const std::vector<LinkGui* > & links = fw->getLinks();
+
     for (unsigned i=0;i<links.size();i++) {
         auto l = links[i];
-        auto pin_in = l->getPinIn();
-        auto pin_out = l->getPinOut();
+
+        auto pin_in = l->getPinIn().lock();
         if (pin_in==NULL) continue;
+        auto pin_out = l->getPinOut().lock();
         if (pin_out==NULL) continue;
 
-        if (pin_in->getOwnerNode()==NULL) continue;
-        if (pin_out->getOwnerNode()==NULL) continue;
+        bool found_in = pin_in_nodes.find(pin_in.get()) != pin_in_nodes.cend();
+        bool found_out = pin_in_nodes.find(pin_out.get()) != pin_in_nodes.cend();
 
-        auto node_in = pin_in->getOwnerNode()->getNode().lock();
-        auto node_out = pin_out->getOwnerNode()->getNode().lock();
-
-        bool in_out = in_nodes.find(node_in) == in_nodes.cend() &&
-                      in_nodes.find(node_out) != in_nodes.cend();
-
-        bool out_in = in_nodes.find(node_in) != in_nodes.cend() &&
-                      in_nodes.find(node_out) == in_nodes.cend();
-
-        if (out_in) rendered.insert(pin_in.get());
-        if (in_out) rendered.insert(pin_out.get());
+        if (found_in && !found_out) rendered.insert(pin_in.get());
+        if (!found_in && found_out) rendered.insert(pin_out.get());
     }
-#endif
 }
 
+//coollect all pins from the node (and sub nodes) of the group
+void GroupNodeGui::get_internal_pins(std::set<NodePinGui *> &pins) {
+    const auto & nodes = core::Context::getRootContext()->getNodes();
+    for (auto it = nodes.cbegin();it != nodes.cend();it++) {
+        auto gui = NodeEditor::toGui(*it);
+        if (gui->getGroup() != getGroupId()) continue;
 
-void GroupNodeGui::get_internal_nodes(size_t  nodeid, std::set<core::BaseNode::SPtr> & nodes) {
-#ifdef NOGROUP
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(nodeid);
 
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        nodes.insert((*it));
-
-        if (std::dynamic_pointer_cast<core::GroupNode>(*it)) {
-            get_internal_nodes((*it)->getId(), nodes);
+        if (auto connectable = std::dynamic_pointer_cast<core::BaseDataNode>(*it)) {
+            auto gui_pin = connectable->internalData().get<NodePinGui>();
+            if (gui_pin) pins.insert(gui_pin.get());
+        } else if (auto connectable_node = std::dynamic_pointer_cast<core::BaseLinkContainer>(*it)) {
+            for (auto c = connectable_node->getConnectableIterator();! c->end();c->next()) {
+                auto gui_pin = c->get()->internalData().get<NodePinGui>();
+                if (gui_pin) pins.insert(gui_pin.get());
+            }
         }
     }
-#endif
+
+    for (auto it = NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+        if ((*it).get() == this) continue;
+
+        if ((*it)->getGroup() == getGroupId())
+            get_internal_pins(pins);
+    }
 }
 
 void GroupNodeGui::drawPins(NodeView * fw) {
-#ifdef NOGROUP
-    auto node = m_node.lock();
-    if (!node) return;
+    std::set<NodePinGui*> internal_nodes;
+    get_internal_pins(internal_nodes);
 
-    ContextParam & node_param = m_params[fw->getContextId()];
-
-    std::set<core::BaseNode::SPtr> internal_nodes;
-    get_internal_nodes(getNodeId(), internal_nodes);
-
-    std::set<GuiPinData*> rendered;
+    std::set<NodePinGui*> rendered;
     find_pins(fw,rendered,internal_nodes);
 
-    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],
-                               node_param.cursor_position[1] + node_param.header_size[1]));
+    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
+                               m_cursor_position[1] + m_header_size[1]));
 
-    //Pin IN
     for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
-        if ((*it)->type()) (*it)->draw(fw);
+        (*it)->draw(fw,m_header_size[0]-15);
     }
-    double sx = ImGui::GetCursorPosY()-node_param.cursor_position[1];
+//    //Pin IN
+//    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
+//        if ((*it)->type()) (*it)->draw(fw);
+//    }
+//    double sx = ImGui::GetCursorPosY()-node_param.cursor_position[1];
 
-    ImGui::SetCursorPosY(node_param.cursor_position[1] + node_param.header_size[1]);
+//    ImGui::SetCursorPosY(node_param.cursor_position[1] + node_param.header_size[1]);
 
-    //Pin Out
-    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
-        ImGui::SetCursorPosX(node_param.cursor_position[0] + node_param.header_size[0]-20);
+//    //Pin Out
+//    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
+//        ImGui::SetCursorPosX(node_param.cursor_position[0] + node_param.header_size[0]-20);
 
-        if (! (*it)->type()) (*it)->draw(fw);
-    }
-    double sy = ImGui::GetCursorPosY()-node_param.cursor_position[1];
+//        if (! (*it)->type()) (*it)->draw(fw);
+//    }
+//    double sy = ImGui::GetCursorPosY()-node_param.cursor_position[1];
 
-    node_param.header_size[1] = std::max(std::max(sx,sy),m_minimum_size[1]);
-//    if (node_param.size[1]<m_minimum_size[1]) node_param.size[1]=m_minimum_size[1];
-#endif
+//    m_header_size[1] = std::max(std::max(sx,sy),m_minimum_size[1]);
 }
 
 
@@ -352,25 +356,20 @@ void GroupNodeGui::drawPins(NodeView * fw) {
 
 
 void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
-#ifdef NOGROUP
-    auto node = m_node.lock();
-    if (!node) return;
-    std::set<core::BaseNode::SPtr> model_grouped_nodes = core::Context::getRootContext()->getGroupedNodes(node->getId());
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto n = *it;
-        if (n->getGroupId() == getGroupId()) {
-            auto node_gui = n->internalData().get<BaseNodeGui>();
-            if (node_gui) node_gui->getLinks(c);
+    const auto & nodes = core::Context::getRootContext()->getNodes();
+    for (auto it = nodes.cbegin();it != nodes.cend();it++) {
+        auto n = NodeEditor::toGui(*it);
+        if (n->getGroup() == getGroupId()) {
+            n->getLinks(c);
         }
     }
-#endif
 }
 
 void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
     std::string taskType = std::string("Group");
 
-    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
-    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
+//    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+//    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
@@ -402,18 +401,18 @@ void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
                                m_cursor_position[1]+15));
     ImGui::TextUnformatted(taskType.c_str());
 
-    float sx = std::max(name_size,class_template_size);
+    float sx = ed::GetNodeSize(getId()).x - 15;
 
-    m_header_size = Vec2d(sx,
-                          ImGui::GetCursorPosY()-p);
-
-    if (!isExpanded()) {
+//    if (!isExpanded()) {
         ImGui::Spacing();
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
                 ImGui::GetCursorScreenPos() + ImVec2(sx, 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-    }
+//    }
+
+        m_header_size = Vec2d(sx,
+                              ImGui::GetCursorPosY()+15-p);
 
 //    float pos_y_inout = ImGui::GetCursorPosY();
 

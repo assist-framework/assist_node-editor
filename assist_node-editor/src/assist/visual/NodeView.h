@@ -106,7 +106,7 @@ public:
 
     void testKeys() override {
         BaseCustomGUI::testKeys();
-		//Ctrl+D
+        //Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
             std::map<BaseNodeGui*,core::BaseNode::SPtr> parentChildMap;
 
@@ -476,7 +476,7 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->getGroup(getContextId())) continue;
+            if (gui->getGroup()) continue;
 
             gui->renderWidget(tabs_y,this);
         }
@@ -505,7 +505,7 @@ public:
             if (gui==NULL) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->getGroup(getContextId())) continue;
+            if (gui->getGroup()) continue;
 
             gui->draw(this);
         }
@@ -597,8 +597,6 @@ public:
 
         processActions();
 
-        testKeys();
-
         ImGui::EndChild();
 
         ImGui::EndChild();
@@ -680,10 +678,10 @@ public:
         auto act = id.AsPointer<NodeActionGui>();
         if (auto gui = dynamic_cast<BaseNodeGui*>(act)) {
             if (m_grouping_group) {
-                gui->setGroup(getContextId(), m_grouping_group->getGroupId());
+                gui->setGroup(m_grouping_group->getGroupId());
                 m_grouping_group=NULL;
             } else {
-                gui->setGroup(getContextId(), 0);
+                gui->setGroup(0);
             }
         }
     }

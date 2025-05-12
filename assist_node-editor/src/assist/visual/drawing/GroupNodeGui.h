@@ -136,9 +136,9 @@ private:
 protected:
 
     //Pin IN
-    void find_pins(NodeView * fw, std::set<GuiPinData*> & rendered_pins,const std::set<core::BaseNode::SPtr> & in);
+    void find_pins(NodeView * fw, std::set<NodePinGui*> & rendered_pins, const std::set<NodePinGui *> &pin_in_nodes);
 
-    void get_internal_nodes(size_t  nodeid, std::set<core::BaseNode::SPtr> & nodes);
+    void get_internal_pins(std::set<NodePinGui *> & pins);
 
 };
 

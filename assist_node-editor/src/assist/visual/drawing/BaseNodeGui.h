@@ -42,7 +42,7 @@ public:
 struct ContextParam {
     Vec2d position;
     Vec2d size;
-    size_t group;
+
 };
 
 /// Base class to draw a node
@@ -55,6 +55,7 @@ public:
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
     Params<std::string> p_tag;
+    Params<size_t> p_group;
 
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
@@ -187,18 +188,9 @@ public:
 
     std::map<std::string,ContextParam> & getContextParams() { return m_params; }
 
-    size_t getGroup(const std::string & cid) {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return 0;
-        return it->second.group;
-    }
+    size_t getGroup() { return p_group.getValue() ; }
 
-    void setGroup(const std::string & cid,size_t g) {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return;
-
-        m_params[cid].group = g;
-    }
+    void setGroup(size_t g) { p_group.setValue(g); }
 
 protected:
     ed::NodeId m_ID;
@@ -214,6 +206,7 @@ protected:
 
     BaseNodeGui()
     : p_tag(initParams(&p_tag,"tag",""))
+    , p_group(initParams(&p_group,(size_t)0,"group",""))
     , m_ID(this) {}
 };
 
