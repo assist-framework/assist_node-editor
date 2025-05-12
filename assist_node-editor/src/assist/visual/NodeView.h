@@ -470,9 +470,9 @@ public:
     }
 
     inline void showWidgets(int tabs_y) {
-        const auto & nodes = NodeEditor::getContext()->getNodes();
+        const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui::SPtr gui = (*it).lock();
+            BaseNodeGui::SPtr gui = NodeEditor::toGui((*it));
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -487,8 +487,9 @@ public:
     inline void updateLinks() {
         m_links.clear();
         //We first update all links even if grouped or not in context
-        for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
-            auto gui = (*it).lock();
+        const auto & nodes = core::Context::getRootContext()->getNodes();
+        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+            auto gui = NodeEditor::toGui(*it);
             if (gui==NULL) continue;
 
             gui->update_links();
@@ -498,8 +499,9 @@ public:
 
     inline void showNodes() {
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
-        for (auto it=NodeEditor::getContext()->getNodes().cbegin();it!=NodeEditor::getContext()->getNodes().cend();it++) {
-            auto gui = (*it).lock();
+        const auto & nodes = core::Context::getRootContext()->getNodes();
+        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+            auto gui = NodeEditor::toGui(*it);
             if (gui==NULL) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -675,13 +677,13 @@ public:
     }
 
     void do_group_or_ungroup(ed::NodeId id) {
-        if (m_grouping_group) {
-            m_grouping_group->group(getContextId(),id);
-            m_grouping_group=NULL;
-        } else {
-            for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-                GroupNodeGui::SPtr group_gui = *it;
-                group_gui->ungroup(getContextId(), id);
+        auto act = id.AsPointer<NodeActionGui>();
+        if (auto gui = dynamic_cast<BaseNodeGui*>(act)) {
+            if (m_grouping_group) {
+                gui->setGroup(getContextId(), m_grouping_group->getGroupId());
+                m_grouping_group=NULL;
+            } else {
+                gui->setGroup(getContextId(), 0);
             }
         }
     }

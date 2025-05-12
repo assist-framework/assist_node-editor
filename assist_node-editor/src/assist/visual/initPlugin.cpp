@@ -9,12 +9,6 @@
 namespace assist::visual {
 
 static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
-    int node_ed=0;
-    core::helper::Scheduler::addScheduler(&node_ed,"node_editor",[](){
-        NodeEditor::getContext()->update();
-    },100);
-
-}
+static void initPlugin(void) {}
 
 }

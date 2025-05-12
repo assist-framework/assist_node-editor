@@ -71,8 +71,9 @@ void NavigationMenu::draw(NodeView * view) {
         }
     }
 
-    for (auto it = NodeEditor::getContext()->getNodes().cbegin(); it != NodeEditor::getContext()->getNodes().cend(); ++it) {
-        auto node = (*it).lock();
+    const auto & nodes = core::Context::getRootContext()->getNodes();
+    for (auto it = nodes.cbegin(); it != nodes.cend(); ++it) {
+        auto node = NodeEditor::toGui(*it);
         if (! match_filter(node,filter)) continue;
 
         if (ImGui::TreeNodeEx(node->getName().c_str(),ImGuiTreeNodeFlags_OpenOnArrow)) {

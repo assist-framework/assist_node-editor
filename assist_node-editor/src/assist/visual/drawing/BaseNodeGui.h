@@ -193,6 +193,13 @@ public:
         return it->second.group;
     }
 
+    void setGroup(const std::string & cid,size_t g) {
+        auto it = m_params.find(cid);
+        if(it==m_params.cend()) return;
+
+        m_params[cid].group = g;
+    }
+
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;

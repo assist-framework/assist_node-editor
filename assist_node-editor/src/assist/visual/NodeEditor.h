@@ -16,25 +16,19 @@ public:
         return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
     }
 
-    void update() {
-        m_models.clear();
+    static BaseNodeGui::SPtr toGui(core::BaseNode::WPtr n) {
+        auto node = n.lock();
+        if (node == NULL) return NULL;
 
-        for(auto it = core::Context::getRootContext()->getNodes().cbegin(); it!=core::Context::getRootContext()->getNodes().cend(); ++it) {
-            auto model = *it;
-
-            //Shouldn't we try to draw tasks as well ?
-            BaseNodeGui::SPtr nodegui = model->internalData().get<BaseNodeGui>();
-            if (! nodegui) {
-                if ((nodegui = NodeGuiFactory::getFactory()->create(model))) {
-                    model->internalData().set<BaseNodeGui>(nodegui);
-                }
+        BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
+        if (! nodegui) {
+            if ((nodegui = NodeGuiFactory::getFactory()->create(node))) {
+                node->internalData().set<BaseNodeGui>(nodegui);
             }
-
-            if (nodegui)
-                m_models.push_back(nodegui);
         }
-    }
 
+        return nodegui;
+    }
 
     static GroupNodeGui::SPtr createGroup() {
         GroupNodeGui::SPtr group(new GroupNodeGui());
@@ -48,22 +42,23 @@ public:
 
     void setTagColors(const std::string & tag,const Vec4f c) { m_tag_color[tag] = c; }
 
-    const std::vector<BaseNodeGui::WPtr>& getNodes() { return m_models; }
-
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
 
     void deleteGroup(GroupNodeGui * g) {
-
+        for (auto it=m_groups.begin();it!=m_groups.end();it++) {
+            if ((*it).get() == g) {
+                m_groups.erase(it);
+                return;
+            }
+        }
     }
 
     void clear() {
-        m_models.clear();
         m_groups.clear();
         m_tag_color.clear();
     }
 
 private:
-    std::vector<BaseNodeGui::WPtr> m_models;
     std::set<GroupNodeGui::SPtr> m_groups;
     std::map<std::string,Vec4f> m_tag_color;
 

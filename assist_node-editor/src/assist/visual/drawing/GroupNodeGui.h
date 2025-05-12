@@ -65,16 +65,9 @@ public:
 
     void deleteNode() override;
 
-    core::BaseNode::SPtr duplicate(NodeView * fw) override { return NULL; }
+    core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & parentMap) override {}
-
-    bool isGrouped(const std::string & cid, ed::NodeId id) {
-        for (auto it = m_childs.cbegin();it!=m_childs.cend();it++) {
-            if ((*it) == id) return true;
-        }
-        return false;
-    }
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & /*parentMap*/) override {}
 
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;
@@ -88,14 +81,6 @@ public:
     void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const { return m_ID; }
-
-//    virtual Vec2d getSize(const std::string & cid) const {
-//        if (isExpanded()) return BaseNodeGui::getSize(cid);
-//        auto it = m_params.find(cid);
-//        if(it==m_params.cend()) return Vec2d();
-//        return it->second.header_size;
-//    }
-
 
     void translate(const std::string & cid,const Vec2d & t);
 
@@ -116,84 +101,37 @@ public:
         if (! isInContext(cid)) return NULL;
         if (getId() == id) return NULL;
 
-        ContextParam & node_param = m_params[cid];
-        const Vec2d & g_pos = node_param.position;
-        const Vec2d & g_size = node_param.size;
-        const Vec2d & h_size = m_header_size;
-
         auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+        auto g_pos = ed::GetNodePosition(getId());
+        auto g_sz = ed::GetNodeSize(getId());
 
-//        std::cout << "TEST : " << pos.x << " "  << pos.y << " IN " << g_pos << " == " << h_size << std::endl;
-        if (!isExpanded()) {
-            if (pos[0]<g_pos[0]) return NULL;
-            if (pos[0]>g_pos[0]+h_size[0]) return NULL;
-            if (pos[1]<g_pos[1]) return NULL;
-            if (pos[1]>g_pos[1]+h_size[1]) return NULL;
+        if (pos[0]<g_pos.x) return NULL;
+        if (pos[0]>g_pos.x+g_sz.x) return NULL;
+        if (pos[1]<g_pos.y) return NULL;
+        if (pos[1]>g_pos.y+g_sz.y) return NULL;
 
-//            std::cout << "OK" << std::endl;
-            return this;
-        } else {
-            if (pos[0]<g_pos[0]) return NULL;
-            if (pos[0]>g_pos[0]+g_size[0]) return NULL;
-            if (pos[1]<g_pos[1]) return NULL;
-            if (pos[1]>g_pos[1]+g_size[1]) return NULL;
+        auto & c = getChilds();
+        for (auto it=c.cbegin();it!=c.cend();it++) {
+            if (GroupNodeGui * g = dynamic_cast<GroupNodeGui*>(*it)) {
+                auto res = g->can_group(cid,id,fw);
+                if (res) return res;
+            }
         }
-
-        //We can group ... now we search in the sub groups
-    //    for (auto it=core::Context::getRootContext()->getGroups().cbegin();it!=core::Context::getRootContext()->getGroups().cend();it++) {
-    //        auto group_gui = (*it)->internalData().get_or_create<BaseNodeGui,GroupNodeGui>(*it);
-    //        if (group_gui==NULL) continue;
-    //        if (group_gui.get() == this) continue;
-    //        if (group_gui->getGroupId() != getNodeId()) continue;
-
-    //        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
-    //        if (internal_group) return internal_group;
-
-    //    }
-
-    //    auto grouped = core::Context::getRootContext()->getGroupedNodes(getNodeId());
-    //    //We can group ... now we search in the sub groups
-    //    for (auto it=grouped.cbegin();it!=grouped.cend();it++) {
-    //        auto group = std::dynamic_pointer_cast<core::GroupNode>(*it);
-    //        if (!group) continue;
-
-    //        auto group_gui = (*it)->internalData().get<BaseNodeGui,GroupNodeGui>();
-    //        if (group_gui==NULL) continue;
-    //        if (group_gui.get() == this) continue;
-
-    //        ed::NodeId internal_group = group_gui->can_group(cid, id, fw);
-    //        if (internal_group) return internal_group;
-    //    }
 
         return this;
     }
 
-    void group(const std::string & cid,ed::NodeId id) {
-        m_childs.insert(id);
-    }
-
-    void ungroup(const std::string & cid,ed::NodeId id) {
-        m_childs.erase(id);
-    }
-
-
-    size_t getGroupId() {
-        return m_ID.Get();
-    }
+    size_t getGroupId() { return m_ID.Get(); }
 
     void fit_size_to_childs(NodeView *fw);
 
-    const std::set<ed::NodeId> & getGroupedNodes() {
-        return m_childs;
-    }
-
-
     inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) {}
 
+    std::set<BaseNodeGui*> & getChilds() { return m_childs; }
 
 private:
     ed::NodeId m_ID;
-    std::set<ed::NodeId> m_childs;
+    std::set<BaseNodeGui*> m_childs;
 
 protected:
 
