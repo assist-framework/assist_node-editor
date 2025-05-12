@@ -27,7 +27,7 @@ public:
         , m_pin_in(node)
         , m_pin_out(node) {}
 
-        float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
+        float draw(NodeView * /*fw*/,unsigned /*size*/, FladPinGui flag) override { return 0.0; }
 
         void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) {
             m_pin_in.draw(fw,callBack,alpha);

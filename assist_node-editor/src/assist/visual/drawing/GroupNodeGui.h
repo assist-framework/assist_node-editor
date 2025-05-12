@@ -136,7 +136,7 @@ private:
 protected:
 
     //Pin IN
-    void find_pins(NodeView * fw, std::set<NodePinGui*> & rendered_pins, const std::set<NodePinGui *> &pin_in_nodes);
+    void find_pins(NodeView * fw, std::set<NodePinGui*> & rendered_in,std::set<NodePinGui*> & rendered_out,   const std::set<NodePinGui *> &pin_in_nodes);
 
     void get_internal_pins(std::set<NodePinGui *> & pins);
 
