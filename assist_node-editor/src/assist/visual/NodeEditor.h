@@ -21,13 +21,8 @@ public:
         if (node == NULL) return NULL;
 
         BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
-        if (! nodegui) {
-            if ((nodegui = NodeGuiFactory::getFactory()->create(node))) {
-                node->internalData().set<BaseNodeGui>(nodegui);
-            }
-        }
-
-        return nodegui;
+        if (! nodegui) return NodeGuiFactory::getFactory()->create(node);
+        else return nodegui;
     }
 
     static GroupNodeGui::SPtr createGroup() {

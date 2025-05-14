@@ -29,9 +29,11 @@ BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode::WPtr d) {
         if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
             gui = DataNodeGui::SPtr(new DataNodeGui(n));
             if (gui) node->internalData().set<BaseNodeGui>(gui);
+            return gui;
         } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(node)) {
             gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
             if (gui) node->internalData().set<BaseNodeGui>(gui);
+            return gui;
             //     } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
             //         gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
             //         if (gui) node->internalData().set<BaseNodeGui>(gui);
