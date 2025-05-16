@@ -221,9 +221,6 @@ public:
     std::weak_ptr<NodePinGui> getPinOut() { return m_pinOut; }
 
 private:
-    char m_src_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
-    char m_dst_strenght[sizeof(ax::NodeEditor::Detail::Pin)];
-
     ed::LinkId m_linkID;
     std::weak_ptr<NodePinGui> m_pinIn;
     std::weak_ptr<NodePinGui> m_pinOut;
