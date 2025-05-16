@@ -116,7 +116,7 @@ void NodeLayout::showGraphEdit(NodeView * view) {
 
 inline void addDataNodeInGraph(DataNodeGui * gui,
                         std::map<unsigned,BaseNodeGui*> & map_graph_nodes_id,
-                        std::map<Connectable*,unsigned> & map_graph_pin_owner,
+                        std::map<ConnectablePin*,unsigned> & map_graph_pin_owner,
                         std::vector<LinkGui*> & links,
                         unsigned & global_id) {
 
@@ -130,7 +130,7 @@ inline void addDataNodeInGraph(DataNodeGui * gui,
 
 inline void addTaskNodeInGraph(NodeTaskGui * gui,
                         std::map<unsigned,BaseNodeGui*> & map_graph_nodes_id,
-                        std::map<Connectable*,unsigned> & map_graph_pin_owner,
+                        std::map<ConnectablePin*,unsigned> & map_graph_pin_owner,
                         std::vector<LinkGui*> & links,
                         unsigned & global_id) {
 
@@ -201,7 +201,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
 
 void NodeLayout::doGraphPlanar(NodeView * view) {
     std::map<unsigned,BaseNodeGui*> map_graph_nodes_id;
-    std::map<Connectable*,unsigned> map_graph_pin_owner;
+    std::map<ConnectablePin*,unsigned> map_graph_pin_owner;
     std::vector<LinkGui*> m_links;
 
     unsigned global_id = 0;

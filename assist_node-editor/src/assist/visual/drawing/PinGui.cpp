@@ -48,7 +48,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
 
     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
     {
-        Connectable * c = getOwner();
+        ConnectablePin * c = getOwner();
         std::stringstream msg;
 
         core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable(pin->type()).lock();

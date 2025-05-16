@@ -17,14 +17,16 @@ enum PinType {
     OUTPUT = 1
 };
 
-class Connectable : public core::Base {
+class ConnectablePin : public core::Base {
 public:
 
     virtual core::BaseConnectable::WPtr getBaseConnectable(PinType type) = 0;
 
     virtual void getLinks(std::vector<LinkGui*> & links) = 0;
 
-    bool canConnect(PinType type,Connectable * c) {
+    virtual const std::string & getName() = 0;
+
+    bool canConnect(PinType type,ConnectablePin * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return false;
 
@@ -32,7 +34,7 @@ public:
         else return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
-    void connect(PinType type,Connectable * c) {
+    void connect(PinType type,ConnectablePin * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return;
 
@@ -40,7 +42,7 @@ public:
         else return owner->addOutput(c->getBaseConnectable(INPUT).lock().get());
     }
 
-    void disconnect(PinType type,Connectable * c) {
+    void disconnect(PinType type,ConnectablePin * c) {
         auto owner = getBaseConnectable(type).lock();
         if(!owner) return;
 
@@ -54,7 +56,7 @@ public:
 class GuiPinData {
 public:
 
-    GuiPinData(Connectable * owner)
+    GuiPinData(ConnectablePin * owner)
     : m_ID(this)
     , m_owner(owner)
     , m_info(owner->getTypeInfo())
@@ -87,7 +89,7 @@ public:
 
     const std::type_info & getTypeInfo() { return m_info; }
 
-    inline Connectable * getOwner() { return m_owner; }
+    inline ConnectablePin * getOwner() { return m_owner; }
 
     virtual PinType type() = 0; // true input / false output
 
@@ -99,7 +101,7 @@ public:
 
 protected:
     ed::PinId m_ID;
-    Connectable * m_owner;
+    ConnectablePin * m_owner;
     // BaseNodeGui * m_owner_node;
     const std::type_info & m_info;
 };
@@ -107,7 +109,7 @@ protected:
 class DataSignalPinIn : public GuiPinData {
 public:
 
-    DataSignalPinIn(Connectable * owner)
+    DataSignalPinIn(ConnectablePin * owner)
     : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
@@ -119,7 +121,7 @@ public:
 class PinIn : public GuiPinData {
 public:
 
-    PinIn(Connectable * owner)
+    PinIn(ConnectablePin * owner)
     : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
@@ -131,7 +133,7 @@ public:
 class PinOut : public GuiPinData {
 public:
 
-    PinOut(Connectable * owner)
+    PinOut(ConnectablePin * owner)
     : GuiPinData(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
@@ -142,7 +144,7 @@ public:
 class PinDataIn : public PinIn {
 public:
 
-    PinDataIn(Connectable * owner)
+    PinDataIn(ConnectablePin * owner)
     : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
@@ -152,7 +154,7 @@ public:
 class PinDataOut : public PinOut {
 public:
 
-    PinDataOut(Connectable * owner)
+    PinDataOut(ConnectablePin * owner)
     : PinOut(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
@@ -162,7 +164,7 @@ public:
 class PinSignalOut : public PinOut {
 public:
 
-    PinSignalOut(Connectable * owner)
+    PinSignalOut(ConnectablePin * owner)
     : PinOut(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
@@ -173,7 +175,7 @@ class PinSig : public PinIn {
 public:
 
 
-    PinSig(Connectable * owner)
+    PinSig(ConnectablePin * owner)
     : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
@@ -183,7 +185,7 @@ public:
 class PinList : public PinIn {
 public:
 
-    PinList(Connectable * owner)
+    PinList(ConnectablePin * owner)
     : PinIn(owner) {}
 
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
@@ -229,7 +231,7 @@ private:
     unsigned m_out_flow;
 };
 
-class NodePinGui : public core::InternalData, public virtual Connectable {
+class NodePinGui : public core::InternalData, public virtual ConnectablePin {
 public :
 
     typedef std::shared_ptr<NodePinGui> SPtr;
@@ -351,6 +353,8 @@ public:
     , m_pin_out(this)
     {}
 
+    const std::string & getName() override { return m_owner.lock()->getName(); }
+
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
     }
@@ -403,6 +407,8 @@ public:
     , m_pin_in(this)
     , m_pin_out(this)
     {}
+
+    const std::string & getName() override { return m_owner.lock()->getName(); }
 
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
@@ -471,6 +477,8 @@ public:
     , m_pin_in(this)
     {}
 
+    const std::string & getName() override { return m_owner.lock()->getName(); }
+
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
     }
@@ -523,6 +531,8 @@ public:
     {}
 
     virtual ~DataLinkOutPin () {}
+
+    const std::string & getName() override { return m_owner.lock()->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -577,6 +587,8 @@ public:
     , m_pin_out(this)
     {}
 
+    const std::string & getName() override { return m_owner.lock()->getName(); }
+
     virtual ~SignalOutPin () {}
 
     float draw(NodeView * fw,unsigned size) override {
@@ -627,6 +639,8 @@ public:
    , m_pin_in(this)
    {}
 
+   const std::string & getName() override { return m_owner.lock()->getName(); }
+
    float draw(NodeView * fw,unsigned) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
@@ -676,6 +690,8 @@ public:
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     {}
+
+    const std::string & getName() override { return m_owner.lock()->getName(); }
 
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();

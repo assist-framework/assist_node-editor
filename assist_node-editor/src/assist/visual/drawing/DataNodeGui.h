@@ -14,7 +14,7 @@ namespace assist::visual {
 
 class NodeView;
 
-class DataNodeGui : public BaseNodeGui, public Connectable {
+class DataNodeGui : public BaseNodeGui, public ConnectablePin {
     friend class NodeGuiFactory;
 
 public:
@@ -26,6 +26,8 @@ public:
         : m_node(node)
         , m_pin_in(node)
         , m_pin_out(node) {}
+
+        const std::string & getName() override { return m_node->getName(); }
 
         float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
 
