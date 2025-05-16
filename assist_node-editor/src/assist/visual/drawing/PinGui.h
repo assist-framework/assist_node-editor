@@ -323,10 +323,6 @@ public :
 
     std::string getInternalDataName() { return core::helper::NameDecoder::decodeClassName(typeid(*this)); }
 
-    virtual ed::PinId getInPinId() = 0;
-
-    virtual ed::PinId getOutPinId() = 0;
-
     virtual GuiPinData * getPinDataIn() = 0;
 
     virtual GuiPinData * getPinDataOut() = 0;
@@ -385,10 +381,6 @@ public:
 
         return calc;
     }
-
-    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
-
-    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
     GuiPinData * getPinDataIn() override { return NULL; }
 
@@ -457,10 +449,6 @@ public:
     }
 
 
-    ed::PinId getInPinId() override { return m_pin_in.getId(); }
-
-    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
-
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
@@ -512,10 +500,6 @@ public:
 
         return calc;
     }
-
-    ed::PinId getInPinId() override { return m_pin_in.getId(); }
-
-    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
@@ -573,10 +557,6 @@ public:
     }
 
 
-    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
-
-    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
-
     GuiPinData * getPinDataIn() override { return NULL; }
 
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
@@ -625,11 +605,6 @@ public:
         if (type == INPUT) return core::BaseConnectable::WPtr();
         else return m_owner;
     }
-
-
-    ed::PinId getInPinId() override { return ed::PinId::Invalid; }
-
-    ed::PinId getOutPinId() override { return m_pin_out.getId(); }
 
     GuiPinData * getPinDataIn() override { return NULL; }
 
@@ -681,11 +656,6 @@ public:
        else return core::BaseDataContainer::WPtr();
    }
 
-
-   ed::PinId getInPinId() override { return m_pin_in.getId(); }
-
-   ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
-
    GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
    GuiPinData * getPinDataOut() override { return NULL; }
@@ -735,10 +705,6 @@ public:
         if (type == INPUT) return m_owner;
         return core::BaseDataContainer::WPtr();
     }
-
-    ed::PinId getInPinId() override { return m_pin_in.getId(); }
-
-    ed::PinId getOutPinId() override { return ed::PinId::Invalid; }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 

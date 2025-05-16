@@ -201,12 +201,12 @@ void LinkGui::draw_link(NodeView * fw) {
     auto pin_out = m_pinOut.lock();
     if (pin_out == NULL) return;
 
-    auto p_in_id = pin_in->getInPinId();
-    if (p_in_id == ed::PinId::Invalid) return;
-    auto p_out_id = pin_out->getOutPinId();
-    if (p_out_id == ed::PinId::Invalid) return;
+    auto p_in_id = pin_in->getPinDataIn();
+    if (p_in_id == NULL) return;
+    auto p_out_id = pin_out->getPinDataOut();
+    if (p_out_id == NULL) return;
 
-    ed::Link(m_linkID,p_in_id,p_out_id,color_link, 2.0f);
+    ed::Link(m_linkID,p_in_id->getId(),p_out_id->getId(),color_link, 2.0f);
 
 
 #ifdef DISABLE8DURING_NOGROUP

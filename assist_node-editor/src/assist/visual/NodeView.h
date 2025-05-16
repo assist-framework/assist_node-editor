@@ -395,11 +395,13 @@ public:
         ed::Resume();
     }
 
-    inline bool isConnected(NodePinGui * pin) {
+    inline bool isConnected(GuiPinData * pin) {
         auto & links = m_links;
         for (unsigned i=0;i<links.size();i++) {
-            if (links[i]->getPinIn().lock().get() == pin) return true;
-            if (links[i]->getPinOut().lock().get() == pin) return true;
+            if (links[i]->getPinIn().lock()->getPinDataIn() == pin) return true;
+//            if (links[i]->getPinIn().lock()->getPinDataOut() == pin) return true;
+//            if (links[i]->getPinOut().lock()->getPinDataIn() == pin) return true;
+            if (links[i]->getPinOut().lock()->getPinDataOut() == pin) return true;
         }
         return false;
     }

@@ -37,10 +37,6 @@ public:
             m_pin_out.draw(fw,callBack,alpha);
         }
 
-        ed::PinId getInPinId() override { return m_pin_in.getId(); }
-
-        ed::PinId getOutPinId() override { return m_pin_out.getId(); }
-
         core::BaseConnectable::WPtr getBaseConnectable(PinType ) { return m_node->m_node_wptr; }
 
         const std::type_info& getTypeInfo() const { return m_node->getTypeInfo(); }
