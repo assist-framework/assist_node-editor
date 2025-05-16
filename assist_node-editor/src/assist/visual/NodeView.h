@@ -447,21 +447,22 @@ public:
         if (pin_gui == NULL) return;
 
 
-        // core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable(pin_gui->type()).lock();
-        // if (pin == NULL) return;
+        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable(pin_gui->type()).lock();
+        if (pin == NULL) return;
 
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
-        pin_gui->menuAction(this);
-        // if (ImGui::BeginPopup("Pin Menu")) {
-        //     ImGui::Text("%s",pin->getName().c_str());
-        //     ImGui::Separator();
+        if (ImGui::BeginPopup("Pin Menu")) {
+            ImGui::Text("%s",pin->getName().c_str());
+            ImGui::Separator();
+
+            pin_gui->menuAction(this);
 
         //     ActionMenuFactory::draw_as_tree(pin);
 
-        //     ImGui::EndPopup();
-        // }
+            ImGui::EndPopup();
+        }
 
         ImGui::PopStyleVar();
         ed::Resume();

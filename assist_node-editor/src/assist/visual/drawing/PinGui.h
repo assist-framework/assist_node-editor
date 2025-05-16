@@ -4,6 +4,7 @@
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/widget/WidgetFactory.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -97,7 +98,30 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover);
 
-    virtual void menuAction(NodeView * ) {}
+    virtual void menuAction(NodeView * ) {
+        auto c = m_owner->getBaseConnectable(type()).lock();
+        if (c==NULL) return;
+
+        auto widget = c->internalData().get<BaseWidget>();
+        if (widget==NULL) {
+            widget = visual::WidgetFactory::getFactory()->create(c);
+            if (widget != NULL) {
+                c->internalData().set<BaseWidget>(widget);
+                widget->draw_widget(0,0);
+            }
+        } else {
+            widget->draw_widget(0,0);
+        }
+
+        // if (ImGui::BeginPopup("Pin Menu")) {
+        // ImGui::Text("%s",c->getName().c_str());
+        // ImGui::Separator();
+
+        // w->draw_widget(0,0);
+
+            // ImGui::EndPopup();
+        // }
+    }
 
 protected:
     ed::PinId m_ID;
