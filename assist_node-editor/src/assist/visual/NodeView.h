@@ -527,6 +527,7 @@ public:
         //node editor will not crash, it will simply not render the link which is what we want
         for (unsigned i=0;i<m_links.size();i++) {
             m_links[i]->draw_link(this);
+
         }
     }
 
