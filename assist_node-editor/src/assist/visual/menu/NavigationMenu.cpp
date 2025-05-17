@@ -59,15 +59,11 @@ void NavigationMenu::draw(NodeView * view) {
 
     for (auto it = NodeEditor::getContext()->getGroups().cbegin(); it != NodeEditor::getContext()->getGroups().cend(); ++it) {
         if (! match_filter((*it),filter)) continue;
+        if (! (*it)->isInContext(view->getContextId())) continue;
 
-        if (ImGui::TreeNodeEx((*it)->getName().c_str(),ImGuiTreeNodeFlags_OpenOnArrow)) {
-            (*it)->drawTreeMenu(view);
-            ImGui::TreePop();
-        }
-
-        if (ImGui::IsItemClicked())
-        {
-            std::cout << "click" << std::endl;
+        if (ImGui::Selectable((*it)->getName().c_str())) {
+            ed::SelectNode((*it)->getId());
+            ed::NavigateToSelection();
         }
     }
 
@@ -75,13 +71,9 @@ void NavigationMenu::draw(NodeView * view) {
     for (auto it = nodes.cbegin(); it != nodes.cend(); ++it) {
         auto node = NodeEditor::toGui(*it);
         if (! match_filter(node,filter)) continue;
+        if (! node->isInContext(view->getContextId())) continue;
 
-        if (ImGui::TreeNodeEx(node->getName().c_str(),ImGuiTreeNodeFlags_OpenOnArrow)) {
-            node->drawTreeMenu(view);
-            ImGui::TreePop();
-        }
-
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
+        if (ImGui::Selectable(node->getName().c_str())) {
             ed::SelectNode(node->getId());
             ed::NavigateToSelection();
         }

@@ -115,12 +115,13 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 
         if (g_pos[0]>pos[0]-10) g_pos[0] = pos[0]-10;
         if (g_pos[1]>pos[1]-m_header_size[1]) g_pos[1] = pos[1] - m_header_size[1];
-        if (max_pos[0] < pos[0]+sz[0]+40) max_pos[0] = pos[0]+sz[0]+40;
-        if (max_pos[1] < pos[1]+sz[1]+30) max_pos[1] = pos[1]+sz[1]+30;
+        if (max_pos[0] < pos[0]+sz[0]+20) max_pos[0] = pos[0]+sz[0]+20;
+        if (max_pos[1] < pos[1]+sz[1]+20) max_pos[1] = pos[1]+sz[1]+20;
     }
 
     node_param.position = g_pos;
     node_param.size = max_pos - g_pos;
+    m_header_size = node_param.size;
 //    if (maxsz[0]>node_param.size[0]) node_param.size[0] = maxsz[0];
 //    if (maxsz[1]>node_param.size[1]-node_param.header_size[1]) node_param.size[1] = maxsz[1]+node_param.header_size[1]+30;
 }
@@ -174,54 +175,49 @@ void GroupNodeGui::draw(NodeView * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
     m_cursor_position = Vec2d(posc.x,posc.y);
 
-    if (isExpanded())
-        ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]-20));
+    // if (! isExpanded())
+    ImGui::Dummy(ImVec2(m_minimum_size[0],m_minimum_size[1]));
+    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],m_cursor_position[1]));
 
     drawHeader(fw);
 
-    m_minimum_size = Vec2d(std::max(m_header_size[0],m_pin_size[0]),
-                                    m_header_size[1]+m_pin_size[1]);
-
     if (! isExpanded())
         drawPins(fw);
-
-    if (node_param.size[0]<m_minimum_size[0]) node_param.size[0] = m_minimum_size[0];
-    if (node_param.size[1]<m_minimum_size[1]) node_param.size[1] = m_minimum_size[1];
-
-//    if (isExpanded())
-
     ed::EndNode();
+
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     if (isExpanded()) {
-        draw_resize(fw);
+        // draw_resize(fw);
 
         show_nodes(fw);
-        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl))
-            fit_size_to_childs(fw);
+        fit_size_to_childs(fw);
     }
+
+    if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl))
+        m_minimum_size = m_header_size;
 }
 
-void GroupNodeGui::draw_resize(NodeView * fw) {
-#ifdef NOGROUP
-    Vec2d size = getSize(fw->getContextId());
+// void GroupNodeGui::draw_resize(NodeView * fw) {
+// #ifdef NOGROUP
+//     Vec2d size = getSize(fw->getContextId());
 
-    ContextParam & node_param = m_params[fw->getContextId()];
+//     ContextParam & node_param = m_params[fw->getContextId()];
 
-    auto pos = getPosition(fw->getContextId());
-    ImVec2 posHeader(pos[0],pos[1] + node_param.header_size[1] - 5);
-    double w = (float) size[0] + 15;
-    double h = (float) size[1] - node_param.header_size[1] + 5;
-    ImVec2 size_resize(w ,h );
+//     auto pos = getPosition(fw->getContextId());
+//     ImVec2 posHeader(pos[0],pos[1] + node_param.header_size[1] - 5);
+//     double w = (float) size[0] + 15;
+//     double h = (float) size[1] - node_param.header_size[1] + 5;
+//     ImVec2 size_resize(w ,h );
 
-    auto drawList  = ImGui::GetWindowDrawList();
+//     auto drawList  = ImGui::GetWindowDrawList();
 
-    auto& editorStyle = ed::GetStyle();
-    drawList->AddRectFilled(posHeader,posHeader + size_resize,ImColor(20, 20, 20, 80),editorStyle.NodeRounding,0);
-    drawList->AddRect(posHeader,posHeader + size_resize,ImColor(200, 200, 200, 200),editorStyle.NodeRounding,0,5);
-#endif
-}
+//     auto& editorStyle = ed::GetStyle();
+//     drawList->AddRectFilled(posHeader,posHeader + size_resize,ImColor(20, 20, 20, 80),editorStyle.NodeRounding,0);
+//     drawList->AddRect(posHeader,posHeader + size_resize,ImColor(200, 200, 200, 200),editorStyle.NodeRounding,0,5);
+// #endif
+// }
 
 void GroupNodeGui::show_nodes(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
@@ -234,14 +230,14 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
         if (!gui->hasParam(fw->getContextId())) {
             //Automatic created nodes !
             gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
-                                                      node_param.position[1]+m_header_size[1]+10));
+                                                      node_param.position[1]+m_header_size[1]+20));
 
         }
 
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
             auto pos = gui->getPosition(fw->getContextId());
             if (pos[0] < node_param.position[0]) gui->setPositionX(fw->getContextId(),node_param.position[0]+10);
-            if (pos[1] < node_param.position[1] + m_header_size[1]) gui->setPositionY(fw->getContextId(),node_param.position[1] + m_header_size[1]);
+            if (pos[1] < node_param.position[1] + m_header_size[1] + 20) gui->setPositionY(fw->getContextId(),node_param.position[1] + m_header_size[1] + 20);
 
             ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(0,255,0,255));
             gui->draw(fw);
@@ -315,36 +311,34 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     std::set<GuiPinData*> rendered_out;
     find_pins(fw,rendered_in,rendered_out,internal_nodes);
 
-    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
-                               m_cursor_position[1] + m_header_size[1]));
+    // ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
+                               // m_cursor_position[1] + m_header_size[1]));
 
-    auto pos = ImGui::GetCursorPos();
+
+    double sz_in=0;
+    double sz_out=0;
+
+    auto p = ImGui::GetCursorPos();
     for (auto it=rendered_in.cbegin();it!=rendered_in.cend();it++) {
+        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName().c_str()).x;
+        sz_in = std::max(sz_in,name_size);
         (*it)->draw(fw,true);
+        ImGui::SameLine();
+        ImGui::Text("%s",(*it)->getOwner()->getName().c_str());
     }
-    ImGui::SetCursorPosX(pos.x+m_minimum_size[0]-30);
-    ImGui::SetCursorPosY(pos.y);
+
+    ImGui::SetCursorPosY(p.y);
     for (auto it=rendered_out.cbegin();it!=rendered_out.cend();it++) {
+        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName().c_str()).x;
+        sz_out = std::max(sz_out,name_size);
+
+        ImGui::SetCursorPosX(p.x+m_minimum_size[0]-name_size-40);
+        ImGui::Text("%s",(*it)->getOwner()->getName().c_str());
+        ImGui::SameLine();
         (*it)->draw(fw,true);
     }
-
-    //    //Pin IN
-//    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
-//        if ((*it)->type()) (*it)->draw(fw);
-//    }
-//    double sx = ImGui::GetCursorPosY()-node_param.cursor_position[1];
-
-//    ImGui::SetCursorPosY(node_param.cursor_position[1] + node_param.header_size[1]);
-
-//    //Pin Out
-//    for (auto it=rendered.cbegin();it!=rendered.cend();it++) {
-//        ImGui::SetCursorPosX(node_param.cursor_position[0] + node_param.header_size[0]-20);
-
-//        if (! (*it)->type()) (*it)->draw(fw);
-//    }
-//    double sy = ImGui::GetCursorPosY()-node_param.cursor_position[1];
-
-//    m_header_size[1] = std::max(std::max(sx,sy),m_minimum_size[1]);
+    m_header_size[0] = std::max(m_header_size[0],sz_in+100+sz_out);
+    m_header_size[1] += m_cursor_position[1] - ImGui::GetCursorPosY();
 }
 
 
@@ -376,12 +370,12 @@ void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
 void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
     std::string taskType = std::string("Group");
 
-//    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
-//    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
+   double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+   double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
 
-    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
-                               m_cursor_position[1]));
+    // ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
+    //                            m_cursor_position[1]));
 
     auto p = ImGui::GetCursorPosY();
 //    ImGui::PushItemWidth(ImGui::CalcTextSize(node->getName().c_str()).x);
@@ -407,50 +401,24 @@ void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
                                m_cursor_position[1]+15));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (m_minimum_size[0] - class_template_size) * 0.5);
     ImGui::TextUnformatted(taskType.c_str());
 
-    float sx = ed::GetNodeSize(getId()).x - 15;
+    // float sx = ed::GetNodeSize(getId()).x - 15;
 
-//    if (!isExpanded()) {
-        ImGui::Spacing();
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(sx, 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-//    }
+    ImGui::Spacing();
+    ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(m_minimum_size[0], 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-        m_header_size = Vec2d(sx,
-                              ImGui::GetCursorPosY()+15-p);
+    // m_header_size = Vec2d(sx,
+    //                       ImGui::GetCursorPosY()+15-p);
 
-//    float pos_y_inout = ImGui::GetCursorPosY();
-
-//    float sz_in = 0.0;
-//    for (auto it = getParams().cbegin(); it != getParams().cend(); it++) {
-//        core::BaseParameter::SPtr param = *it;
-
-//        ParamInPin::SPtr data_link = param->internalData().get_or_create<ParamInPin, ParamInPin>(param,this);
-//        float calc = data_link->draw(fw, node_param.size[0]);
-//        sz_in = std::max(sz_in, calc);
-//    }
-
-//    float s_in = ImGui::GetCursorPos().y;
-//    ImGui::SetCursorPos(ImVec2(node_param.cursor_position[0],pos_y_inout));
-
-//    float sz_out = 0.0;
-//    for (auto it = node->getParams().cbegin(); it != node->getParams().cend(); it++) {
-//        core::BaseParameter::SPtr param = *it;
-
-//        ParamOutPin::SPtr data_link = param->internalData().get_or_create<ParamOutPin, ParamOutPin>(param,this);
-//        float calc = data_link->draw(fw, getSize(fw->getContextId())[0]);
-//        sz_out = std::max(sz_out, calc);
-//    }
-
-//    float s_out = ImGui::GetCursorPos().y;
-//    float size_pins = std::max(s_in,s_out);
-
-
-
+    float sx = std::max(name_size,class_template_size);
+    m_header_size = Vec2d(sx,ImGui::GetCursorPosY() - m_cursor_position[1]);
 }
+
 #ifdef NOGROUP
 class GroupMenu : public ActionMenuNodeDrawer {
 public:
