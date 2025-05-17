@@ -152,6 +152,16 @@ void GroupNodeGui::dragAction(NodeView * fw) {
     translate(fw->getContextId(), Vec2d(pos.x,pos.y) - prev_pos);
 }
 
+Vec4f GroupNodeGui::getColor(NodeView * fw) {
+    if (!getTag().empty()) {
+        auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto it = node_editor->getTagColors().find(getTag());
+        if (it!=node_editor->getTagColors().cend()) return it->second;
+    }
+
+    return fw->get_group_color();
+}
+
 void GroupNodeGui::draw(NodeView * fw) {
     m_childs.clear();
     const auto & nodes = core::Context::getRootContext()->getNodes();
@@ -163,7 +173,7 @@ void GroupNodeGui::draw(NodeView * fw) {
         }
     }
 
-    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : fw->get_group_color();
+    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 

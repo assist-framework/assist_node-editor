@@ -37,6 +37,8 @@ public:
 
     void draw(NodeView * fw);
 
+    Vec4f getColor(NodeView * fw);
+
     void drawHeader(NodeView * fw);
 
     void drawPins(NodeView * fw);
