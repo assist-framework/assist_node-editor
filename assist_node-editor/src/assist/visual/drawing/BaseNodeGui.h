@@ -7,7 +7,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/core/Context.h>
-#include <assist/core/model/internaldata/InternalDataHelp.h>
 
 namespace assist::visual {
 

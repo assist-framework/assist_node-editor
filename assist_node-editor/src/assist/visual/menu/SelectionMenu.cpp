@@ -25,15 +25,7 @@ void SelectionMenu::draw(NodeView * fw) {
         NodeActionGui * actiongui = (*it).AsPointer<NodeActionGui>();
         if (!actiongui) continue;
 
-//        if (ImGui::TreeNodeEx("%s",actiongui->getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
-            actiongui->drawTreeMenu(fw);
-//            ImGui::TreePop();
-//        }
-
-            // WidgetNodeConfig config(nodegui->getNode());
-            // config.draw(0,0);
-
-//        ImGui::PopID();
+        actiongui->drawTreeMenu(fw);
     }
 }
 

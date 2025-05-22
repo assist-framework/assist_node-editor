@@ -1,5 +1,6 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/internaldata/InternalDataHelp.h>
 
 namespace assist::visual {
 
@@ -92,7 +93,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
 
-    auto help = task->internalData().get_or_create<core::InternalDataHelp>();
+    auto help = task->internalData().get_or_create<visual::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;

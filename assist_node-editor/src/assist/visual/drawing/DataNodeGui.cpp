@@ -1,18 +1,24 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/internaldata/InternalDataHelp.h>
+#include <assist/visual/Utils.h>
 
 namespace assist::visual {
 
 void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
-    auto task = getNode().lock();
-    if (!task) return;
+    auto data = m_data.lock();
+    if (!data) return;
 
     if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
-            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-                draw_widget(*it);
-                ImGui::TreePop();
-            }
+        draw_selection(data,"value");
+
+        for (auto it=data->getParams().cbegin();it!=data->getParams().cend();it++) {
+
+            draw_selection(*it);
+            // if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+                // draw_widget(*it);
+                // ImGui::TreePop();
+            // }
         }
         ImGui::TreePop();
     }
@@ -23,7 +29,7 @@ void DataNodeGui::showDataNodeInsights(core::BaseNode * node) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
 
-    auto help = node->internalData().get_or_create<core::InternalDataHelp>();
+    auto help = node->internalData().get_or_create<visual::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;
@@ -167,6 +173,9 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Separator();
 
         ImGui::Checkbox("Show Widget",&m_show_widget);
+
+        auto w = get_widget(m_data.lock());
+        w->draw_widget(0,0);
         // ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
 
         ImGui::EndPopup();
