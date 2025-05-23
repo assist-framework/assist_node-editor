@@ -10,24 +10,27 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 
     if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
         for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
-            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-                draw_widget(*it);
-                ImGui::TreePop();
-            }
+//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+//                draw_widget(*it);
+//                ImGui::TreePop();
+//            }
+            draw_selection(*it);
         }
 
         for (auto it=task->getInOutputLinks().cbegin();it!=task->getInOutputLinks().cend();it++) {
-            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-                draw_widget(*it);
-                ImGui::TreePop();
-            }
+//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+//                draw_widget(*it);
+//                ImGui::TreePop();
+//            }
+            draw_selection(*it);
         }
 
         for (auto it=task->getDataOut().cbegin();it!=task->getDataOut().cend();it++) {
-            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-                draw_widget(*it);
-                ImGui::TreePop();
-            }
+//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+//                draw_widget(*it);
+//                ImGui::TreePop();
+//            }
+            draw_selection(*it);
         }
         ImGui::TreePop();
     }

@@ -176,6 +176,9 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 
         auto w = get_widget(m_data.lock());
         w->draw_widget(0,0);
+        ImGui::SameLine();
+        ImGui::Text("Value");
+
         // ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
 
         ImGui::EndPopup();
