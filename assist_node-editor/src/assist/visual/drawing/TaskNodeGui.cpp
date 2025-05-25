@@ -755,34 +755,34 @@ void NodeTaskGui::dragAction(NodeView * fw) {
 }
 
 // template<class T>
-// inline void savePinExport(const T & it, core::helper::TreeElement::SPtr e) {
+// inline void savePinExport(const T & it, TreeElement::SPtr e) {
 //     if (it->internalData().template has<visual::ParamExportIn>()) {
-//         auto child = core::helper::TreeElement::create("ParamExportIn");
+//         auto child = TreeElement::create("ParamExportIn");
 //         child->setAttribute("name",it->getName());
 //         e->insertEndChild(child);
 //     }
 
 //     if (it->internalData().template has<ParamExportOut>()) {
-//         auto child = core::helper::TreeElement::create("ParamExportOut");
+//         auto child = TreeElement::create("ParamExportOut");
 //         child->setAttribute("name",it->getName());
 //         e->insertEndChild(child);
 //     }
 
 //     if (it->internalData().template has<LinkHideIn>()) {
-//         auto child = core::helper::TreeElement::create("LinkHideIn");
+//         auto child = TreeElement::create("LinkHideIn");
 //         child->setAttribute("name",it->getName());
 //         e->insertEndChild(child);
 //     }
 
 //     if (it->internalData().template has<LinkHideOut>()) {
-//         auto child = core::helper::TreeElement::create("LinkHideOut");
+//         auto child = TreeElement::create("LinkHideOut");
 //         child->setAttribute("name",it->getName());
 //         e->insertEndChild(child);
 //     }
 // }
 
 
-// void NodeTaskGui::save_pin_export(core::helper::TreeElement::SPtr e) {
+// void NodeTaskGui::save_pin_export(TreeElement::SPtr e) {
 //     auto node = getTask().lock();
 //     if (! node) return;
 
