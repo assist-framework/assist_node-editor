@@ -4,18 +4,13 @@ project(assist_node-editor_ogdf)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
 add_compile_options(-Wall -Wextra -Wpedantic)
-
-git_clone(PROJECT_NAME    ogdf
-          GIT_URL         https://github.com/ogdf/ogdf.git
-          ON_NEEDED       True)
- 
  
 include_directories(src/)
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-add_subdirectory_target(ogdf)
 
-include_directories(ogdf/include)
-include_directories(${CMAKE_CURRENT_BINARY_DIR}/ogdf/include)
+add_subdirectory_target(assist_ogdf)
+
+include_directories(ogdf-project/ogdf/include)
+include_directories(${CMAKE_CURRENT_BINARY_DIR}/ogdf-project/ogdf/include)
 
 file(GLOB_RECURSE HEADER_FILES
     "src/*.h"
