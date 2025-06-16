@@ -28,7 +28,7 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * s
 
     if (sig->getExecMap().size()) {
         msg << "\t-Exec :" << std::endl;
-        for (auto in: sig->getExecMap()) {
+        for (auto & in: sig->getExecMap()) {
             for (auto t : in.second) {
                 msg << "\t  *" << t->getName() << std::endl;
             }
@@ -60,7 +60,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
 
         msg << "****************************" << std::endl;
 
-        if (! data->getHelp().empty()) {
+        if (! std::string(data->getHelp()).empty()) {
             msg << data->getHelp() << std::endl;
             msg << "****************************" << std::endl;
         }

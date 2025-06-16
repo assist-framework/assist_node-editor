@@ -454,7 +454,7 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
         if (ImGui::BeginPopup("Pin Menu")) {
-            ImGui::Text("%s",pin->getName().c_str());
+            ImGui::Text("%s",pin->getName());
             ImGui::Separator();
 
             pin_gui->menuAction(this);

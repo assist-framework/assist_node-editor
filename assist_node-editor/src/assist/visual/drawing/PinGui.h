@@ -25,7 +25,7 @@ public:
 
     virtual void getLinks(std::vector<LinkGui*> & links) = 0;
 
-    virtual const std::string & getName() = 0;
+    virtual const char * getName() = 0;
 
     bool canConnect(PinType type,ConnectablePin * c) {
         auto owner = getBaseConnectable(type).lock();
@@ -374,7 +374,7 @@ public:
     , m_pin_out(this)
     {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -388,14 +388,14 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
@@ -429,7 +429,7 @@ public:
     , m_pin_out(this)
     {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     float draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner.lock();
@@ -453,10 +453,10 @@ public:
         else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
 
         ImGui::SameLine(0);
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
 
         ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
 
 
         ImGui::SameLine(0);
@@ -498,7 +498,7 @@ public:
     , m_pin_in(this)
     {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -513,7 +513,7 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
 
         bool connected = owner->hasInput();
         int alpha = INVALID_ALPHA;
@@ -523,9 +523,9 @@ public:
         ImGui::SameLine(0);
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
 
         return calc;
     }
@@ -553,7 +553,7 @@ public:
 
     virtual ~DataLinkOutPin () {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
@@ -568,14 +568,14 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
@@ -608,7 +608,7 @@ public:
     , m_pin_out(this)
     {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     virtual ~SignalOutPin () {}
 
@@ -616,14 +616,14 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(initY);
 
@@ -660,13 +660,13 @@ public:
    , m_pin_in(this)
    {}
 
-   const std::string & getName() override { return m_owner.lock()->getName(); }
+   const char * getName() override { return m_owner.lock()->getName(); }
 
    float draw(NodeView * fw,unsigned) override {
        auto owner = m_owner.lock();
        if(!owner) return 0.0;
 
-       float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+       float calc = ImGui::CalcTextSize(owner->getName()).x;
 
        m_pin_in.draw(fw,owner->getLinked().size());
        ImGui::SameLine(0);
@@ -674,9 +674,9 @@ public:
 
        const int s_PinIconSize = 24;
        float initY = ImGui::GetCursorPosY() ;
-       ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+       ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-       ImGui::Text("%s",owner->getName().c_str());
+       ImGui::Text("%s",owner->getName());
 //		ImGui::SetCursorPosY(initY);
 
        return calc;
@@ -712,13 +712,13 @@ public:
     , m_pin_in(this)
     {}
 
-    const std::string & getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner.lock()->getName(); }
 
     float draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
 
         m_pin_in.draw(fw,owner->getLinked().size());
         ImGui::SameLine(0);
@@ -726,9 +726,9 @@ public:
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName().c_str()).y)/2);
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName().c_str());
+        ImGui::Text("%s",owner->getName());
 //		ImGui::SetCursorPosY(initY);
 
         return calc;

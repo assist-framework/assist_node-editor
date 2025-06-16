@@ -35,7 +35,7 @@ public:
 
     virtual ~GroupNodeGui() { }
 
-    void draw(NodeView * fw);
+    void draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw);
 
@@ -43,9 +43,9 @@ public:
 
     void drawPins(NodeView * fw);
 
-    void update_links();
+    void update_links() override;
 
-    void getLinks(std::vector<LinkGui*> & );
+    void getLinks(std::vector<LinkGui*> & ) override;
 
     void dragAction(NodeView * /*fw*/) override;
 
@@ -63,7 +63,7 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
 
-    const std::string & getName() override { return p_name.getValue() ; }
+    const char * getName() override { return p_name.getValue().c_str(); }
 
     void deleteNode() override;
 
@@ -82,9 +82,9 @@ public:
 
     void expand() { p_expanded.setValue(true); }
 
-    inline ed::NodeId getId() const { return m_ID; }
+    inline ed::NodeId getId() const override{ return m_ID; }
 
-    void translate(const std::string & cid,const Vec2d & t);
+    void translate(const std::string & cid,const Vec2d & t) override;
 
     void resize(const std::string & cid,double w,double h) {
         if (w<m_minimum_size[0]) w = m_minimum_size[0];
@@ -127,7 +127,7 @@ public:
 
     void fit_size_to_childs(NodeView *fw);
 
-    inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) {}
+    inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
 
     std::set<BaseNodeGui*> & getChilds() { return m_childs; }
 

@@ -27,7 +27,7 @@ public:
         , m_pin_in(node)
         , m_pin_out(node) {}
 
-        const std::string & getName() override { return m_node->getName(); }
+        const char * getName() override { return m_node->getName(); }
 
         float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
 
@@ -39,9 +39,9 @@ public:
             m_pin_out.draw(fw,callBack,alpha);
         }
 
-        core::BaseConnectable::WPtr getBaseConnectable(PinType ) { return m_node->m_node_wptr; }
+        core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_node->m_node_wptr; }
 
-        const std::type_info& getTypeInfo() const { return m_node->getTypeInfo(); }
+        const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
         GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
@@ -81,7 +81,7 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
 
-    const std::string & getName() override;
+    const char * getName() override;
 
     void deleteNode() override;
 

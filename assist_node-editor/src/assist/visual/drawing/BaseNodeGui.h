@@ -67,9 +67,13 @@ public:
     virtual void update_links() = 0;
 
     virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
-    virtual const std::string &getName() = 0;
+
+    virtual const char * getName() = 0;
+
     virtual void deleteNode() = 0;
+
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
+
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
 
     ed::NodeId getId() const override { return m_ID; }

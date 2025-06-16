@@ -152,8 +152,8 @@ void ContextSelection::draw(NodeView * view) {
 
             ImGui::SameLine();
             bool s = true;
-            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(tn->getName().c_str(),&s);
-            else ImGui::Text("%s",tn->getName().c_str());
+            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(tn->getName(),&s);
+            else ImGui::Text("%s",tn->getName());
             ImGui::PopID();
         }
 
@@ -181,8 +181,8 @@ void ContextSelection::draw(NodeView * view) {
             ImGui::SameLine();
 
             bool s = true;
-            ImGui::Selectable(nodegui->getName().c_str(),&s);
 
+            ImGui::Selectable(nodegui->getName(),&s);
             ImGui::PopID();
         }
 
@@ -203,7 +203,7 @@ void ContextSelection::draw(NodeView * view) {
             }
 
             ImGui::SameLine();
-            ImGui::Text("%s",bn->getName().c_str());
+            ImGui::Text("%s",bn->getName());
             ImGui::PopID();
         }
     } else {
@@ -216,7 +216,7 @@ void ContextSelection::draw(NodeView * view) {
             if (!nodegui) continue;
 
             bool s = true;
-            ImGui::Selectable(nodegui->getName().c_str(),&s);
+            ImGui::Selectable(nodegui->getName(),&s);
         }
     }
 }

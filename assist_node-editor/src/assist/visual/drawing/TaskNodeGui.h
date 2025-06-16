@@ -39,7 +39,7 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
 
-    const std::string & getName() override;
+    const char * getName() override;
 
     void deleteNode() override;
 

@@ -9,13 +9,13 @@ void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     auto data = m_data.lock();
     if (!data) return;
 
-    if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         draw_selection(data,"value");
 
         for (auto it=data->getParams().cbegin();it!=data->getParams().cend();it++) {
 
             draw_selection(*it);
-            // if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
+            // if (ImGui::TreeNodeEx((*it)->getName())) {
                 // draw_widget(*it);
                 // ImGui::TreePop();
             // }
@@ -66,7 +66,7 @@ void DataNodeGui::showInsight(std::chrono::system_clock::time_point & beginHoove
     }
 }
 
-const std::string & DataNodeGui::getName() {
+const char * DataNodeGui::getName() {
     core::BaseNode::WPtr delNode = getNode();
     auto n = delNode.lock();
     if (!n) return "???";
@@ -169,7 +169,7 @@ void DataNodeGui::resizeAction(NodeView * fw) {
 
 void DataNodeGui::menuAction(NodeView * /*fw*/) {
     if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",m_data.lock()->getName().c_str());
+        ImGui::Text("%s",m_data.lock()->getName());
         ImGui::Separator();
 
         ImGui::Checkbox("Show Widget",&m_show_widget);
@@ -257,7 +257,7 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     if (std::string(data->getTemplateName()).size()) fullName += std::string("<") + data->getTemplateName() + ">";
     std::string short_template_name = data->getClassName() + std::string("<...>");
 
-    double name_size = ImGui::CalcTextSize(data->getName().c_str()).x;
+    double name_size = ImGui::CalcTextSize(data->getName()).x;
     double class_template_size = ImGui::CalcTextSize(fullName.c_str()).x;
     double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
@@ -273,7 +273,7 @@ void DataNodeGui::drawHeader(NodeView * fw) {
         else color = ImColor(255,0,0,255);
     } else color = ImColor(0,255,0,255);
 
-    ImGui::TextColored(color,"%s",data->getName().c_str());
+    ImGui::TextColored(color,"%s",data->getName());
 
     //text
     if (node_param.size[0]>=(class_template_size + 20)) {

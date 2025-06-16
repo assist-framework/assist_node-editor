@@ -5,7 +5,7 @@
 namespace assist::visual {
 
 void GroupNodeGui::drawTreeMenu(NodeView * fw) {
-    if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TreePop();
     }
 }
@@ -330,20 +330,20 @@ void GroupNodeGui::drawPins(NodeView * fw) {
 
     auto p = ImGui::GetCursorPos();
     for (auto it=rendered_in.cbegin();it!=rendered_in.cend();it++) {
-        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName().c_str()).x;
+        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName()).x;
         sz_in = std::max(sz_in,name_size);
         (*it)->draw(fw,true);
         ImGui::SameLine();
-        ImGui::Text("%s",(*it)->getOwner()->getName().c_str());
+        ImGui::Text("%s",(*it)->getOwner()->getName());
     }
 
     ImGui::SetCursorPosY(p.y);
     for (auto it=rendered_out.cbegin();it!=rendered_out.cend();it++) {
-        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName().c_str()).x;
+        double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName()).x;
         sz_out = std::max(sz_out,name_size);
 
         ImGui::SetCursorPosX(p.x+m_minimum_size[0]-name_size-40);
-        ImGui::Text("%s",(*it)->getOwner()->getName().c_str());
+        ImGui::Text("%s",(*it)->getOwner()->getName());
         ImGui::SameLine();
         (*it)->draw(fw,true);
     }
@@ -387,7 +387,7 @@ void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
     // ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
     //                            m_cursor_position[1]));
 
-    auto p = ImGui::GetCursorPosY();
+    // auto p = ImGui::GetCursorPosY();
 //    ImGui::PushItemWidth(ImGui::CalcTextSize(node->getName().c_str()).x);
 //    if (ImGui::TreeNodeEx(node->getName().c_str())) {
 //        expand();

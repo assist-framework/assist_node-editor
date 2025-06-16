@@ -8,7 +8,7 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
     auto task = getTask().lock();
     if (!task) return;
 
-    if (ImGui::TreeNodeEx(getName().c_str(),ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
 //            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
 //                draw_widget(*it);
@@ -152,7 +152,7 @@ void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHoove
     }
 }
 
-const std::string & NodeTaskGui::getName() {
+const char * NodeTaskGui::getName() {
     core::BaseNode::WPtr delNode = getNode();
     auto n = delNode.lock();
     if (!n) return "???";
@@ -257,7 +257,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
     if (!node) return;
 
     if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",m_node.lock()->getName().c_str());
+        ImGui::Text("%s",m_node.lock()->getName());
         ImGui::Separator();
 
         if (ImGui::TreeNode("Params")) {
@@ -314,14 +314,14 @@ void NodeTaskGui::drawHeader(NodeView * fw) {
                            //+ std::string(">")
                            ;
 
-    double name_size = ImGui::CalcTextSize(node->getName().c_str()).x;
+    double name_size = ImGui::CalcTextSize(node->getName()).x;
     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0] + node_param.size[0] * 0.5 - name_size * 0.5,
                                m_cursor_position[1]));
 
-    ImGui::TextUnformatted(node->getName().c_str());
+    ImGui::TextUnformatted(node->getName());
 
     ImGui::SetCursorPos(ImVec2(m_cursor_position[0] + node_param.size[0] * 0.5 - class_template_size * 0.5,
                                m_cursor_position[1] + 15));
@@ -457,7 +457,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
             core::LocalTask* task = node->getTasks()[t].get();
-            double name_size = ImGui::CalcTextSize(task->getName().c_str()).x;
+            double name_size = ImGui::CalcTextSize(task->getName()).x;
 
             ImGuiID id = (long) task;
             ImGui::PushID(id);
@@ -468,9 +468,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             if (ImGui::IsItemHovered()) m_task_hovered = task;
             ImGui::SetCursorPosX(m_cursor_position[0]);
             if (task->isValid())
-                ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName().c_str());
+                ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName());
             else
-                ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName().c_str());
+                ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName());
             ImGui::PopID();
         }
     }

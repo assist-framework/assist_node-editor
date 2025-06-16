@@ -61,7 +61,7 @@ void NavigationMenu::draw(NodeView * view) {
         if (! match_filter((*it),filter)) continue;
         if (! (*it)->isInContext(view->getContextId())) continue;
 
-        if (ImGui::Selectable((*it)->getName().c_str())) {
+        if (ImGui::Selectable((*it)->getName())) {
             ed::SelectNode((*it)->getId());
             ed::NavigateToSelection();
         }
@@ -73,7 +73,7 @@ void NavigationMenu::draw(NodeView * view) {
         if (! match_filter(node,filter)) continue;
         if (! node->isInContext(view->getContextId())) continue;
 
-        if (ImGui::Selectable(node->getName().c_str())) {
+        if (ImGui::Selectable(node->getName())) {
             ed::SelectNode(node->getId());
             ed::NavigateToSelection();
         }
