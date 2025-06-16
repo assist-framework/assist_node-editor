@@ -253,8 +253,8 @@ void DataNodeGui::drawHeader(NodeView * fw) {
     if (!data) return;
 
 
-    std::string fullName = data->getClassName();    
-    if (data->getTemplateName().size()) fullName += "<" + data->getTemplateName() + ">";
+    std::string fullName = data->getClassName();
+    if (std::string(data->getTemplateName()).size()) fullName += std::string("<") + data->getTemplateName() + ">";
     std::string short_template_name = data->getClassName() + std::string("<...>");
 
     double name_size = ImGui::CalcTextSize(data->getName().c_str()).x;
