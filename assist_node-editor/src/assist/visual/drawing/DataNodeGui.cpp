@@ -2,6 +2,7 @@
 #include <assist/visual/NodeView.h>
 #include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/Utils.h>
+#include <assist/visual/VisualFactory.h>
 
 namespace assist::visual {
 
@@ -9,19 +10,7 @@ void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     auto data = m_data.lock();
     if (!data) return;
 
-    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        draw_selection(data,"value");
-
-        for (auto it=data->getParams().cbegin();it!=data->getParams().cend();it++) {
-
-            draw_selection(*it);
-            // if (ImGui::TreeNodeEx((*it)->getName())) {
-                // draw_widget(*it);
-                // ImGui::TreePop();
-            // }
-        }
-        ImGui::TreePop();
-    }
+    TreeViewFactory::draw(data);
 }
 
 

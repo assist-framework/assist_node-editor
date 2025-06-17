@@ -1,6 +1,7 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/internaldata/InternalDataHelp.h>
+#include <assist/visual/VisualFactory.h>
 
 namespace assist::visual {
 
@@ -8,34 +9,7 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
     auto task = getTask().lock();
     if (!task) return;
 
-    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        for (auto it=task->getParams().cbegin();it!=task->getParams().cend();it++) {
-//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-//                draw_widget(*it);
-//                ImGui::TreePop();
-//            }
-            draw_selection(*it);
-        }
-
-        for (auto it=task->getInOutputLinks().cbegin();it!=task->getInOutputLinks().cend();it++) {
-//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-//                draw_widget(*it);
-//                ImGui::TreePop();
-//            }
-            draw_selection(*it);
-        }
-
-        for (auto it=task->getDataOut().cbegin();it!=task->getDataOut().cend();it++) {
-//            if (ImGui::TreeNodeEx((*it)->getName().c_str())) {
-//                draw_widget(*it);
-//                ImGui::TreePop();
-//            }
-            draw_selection(*it);
-        }
-        ImGui::TreePop();
-    }
-
-
+    TreeViewFactory::draw(task);
 }
 
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
