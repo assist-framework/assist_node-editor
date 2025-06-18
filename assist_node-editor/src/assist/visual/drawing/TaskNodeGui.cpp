@@ -379,7 +379,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         double pos_y_inout = ImGui::GetCursorPosY();
 
-        for (auto it = node->getDataListInput().cbegin(); it != node->getDataListInput().cend(); it++) {
+        for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
             core::BaseDataListInput::SPtr link = *it;
             if (! is_hidden(link.get())) continue;
 
@@ -400,7 +400,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         double height_in = ImGui::GetCursorPosY();
         ImGui::SetCursorPos(ImVec2(m_cursor_position[0],pos_y_inout));
 
-        for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+        for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
             core::BaseDataOut::SPtr link = *it;
             if (! is_hidden(link.get())) continue;
 
@@ -457,7 +457,7 @@ void NodeTaskGui::update_links() {
     auto node = m_node.lock();
     if (!node) return;
 
-    for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+    for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
         core::BaseDataOut::SPtr link = *it;
         DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link);
         data_link->update_links();
@@ -481,7 +481,7 @@ void NodeTaskGui::update_links() {
         data_link->update_links();
     }
 
-    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+    for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
         core::BaseDataListInput::SPtr link = *it;
         DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link);
         data_link->update_links();
@@ -504,7 +504,7 @@ void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
     auto node = m_node.lock();
     if (!node) return;
 
-    for (auto it=node->getDataOut().cbegin();it!=node->getDataOut().cend();it++) {
+    for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
         core::BaseDataOut::SPtr link = *it;
         DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link);
         data_link->getLinks(c);
@@ -528,7 +528,7 @@ void NodeTaskGui::getLinks(std::vector<LinkGui*> & c) {
         data_link->getLinks(c);
     }
 
-    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+    for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
         core::BaseDataListInput::SPtr link = *it;
         DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link);
         data_link->getLinks(c);

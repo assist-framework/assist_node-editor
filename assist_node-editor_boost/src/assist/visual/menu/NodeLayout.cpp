@@ -190,7 +190,7 @@ inline void addTaskNodeInGraph(NodeTaskGui * gui,
         data_link->getLinks(links);
     }
 
-    for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+    for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
         NodePinGui::SPtr data_link = (*it)->internalData().get<NodePinGui>();
         if (! data_link) continue;
         map_graph_nodes_id[my_id] = gui;
