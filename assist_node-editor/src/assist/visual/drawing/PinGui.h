@@ -263,13 +263,11 @@ public :
     void update_links() {
         core::BaseConnectable::SPtr c_in = getBaseConnectable(INPUT).lock();
         if (c_in != NULL) {
-            std::vector<core::BaseConnectable *> in;
-            c_in->getInputs(in);
-            // c_in->getOutputs(in);
+            auto & in = c_in->getInputs();
 
             std::vector<core::BaseConnectable *> toerase_in;
             for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
-                if (!isInVector(it->first,in))
+                if (!isInSet(it->first,in))
                      toerase_in.push_back(it->first);
             }
 
@@ -293,13 +291,11 @@ public :
 
         core::BaseConnectable::SPtr c_out = getBaseConnectable(OUTPUT).lock();
         if (c_out != NULL) {
-            std::vector<core::BaseConnectable *> out;
-            // c_out->getInputs(out);
-            c_out->getOutputs(out);
+            auto & out = c_out->getOutputs();
 
             std::vector<core::BaseConnectable *> toerase_out;
             for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
-                if (!isInVector(it->first,out)) {
+                if (!isInSet(it->first,out)) {
                     toerase_out.push_back(it->first);
                 }
             }
@@ -354,13 +350,12 @@ private:
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_out;
 
-   inline bool isInVector(core::BaseConnectable * c,const std::vector<core::BaseConnectable *> & vec) {
-       for (unsigned i=0;i<vec.size();i++) {
-           if (vec[i] == c) return true;
-       }
-       return false;
-   }
-
+    bool isInSet(core::BaseConnectable* c,std::set<core::BaseConnectable*> s) {
+        for (auto it=s.cbegin();it!=s.cend();it++) {
+            if (*it == c) return true;
+        }
+        return false;
+    }
 };
 
 class DataOutPin : public NodePinGui {

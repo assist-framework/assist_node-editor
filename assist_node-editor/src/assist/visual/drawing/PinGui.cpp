@@ -88,6 +88,23 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            msg << help->d_help.getValue() << std::endl;
         //        }
 
+        auto & input = data->getInputs();
+        if (input.size()) {
+            msg << "Inputs:" << std::endl;
+            for (auto it=input.cbegin();it!=input.cend();it++) {
+                msg << "   *" << (*it)->getName() << std::endl;
+            }
+        }
+
+
+        auto & output = data->getOutputs();
+        if (output.size()) {
+            msg << "Outputs:" << std::endl;
+            for (auto it=output.cbegin();it!=output.cend();it++) {
+                msg << "   *" << (*it)->getName() << std::endl;
+            }
+        }
+
         ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
         float padding = ImGui::GetTextLineHeight() ;
 
