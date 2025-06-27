@@ -436,15 +436,6 @@ public:
         if(!owner) return 0.0;
 
         float posX = ImGui::GetCursorPosX();
-//        float initY = ImGui::GetCursorPosY() ;
-
-//        const int s_PinIconSize = 24;
-
-//        calc = ImGui::CalcTextSize(owner->getName().c_str()).x;
-
-//        int alpha = INVALID_ALPHA;
-//        if (owner->isConnected() && owner->getLinked()->isValid()) alpha = VALID_ALPHA;
-
 
         bool isConnected = owner->hasInput();
 
@@ -616,8 +607,8 @@ public:
         auto owner = m_owner.lock();
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
+        float calc = ImGui::CalcTextSize(owner->getName()).x + PIN_RIGHT_SHIFT;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc);
 
         const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;

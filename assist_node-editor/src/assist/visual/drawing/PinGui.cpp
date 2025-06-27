@@ -88,18 +88,13 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            msg << help->d_help.getValue() << std::endl;
         //        }
 
-        ImVec2 initCursor = ImGui::GetCursorPos();
-        ImGui::SetCursorPos(ImGui::GetMousePos());
-        ImVec2 currCursor = ImGui::GetCursorPos();
-
         ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
         float padding = ImGui::GetTextLineHeight() ;
 
-        ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+        ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding),
+                                                  ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
                                                   ImColor(80, 106, 133), padding*0.2);
-        ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-
-        ImGui::SetCursorPos(initCursor);
+        ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
     }
 }
 

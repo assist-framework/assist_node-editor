@@ -51,18 +51,12 @@ void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
     fill_signal_message(msg,&task->signal_task_invalidation);
 //    }
 
-    ImVec2 initCursor = ImGui::GetCursorPos();
-    ImGui::SetCursorPos(ImGui::GetMousePos());
-    ImVec2 currCursor = ImGui::GetCursorPos();
-
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;
 
-    ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
                                               ImColor(122, 86, 86), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-
-    ImGui::SetCursorPos(initCursor);
+    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
 }
 
 
@@ -82,19 +76,12 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
         fill_signal_message(msg,(*it).get());
     }
 
-
-    ImVec2 initCursor = ImGui::GetCursorPos();
-    ImGui::SetCursorPos(ImGui::GetMousePos());
-    ImVec2 currCursor = ImGui::GetCursorPos();
-
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;
 
-    ImGui::GetWindowDrawList()->AddRectFilled(currCursor + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), currCursor + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
                                               ImColor(122, 86, 153), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(currCursor+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-
-    ImGui::SetCursorPos(initCursor);
+    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
 }
 
 void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {

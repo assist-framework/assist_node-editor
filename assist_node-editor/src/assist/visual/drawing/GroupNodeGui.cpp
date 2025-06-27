@@ -191,16 +191,14 @@ void GroupNodeGui::draw(NodeView * fw) {
 
     drawHeader(fw);
 
-    if (! isExpanded())
-        drawPins(fw);
+    if (! isExpanded()) drawPins(fw);
+
     ed::EndNode();
 
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     if (isExpanded()) {
-        // draw_resize(fw);
-
         show_nodes(fw);
         fit_size_to_childs(fw);
     }
@@ -338,6 +336,8 @@ void GroupNodeGui::drawPins(NodeView * fw) {
     }
 
     ImGui::SetCursorPosY(p.y);
+    ImGui::Dummy(ImVec2(0,0));
+
     for (auto it=rendered_out.cbegin();it!=rendered_out.cend();it++) {
         double name_size = ImGui::CalcTextSize((*it)->getOwner()->getName()).x;
         sz_out = std::max(sz_out,name_size);
@@ -347,25 +347,10 @@ void GroupNodeGui::drawPins(NodeView * fw) {
         ImGui::SameLine();
         (*it)->draw(fw,true);
     }
+
     m_header_size[0] = std::max(m_header_size[0],sz_in+100+sz_out);
     m_header_size[1] += m_cursor_position[1] - ImGui::GetCursorPosY();
 }
-
-
-//void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
-//    auto node = m_node.lock();
-//    if (!node) return;
-
-//    for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-//        core::BaseParameter::SPtr param = *it;
-//        ParamInPin::SPtr pin_in = param->internalData().get_or_create<ParamInPin,ParamInPin>(param,this);
-//        pin_in->getLinks(c);
-
-//        ParamOutPin::SPtr pin_out = param->internalData().get_or_create<ParamOutPin,ParamOutPin>(param,this);
-//        pin_out->getLinks(c);
-//    }
-//}
-
 
 void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
     const auto & nodes = core::Context::getRootContext()->getNodes();
@@ -380,23 +365,10 @@ void GroupNodeGui::getLinks(std::vector<LinkGui*> & c) {
 void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
     std::string taskType = std::string("Group");
 
-   double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
-   double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
+    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
-
-    // ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
-    //                            m_cursor_position[1]));
-
-    // auto p = ImGui::GetCursorPosY();
-//    ImGui::PushItemWidth(ImGui::CalcTextSize(node->getName().c_str()).x);
-//    if (ImGui::TreeNodeEx(node->getName().c_str())) {
-//        expand();
-//        ImGui::TreePop();
-//    } else {
-//        group();
-//    }
-//    ImGui::PopItemWidth();
-
+    double posx = ImGui::GetCursorPosX();
     ImGui::PushID(&p_expanded);
     if (isExpanded()) {
         if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
@@ -407,10 +379,9 @@ void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
 
     ImGui::SameLine();
 
+    ImGui::SetCursorPosX(posx + (m_minimum_size[0] - name_size) * 0.5);
     ImGui::TextUnformatted(p_name.getValue().c_str());
 
-    ImGui::SetCursorPos(ImVec2(m_cursor_position[0],
-                               m_cursor_position[1]+15));
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (m_minimum_size[0] - class_template_size) * 0.5);
     ImGui::TextUnformatted(taskType.c_str());
 
@@ -421,9 +392,6 @@ void GroupNodeGui::drawHeader(NodeView * /*fw*/) {
             ImGui::GetCursorScreenPos(),
             ImGui::GetCursorScreenPos() + ImVec2(m_minimum_size[0], 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
-    // m_header_size = Vec2d(sx,
-    //                       ImGui::GetCursorPosY()+15-p);
 
     float sx = std::max(name_size,class_template_size);
     m_header_size = Vec2d(sx,ImGui::GetCursorPosY() - m_cursor_position[1]);
