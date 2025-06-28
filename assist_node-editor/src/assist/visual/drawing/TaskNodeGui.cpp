@@ -22,9 +22,9 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * s
         }
     }
 
-    if (sig->getInputs().size()) {
+    if (sig->getTaskInputs().size()) {
         msg << "\t-Notify Inputs on :" << std::endl;
-        for (auto req: sig->getInputs()) {
+        for (auto req: sig->getTaskInputs()) {
             msg << "\t  *" << req->getClassName() << std::endl;
         }
     }
