@@ -131,6 +131,12 @@ public:
 
     std::set<BaseNodeGui*> & getChilds() { return m_childs; }
 
+    void setGroup(const std::set<BaseNodeGui*> selectedNodes) {
+        for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
+            (*it)->setGroup(getGroupId());
+        }
+    }
+
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui*> m_childs;

@@ -581,6 +581,16 @@ public:
 
         handleViewResetPosition();
         ed::Begin("Node editor");
+            std::vector<ed::NodeId> selectedNodes;
+            selectedNodes.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
+            selectedNodes.resize(nodeCount);
+            m_selectedNodes.clear();
+            for (unsigned i=0;i<selectedNodes.size();i++) {
+                if (BaseNodeGui* nodegui = dynamic_cast<BaseNodeGui*>(selectedNodes[i].AsPointer<NodeActionGui>()))
+                    m_selectedNodes.insert(nodegui);
+            }
+
             updateLinks();
             showNodes();
 
@@ -626,17 +636,28 @@ public:
 
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+            const ImGuiIO& io = ImGui::GetIO();
+
+            std::set<BaseNodeGui*> toGroup = m_selectedNodes;
+
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto obj = a->m_Objects[i]->ID().AsPointer<NodeActionGui>();
                 obj->dragAction(this);
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-                    ImGuiIO& io = ImGui::GetIO();
-                    if (io.MouseReleased[ImGuiMouseButton_Left]) {
-                        do_group_or_ungroup(obj->getId());
-                    } else {
+                    if (auto nodegui = dynamic_cast<BaseNodeGui*>(obj))
+                        toGroup.insert(nodegui);
+
+                    if (! io.MouseReleased[ImGuiMouseButton_Left]) {
                         try_group_or_ungroup(obj->getId());
                     }
+                }
+            }
+
+
+            if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+                if (io.MouseReleased[ImGuiMouseButton_Left]) {
+                    do_group_or_ungroup(toGroup);
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
@@ -678,14 +699,13 @@ public:
         }
     }
 
-    void do_group_or_ungroup(ed::NodeId id) {
-        auto act = id.AsPointer<NodeActionGui>();
-        if (auto gui = dynamic_cast<BaseNodeGui*>(act)) {
-            if (m_grouping_group) {
-                gui->setGroup(m_grouping_group->getGroupId());
-                m_grouping_group=NULL;
-            } else {
-                gui->setGroup(0);
+    void do_group_or_ungroup(std::set<BaseNodeGui*> nodegui_to_group) {
+        if (m_grouping_group) {
+            m_grouping_group->setGroup(nodegui_to_group);
+            m_grouping_group=NULL;
+        } else {
+            for (auto it = nodegui_to_group.cbegin();it!=nodegui_to_group.cend();it++) {
+                (*it)->setGroup(0);
             }
         }
     }
@@ -718,6 +738,8 @@ public:
     }
 
     MenuNodeView * getMenu() { return &m_menu; }
+
+    const std::set<BaseNodeGui*> & getSelected() { return  m_selectedNodes; }
 
 private:
     GuiPinData * m_startLinkPin;
@@ -752,6 +774,8 @@ private:
     GroupNodeGui * m_grouping_group;
 
     std::vector<LinkGui*> m_links;
+
+    std::set<BaseNodeGui*> m_selectedNodes;
 
     std::chrono::system_clock::time_point m_beginHooverTime;
     void * m_hoover;
