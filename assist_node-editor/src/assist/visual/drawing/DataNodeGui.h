@@ -9,6 +9,7 @@
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
+#include <assist/visual/drawing/ResizeAreaGui.h>
 
 namespace assist::visual {
 
@@ -39,7 +40,7 @@ public:
             m_pin_out.draw(fw,callBack,alpha);
         }
 
-        core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_node->m_node_wptr; }
+        core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_node->m_data; }
 
         const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
@@ -59,9 +60,9 @@ public:
 
     void draw(NodeView * fw) override;
 
-    void drawHeader(NodeView * fw);
+    float drawHeader(float size);
 
-    void drawPins(NodeView * fw);
+    void drawPins(NodeView * fw, float size);
 
     void update_links() override;
 
@@ -99,7 +100,16 @@ public:
 
     core::BaseDataNode::WPtr getDataNode() { return m_data; }
 
-    void draw_resize(NodeView * fw);
+    void getPins(std::set<NodePinGui *> &pins) override {
+        auto connectable = m_data.lock();
+        if (!connectable) return;
+
+        auto gui_pin = connectable->internalData().get<NodePinGui>();
+        if (gui_pin) pins.insert(gui_pin.get());
+    }
+
+
+//    void draw_resize(NodeView * fw);
 
 
 //    bool canConnect(bool /*type*/, Connectable * /*c*/) override {
@@ -137,15 +147,11 @@ public:
 
 private:
     core::BaseDataNode::WPtr m_data;
-    core::BaseConnectable::WPtr m_node_wptr;
-    double m_click_time;
-    bool m_resizing[4];
     ResizeAreaGui<DataNodeGui> m_resize;
     bool m_show_widget;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)
-    , m_node_wptr(node)
     , m_resize(this)
     , m_show_widget(true)
     {}

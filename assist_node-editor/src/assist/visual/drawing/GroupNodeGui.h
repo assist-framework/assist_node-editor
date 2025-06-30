@@ -39,9 +39,9 @@ public:
 
     Vec4f getColor(NodeView * fw);
 
-    void drawHeader(NodeView * fw);
+    float drawHeader(float size);
 
-    void drawPins(NodeView * fw);
+    void drawPins(NodeView * fw,float sz);
 
     void update_links() override;
 
@@ -87,8 +87,8 @@ public:
     void translate(const std::string & cid,const Vec2d & t) override;
 
     void resize(const std::string & cid,double w,double h) {
-        if (w<m_minimum_size[0]) w = m_minimum_size[0];
-        if (h<m_minimum_size[1]) h = m_minimum_size[1];
+        if (w<m_header_size[0]) w = m_header_size[0];
+        if (h<m_header_size[1]) h = m_header_size[1];
 
         m_params[cid].size = Vec2d(w,h);
     }
@@ -137,6 +137,8 @@ public:
         }
     }
 
+    void getPins(std::set<NodePinGui *> &pins) override;
+
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui*> m_childs;
@@ -145,8 +147,6 @@ protected:
 
     //Pin IN
     void find_pins(NodeView * fw, std::set<GuiPinData*>  & rendered_in, std::set<GuiPinData*>  & rendered_out, const std::set<NodePinGui *> &pin_in_nodes);
-
-    void get_internal_pins(std::set<NodePinGui *> & pins);
 
 };
 

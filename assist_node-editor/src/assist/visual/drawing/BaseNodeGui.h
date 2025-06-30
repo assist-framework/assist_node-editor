@@ -16,6 +16,7 @@ namespace assist::visual {
 
 class NodeView;
 class LinkGui;
+class NodePinGui;
 
 class NodeActionGui {
 public:
@@ -60,6 +61,8 @@ public:
         ed::DeleteNode(m_ID);
     }
 
+    virtual float drawHeader(float size) = 0;
+
     virtual void getLinks(std::vector<LinkGui*> & ) = 0;
 
     virtual void draw(NodeView * fw) = 0;
@@ -76,11 +79,13 @@ public:
 
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
 
+    virtual void getPins(std::set<NodePinGui *> &pins) = 0;
+
     ed::NodeId getId() const override { return m_ID; }
 
     void resize(const std::string & cid,double w,double h) {
-        if (w<m_minimum_size[0]) w = m_minimum_size[0];
-        if (h<m_minimum_size[1]) h = m_minimum_size[1];
+        if (w<m_header_size[0]) w = m_header_size[0];
+        if (h<m_header_size[1]) h = m_header_size[1];
 
         m_params[cid].size = Vec2d(w,h);
     }
@@ -91,21 +96,21 @@ public:
 
     inline double width(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size[0];
+        if(it==m_params.cend()) return m_header_size[0];
 
         return it->second.size[0];
     }
 
     inline double height(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size[1];
+        if(it==m_params.cend()) return m_header_size[1];
 
         return it->second.size[1];
     }
 
     inline Vec2d getSize(const std::string & cid) const {
         auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_minimum_size;
+        if(it==m_params.cend()) return m_header_size;
         return it->second.size;
     }
 
@@ -198,40 +203,14 @@ public:
 protected:
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
-    Vec2d m_minimum_size;
     std::set<core::BaseConnectable*> m_export;
 
-    Vec2d m_cursor_position;
     Vec2d m_header_size;
-    Vec2d m_pin_size;
-    Vec2d m_widget_size;
-
 
     BaseNodeGui()
     : p_tag(initParams(&p_tag,"tag",""))
     , p_group(initParams(&p_group,(size_t)0,"group",""))
     , m_ID(this) {}
-};
-
-template<class T>
-class ResizeAreaGui : public NodeActionGui {
-public:
-    ResizeAreaGui(T * node)
-    : m_node(node) {}
-
-    void dragAction(NodeView * fw) override { m_node->dragAction(fw); }
-
-    void resizeAction(NodeView * fw) override { m_node->resizeAction(fw); }
-
-    void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
-
-    void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
-
-    void drawTreeMenu(NodeView * fw)  override { m_node->drawTreeMenu(fw); }
-
-    ed::NodeId getId() const override { return m_node->getId(); }
-
-    T * m_node;
 };
 
 }

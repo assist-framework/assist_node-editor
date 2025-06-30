@@ -4,6 +4,7 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
+#include <assist/visual/drawing/ResizeAreaGui.h>
 
 namespace assist::visual {
 
@@ -17,7 +18,7 @@ public:
 
     // virtual ~NodeTaskGui() { }
 
-    void drawHeader(NodeView * fw);
+    float drawHeader(float size);
 
     void drawPins(NodeView * fw);
 
@@ -124,13 +125,19 @@ public:
 
     core::TaskNode::WPtr getTask() { return m_node; }
 
-    // void save_pin_export(TreeElement::SPtr e);
+    void getPins(std::set<NodePinGui *> &pins) override {
+        auto connectable_node = m_node.lock();
+        if (!connectable_node) return;
+
+        for (auto c = connectable_node->getConnectableIterator();! c->end();c->next()) {
+            auto gui_pin = c->get()->internalData().get<NodePinGui>();
+            if (gui_pin) pins.insert(gui_pin.get());
+        }
+    }
 
 private:
     core::TaskNode::WPtr m_node;
     core::LocalTask * m_task_hovered;
-    double m_click_time;
-    bool m_resizing[4];
     ResizeAreaGui<NodeTaskGui> m_resize;
 
 protected:

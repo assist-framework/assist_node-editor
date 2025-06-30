@@ -52,6 +52,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         std::stringstream msg;
 
         core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable(pin->type()).lock();
+        if (! data) return;
 
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
         if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data))
