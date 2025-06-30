@@ -196,6 +196,13 @@ void DataNodeGui::draw(NodeView * fw) {
     double widget_width = node_param.size[0] - 20;
     double widget_height = node_param.size[1] - m_header_size[1] - 12;
 
+    if (widget_height>10) {
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    }
+
     ImGui::Dummy(ImVec2(widget_width,widget_height));
 
     ed::EndNode();

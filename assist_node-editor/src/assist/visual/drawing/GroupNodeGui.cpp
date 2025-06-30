@@ -337,6 +337,18 @@ void GroupNodeGui::drawPins(NodeView * fw, float sz) {
                 ImGui::GetCursorScreenPos() + ImVec2(sz, 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
+        ed::PinId pin_id(this);
+        ed::BeginPin(pin_id, ed::PinKind::Input);
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
+
+        const int s_PinIconSize = 24;
+        ImColor color(255,0,255,255);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+
+        ed::EndPin();
+        ImGui::SameLine();
+
+
         float w = gui->drawHeader(sz) + 40;
         childs_width = std::max(childs_width,w);
 

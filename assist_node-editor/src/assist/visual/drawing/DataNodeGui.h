@@ -60,7 +60,7 @@ public:
 
     void draw(NodeView * fw) override;
 
-    float drawHeader(float size);
+    float drawHeader(float size) override;
 
     void drawPins(NodeView * fw, float size);
 

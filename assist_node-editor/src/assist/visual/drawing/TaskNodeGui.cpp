@@ -304,15 +304,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     }
 
     if (fw->show_data_links()) {
-        for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            core::BaseDataLinkInOut::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
-
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link);
-            float calc = data_link->draw(fw,size.x);
-            sz_inout = std::max(sz_inout,calc);
-        }
-
         for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
             core::BaseDataListInput::SPtr link = *it;
             if (! is_hidden(link.get())) continue;

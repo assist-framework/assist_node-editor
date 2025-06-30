@@ -2,6 +2,8 @@
 
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
+#include <imgui_node_editor.h>
+#include <imgui_node_editor_internal.h>
 
 namespace ax {
 namespace NodeEditor {
@@ -20,6 +22,37 @@ class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
 
 public:
+
+    // class GroupNodePin : public NodePinGui {
+    // public:
+    //     GroupNodePin(GroupNodeGui * node)
+    //     : m_node(node) {}
+
+    //     const char * getName() override { return m_node->getName(); }
+
+    //     float draw(NodeView * /*fw*/,unsigned /*size*/) override {
+    //         ed::BeginPin(getId(), ed::PinKind::Input);
+    //         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+
+    //         const int s_PinIconSize = 24;
+    //         ImColor color = type_to_color(m_info,alpha);
+    //         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, callBack, color, ImColor(32, 32, 32, alpha));
+
+    //         ed::EndPin();
+    //         return 0.0;
+    //     }
+
+    //     core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return core::BaseConnectable::WPtr(); }
+
+    //     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
+
+    //     GuiPinData * getPinDataIn() override { return NULL; }
+
+    //     GuiPinData * getPinDataOut() override { return NULL; }
+
+    // private:
+    //     GroupNodeGui * m_node;
+    // };
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
