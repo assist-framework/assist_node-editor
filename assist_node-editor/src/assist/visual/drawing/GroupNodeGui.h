@@ -18,6 +18,46 @@ inline bool operator<(const ax::NodeEditor::NodeId& a, const ax::NodeEditor::Nod
 namespace assist::visual {
 
 
+class GroupConnectablePin : public ConnectablePin {
+public:
+    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType type)  {
+        return core::BaseConnectable::WPtr();
+    }
+
+    virtual void getLinks(std::vector<LinkGui*> & links) {}
+
+    virtual const char * getName() {
+        return "GroupConnectablePin";
+    }
+
+    const std::type_info& getTypeInfo() const {
+        return typeid(*this);
+    }
+};
+
+class GroupPin : public GuiPinData {
+public:
+
+    GroupPin(GroupConnectablePin * p)
+    : GuiPinData(p) {}
+
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override {
+        ed::PinId pin_id(this);
+        ed::BeginPin(pin_id, ed::PinKind::Input);
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
+
+        const int s_PinIconSize = 24;
+        ImColor color(255,0,255,255);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+
+        ed::EndPin();
+        ImGui::SameLine();
+    }
+
+    PinType type() override { return INPUT; }
+};
+
+
 class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
 
@@ -64,6 +104,7 @@ public:
     : p_name(initParams(&p_name,std::string("group"),"name",""))
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_ID(this)
+    , m_pin(&m_group_pin)
     {}
 
     virtual ~GroupNodeGui() { }
@@ -175,6 +216,8 @@ public:
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui*> m_childs;
+    GroupConnectablePin m_group_pin;
+    GroupPin m_pin;
 
 protected:
 
