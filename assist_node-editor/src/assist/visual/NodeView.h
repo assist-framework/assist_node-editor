@@ -714,7 +714,8 @@ public:
             m_grouping_group->setGroup(nodegui_to_group);
         } else {
             for (auto it = nodegui_to_group.cbegin();it!=nodegui_to_group.cend();it++) {
-                (*it)->setGroup(0);
+                auto g = NodeEditor::getContext()->getGroup(*it);
+                if (g) g->ungroup(*it);
             }
         }
         m_grouping_group=NULL;

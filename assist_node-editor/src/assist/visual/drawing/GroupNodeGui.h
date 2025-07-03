@@ -60,54 +60,67 @@ public:
 class GroupNodePinGui : public NodePinGui {
 public:
 
-    GroupNodePinGui()
-    : m_pin_in(this)
-    , m_pin_out(this) {}
+    GroupNodePinGui(const char * name)
+    : m_name(name)
+    , m_pin_in(this)
+    , m_pin_out(this)
+    , m_show_full(true) {}
 
     float draw(NodeView * fw,unsigned sz) override {
         auto posc = ImGui::GetCursorPos();
 
-        //hidden real pins
-        for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
-            ImGui::SetCursorPosX(posc.x);
-            ImGui::SetCursorPosY(posc.y);
-            ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
-            ImGui::Dummy(ImVec2(24,24));
-            ed::EndPin();
+        float name_size = ImGui::CalcTextSize(m_name).x;
+        ImGui::SetCursorPosX(posc.x + (sz - name_size) * 0.5);
+        ImGui::SetCursorPosY(posc.y + 5);
+        if (ImGui::Button(m_name)) {
+            m_show_full = !m_show_full;
         }
-        for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
-            ImGui::SetCursorPosX(posc.x + sz - 20);
-            ImGui::SetCursorPosY(posc.y);
-            ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
-            ImGui::Dummy(ImVec2(24,24));
-            ed::EndPin();
-        }
-
-        //fake visible pins
-        ImGui::SetCursorPosX(posc.x);
-        ImGui::SetCursorPosY(posc.y);
-        m_pin_in.draw(fw);
-        ImGui::SetCursorPosX(posc.x + sz - 20);
-        ImGui::SetCursorPosY(posc.y);
-        m_pin_out.draw(fw);
 
         float sz_in=0;
         float sz_out=0;
 
-//        float py = ImGui::GetCursorPosY();
-//        for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
-//            sz_in=std::max(sz_in,(*it)->draw(fw,sz));
-//        }
+        if (m_show_full) {
+            float py = ImGui::GetCursorPosY();
+            for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
+                sz_in=std::max(sz_in,(*it)->draw(fw,sz));
+            }
+            float py_in = ImGui::GetCursorPosY();
 
-//        ImGui::SetCursorPosX(posc.x);
-//        ImGui::SetCursorPosY(py);
-//        ImGui::Dummy(ImVec2(0,0));
+            ImGui::SetCursorPosX(posc.x);
+            ImGui::SetCursorPosY(py);
+            ImGui::Dummy(ImVec2(0,0));
 
-//        for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
-//            sz_out=std::max(sz_out,(*it)->draw(fw,sz));
-//        }
+            for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
+                sz_out=std::max(sz_out,(*it)->draw(fw,sz));
+            }
+            ImGui::SetCursorPosY(std::max(py_in,ImGui::GetCursorPosY()));
+        } else {
+            //hidden real pins
+            for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
+                ImGui::SetCursorPosX(posc.x);
+                ImGui::SetCursorPosY(posc.y);
+                ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
+                ImGui::Dummy(ImVec2(24,24));
+                ed::EndPin();
+            }
+            for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
+                ImGui::SetCursorPosX(posc.x + sz - 20);
+                ImGui::SetCursorPosY(posc.y);
+                ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
+                ImGui::Dummy(ImVec2(24,24));
+                ed::EndPin();
+            }
 
-        return sz_in+sz_out;
+            //fake visible pins
+            ImGui::SetCursorPosX(posc.x);
+            ImGui::SetCursorPosY(posc.y);
+            m_pin_in.draw(fw);
+            ImGui::SetCursorPosX(posc.x + sz - 20);
+            ImGui::SetCursorPosY(posc.y);
+            m_pin_out.draw(fw);
+        }
+
+        return std::max(sz_in+sz_out,name_size+40);
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
@@ -119,7 +132,7 @@ public:
     }
 
     virtual const char * getName() {
-        return "GroupConnectablePin";
+        return m_name;
     }
 
     const std::type_info& getTypeInfo() const {
@@ -140,11 +153,14 @@ public:
     }
 
 private:
+    const char * m_name;
     GroupPinIn m_pin_in;
     GroupPinOut m_pin_out;
+    bool m_show_full;
 
     std::set<NodePinGui*> m_input_pins;
     std::set<NodePinGui*> m_output_pins;
+
 };
 
 class GroupNodeGui : public BaseNodeGui {
@@ -274,9 +290,9 @@ public:
         if (pos[1]<g_pos.y) return NULL;
         if (pos[1]>g_pos.y+g_sz.y) return NULL;
 
-        auto & c = getChilds();
-        for (auto it=c.cbegin();it!=c.cend();it++) {
-            if (GroupNodeGui * g = dynamic_cast<GroupNodeGui*>(*it)) {
+//        auto & c = getChilds();
+        for (auto it=m_global_pin.cbegin();it!=m_global_pin.cend();it++) {
+            if (GroupNodeGui * g = dynamic_cast<GroupNodeGui*>(it->first)) {
                 auto res = g->can_group(cid,id,fw);
                 if (res) return res;
             }
@@ -291,19 +307,38 @@ public:
 
     inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
 
-    std::set<BaseNodeGui*> & getChilds() { return m_childs; }
-
-    void setGroup(const std::set<BaseNodeGui*> selectedNodes) {
-        for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
-            (*it)->setGroup(getGroupId());
-        }
-    }
+//    std::set<BaseNodeGui*> & getChilds() { return m_childs; }
 
     void getPins(std::set<NodePinGui *> &pins) override;
 
+    void setGroup(const std::set<BaseNodeGui*> selectedNodes) {
+        for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
+            BaseNodeGui* gui = (*it);
+
+            if (m_global_pin.find(gui) == m_global_pin.cend()) {
+                // construit l'objet directement
+                m_global_pin.emplace(std::piecewise_construct,
+                                     std::forward_as_tuple(gui),
+                                     std::forward_as_tuple(gui->getName()));
+
+//                m_global_pin[gui] = std::move(GroupNodePinGui(gui->getName()));
+                gui->p_group.setValue(getGroupId());
+            }
+        }
+    }
+
+    bool hasChild(BaseNodeGui * gui) {
+        return gui->p_group.getValue() == getGroupId();
+    }
+
+    void ungroup(BaseNodeGui * gui) {
+        gui->p_group.setValue(0);
+        m_global_pin.erase(gui);
+    }
+
 private:
     ed::NodeId m_ID;
-    std::set<BaseNodeGui*> m_childs;
+//    std::set<BaseNodeGui*> m_childs;
     std::map<BaseNodeGui*,GroupNodePinGui> m_global_pin;
 //    std::map<BaseNodeGui*,GroupPinOut> m_pin_out;
 

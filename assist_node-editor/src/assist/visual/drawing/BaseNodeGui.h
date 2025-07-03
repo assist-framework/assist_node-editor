@@ -49,13 +49,14 @@ struct ContextParam {
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
+    friend class GroupNodeGui;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
     Params<std::string> p_tag;
-    Params<size_t> p_group;
+
 
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
@@ -198,9 +199,11 @@ public:
 
     size_t getGroup() { return p_group.getValue() ; }
 
-    void setGroup(size_t g) { p_group.setValue(g); }
+//    void setGroup(size_t g) { p_group.setValue(g); }
 
 protected:
+    Params<size_t> p_group;
+
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
     std::set<core::BaseConnectable*> m_export;
