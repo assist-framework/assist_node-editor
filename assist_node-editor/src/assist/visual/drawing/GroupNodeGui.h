@@ -17,14 +17,106 @@ inline bool operator<(const ax::NodeEditor::NodeId& a, const ax::NodeEditor::Nod
 
 namespace assist::visual {
 
-
-class GroupConnectablePin : public ConnectablePin {
+class GroupPinIn : public GuiPinData {
 public:
-    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType type)  {
-        return core::BaseConnectable::WPtr();
+
+    GroupPinIn(ConnectablePin * c)
+    : GuiPinData(c) {}
+
+    void draw(NodeView * /*fw*/, bool callBack = true, int alpha = 255) override {
+        ed::BeginPin(m_ID, ed::PinKind::Input);
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
+
+        const int s_PinIconSize = 24;
+        ImColor color(255,0,255,255);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+
+        ed::EndPin();
     }
 
-    virtual void getLinks(std::vector<LinkGui*> & links) {}
+    PinType type() override { return INPUT; }
+};
+
+class GroupPinOut : public GuiPinData {
+public:
+
+    GroupPinOut(ConnectablePin * c)
+    : GuiPinData(c) {}
+
+    void draw(NodeView * /*fw*/, bool callBack = true, int alpha = 255) override {
+        ed::BeginPin(m_ID, ed::PinKind::Output);
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
+
+        const int s_PinIconSize = 24;
+        ImColor color(255,0,255,255);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+
+        ed::EndPin();
+    }
+
+    PinType type() override { return OUTPUT; }
+};
+
+class GroupNodePinGui : public NodePinGui {
+public:
+
+    GroupNodePinGui()
+    : m_pin_in(this)
+    , m_pin_out(this) {}
+
+    float draw(NodeView * fw,unsigned sz) override {
+        auto posc = ImGui::GetCursorPos();
+
+        //hidden real pins
+        for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
+            ImGui::SetCursorPosX(posc.x);
+            ImGui::SetCursorPosY(posc.y);
+            ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
+            ImGui::Dummy(ImVec2(24,24));
+            ed::EndPin();
+        }
+        for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
+            ImGui::SetCursorPosX(posc.x + sz - 20);
+            ImGui::SetCursorPosY(posc.y);
+            ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
+            ImGui::Dummy(ImVec2(24,24));
+            ed::EndPin();
+        }
+
+        //fake visible pins
+        ImGui::SetCursorPosX(posc.x);
+        ImGui::SetCursorPosY(posc.y);
+        m_pin_in.draw(fw);
+        ImGui::SetCursorPosX(posc.x + sz - 20);
+        ImGui::SetCursorPosY(posc.y);
+        m_pin_out.draw(fw);
+
+        float sz_in=0;
+        float sz_out=0;
+
+//        float py = ImGui::GetCursorPosY();
+//        for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
+//            sz_in=std::max(sz_in,(*it)->draw(fw,sz));
+//        }
+
+//        ImGui::SetCursorPosX(posc.x);
+//        ImGui::SetCursorPosY(py);
+//        ImGui::Dummy(ImVec2(0,0));
+
+//        for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
+//            sz_out=std::max(sz_out,(*it)->draw(fw,sz));
+//        }
+
+        return sz_in+sz_out;
+    }
+
+    GuiPinData * getPinDataIn() override { return &m_pin_in; }
+
+    GuiPinData * getPinDataOut() override { return &m_pin_out; }
+
+    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/)  {
+        return core::BaseConnectable::WPtr();
+    }
 
     virtual const char * getName() {
         return "GroupConnectablePin";
@@ -33,30 +125,27 @@ public:
     const std::type_info& getTypeInfo() const {
         return typeid(*this);
     }
-};
 
-class GroupPin : public GuiPinData {
-public:
-
-    GroupPin(GroupConnectablePin * p)
-    : GuiPinData(p) {}
-
-    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override {
-        ed::PinId pin_id(this);
-        ed::BeginPin(pin_id, ed::PinKind::Input);
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
-
-        const int s_PinIconSize = 24;
-        ImColor color(255,0,255,255);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
-
-        ed::EndPin();
-        ImGui::SameLine();
+    void clear_pins() {
+        m_input_pins.clear();
+        m_output_pins.clear();
     }
 
-    PinType type() override { return INPUT; }
-};
+    void addPinInput(NodePinGui* p) {
+        m_input_pins.insert(p);
+    }
 
+    void addPinOut(NodePinGui*p) {
+        m_output_pins.insert(p);
+    }
+
+private:
+    GroupPinIn m_pin_in;
+    GroupPinOut m_pin_out;
+
+    std::set<NodePinGui*> m_input_pins;
+    std::set<NodePinGui*> m_output_pins;
+};
 
 class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
@@ -104,7 +193,6 @@ public:
     : p_name(initParams(&p_name,std::string("group"),"name",""))
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_ID(this)
-    , m_pin(&m_group_pin)
     {}
 
     virtual ~GroupNodeGui() { }
@@ -216,13 +304,13 @@ public:
 private:
     ed::NodeId m_ID;
     std::set<BaseNodeGui*> m_childs;
-    GroupConnectablePin m_group_pin;
-    GroupPin m_pin;
+    std::map<BaseNodeGui*,GroupNodePinGui> m_global_pin;
+//    std::map<BaseNodeGui*,GroupPinOut> m_pin_out;
 
 protected:
 
     //Pin IN
-    void find_pins(NodeView * fw, std::set<GuiPinData*>  & rendered_in, std::set<GuiPinData*>  & rendered_out, const std::set<NodePinGui *> &pin_in_nodes);
+    void find_pins(const std::vector<LinkGui* > & links, std::set<GuiPinData*>  & rendered_in, std::set<GuiPinData*>  & rendered_out, const std::set<NodePinGui *> &pin_in_nodes);
 
 };
 

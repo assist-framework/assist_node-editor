@@ -497,7 +497,17 @@ public:
 
             gui->update_links();
             gui->getLinks(m_links);
-        }        
+        }
+
+        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto gui = (*it);
+            if (gui==NULL) continue;
+
+            gui->update_links();
+            gui->getLinks(m_links);
+        }
+
     }
 
     inline void showNodes() {
@@ -559,25 +569,25 @@ public:
         m_menu.preDraw(this);
 
         auto posNow = ImGui::GetCursorPos();
-        if (m_show_widget)
-            showWidgets(posNow.y - posTab.y);
+        if (m_show_widget) showWidgets(posNow.y - posTab.y);
+
+        ImGui::SetCursorPos(posNow);
 
 //        ImGui::Text("Node View");
-        if (width<MINIMUM_SPLITTER_WIDTH) {
-            if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
-                width = 200;
-            }
-        } else {
-            if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
-                width = 0;
-            }
-        }
+//            if (width<MINIMUM_SPLITTER_WIDTH) {
+//                if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
+//                    width = 200;
+//                }
+//            } else {
+//                if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
+//                    width = 0;
+//                }
+//            }
 //        ImGui::SameLine();
 //        ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
 //                                   d_viewLocation.getValue().Min.y,
 //                                   d_viewLocation.getValue().Max.x,
 //                                   d_viewLocation.getValue().Max.y);
-        ImGui::SetCursorPos(posNow);
 
         handleViewResetPosition();
         ed::Begin("Node editor");
@@ -702,12 +712,12 @@ public:
     void do_group_or_ungroup(std::set<BaseNodeGui*> nodegui_to_group) {
         if (m_grouping_group) {
             m_grouping_group->setGroup(nodegui_to_group);
-            m_grouping_group=NULL;
         } else {
             for (auto it = nodegui_to_group.cbegin();it!=nodegui_to_group.cend();it++) {
                 (*it)->setGroup(0);
             }
         }
+        m_grouping_group=NULL;
     }
 
     bool & get_show_flow() { return m_show_flow; }
