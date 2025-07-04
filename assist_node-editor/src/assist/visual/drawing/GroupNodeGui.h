@@ -23,18 +23,73 @@ public:
     GroupPinIn(ConnectablePin * c)
     : GuiPinData(c) {}
 
-    void draw(NodeView * /*fw*/, bool callBack = true, int alpha = 255) override {
+    void draw(NodeView * /*fw*/, bool /*callBack*/ = true, int alpha = 255) override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
 
         const int s_PinIconSize = 24;
-        ImColor color(255,0,255,255);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+        ImColor color(255,0,255,alpha);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, m_hide_all, color, ImColor(32, 32, 32, 255));
 
         ed::EndPin();
     }
 
+    float draw_child_pins(NodeView * fw,float x,float y,float sz) {
+        if (m_hide_all) {
+            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+                ImGui::SetCursorPosX(x+10);
+                ImGui::SetCursorPosY(y);
+
+                ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
+                ImGui::Dummy(ImVec2(0,24));
+                ed::EndPin();
+            }
+            return 0.0;
+        } else {
+            float sz_in=0;
+            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+                float name_size = ImGui::CalcTextSize((*it)->getName()).x;
+
+                ImGui::SetCursorPosX(x);
+                (*it)->getPinDataIn()->draw(fw);
+                ImGui::SameLine();
+                ImGui::Text("%s",(*it)->getName());
+
+                sz_in=std::max(sz_in,name_size+40);
+            }
+            return sz_in;
+        }
+    }
+
+    virtual void menuAction(NodeView * ) override {
+         if (ImGui::BeginPopup("Pin Menu")) {
+             if (m_hide_all) {
+                 if (ImGui::Button("Hide")) m_hide_all = false;
+             } else {
+                 if (ImGui::Button("Show")) m_hide_all = true;
+             }
+
+             ImGui::EndPopup();
+         }
+    }
+
+    void clear_pins() {
+        m_pins.clear();
+    }
+
+    void insert(NodePinGui* p) {
+        m_pins.insert(p);
+    }
+
+    bool empty() const {
+        return m_pins.empty();
+    }
+
     PinType type() override { return INPUT; }
+
+private:
+    std::set<NodePinGui*> m_pins;
+    bool m_hide_all;
 };
 
 class GroupPinOut : public GuiPinData {
@@ -43,84 +98,115 @@ public:
     GroupPinOut(ConnectablePin * c)
     : GuiPinData(c) {}
 
-    void draw(NodeView * /*fw*/, bool callBack = true, int alpha = 255) override {
+    void draw(NodeView * /*fw*/, bool /*callBack*/ = true, int alpha = 255) override {
         ed::BeginPin(m_ID, ed::PinKind::Output);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
 
         const int s_PinIconSize = 24;
-        ImColor color(255,0,255,255);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, 255));
+        ImColor color(255,0,255,alpha);
+        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, m_hide_all, color, ImColor(32, 32, 32, 255));
 
         ed::EndPin();
+
+    }
+
+    float draw_child_pins(NodeView * fw,float x,float y,float sz) {
+        if (m_hide_all) {
+            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+                ImGui::SetCursorPosX(x+sz-20);
+                ImGui::SetCursorPosY(y);
+                ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
+                ImGui::Dummy(ImVec2(0,24));
+                ed::EndPin();
+            }
+            return 0.0;
+        } else {
+            float sz_out=0;
+            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+                float name_size = ImGui::CalcTextSize((*it)->getName()).x;
+
+                ImGui::SetCursorPosX(x+sz-name_size-40);
+                ImGui::Text("%s",(*it)->getName());
+                ImGui::SameLine();
+                (*it)->getPinDataOut()->draw(fw);
+
+                sz_out=std::max(sz_out,name_size+40);
+            }
+            return sz_out;
+        }
+    }
+
+    virtual void menuAction(NodeView * ) override {
+         if (ImGui::BeginPopup("Pin Menu")) {
+
+             if (m_hide_all) {
+                 if (ImGui::Button("Hide")) m_hide_all = false;
+             } else {
+                 if (ImGui::Button("Show")) m_hide_all = true;
+             }
+
+             ImGui::EndPopup();
+         }
+    }
+
+    void clear_pins() {
+        m_pins.clear();
+    }
+
+    void insert(NodePinGui* p) {
+        m_pins.insert(p);
+    }
+
+    bool empty() const {
+        return m_pins.empty();
     }
 
     PinType type() override { return OUTPUT; }
+
+private:
+    std::set<NodePinGui*> m_pins;
+    bool m_hide_all;
 };
 
 class GroupNodePinGui : public NodePinGui {
 public:
 
-    GroupNodePinGui(const char * name)
-    : m_name(name)
+    GroupNodePinGui(const std::string & n)
+    : m_name(n)
     , m_pin_in(this)
-    , m_pin_out(this)
-    , m_show_full(true) {}
+    , m_pin_out(this) {}
 
     float draw(NodeView * fw,unsigned sz) override {
         auto posc = ImGui::GetCursorPos();
 
-        float name_size = ImGui::CalcTextSize(m_name).x;
+        float name_size = ImGui::CalcTextSize(m_name.c_str()).x;
         ImGui::SetCursorPosX(posc.x + (sz - name_size) * 0.5);
         ImGui::SetCursorPosY(posc.y + 5);
-        if (ImGui::Button(m_name)) {
-            m_show_full = !m_show_full;
-        }
+        ImGui::Text("%s",m_name.c_str());
 
-        float sz_in=0;
-        float sz_out=0;
-
-        if (m_show_full) {
-            float py = ImGui::GetCursorPosY();
-            for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
-                sz_in=std::max(sz_in,(*it)->draw(fw,sz));
-            }
-            float py_in = ImGui::GetCursorPosY();
-
-            ImGui::SetCursorPosX(posc.x);
-            ImGui::SetCursorPosY(py);
-            ImGui::Dummy(ImVec2(0,0));
-
-            for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
-                sz_out=std::max(sz_out,(*it)->draw(fw,sz));
-            }
-            ImGui::SetCursorPosY(std::max(py_in,ImGui::GetCursorPosY()));
-        } else {
-            //hidden real pins
-            for (auto it=m_input_pins.cbegin();it!=m_input_pins.cend();it++) {
-                ImGui::SetCursorPosX(posc.x);
-                ImGui::SetCursorPosY(posc.y);
-                ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
-                ImGui::Dummy(ImVec2(24,24));
-                ed::EndPin();
-            }
-            for (auto it=m_output_pins.cbegin();it!=m_output_pins.cend();it++) {
-                ImGui::SetCursorPosX(posc.x + sz - 20);
-                ImGui::SetCursorPosY(posc.y);
-                ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
-                ImGui::Dummy(ImVec2(24,24));
-                ed::EndPin();
-            }
-
-            //fake visible pins
+        //fake visible pins
+        float sz_in = 0.0;
+        if (!m_pin_in.empty()) {
             ImGui::SetCursorPosX(posc.x);
             ImGui::SetCursorPosY(posc.y);
             m_pin_in.draw(fw);
-            ImGui::SetCursorPosX(posc.x + sz - 20);
+            sz_in = m_pin_in.draw_child_pins(fw,posc.x,posc.y,sz);
+        }
+        float py_in = ImGui::GetCursorPosY();
+
+        float sz_out = 0.0;
+        if (!m_pin_out.empty()) {
+            ImGui::SetCursorPosX(posc.x + sz - 30);
             ImGui::SetCursorPosY(posc.y);
             m_pin_out.draw(fw);
+            sz_out = m_pin_out.draw_child_pins(fw,posc.x,posc.y,sz);
         }
+        float py_out = ImGui::GetCursorPosY();
 
-        return std::max(sz_in+sz_out,name_size+40);
+        ImGui::SetCursorPosY(std::max(py_in,py_out));
+        ImGui::Dummy(ImVec2(0,0));
+
+        return std::max(sz_in+sz_out,name_size+60);
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
@@ -131,73 +217,45 @@ public:
         return core::BaseConnectable::WPtr();
     }
 
-    virtual const char * getName() {
-        return m_name;
-    }
-
     const std::type_info& getTypeInfo() const {
         return typeid(*this);
     }
 
     void clear_pins() {
-        m_input_pins.clear();
-        m_output_pins.clear();
+        m_pin_in.clear_pins();
+        m_pin_out.clear_pins();
     }
 
     void addPinInput(NodePinGui* p) {
-        m_input_pins.insert(p);
+        m_pin_in.insert(p);
     }
 
     void addPinOut(NodePinGui*p) {
-        m_output_pins.insert(p);
+        m_pin_out.insert(p);
+    }
+
+    bool empty() const {
+        return m_pin_in.empty() && m_pin_out.empty();
+    }
+
+    const char * getName() override {
+        return m_name.c_str();
+    }
+
+    void setName(const std::string & n) {
+        m_name = n;
     }
 
 private:
-    const char * m_name;
+    std::string m_name;
     GroupPinIn m_pin_in;
     GroupPinOut m_pin_out;
-    bool m_show_full;
-
-    std::set<NodePinGui*> m_input_pins;
-    std::set<NodePinGui*> m_output_pins;
-
 };
 
 class GroupNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
 
 public:
-
-    // class GroupNodePin : public NodePinGui {
-    // public:
-    //     GroupNodePin(GroupNodeGui * node)
-    //     : m_node(node) {}
-
-    //     const char * getName() override { return m_node->getName(); }
-
-    //     float draw(NodeView * /*fw*/,unsigned /*size*/) override {
-    //         ed::BeginPin(getId(), ed::PinKind::Input);
-    //         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
-
-    //         const int s_PinIconSize = 24;
-    //         ImColor color = type_to_color(m_info,alpha);
-    //         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, callBack, color, ImColor(32, 32, 32, alpha));
-
-    //         ed::EndPin();
-    //         return 0.0;
-    //     }
-
-    //     core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return core::BaseConnectable::WPtr(); }
-
-    //     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
-
-    //     GuiPinData * getPinDataIn() override { return NULL; }
-
-    //     GuiPinData * getPinDataOut() override { return NULL; }
-
-    // private:
-    //     GroupNodeGui * m_node;
-    // };
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;

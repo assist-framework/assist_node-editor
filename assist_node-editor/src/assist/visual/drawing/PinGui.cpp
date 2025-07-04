@@ -226,6 +226,9 @@ void LinkGui::draw_link(NodeView * fw) {
     auto in = fw->getNodeEditor()->FindPin(p_in_id->getId());
     auto out = fw->getNodeEditor()->FindPin(p_out_id->getId());
 
+    if (in == NULL) return;
+    if (out == NULL) return;
+
     ImVec2 m_Start = in->m_Bounds.Min;
     ImVec2 m_End   = out->m_Bounds.Min;
 

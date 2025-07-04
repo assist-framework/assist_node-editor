@@ -102,16 +102,30 @@ public:
         auto c = m_owner->getBaseConnectable(type()).lock();
         if (c==NULL) return;
 
-        auto widget = c->internalData().get<BaseWidget>();
-        if (widget==NULL) {
-            widget = visual::WidgetFactory::getFactory()->create(c);
-            if (widget != NULL) {
-                c->internalData().set<BaseWidget>(widget);
+        if (ImGui::BeginPopup("Pin Menu")) {
+            ImGui::Text("%s",m_owner->getName());
+            ImGui::Separator();
+
+            auto widget = c->internalData().get<BaseWidget>();
+            if (widget==NULL) {
+                widget = visual::WidgetFactory::getFactory()->create(c);
+                if (widget != NULL) {
+                    c->internalData().set<BaseWidget>(widget);
+                    widget->draw_widget(0,0);
+                }
+            } else {
                 widget->draw_widget(0,0);
             }
-        } else {
-            widget->draw_widget(0,0);
+
+
+        //     ActionMenuFactory::draw_as_tree(pin);
+
+            ImGui::EndPopup();
         }
+
+
+
+
 
         // if (ImGui::BeginPopup("Pin Menu")) {
         // ImGui::Text("%s",c->getName().c_str());
@@ -345,6 +359,10 @@ public :
     virtual GuiPinData * getPinDataIn() = 0;
 
     virtual GuiPinData * getPinDataOut() = 0;
+
+    const std::map<core::BaseConnectable*, LinkGui::SPtr > & getInputLinks() { return m_internal_link_in; }
+
+    const std::map<core::BaseConnectable*, LinkGui::SPtr > & getOutputLinks() { return m_internal_link_out; }
 
 private:
     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;

@@ -395,17 +395,6 @@ public:
         ed::Resume();
     }
 
-    inline bool isConnected(GuiPinData * pin) {
-        auto & links = m_links;
-        for (unsigned i=0;i<links.size();i++) {
-            if (links[i]->getPinIn().lock()->getPinDataIn() == pin) return true;
-//            if (links[i]->getPinIn().lock()->getPinDataOut() == pin) return true;
-//            if (links[i]->getPinOut().lock()->getPinDataIn() == pin) return true;
-            if (links[i]->getPinOut().lock()->getPinDataOut() == pin) return true;
-        }
-        return false;
-    }
-
     void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
 
@@ -445,26 +434,11 @@ public:
 
         GuiPinData * pin_gui = m_contextPinId.AsPointer<GuiPinData>();
         if (pin_gui == NULL) return;
-
-
-        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable(pin_gui->type()).lock();
-        if (pin == NULL) return;
-
-        ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            ImGui::Text("%s",pin->getName());
-            ImGui::Separator();
-
-            pin_gui->menuAction(this);
-
-        //     ActionMenuFactory::draw_as_tree(pin);
-
-            ImGui::EndPopup();
-        }
-
+        ed::Suspend();
+        pin_gui->menuAction(this);
         ImGui::PopStyleVar();
+
         ed::Resume();
     }
 
