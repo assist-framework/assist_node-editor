@@ -39,6 +39,14 @@ public:
 
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
 
+    const GroupNodeGui::SPtr & getGroup(BaseNodeGui * gui) {
+        for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
+            if ((*it)->hasChild(gui)) return *it;
+        }
+        return NULL;
+    }
+
+
     void deleteGroup(GroupNodeGui * g) {
         for (auto it=m_groups.begin();it!=m_groups.end();it++) {
             if ((*it).get() == g) {

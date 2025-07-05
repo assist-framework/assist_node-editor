@@ -395,24 +395,14 @@ public:
         ed::Resume();
     }
 
-    inline bool isConnected(GuiPinData * pin) {
-        auto & links = m_links;
-        for (unsigned i=0;i<links.size();i++) {
-            if (links[i]->getPinIn().lock()->getPinDataIn() == pin) return true;
-//            if (links[i]->getPinIn().lock()->getPinDataOut() == pin) return true;
-//            if (links[i]->getPinOut().lock()->getPinDataIn() == pin) return true;
-            if (links[i]->getPinOut().lock()->getPinDataOut() == pin) return true;
-        }
-        return false;
-    }
-
     void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
-
         NodeActionGui * actiongui = nodeid.AsPointer<NodeActionGui>();
-        if (!actiongui) return;
+        if (actiongui) actiongui->doubleClickAction(this);
 
-        actiongui->doubleClickAction(this);
+        auto pinid = ed::GetDoubleClickedPin();
+        GuiPinData * puigui = pinid.AsPointer<GuiPinData>();
+        if (puigui) puigui->doubleClickAction(this);
     }
 
     void actionNodeMenu(MainWindow * /*mw*/) {
@@ -445,26 +435,11 @@ public:
 
         GuiPinData * pin_gui = m_contextPinId.AsPointer<GuiPinData>();
         if (pin_gui == NULL) return;
-
-
-        core::BaseConnectable::SPtr pin = pin_gui->getOwner()->getBaseConnectable(pin_gui->type()).lock();
-        if (pin == NULL) return;
-
-        ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            ImGui::Text("%s",pin->getName());
-            ImGui::Separator();
-
-            pin_gui->menuAction(this);
-
-        //     ActionMenuFactory::draw_as_tree(pin);
-
-            ImGui::EndPopup();
-        }
-
+        ed::Suspend();
+        pin_gui->menuAction(this);
         ImGui::PopStyleVar();
+
         ed::Resume();
     }
 
@@ -497,7 +472,17 @@ public:
 
             gui->update_links();
             gui->getLinks(m_links);
-        }        
+        }
+
+        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto gui = (*it);
+            if (gui==NULL) continue;
+
+            gui->update_links();
+            gui->getLinks(m_links);
+        }
+
     }
 
     inline void showNodes() {
@@ -559,25 +544,25 @@ public:
         m_menu.preDraw(this);
 
         auto posNow = ImGui::GetCursorPos();
-        if (m_show_widget)
-            showWidgets(posNow.y - posTab.y);
+        if (m_show_widget) showWidgets(posNow.y - posTab.y);
+
+        ImGui::SetCursorPos(posNow);
 
 //        ImGui::Text("Node View");
-        if (width<MINIMUM_SPLITTER_WIDTH) {
-            if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
-                width = 200;
-            }
-        } else {
-            if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
-                width = 0;
-            }
-        }
+//            if (width<MINIMUM_SPLITTER_WIDTH) {
+//                if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
+//                    width = 200;
+//                }
+//            } else {
+//                if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
+//                    width = 0;
+//                }
+//            }
 //        ImGui::SameLine();
 //        ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
 //                                   d_viewLocation.getValue().Min.y,
 //                                   d_viewLocation.getValue().Max.x,
 //                                   d_viewLocation.getValue().Max.y);
-        ImGui::SetCursorPos(posNow);
 
         handleViewResetPosition();
         ed::Begin("Node editor");
@@ -702,12 +687,13 @@ public:
     void do_group_or_ungroup(std::set<BaseNodeGui*> nodegui_to_group) {
         if (m_grouping_group) {
             m_grouping_group->setGroup(nodegui_to_group);
-            m_grouping_group=NULL;
         } else {
             for (auto it = nodegui_to_group.cbegin();it!=nodegui_to_group.cend();it++) {
-                (*it)->setGroup(0);
+                auto g = NodeEditor::getContext()->getGroup(*it);
+                if (g) g->ungroup(*it);
             }
         }
+        m_grouping_group=NULL;
     }
 
     bool & get_show_flow() { return m_show_flow; }

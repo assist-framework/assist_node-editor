@@ -52,6 +52,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         std::stringstream msg;
 
         core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable(pin->type()).lock();
+        if (! data) return;
 
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
         if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data))
@@ -224,6 +225,9 @@ void LinkGui::draw_link(NodeView * fw) {
 
     auto in = fw->getNodeEditor()->FindPin(p_in_id->getId());
     auto out = fw->getNodeEditor()->FindPin(p_out_id->getId());
+
+    if (in == NULL) return;
+    if (out == NULL) return;
 
     ImVec2 m_Start = in->m_Bounds.Min;
     ImVec2 m_End   = out->m_Bounds.Min;
