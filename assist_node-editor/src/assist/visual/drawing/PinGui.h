@@ -63,9 +63,7 @@ public:
     , m_info(owner->getTypeInfo())
     {}
 
-    virtual ~GuiPinData() {
-        // ed::de
-    }
+    virtual ~GuiPinData() {}
 
     inline ed::PinId getId() const { return m_ID; }
 
@@ -122,11 +120,6 @@ public:
 
             ImGui::EndPopup();
         }
-
-
-
-
-
         // if (ImGui::BeginPopup("Pin Menu")) {
         // ImGui::Text("%s",c->getName().c_str());
         // ImGui::Separator();
@@ -136,6 +129,8 @@ public:
             // ImGui::EndPopup();
         // }
     }
+
+    virtual void doubleClickAction(NodeView * ) {}
 
 protected:
     ed::PinId m_ID;

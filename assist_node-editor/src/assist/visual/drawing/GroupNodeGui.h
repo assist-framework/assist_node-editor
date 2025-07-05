@@ -34,16 +34,18 @@ public:
         ed::EndPin();
     }
 
-    float draw_child_pins(NodeView * fw,float x,float y,float sz) {
+    float draw_child_pins(NodeView * fw,float x,float y,float /*sz*/) {
         if (m_hide_all) {
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
                 ImGui::SetCursorPosX(x+10);
-                ImGui::SetCursorPosY(y);
+                ImGui::SetCursorPosY(y+12);
 
                 ed::BeginPin((*it)->getPinDataIn()->getId(), ed::PinKind::Input);
-                ImGui::Dummy(ImVec2(0,24));
+                ImGui::Dummy(ImVec2(1,1));
                 ed::EndPin();
             }
+            ImGui::SetCursorPosY(y);
+            ImGui::Dummy(ImVec2(0,24));
             return 0.0;
         } else {
             float sz_in=0;
@@ -64,9 +66,15 @@ public:
     virtual void menuAction(NodeView * ) override {
          if (ImGui::BeginPopup("Pin Menu")) {
              if (m_hide_all) {
-                 if (ImGui::Button("Hide")) m_hide_all = false;
+                 if (ImGui::Button("Hide")) {
+                     m_hide_all = false;
+                     ImGui::CloseCurrentPopup();
+                 }
              } else {
-                 if (ImGui::Button("Show")) m_hide_all = true;
+                 if (ImGui::Button("Show")) {
+                     m_hide_all = true;
+                     ImGui::CloseCurrentPopup();
+                 }
              }
 
              ImGui::EndPopup();
@@ -86,6 +94,10 @@ public:
     }
 
     PinType type() override { return INPUT; }
+
+    void doubleClickAction(NodeView * ) override {
+        m_hide_all = !m_hide_all;
+    }
 
 private:
     std::set<NodePinGui*> m_pins;
@@ -114,11 +126,13 @@ public:
         if (m_hide_all) {
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
                 ImGui::SetCursorPosX(x+sz-20);
-                ImGui::SetCursorPosY(y);
+                ImGui::SetCursorPosY(y+12);
                 ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
-                ImGui::Dummy(ImVec2(0,24));
+                ImGui::Dummy(ImVec2(1,1));
                 ed::EndPin();
             }
+            ImGui::SetCursorPosY(y);
+            ImGui::Dummy(ImVec2(0,24));
             return 0.0;
         } else {
             float sz_out=0;
@@ -163,6 +177,10 @@ public:
 
     PinType type() override { return OUTPUT; }
 
+    void doubleClickAction(NodeView * ) override {
+        m_hide_all = !m_hide_all;
+    }
+
 private:
     std::set<NodePinGui*> m_pins;
     bool m_hide_all;
@@ -206,18 +224,18 @@ public:
         ImGui::SetCursorPosY(std::max(py_in,py_out));
         ImGui::Dummy(ImVec2(0,0));
 
-        return std::max(sz_in+sz_out,name_size+60);
+        return std::max(sz_in+sz_out,name_size+55);
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
-    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/)  {
+    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
         return core::BaseConnectable::WPtr();
     }
 
-    const std::type_info& getTypeInfo() const {
+    const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
 
@@ -275,7 +293,7 @@ public:
 
     Vec4f getColor(NodeView * fw);
 
-    float drawHeader(float size);
+    float drawHeader(float size) override;
 
     void drawPins(NodeView * fw,float sz);
 

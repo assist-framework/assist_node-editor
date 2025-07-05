@@ -397,11 +397,12 @@ public:
 
     void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
-
         NodeActionGui * actiongui = nodeid.AsPointer<NodeActionGui>();
-        if (!actiongui) return;
+        if (actiongui) actiongui->doubleClickAction(this);
 
-        actiongui->doubleClickAction(this);
+        auto pinid = ed::GetDoubleClickedPin();
+        GuiPinData * puigui = pinid.AsPointer<GuiPinData>();
+        if (puigui) puigui->doubleClickAction(this);
     }
 
     void actionNodeMenu(MainWindow * /*mw*/) {
