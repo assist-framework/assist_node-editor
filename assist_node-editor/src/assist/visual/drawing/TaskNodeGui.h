@@ -18,7 +18,7 @@ public:
 
     // virtual ~NodeTaskGui() { }
 
-    float drawHeader(float size);
+    float drawHeader(float size) override;
 
     void drawPins(NodeView * fw);
 
@@ -26,7 +26,7 @@ public:
 
     void update_links() override;
 
-    void getLinks(std::vector<LinkGui*> & ) override;
+    void draw_links(NodeView * fw) override;
 
     void dragAction(NodeView * /*fw*/) override;
 
@@ -125,20 +125,27 @@ public:
 
     core::TaskNode::WPtr getTask() { return m_node; }
 
-    void getPins(std::set<NodePinGui *> &pins) override {
+    float drawGroupedPins(NodeView * fw, double sz_x) override {
         auto connectable_node = m_node.lock();
-        if (!connectable_node) return;
+        if (!connectable_node) return 0.0;
 
+        m_external_pins.clear_pins();
         for (auto c = connectable_node->getConnectableIterator();! c->end();c->next()) {
             auto gui_pin = c->get()->internalData().get<NodePinGui>();
-            if (gui_pin) pins.insert(gui_pin.get());
+            if (! gui_pin) continue;
+
+            if (gui_pin->getInputLinks().size()) m_external_pins.addPinInput(gui_pin.get());
+            if (gui_pin->getOutputLinks().size()) m_external_pins.addPinOut(gui_pin.get());
         }
+
+        return m_external_pins.draw(fw,connectable_node->getName(),sz_x);
     }
 
 private:
     core::TaskNode::WPtr m_node;
     core::LocalTask * m_task_hovered;
     ResizeAreaGui<NodeTaskGui> m_resize;
+    GroupNodePinGui m_external_pins;
 
 protected:
     NodeTaskGui(core::TaskNode::WPtr node)

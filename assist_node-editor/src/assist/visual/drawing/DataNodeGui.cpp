@@ -300,12 +300,12 @@ BaseWidget::SPtr DataNodeGui::getWidget() {
     return widget;
 }
 
-void DataNodeGui::getLinks(std::vector<LinkGui*> & c) {
+void DataNodeGui::draw_links(NodeView *fw) {
     auto node = m_data.lock();
     if (!node) return;
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
-    pin_data_connection->getLinks(c);
+    pin_data_connection->draw_links(fw);
 }
 
 

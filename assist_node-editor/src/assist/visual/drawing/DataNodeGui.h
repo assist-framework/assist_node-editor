@@ -66,7 +66,7 @@ public:
 
     void update_links() override;
 
-    void getLinks(std::vector<LinkGui*> & ) override;
+    void draw_links(NodeView * fw) override;
 
     void dragAction(NodeView * fw) override;
 
@@ -100,12 +100,20 @@ public:
 
     core::BaseDataNode::WPtr getDataNode() { return m_data; }
 
-    void getPins(std::set<NodePinGui *> &pins) override {
-        auto connectable = m_data.lock();
-        if (!connectable) return;
 
-        auto gui_pin = connectable->internalData().get<NodePinGui>();
-        if (gui_pin) pins.insert(gui_pin.get());
+    float drawGroupedPins(NodeView * fw, double sz_x) override {
+        auto connectable = m_data.lock();
+        if (!connectable) return  0.0;
+
+        auto data_link = connectable->internalData().get<NodePinGui>();
+        if (! data_link) return 0.0;
+
+        m_external_pins.clear_pins();
+
+        if (data_link->getInputLinks().size()) m_external_pins.addPinInput(data_link.get());
+        if (data_link->getOutputLinks().size()) m_external_pins.addPinOut(data_link.get());
+
+        return m_external_pins.draw(fw,connectable->getName(),sz_x);
     }
 
 
@@ -149,6 +157,7 @@ private:
     core::BaseDataNode::WPtr m_data;
     ResizeAreaGui<DataNodeGui> m_resize;
     bool m_show_widget;
+    GroupNodePinGui m_external_pins;
 
     DataNodeGui(core::BaseDataNode::SPtr node)
     : m_data(node)

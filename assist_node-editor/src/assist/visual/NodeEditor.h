@@ -39,9 +39,9 @@ public:
 
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
 
-    const GroupNodeGui::SPtr & getGroup(BaseNodeGui * gui) {
+    GroupNodeGui * getGroup(BaseNodeGui * gui) {
         for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
-            if ((*it)->hasChild(gui)) return *it;
+            if ((*it)->hasChild(gui)) return (*it).get();
         }
         return NULL;
     }

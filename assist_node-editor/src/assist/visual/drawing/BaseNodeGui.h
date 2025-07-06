@@ -64,11 +64,13 @@ public:
 
     virtual float drawHeader(float size) = 0;
 
-    virtual void getLinks(std::vector<LinkGui*> & ) = 0;
+    virtual float drawGroupedPins(NodeView * fw, double sz_x) = 0;
 
     virtual void draw(NodeView * fw) = 0;
 
     virtual void update_links() = 0;
+
+    virtual void draw_links(NodeView * fw) = 0;
 
     virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
 
@@ -79,8 +81,6 @@ public:
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
 
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
-
-    virtual void getPins(std::set<NodePinGui *> &pins) = 0;
 
     ed::NodeId getId() const override { return m_ID; }
 
