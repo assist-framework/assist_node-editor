@@ -18,6 +18,8 @@
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
 
+// #define DEBUG_SIZE
+
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
     in >> mx;
@@ -482,6 +484,11 @@ public:
             if (gui->getGroup()) continue;
 
             gui->draw(this);
+#ifdef DEBUG_SIZE
+            auto p = gui->getPosition(getContextId());
+            auto s = gui->getSize(getContextId());
+            ImGui::GetWindowDrawList()->AddRect(ImVec2(p[0],p[1]),ImVec2(p[0],p[1])+ImVec2(s[0],s[1]),ImColor(255, 0, 0, 255),0,0,1);
+#endif
         }
 
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
@@ -493,6 +500,11 @@ public:
             if (gui->getGroup()) continue;
 
             gui->draw(this);
+#ifdef DEBUG_SIZE
+            auto p = gui->getPosition(getContextId());
+            auto s = gui->getSize(getContextId());
+            ImGui::GetWindowDrawList()->AddRect(ImVec2(p[0],p[1]),ImVec2(p[0],p[1])+ImVec2(s[0],s[1]),ImColor(255, 0, 0, 255),0,0,1);
+#endif
         }
 
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped

@@ -121,29 +121,25 @@ public:
 
     inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
 
-    void setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes) {
-        for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
-            BaseNodeGui* gui = (*it);
-            gui->p_group.setValue(getGroupId());
-        }
-        fit_size_to_childs(fw);
-    }
+    void setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes);
 
     bool hasChild(BaseNodeGui * gui) {
         return gui->p_group.getValue() == getGroupId();
     }
 
     void ungroup(NodeView * fw, BaseNodeGui * gui) {
+        m_grouped_childs.erase(gui);
         gui->p_group.setValue(0);
         fit_size_to_childs(fw);
     }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override;
 
-    std::vector<BaseNodeGui *> getChilds();
+    std::set<BaseNodeGui *> getChilds();
 
 private:
     ed::NodeId m_ID;
+    std::set<BaseNodeGui*> m_grouped_childs;
 
 };
 

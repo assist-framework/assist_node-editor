@@ -762,6 +762,10 @@ public:
     }
 
     float draw_child_pins(NodeView * fw,float x,float y,float /*sz*/) {
+        ImGui::SetCursorPosX(x);
+        ImGui::SetCursorPosY(y);
+        draw(fw);
+
         if (m_hide_all) {
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
                 ImGui::SetCursorPosX(x+10);
@@ -851,9 +855,13 @@ public:
     }
 
     float draw_child_pins(NodeView * fw,float x,float y,float sz) {
+        ImGui::SetCursorPosX(x + sz - 40);
+        ImGui::SetCursorPosY(y);
+        draw(fw);
+
         if (m_hide_all) {
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                ImGui::SetCursorPosX(x+sz-20);
+                ImGui::SetCursorPosX(x + sz - 40);
                 ImGui::SetCursorPosY(y+12);
                 ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
                 ImGui::Dummy(ImVec2(1,1));
@@ -867,7 +875,7 @@ public:
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
                 float name_size = ImGui::CalcTextSize((*it)->getName()).x;
 
-                ImGui::SetCursorPosX(x+sz-name_size-40);
+                ImGui::SetCursorPosX(x + sz - name_size - 40);
                 ImGui::Text("%s",(*it)->getName());
                 ImGui::SameLine();
                 (*it)->getPinDataOut()->draw(fw);
@@ -924,11 +932,6 @@ public:
     float draw(NodeView * fw,const char * name,unsigned sz) {
         if (empty()) return 0.0;
 
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(sz, 0),
-            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
         auto posc = ImGui::GetCursorPos();
 
         float name_size = ImGui::CalcTextSize(name).x;
@@ -939,18 +942,12 @@ public:
         //fake visible pins
         float sz_in = 0.0;
         if (!m_pin_in.empty()) {
-            ImGui::SetCursorPosX(posc.x);
-            ImGui::SetCursorPosY(posc.y);
-            m_pin_in.draw(fw);
             sz_in = m_pin_in.draw_child_pins(fw,posc.x,posc.y,sz);
         }
         float py_in = ImGui::GetCursorPosY();
 
         float sz_out = 0.0;
         if (!m_pin_out.empty()) {
-            ImGui::SetCursorPosX(posc.x + sz - 30);
-            ImGui::SetCursorPosY(posc.y);
-            m_pin_out.draw(fw);
             sz_out = m_pin_out.draw_child_pins(fw,posc.x,posc.y,sz);
         }
         float py_out = ImGui::GetCursorPosY();
@@ -958,7 +955,7 @@ public:
         ImGui::SetCursorPosY(std::max(py_in,py_out));
         ImGui::Dummy(ImVec2(0,0));
 
-        return std::max(sz_in+sz_out,name_size+55);
+        return std::max(sz_in+sz_out,name_size+60);
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }

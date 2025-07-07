@@ -141,11 +141,18 @@ public:
         return m_external_pins.draw(fw,connectable_node->getName(),sz_x);
     }
 
+    void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
+
+    void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
+
+    bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
+
 private:
     core::TaskNode::WPtr m_node;
     core::LocalTask * m_task_hovered;
     ResizeAreaGui<NodeTaskGui> m_resize;
     GroupNodePinGui m_external_pins;
+    std::set<core::BaseConnectable*> m_export;
 
 protected:
     NodeTaskGui(core::TaskNode::WPtr node)
@@ -157,7 +164,6 @@ protected:
 
         hide_pin(&task->signal_connection);
         hide_pin(&task->signal_disconnection);
-
     }
 
 

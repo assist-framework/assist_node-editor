@@ -6,6 +6,8 @@
 
 namespace assist::visual {
 
+#define MINIMUM_WIDGET 30
+
 void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     auto data = m_data.lock();
     if (!data) return;
@@ -180,30 +182,32 @@ void DataNodeGui::draw(NodeView * fw) {
     ed::BeginNode(m_ID);
 
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
-    ImVec2 posc = ImGui::GetCursorPos();
-    ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]));
 
-    ImGui::SetCursorPos(posc);
-    m_header_size[0] = drawHeader(node_param.size[0]);
-    m_header_size[1] = ImGui::GetCursorPos().y - posc.y;
+
+    ImVec2 posc = ImGui::GetCursorPos();
+    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
 
     ImGui::SetCursorPos(posc);
     drawPins(fw,node_param.size[0]);
 
+    ImGui::SetCursorPos(posc);
+    m_header_size[0] = drawHeader(node_param.size[0]);
+    m_header_size[1] = ImGui::GetCursorPos().y - posc.y + size_padding_y();
+
+
     if (node_param.size[0]<m_header_size[0]) node_param.size[0] = m_header_size[0];
     if (node_param.size[1]<m_header_size[1]) node_param.size[1] = m_header_size[1];
 
-    double widget_width = node_param.size[0] - 20;
-    double widget_height = node_param.size[1] - m_header_size[1] - 12;
-
-    if (widget_height>10) {
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
-            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    double widget_height = node_param.size[1] - m_header_size[1];
+    if (widget_height) {
+        if (widget_height>=MINIMUM_WIDGET) {
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+        }
     }
 
-    ImGui::Dummy(ImVec2(widget_width,widget_height));
 
     ed::EndNode();
 
@@ -217,7 +221,7 @@ float DataNodeGui::drawHeader(float size) {
     auto data = m_data.lock();
     if (!data) return 0.0;
 
-    ImVec2 posc = ImGui::GetCursorPos();
+    float posc = ImGui::GetCursorPosX();
 
     std::string fullName = data->getClassName();
     if (std::string(data->getTemplateName()).size()) fullName += std::string("<") + data->getTemplateName() + ">";
@@ -227,7 +231,7 @@ float DataNodeGui::drawHeader(float size) {
     double class_template_size = ImGui::CalcTextSize(fullName.c_str()).x;
     double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
-    ImGui::SetCursorPosX(posc.x + (size - name_size) * 0.5);
+    ImGui::SetCursorPosX(posc + (size - 20 - name_size) * 0.5);
     bool save = data->hasFlag(core::BaseDataContainer::NO_SAVE);
     ImColor color;
     if (save) {
@@ -239,24 +243,17 @@ float DataNodeGui::drawHeader(float size) {
 
     //text
     if (size>=(class_template_size + 20)) {
-        ImGui::SetCursorPos(ImVec2(posc.x+ size * 0.5 - class_template_size * 0.5,posc.y + 15));
+        ImGui::SetCursorPosX(posc + (size - 15 - class_template_size) * 0.5);
         ImGui::TextColored(color,"%s",fullName.c_str());
     } else if(size>=(short_template_size + 20)) {
-        ImGui::SetCursorPos(ImVec2(posc.x + size * 0.5 - short_template_size * 0.5, posc.y + 15));
+        ImGui::SetCursorPosX(posc + (size - 15 - short_template_size) * 0.5);
         ImGui::TextColored(color,"%s",(data->getClassName() + std::string("<...>")).c_str());
     } else {
-        ImGui::SetCursorPos(ImVec2(posc.x+ size * 0.5 - 10, posc.y + 15));
+        ImGui::SetCursorPosX(posc + (size - 15 - 15) * 0.5);
         ImGui::TextColored(color,"%s",std::string("...").c_str());
     }
 
-    if (m_export.size()) {
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(size, 0),
-        ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-    }
-
-    return name_size;
+    return name_size + 80;
 }
 
 
@@ -264,22 +261,21 @@ void DataNodeGui::drawPins(NodeView * fw, float size) {
     auto data = m_data.lock();
     if (!data) return;
 
-    bool valid = isLocalValid();
-
     auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(this);
 
-    float px = ImGui::GetCursorPosX();
-    if (pin_data_connection) {
-        if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
-        else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
-        ImGui::SameLine();
-    }
+    if (! pin_data_connection) return;
 
-    if (pin_data_connection) {
-        ImGui::SetCursorPosX(px + size - 20);
-        if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
-        else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
-    }
+    float px = ImGui::GetCursorPosX();
+
+    bool valid = isLocalValid();
+    if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
+    else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
+
+    ImGui::SameLine();
+
+    ImGui::SetCursorPosX(px + size - 24 - size_padding_x());
+    if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
+    else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
 }
 
 void DataNodeGui::dragAction(NodeView * fw) {
@@ -327,13 +323,13 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;
     widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + m_header_size[1] + 16;
+    widget_pos[1] = node_param.position[1] + m_header_size[1];
 
     Vec2d widget_size;
     widget_size[0] = node_param.size[0] + 6;
     widget_size[1] = node_param.size[1] - m_header_size[1];
 
-    if (widget_size[1]<=20) return;
+    if (widget_size[1]<MINIMUM_WIDGET) return;
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(widget_pos[0],

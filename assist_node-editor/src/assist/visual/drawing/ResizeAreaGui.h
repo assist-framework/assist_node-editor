@@ -59,19 +59,20 @@ public:
         }
 
         float RESIZE_PADDING = fw->get_resizePadding();
-        auto size_resize = ed::GetNodeSize(m_node->getId()) + ImVec2(RESIZE_PADDING,RESIZE_PADDING)*2;
-        auto position = ed::GetNodePosition(m_node->getId()) - ImVec2(RESIZE_PADDING,RESIZE_PADDING);
+        auto size_resize = m_node->getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
+        auto position = m_node->getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
         ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
 
         ed::BeginNode(resize_id);
-        ed::SetNodePosition(resize_id, position);
+        ed::SetNodePosition(resize_id, ImVec2(position[0],position[1]));
 
         auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
         builder.m_IsGroup = true;
-        ImGui::Dummy(size_resize);
+        ImGui::Dummy(ImVec2(size_resize[0]-ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
+                            size_resize[1]-ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w));
 //        builder.m_GroupBounds = ImRect(position, position + size_resize);
 //        builder.m_GroupBounds.Floor();
 

@@ -141,6 +141,14 @@ public:
         setPosition(cid,size[0],size[1]);
     }
 
+    inline double size_padding_x() {
+        return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
+    }
+
+    inline double size_padding_y() {
+        return  ed::GetStyle().NodePadding.y + ed::GetStyle().NodePadding.w;
+    }
+
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;
 
@@ -189,12 +197,6 @@ public:
         return it!=m_params.cend();
     }
 
-    void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
-
-    void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
-
-    bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
-
     std::map<std::string,ContextParam> & getContextParams() { return m_params; }
 
     size_t getGroup() { return p_group.getValue() ; }
@@ -206,7 +208,6 @@ protected:
 
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
-    std::set<core::BaseConnectable*> m_export;
 
     Vec2d m_header_size;
 

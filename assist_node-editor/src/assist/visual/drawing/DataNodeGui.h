@@ -116,32 +116,6 @@ public:
         return m_external_pins.draw(fw,connectable->getName(),sz_x);
     }
 
-
-//    void draw_resize(NodeView * fw);
-
-
-//    bool canConnect(bool /*type*/, Connectable * /*c*/) override {
-////        if (c->canHandleConnection())
-////            return c->canConnect(!type, this);
-
-//        return false;
-//    }
-
-//    void connect(bool /*type*/, Connectable * /*c*/) override {
-////        if (c->canHandleConnection())
-////            c->connect(!type, this);
-//    }
-
-//    void disconnect(bool /*type*/, Connectable * /*c*/) override {
-////        if (c->canHandleConnection())
-////            c->disconnect(!type, c);
-//    }
-
-//    const std::type_info & getTypeInfo() const {
-//        if (!m_data.lock()) return typeid(NULL);
-//        return m_data.lock()->getTypeInfo();
-//    }
-
     void renderWidget(int tabs_y,NodeView * fw) override;
 
     core::BaseDataNode::WPtr getData() { return m_data; }

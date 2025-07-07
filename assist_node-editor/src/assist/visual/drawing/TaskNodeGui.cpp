@@ -270,13 +270,15 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
 //    ImGui::Spacing();
     ContextParam & node_param = m_params[fw->getContextId()];
-    ImVec2 size(node_param.size[0],node_param.size[1]);
+    ImVec2 size(node_param.size[0] - size_padding_x(),node_param.size[1]);
 
     ImVec2 posc = ImGui::GetCursorPos();
 
     float sz_in = 0;
     float sz_out = 0;
     float sz_inout = 0;
+
+    double py = ImGui::GetCursorPosY();
 
     ///INOUT
     if (fw->show_data_links()) {
@@ -362,15 +364,14 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPosY(std::max(pos_y_in,pos_y_out));
     ImGui::Dummy(ImVec2(0,0));
 
-    if (fw->show_tasks()) {
+    if (fw->show_tasks() && node->getTasks().size()) {
         ImGui::SetCursorPosX(posc.x);
         ImGui::Dummy(ImVec2(0,0));
 
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
-        ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0] - size_padding_x(), 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
@@ -392,11 +393,11 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
     }
 
-    double sizeX = std::max(sz_in + sz_out + 100, sz_inout + 70);
-    double sizeY = ImGui::GetCursorPosY() - pos_y;
+    double sizeX = std::max(sz_in + sz_out, sz_inout) + 80;
+    double sizeY = ImGui::GetCursorPosY() - py;
 
     m_header_size[0] = std::max(m_header_size[0],sizeX);
-    m_header_size[1] += sizeY;
+    m_header_size[1] += sizeY + size_padding_y();
 }
 
 void NodeTaskGui::update_links() {
@@ -526,19 +527,21 @@ void NodeTaskGui::draw(NodeView * fw) {
 
     ed::BeginNode(m_ID);
 
-
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
     ImVec2 posc = ImGui::GetCursorPos();
-    ImGui::Dummy(ImVec2(node_param.size[0],node_param.size[1]));
+
+    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),
+                        node_param.size[1]-size_padding_y()));
+
     ImGui::SetCursorPos(posc);
 
-    m_header_size[0] = drawHeader(node_param.size[0]);
+    m_header_size[0] = drawHeader(node_param.size[0]-size_padding_x()) + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y;
 
     ImGui::Spacing();
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
     drawPins(fw);
@@ -546,15 +549,13 @@ void NodeTaskGui::draw(NodeView * fw) {
     if (node_param.size[0]<m_header_size[0]) node_param.size[0] = m_header_size[0];
     if (node_param.size[1]<m_header_size[1]) node_param.size[1] = m_header_size[1];
 
-    Vec2d widget_size = Vec2d(m_header_size[0],
-                              node_param.size[1]);
+    double widget_size = node_param.size[1]-m_header_size[1];
 
-    if (getWidget() && widget_size[1]>=20) {
+    if (widget_size>20) {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0], 0),
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-        ImGui::Dummy(ImVec2(widget_size[0],widget_size[1]));
     }
 
     ed::EndNode();
