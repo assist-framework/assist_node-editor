@@ -1,9 +1,11 @@
-#pramga once
+#pragma once
 
-//#include <assist/core/model/Base.h>
-//#include <assist/xml/XMLFactory.h>
+#include <assist/core/model/Base.h>
+#include <assist/xml/XMLFactory.h>
+#include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/xml/core/ParamsContainer.h>
 
-//namespace assist::xml::GroupNodeGui {
+namespace assist::xml {
 
     
 //  //    void saveToXml(TreeElement::SPtr currXmlElem) override {
@@ -35,25 +37,15 @@
 ////        currXmlElem->insertEndChild(baseNodeGui);
 ////    }
 
-////    void loadFromXml(TreeElement::SPtr loadedInternalData) override {
-////        auto & p = m_params[""];
-////        loadedInternalData->getAttribute("position",p.position);
-////        loadedInternalData->getAttribute("size",p.size);
 
-////        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
-////            auto c = loadedInternalData->childs()[i];
-////            if (c->Value() == "Param") {
-////                std::string cid("");
-////                c->getAttribute("context",cid);
-////                auto & param = m_params[cid];
-////                c->getAttribute("position",param.position);
-////                c->getAttribute("size",param.size);
-////            }
-////        }
+bool save(visual::GroupNodeGui * gui, TreeElement::SPtr c) {
 
-////    }
 
-//    void save_pin_export(TreeElement::SPtr e) {
+    save((visual::BaseNodeGui*)gui,c);
+
+    size_t id = *gui->getId().AsPointer<size_t>();
+    c->setAttribute("id",id);
+
 //#ifdef DISABLE_NOGROUP
 //        auto node = getGroup().lock();
 //        if (! node) return;
@@ -84,8 +76,35 @@
 //            }
 //        }
 //#endif
-//    }
-    
-//int res = XMLFactory::add<core::BaseDataContainer>(&save,&load);
+    return true;
+}
 
-//}
+bool load(visual::GroupNodeGui * gui, TreeElement::SPtr parent) {
+    ////        auto & p = m_params[""];
+    ////        loadedInternalData->getAttribute("position",p.position);
+    ////        loadedInternalData->getAttribute("size",p.size);
+
+    ////        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
+    ////            auto c = loadedInternalData->childs()[i];
+    ////            if (c->Value() == "Param") {
+    ////                std::string cid("");
+    ////                c->getAttribute("context",cid);
+    ////                auto & param = m_params[cid];
+    ////                c->getAttribute("position",param.position);
+    ////                c->getAttribute("size",param.size);
+    ////            }
+    ////        }
+
+    size_t id;
+    parent->getAttribute("id",id);
+    gui->setId(id);
+    parent->delAttribute("id");
+
+    load((visual::BaseNodeGui*)gui,parent);
+
+
+
+    return true;
+}
+
+}

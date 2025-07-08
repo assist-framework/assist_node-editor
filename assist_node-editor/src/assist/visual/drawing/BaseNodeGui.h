@@ -31,7 +31,7 @@ public:
 
     virtual void doubleClickAction(NodeView * /*fw*/) = 0;
 
-//    virtual void selectAction(NodeView * /*fw*/) = 0;
+    virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
 
     virtual void drawTreeMenu(NodeView * fw) = 0;
 
@@ -71,8 +71,6 @@ public:
     virtual void update_links() = 0;
 
     virtual void draw_links(NodeView * fw) = 0;
-
-    virtual void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) = 0;
 
     virtual const char * getName() = 0;
 

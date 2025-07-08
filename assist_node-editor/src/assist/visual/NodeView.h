@@ -723,14 +723,10 @@ public:
     void draw_insight() {
         if (ed::GetHoveredPin()) {
             GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
-            pin->showInsight(m_beginHooverTime,m_hoover);
+            if (pin) pin->showInsight(m_beginHooverTime,m_hoover);
         } else {
             NodeActionGui * actiongui = ed::GetHoveredNode().AsPointer<NodeActionGui>();
-            if (!actiongui) return;
-            BaseNodeGui * object = dynamic_cast<BaseNodeGui*>(actiongui);
-            if (!object) return;
-
-            object->showInsight(m_beginHooverTime,m_hoover);
+            if (actiongui) actiongui->showInsight(m_beginHooverTime,m_hoover);
         }
     }
 

@@ -17,10 +17,11 @@ file(GLOB_RECURSE SOURCE_FILES
 
 find_package(assist_core REQUIRED)
 find_package(assist_xml REQUIRED)
+find_package(assist_xml_core REQUIRED)
 find_package(assist_node-editor REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} )
 
-target_link_libraries(${PROJECT_NAME} assist_core assist_xml assist_node-editor)
+target_link_libraries(${PROJECT_NAME} assist_core assist_xml assist_xml_core assist_node-editor)
 
-assist_create_autoload(${PROJECT_NAME} assist_core assist_xml assist_node-editor)
+assist_create_autoload(${PROJECT_NAME} assist_core assist_xml assist_xml_core assist_node-editor)

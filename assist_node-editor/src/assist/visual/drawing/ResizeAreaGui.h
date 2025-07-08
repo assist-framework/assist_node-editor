@@ -51,6 +51,8 @@ public:
 
     ed::NodeId getId() const override { return m_node->getId(); }
 
+    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override { m_node->showInsight(beginHooverTime,hoover); }
+
     inline void draw_resize(NodeView * fw) {
         ed::NodeId resize_id(this);
         if (ed::IsNodeSelected(resize_id)) {

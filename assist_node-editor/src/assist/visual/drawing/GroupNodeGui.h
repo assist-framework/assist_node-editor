@@ -22,6 +22,7 @@ public:
     GroupNodeGui()
     : p_name(initParams(&p_name,std::string("group"),"name",""))
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
+    , m_group_id((size_t) this)
     , m_ID(this)
     {}
 
@@ -115,7 +116,7 @@ public:
         return this;
     }
 
-    size_t getGroupId() { return m_ID.Get(); }
+    size_t getGroupId() { return m_group_id; }
 
     void fit_size_to_childs(NodeView *fw);
 
@@ -137,7 +138,10 @@ public:
 
     std::set<BaseNodeGui *> getChilds();
 
+    void setId(size_t id) { m_group_id = id; }
+
 private:
+    size_t m_group_id;
     ed::NodeId m_ID;
     std::set<BaseNodeGui*> m_grouped_childs;
 
