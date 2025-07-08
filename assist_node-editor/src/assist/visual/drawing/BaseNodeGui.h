@@ -201,6 +201,11 @@ public:
 
 //    void setGroup(size_t g) { p_group.setValue(g); }
 
+    virtual void fillGrouped(size_t g, std::set<BaseNodeGui *> & res) {
+        if (getGroup() == g)
+            res.insert(this);
+    }
+
 protected:
     Params<size_t> p_group;
 

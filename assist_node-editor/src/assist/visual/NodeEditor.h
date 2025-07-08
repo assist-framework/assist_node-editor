@@ -46,7 +46,6 @@ public:
         return NULL;
     }
 
-
     void deleteGroup(GroupNodeGui * g) {
         for (auto it=m_groups.begin();it!=m_groups.end();it++) {
             if ((*it).get() == g) {

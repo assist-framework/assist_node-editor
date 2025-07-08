@@ -129,7 +129,6 @@ public:
     }
 
     void ungroup(NodeView * fw, BaseNodeGui * gui) {
-        m_grouped_childs.erase(gui);
         gui->p_group.setValue(0);
         fit_size_to_childs(fw);
     }
@@ -143,8 +142,6 @@ public:
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
-    std::set<BaseNodeGui*> m_grouped_childs;
-
 };
 
 }

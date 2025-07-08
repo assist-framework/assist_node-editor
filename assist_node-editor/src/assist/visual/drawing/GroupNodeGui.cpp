@@ -203,27 +203,41 @@ void GroupNodeGui::draw(NodeView * fw) {
 }
 
 std::set<BaseNodeGui *> GroupNodeGui::getChilds() {
-    // std::set<BaseNodeGui *> res;
+    std::set<BaseNodeGui *> res;
 
-    // for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-    //     auto gui = (*it);
-    //     if (gui==NULL) continue;
+    for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+        auto gui = (*it);
+        if (gui==NULL) continue;
 
-    //     if (gui->getGroup()==getGroupId())
-    //         res.insert(gui.get());
+        if (gui->getGroup()==getGroupId())
+            res.insert(gui.get());
+    }
+
+    const auto & nodes = core::Context::getRootContext()->getNodes();
+    for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+        auto gui = NodeEditor::toGui(*it);
+        if (gui==NULL) continue;
+        gui->fillGrouped(getGroupId(),res);
+            // getGroup()==getGroupId())
+            // res.insert(gui.get());
+    }
+
+    // // return res;
+    // std::vector<ed::NodeId> nodes;
+    // nodes.resize(ed::GetNodeCount());
+    // unsigned n = ed::GetOrderedNodeIds(nodes.data(),nodes.size());
+
+    // std::cout << "N nodes = " << n << std::endl;
+    // for (unsigned i=0;i<nodes.size();i++) {
+    //     auto action = nodes[i].AsPointer<NodeActionGui>();
+    //     if (auto bgui = dynamic_cast<BaseNodeGui*>(action)) {
+    //         if (bgui->p_group.getValue() == getGroupId()) {
+    //             res.insert(bgui);
+    //         }
+    //     }
     // }
 
-    // const auto & nodes = core::Context::getRootContext()->getNodes();
-    // for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-    //     auto gui = NodeEditor::toGui(*it);
-    //     if (gui==NULL) continue;
-
-    //     if (gui->getGroup()==getGroupId())
-    //         res.insert(gui.get());
-    // }
-
-    // return res;
-    return m_grouped_childs;
+    return res;
 }
 
 void GroupNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes) {
@@ -234,7 +248,6 @@ void GroupNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & select
         if (current_group) current_group->ungroup(fw,gui);
 
         gui->p_group.setValue(getGroupId());
-        m_grouped_childs.insert(gui);
     }
     fit_size_to_childs(fw);
 }
