@@ -861,7 +861,7 @@ public:
 
         if (m_hide_all) {
             for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                ImGui::SetCursorPosX(x + sz - 40);
+                ImGui::SetCursorPosX(x + sz - 30);
                 ImGui::SetCursorPosY(y+12);
                 ed::BeginPin((*it)->getPinDataOut()->getId(), ed::PinKind::Output);
                 ImGui::Dummy(ImVec2(1,1));
