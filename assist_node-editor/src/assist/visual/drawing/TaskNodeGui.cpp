@@ -237,9 +237,12 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
-    // auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-    // BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
-    // backend->getActiveWindow()->addPopupWidget(widget, getTask().lock()->getName());
+    visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
+    if (mw) {
+        mw->addPopupWidget([this]() {
+            visual::TabViewFactory::draw(m_node.lock().get());
+        },m_node.lock()->getName());
+    }
 }
 
 float NodeTaskGui::drawHeader(float size) {
@@ -695,5 +698,8 @@ void NodeTaskGui::dragAction(NodeView * fw) {
 //         savePinExport(*it,e);
 //     }
 // }
+
+
+
 
 }

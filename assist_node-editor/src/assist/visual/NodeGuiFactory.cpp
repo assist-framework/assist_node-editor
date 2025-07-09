@@ -9,7 +9,6 @@
 
 namespace assist::visual {
 
-
 BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode::WPtr d) {
     auto node = d.lock();
     if (!node) return NULL;
@@ -42,10 +41,5 @@ BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode::WPtr d) {
 
     return NULL;
 }
-
-// int registerAssist = NodeGuiFactory::RegisterClass()
-// .add<core::BaseDataNode,DataNodeGui>()
-// .add<core::TaskNode,NodeTaskGui>()
-// .add<core::GroupNode,GroupNodeGui>();
 
 }
