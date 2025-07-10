@@ -152,9 +152,12 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 }
 
 void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
-    // auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-    // BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
-    // backend->getActiveWindow()->addPopupWidget(widget,getData().lock()->getName());
+    visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
+    if (mw) {
+        mw->addPopupWidget([this]() {
+            visual::TabViewFactory::draw(m_data.lock().get());
+        },m_data.lock()->getName());
+    }
 }
 
 Vec4f DataNodeGui::getColor(NodeView * fw) {

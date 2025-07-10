@@ -6,10 +6,48 @@
 namespace assist::visual {
 
 void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
-    auto task = getTask().lock();
-    if (!task) return;
+    auto node = getTask().lock();
+    if (!node) return;
 
-    TreeViewFactory::draw(task);
+    if (ImGui::BeginPopup("Node Menu")) {
+        ImGui::Text("%s",node->getName());
+        ImGui::Separator();
+
+        if (ImGui::TreeNode("Params")) {
+            // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+            //     ImGui::Checkbox()
+            // }
+            // ActionMenuFactory::draw_as_tree(m_node.lock());
+            ImGui::TreePop();
+
+            // for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+
+            // for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+            //     savePinExport(*it,e);
+            // }
+        }
+
+        ImGui::EndPopup();
+    }
+
 }
 
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
@@ -196,44 +234,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
     auto node = m_node.lock();
     if (!node) return;
 
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",m_node.lock()->getName());
-        ImGui::Separator();
-
-        if (ImGui::TreeNode("Params")) {
-            // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-            //     ImGui::Checkbox()
-            // }
-            // ActionMenuFactory::draw_as_tree(m_node.lock());
-            ImGui::TreePop();
-
-            // for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-
-            // for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-
-            // for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-
-            // for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-
-            // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-
-            // for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-        }
-
-        ImGui::EndPopup();
-    }
+    visual::ActionMenuFactory::draw(m_node.lock().get());
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
@@ -637,69 +638,5 @@ void NodeTaskGui::dragAction(NodeView * fw) {
     auto pos = ed::GetNodePosition(getId());
     setPosition(fw->getContextId(),pos.x,pos.y);
 }
-
-// template<class T>
-// inline void savePinExport(const T & it, TreeElement::SPtr e) {
-//     if (it->internalData().template has<visual::ParamExportIn>()) {
-//         auto child = TreeElement::create("ParamExportIn");
-//         child->setAttribute("name",it->getName());
-//         e->insertEndChild(child);
-//     }
-
-//     if (it->internalData().template has<ParamExportOut>()) {
-//         auto child = TreeElement::create("ParamExportOut");
-//         child->setAttribute("name",it->getName());
-//         e->insertEndChild(child);
-//     }
-
-//     if (it->internalData().template has<LinkHideIn>()) {
-//         auto child = TreeElement::create("LinkHideIn");
-//         child->setAttribute("name",it->getName());
-//         e->insertEndChild(child);
-//     }
-
-//     if (it->internalData().template has<LinkHideOut>()) {
-//         auto child = TreeElement::create("LinkHideOut");
-//         child->setAttribute("name",it->getName());
-//         e->insertEndChild(child);
-//     }
-// }
-
-
-// void NodeTaskGui::save_pin_export(TreeElement::SPtr e) {
-//     auto node = getTask().lock();
-//     if (! node) return;
-
-//     for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-
-//     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-//         savePinExport(*it,e);
-//     }
-// }
-
-
-
 
 }

@@ -5,6 +5,7 @@
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/widget/WidgetFactory.h>
+#include <assist/visual/window/MainWindow.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -94,39 +95,7 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover);
 
-    virtual void menuAction(NodeView * ) {
-        auto c = m_owner->getBaseConnectable(type()).lock();
-        if (c==NULL) return;
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            ImGui::Text("%s",m_owner->getName());
-            ImGui::Separator();
-
-            auto widget = c->internalData().get<BaseWidget>();
-            if (widget==NULL) {
-                widget = visual::WidgetFactory::getFactory()->create(c);
-                if (widget != NULL) {
-                    c->internalData().set<BaseWidget>(widget);
-                    widget->draw_widget(0,0);
-                }
-            } else {
-                widget->draw_widget(0,0);
-            }
-
-
-        //     ActionMenuFactory::draw_as_tree(pin);
-
-            ImGui::EndPopup();
-        }
-        // if (ImGui::BeginPopup("Pin Menu")) {
-        // ImGui::Text("%s",c->getName().c_str());
-        // ImGui::Separator();
-
-        // w->draw_widget(0,0);
-
-            // ImGui::EndPopup();
-        // }
-    }
+    virtual void menuAction(NodeView * ) {}
 
     virtual void doubleClickAction(NodeView * ) {}
 
@@ -167,7 +136,7 @@ public:
     PinOut(ConnectablePin * owner)
     : GuiPinData(owner) {}
 
-    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
     virtual PinType type() override { return OUTPUT; }
 };
@@ -178,7 +147,7 @@ public:
     PinDataIn(ConnectablePin * owner)
     : PinIn(owner) {}
 
-    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
 };
 
@@ -188,7 +157,59 @@ public:
     PinDataOut(ConnectablePin * owner)
     : PinOut(owner) {}
 
-    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
+
+    virtual void doubleClickAction(NodeView * ) override {
+        auto c = m_owner->getBaseConnectable(type()).lock();
+        if (c==NULL) return;
+        auto widget = c->internalData().get<BaseWidget>();
+        if (widget==NULL) return;
+
+        visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
+        if (mw) {
+            mw->addPopupWidget([this]() {
+                auto c = m_owner->getBaseConnectable(type()).lock();
+                if (c==NULL) return;
+
+                auto widget = c->internalData().get<BaseWidget>();
+                if (widget) widget->draw();
+            },c->getName());
+        }
+    }
+
+    virtual void menuAction(NodeView * ) override {
+        auto c = m_owner->getBaseConnectable(type()).lock();
+        if (c==NULL) return;
+
+        if (ImGui::BeginPopup("Pin Menu")) {
+            ImGui::Text("%s",m_owner->getName());
+            ImGui::Separator();
+
+            auto widget = c->internalData().get<BaseWidget>();
+            if (widget==NULL) {
+                widget = visual::WidgetFactory::getFactory()->create(c);
+                if (widget != NULL) {
+                    c->internalData().set<BaseWidget>(widget);
+                    widget->draw_widget(0,0);
+                }
+            } else {
+                widget->draw_widget(0,0);
+            }
+
+
+            //     ActionMenuFactory::draw_as_tree(pin);
+
+            ImGui::EndPopup();
+        }
+        // if (ImGui::BeginPopup("Pin Menu")) {
+        // ImGui::Text("%s",c->getName().c_str());
+        // ImGui::Separator();
+
+        // w->draw_widget(0,0);
+
+        // ImGui::EndPopup();
+        // }
+    }
 
 };
 
@@ -198,7 +219,7 @@ public:
     PinSignalOut(ConnectablePin * owner)
     : PinOut(owner) {}
 
-    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255);
+    virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
 };
 
