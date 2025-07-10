@@ -96,10 +96,7 @@ public:
         return m_data.lock()->getTypeInfo();
     }
 
-    BaseWidget::SPtr getWidget();
-
     core::BaseDataNode::WPtr getDataNode() { return m_data; }
-
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
         auto connectable = m_data.lock();

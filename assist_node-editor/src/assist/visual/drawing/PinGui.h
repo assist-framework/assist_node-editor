@@ -6,6 +6,7 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/window/MainWindow.h>
+#include <assist/visual/Utils.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -160,19 +161,15 @@ public:
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
     virtual void doubleClickAction(NodeView * ) override {
-        auto c = m_owner->getBaseConnectable(type()).lock();
+        core::BaseConnectable::SPtr c = m_owner->getBaseConnectable(type()).lock();
         if (c==NULL) return;
-        auto widget = c->internalData().get<BaseWidget>();
-        if (widget==NULL) return;
 
         visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
         if (mw) {
-            mw->addPopupWidget([this]() {
-                auto c = m_owner->getBaseConnectable(type()).lock();
-                if (c==NULL) return;
-
-                auto widget = c->internalData().get<BaseWidget>();
-                if (widget) widget->draw();
+            core::BaseConnectable * connectable = c.get();
+            mw->addPopupWidget([connectable]() {
+                auto wid = visual::get_widget(connectable);
+                if (wid) visual::WidgetFactory::draw(wid);
             },c->getName());
         }
     }
@@ -185,19 +182,8 @@ public:
             ImGui::Text("%s",m_owner->getName());
             ImGui::Separator();
 
-            auto widget = c->internalData().get<BaseWidget>();
-            if (widget==NULL) {
-                widget = visual::WidgetFactory::getFactory()->create(c);
-                if (widget != NULL) {
-                    c->internalData().set<BaseWidget>(widget);
-                    widget->draw_widget(0,0);
-                }
-            } else {
-                widget->draw_widget(0,0);
-            }
-
-
-            //     ActionMenuFactory::draw_as_tree(pin);
+            auto wid = get_widget(c.get());
+            if (wid) visual::WidgetFactory::draw(wid);
 
             ImGui::EndPopup();
         }

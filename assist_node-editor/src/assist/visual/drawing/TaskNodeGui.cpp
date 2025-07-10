@@ -9,44 +9,44 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
     auto node = getTask().lock();
     if (!node) return;
 
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",node->getName());
-        ImGui::Separator();
+    TreeViewFactory::draw(node.get());
+//    if (ImGui::BeginPopup("Node Menu")) {
+//        ImGui::Text("%s",node->getName());
+//        ImGui::Separator();
 
-        if (ImGui::TreeNode("Params")) {
-            // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-            //     ImGui::Checkbox()
-            // }
-            // ActionMenuFactory::draw_as_tree(m_node.lock());
-            ImGui::TreePop();
+//        if (ImGui::TreeNode("Params")) {
+////             for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+//            //     ImGui::Checkbox()
+//            // }
+//            ImGui::TreePop();
 
-            // for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
+//            // for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
 
-            // for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
+//            // for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
 
-            // for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
+//            // for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
 
-            // for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
+//            // for (auto it=node->getDataListInput().cbegin();it!=node->getDataListInput().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
 
-            // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
+//            // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
 
-            // for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-            //     savePinExport(*it,e);
-            // }
-        }
+//            // for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
+//            //     savePinExport(*it,e);
+//            // }
+//        }
 
-        ImGui::EndPopup();
-    }
+//        ImGui::EndPopup();
+//    }
 
 }
 
@@ -573,21 +573,8 @@ void NodeTaskGui::draw(NodeView * fw) {
     m_resize.draw_resize(fw);
 }
 
-BaseWidget::SPtr NodeTaskGui::getWidget() {
-    auto data = getNode().lock();
-    if (!data) return NULL;
-
-    BaseWidget::SPtr widget = data->internalData().get<BaseWidget>();
-    if (widget==NULL) {
-        widget = WidgetFactory::getFactory()->create(data);
-        if (widget == NULL) return NULL;
-        data->internalData().set<BaseWidget>(widget);
-    }
-    return widget;
-}
-
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
-    auto n = getNode().lock();
+    auto n = m_node.lock();
     if (n == NULL) return;
     // if (n->internalData().has<HideWidget>()) return;
 
@@ -608,12 +595,8 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    BaseWidget::SPtr widget = getWidget();
-    if (widget==NULL) return;
-
-    if (widget_size[1]<=widget->getMinimumHeight()) return;
-
-    ImVec2 posNow = ImGui::GetCursorPos();
+    auto wid = visual::get_widget(n.get());
+    if (wid==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
 //    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
@@ -623,14 +606,12 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-    ImGuiID id((long) widget.get());
+    ImGuiID id(wid->getId());
     ImGui::BeginChild(id, ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        widget->draw_widget(width-6,height-6);
+        visual::WidgetFactory::draw(wid);
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
-
-    ImGui::SetCursorPos(posNow) ;
 }
 
 

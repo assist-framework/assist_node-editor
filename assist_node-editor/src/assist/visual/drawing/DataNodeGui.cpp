@@ -141,7 +141,7 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Checkbox("Show Widget",&m_show_widget);
 
         auto w = get_widget(m_data.lock());
-        w->draw_widget(0,0);
+        if (w) visual::WidgetFactory::draw(w);
         ImGui::SameLine();
         ImGui::Text("Value");
 
@@ -286,19 +286,6 @@ void DataNodeGui::dragAction(NodeView * fw) {
     setPosition(fw->getContextId(),pos.x,pos.y);
 }
 
-BaseWidget::SPtr DataNodeGui::getWidget() {
-    auto data = m_data.lock();
-    if (!data) return NULL;
-
-    BaseWidget::SPtr widget = data->internalData().get<BaseWidget>();
-    if (widget==NULL) {
-        widget = WidgetFactory::getFactory()->create(data);
-        if (widget == NULL) return NULL;
-        data->internalData().set<BaseWidget>(widget);
-    }
-    return widget;
-}
-
 void DataNodeGui::draw_links(NodeView *fw) {
     auto node = m_data.lock();
     if (!node) return;
@@ -317,7 +304,7 @@ void DataNodeGui::update_links() {
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    auto n = getNode().lock();
+    auto n = m_data.lock();
     if (n == NULL) return;
     if (! m_show_widget) return;
 
@@ -326,11 +313,11 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;
     widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + m_header_size[1];
+    widget_pos[1] = node_param.position[1] + m_header_size[1] + 6;
 
     Vec2d widget_size;
-    widget_size[0] = node_param.size[0] + 6;
-    widget_size[1] = node_param.size[1] - m_header_size[1];
+    widget_size[0] = node_param.size[0] - 12;
+    widget_size[1] = node_param.size[1] - m_header_size[1] - 12;
 
     if (widget_size[1]<MINIMUM_WIDGET) return;
 
@@ -340,12 +327,8 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    BaseWidget::SPtr widget = getWidget();
+    auto widget = visual::get_widget(n.get());
     if (widget==NULL) return;
-
-    if (widget_size[1]<=widget->getMinimumHeight()) return;
-
-//    ImVec2 posNow = ImGui::GetCursorPos();
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
 //    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
@@ -358,12 +341,9 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     ImGuiID id((long) widget.get());
     ImGui::BeginChild(id, ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        widget->draw_widget(width-6,height-6);
+        visual::WidgetFactory::draw(widget);
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
-
-//    ImGui::SetCursorPos(posNow) ;
-//    ImGui::Dummy(ImVec2(0,0));
 }
 
 }
