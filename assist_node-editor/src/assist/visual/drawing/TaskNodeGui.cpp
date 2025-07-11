@@ -580,14 +580,14 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ContextParam & node_param = m_params[fw->getContextId()];
 
-    Vec2d widget_size = Vec2d(m_header_size[0],
-                              node_param.size[1] - m_header_size[1]);
+    Vec2d widget_size = Vec2d(node_param.size[0] - 12,
+                              node_param.size[1] - m_header_size[1] - 12);
     if (widget_size[1]<=20) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors
     Vec2d widget_pos;
     widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + m_header_size[1];
+    widget_pos[1] = node_param.position[1] + m_header_size[1] + 6;
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(widget_pos[0],
