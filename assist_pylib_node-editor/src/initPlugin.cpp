@@ -8,24 +8,40 @@
 
 namespace assist::pylib::imgui {
 
-PyObject * get_nv(PyObject */*self*/, PyObject * args) {
-    auto pargs = AssistPython::parseArguments<core::BaseNode*>(args);
-    if (!pargs->isValid()) return AssistPython::returnError(pargs->error());
+PyObject * get_gui(PyObject */*self*/, PyObject * args) {
 
-    core::BaseNode* node = *pargs->get<0>();
-    if (node == NULL) {
-        AssistPython::returnError("Node provided is not correct");
+    core::BaseNode::SPtr node = NULL;
+
+    auto pargs_name = AssistPython::parseArguments<std::string>(args);
+    if (pargs_name->isValid()) {
+        std::string name = *pargs_name->get<0>();
+        node = core::Context::getRootContext()->getNode(name);
+    } else {
+        PyErr_Clear();  // ← Très important ici pour effacer l’erreur de parseArguments<std::string>
+        auto pargs_ptr = AssistPython::parseArguments<core::BaseNode>(args);
+        if (!pargs_ptr->isValid()) return AssistPython::returnError(pargs_ptr->error());
+
+        core::BaseNode * node_ptr = pargs_ptr->get<0>();
+
+        node = core::Context::getRootContext()->getNode(node_ptr);
     }
 
-    auto gui = node->internalData().get<visual::BaseNodeGui>();
-    if (gui == NULL) AssistPython::returnError("Node gui is not yet created ! cannot return object");
+    if (node == NULL) {
+        return AssistPython::returnError("Cannot find the node provided as argument");
+    }
+
+    auto gui = visual::NodeEditor::toGui(node);
+
+    if (gui == NULL) {
+        return AssistPython::returnError("Node gui is not yet created ! cannot return object");
+    }
 
     return AssistPython::makePyPtr(gui.get());
 }
 
 static PyModuleDef * getModule() {
     static PyMethodDef module_commands[] = {
-        {"get",  get_nv, METH_VARARGS, "Open a gui"},
+        {"get_gui",  get_gui, METH_VARARGS, "Get BaseGui object (object in node view editor)"},
         {NULL, NULL, 0, NULL}        /* Sentinel */
     };
 

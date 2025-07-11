@@ -22,7 +22,7 @@ void loadNode(visual::NodeEditor * /*ed*/, TreeElement::SPtr c) {
         return;
     }
 
-    auto node = assist::core::Context::getRootContext()->getNode(c->Attribute("name")).lock();
+    auto node = assist::core::Context::getRootContext()->getNode(c->Attribute("name"));
     if (node == NULL) {
         std::cerr << "Cannot find node with name " << c->Attribute("name") << std::endl;
         return;
