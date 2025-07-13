@@ -140,8 +140,8 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 
         ImGui::Checkbox("Show Widget",&m_show_widget);
 
-        auto w = get_widget(m_data.lock());
-        if (w) visual::WidgetFactory::draw(w);
+        auto widget = get_widget(m_data.lock());
+        if (widget) widget->draw();
         ImGui::SameLine();
         ImGui::Text("Value");
 
@@ -154,8 +154,12 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     if (mw) {
-        mw->addPopupWidget([this]() {
-            visual::TabViewFactory::draw(m_data.lock().get());
+        auto d = m_data;
+        mw->addPopupWidget([d]() {
+            auto data = d.lock();
+            if (!data) return false;
+            visual::TabViewFactory::draw(data.get());
+            return true;
         },m_data.lock()->getName());
     }
 }
@@ -341,7 +345,7 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     ImGuiID id((long) widget.get());
     ImGui::BeginChild(id, ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        visual::WidgetFactory::draw(widget);
+        widget->draw();
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
 }

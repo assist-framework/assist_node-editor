@@ -161,16 +161,17 @@ public:
     virtual void draw(NodeView * fw, bool callBack = true, int alpha = 255) override;
 
     virtual void doubleClickAction(NodeView * ) override {
-        core::BaseConnectable::SPtr c = m_owner->getBaseConnectable(type()).lock();
-        if (c==NULL) return;
-
         visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
         if (mw) {
-            core::BaseConnectable * connectable = c.get();
-            mw->addPopupWidget([connectable]() {
-                auto wid = visual::get_widget(connectable);
-                if (wid) visual::WidgetFactory::draw(wid);
-            },c->getName());
+            core::BaseConnectable::WPtr c = m_owner->getBaseConnectable(type());
+            mw->addPopupWidget([c]() {
+                auto connectable = c.lock();
+                if (!connectable) return false;
+
+                auto widget = visual::get_widget(connectable);
+                if (widget) widget->draw();
+                return true;
+            },c.lock()->getName());
         }
     }
 
@@ -182,8 +183,8 @@ public:
             ImGui::Text("%s",m_owner->getName());
             ImGui::Separator();
 
-            auto wid = get_widget(c.get());
-            if (wid) visual::WidgetFactory::draw(wid);
+            auto widget = get_widget(c.get());
+            if (widget) widget->draw();
 
             ImGui::EndPopup();
         }

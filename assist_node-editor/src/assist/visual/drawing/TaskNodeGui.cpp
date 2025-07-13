@@ -240,8 +240,12 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     if (mw) {
-        mw->addPopupWidget([this]() {
-            visual::TabViewFactory::draw(m_node.lock().get());
+        std::weak_ptr<core::TaskNode> wptr = m_node;
+        mw->addPopupWidget([wptr]() {
+            auto node = wptr.lock();
+            if (! node) return false;
+            else visual::TabViewFactory::draw(node.get());
+            return true;
         },m_node.lock()->getName());
     }
 }
@@ -595,8 +599,8 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    auto wid = visual::get_widget(n.get());
-    if (wid==NULL) return;
+    auto widget = visual::get_widget(n.get());
+    if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
 //    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
@@ -606,10 +610,10 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-    ImGuiID id(wid->getId());
+    ImGuiID id((long) widget.get());
     ImGui::BeginChild(id, ImVec2(width,height));
         ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        visual::WidgetFactory::draw(wid);
+        widget->draw();
         ImGui::SetWindowFontScale(1);
     ImGui::EndChild();
 }
