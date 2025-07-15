@@ -63,7 +63,9 @@ public:
     , m_info(owner->getTypeInfo())
     {}
 
-    virtual ~GuiPinData() {}
+    virtual ~GuiPinData() {
+        m_ID = ed::PinId::Invalid;
+    }
 
     inline ed::PinId getId() const { return m_ID; }
 

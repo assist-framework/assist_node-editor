@@ -165,6 +165,7 @@ void GroupNodeGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];    
 
     ed::BeginNode(getId());
+
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
 
     ImVec2 posc = ImGui::GetCursorPos();
@@ -184,6 +185,8 @@ void GroupNodeGui::draw(NodeView * fw) {
     if (! isExpanded()) {
         drawPins(fw,node_param.size[0]);
     } else {
+        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
+        builder.m_IsGroup = true;
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
         }
@@ -274,9 +277,7 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
     }
 }
 
-void GroupNodeGui::draw_links(NodeView * /*fw*/) {
-    //Nothing to do... links are show at root level
-
+void GroupNodeGui::draw_links(NodeView * fw) {
     // auto model_grouped_nodes = getChilds();
     // for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
     //     auto gui = *it;

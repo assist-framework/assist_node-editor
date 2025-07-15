@@ -513,6 +513,8 @@ public:
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui(*it);
             if (gui==NULL) continue;
+            // if (gui->getGroup()) continue;
+
             gui->draw_links(this);
         }
     }
@@ -548,23 +550,9 @@ public:
 
         ImGui::SetCursorPos(posNow);
 
-//        ImGui::Text("Node View");
-//            if (width<MINIMUM_SPLITTER_WIDTH) {
-//                if (ImGui::ArrowButton("##OPEN_MENU",ImGuiDir_Right)) {
-//                    width = 200;
-//                }
-//            } else {
-//                if (ImGui::ArrowButton("##CLOSE_MENU",ImGuiDir_Left)) {
-//                    width = 0;
-//                }
-//            }
-//        ImGui::SameLine();
-//        ImGui::Text("%f %f %f %f", d_viewLocation.getValue().Min.x,
-//                                   d_viewLocation.getValue().Min.y,
-//                                   d_viewLocation.getValue().Max.x,
-//                                   d_viewLocation.getValue().Max.y);
-
         handleViewResetPosition();
+
+
         ed::Begin("Node editor");
             updateLinks();
             showNodes();
