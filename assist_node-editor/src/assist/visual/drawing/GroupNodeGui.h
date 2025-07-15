@@ -92,29 +92,7 @@ public:
 
     void draw_resize(NodeView * fw);
 
-    GroupNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
-        if (! isInContext(cid)) return NULL;
-        if (getId() == id) return NULL;
-
-        auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-        auto g_pos = ed::GetNodePosition(getId());
-        auto g_sz = ed::GetNodeSize(getId());
-
-        if (pos[0]<g_pos.x) return NULL;
-        if (pos[0]>g_pos.x+g_sz.x) return NULL;
-        if (pos[1]<g_pos.y) return NULL;
-        if (pos[1]>g_pos.y+g_sz.y) return NULL;
-
-        auto c = getChilds();
-        for (auto it=c.cbegin();it!=c.cend();it++) {
-            if (GroupNodeGui * g = dynamic_cast<GroupNodeGui*>(*it)) {
-                auto res = g->can_group(cid,id,fw);
-                if (res) return res;
-            }
-        }
-
-        return this;
-    }
+    GroupNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
 
     size_t getGroupId() { return m_group_id; }
 

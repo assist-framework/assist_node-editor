@@ -162,31 +162,40 @@ void GroupNodeGui::draw(NodeView * fw) {
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
-    ContextParam & node_param = m_params[fw->getContextId()];    
+    ContextParam & node_param = m_params[fw->getContextId()];
 
     ed::BeginNode(getId());
 
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
 
     ImVec2 posc = ImGui::GetCursorPos();
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
 
+
+    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
     ImGui::SetCursorPos(posc);
+
     m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
-
-    ImGui::Spacing();
-    ImGui::GetWindowDrawList()->AddRectFilled(
-        ImGui::GetCursorScreenPos(),
-        ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
-        ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (! isExpanded()) {
+        ImGui::Spacing();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
         drawPins(fw,node_param.size[0]);
     } else {
-        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
-        builder.m_IsGroup = true;
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImVec2 p1 = p0 + ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-m_header_size[1]);
+
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            p0,p1,
+            ImColor(c[0],c[1],c[2],c[3]*0.5), ImGui::GetTextLineHeight() * 0.25f);
+
+
+        // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
+        // builder.m_IsGroup = true;
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
         }
@@ -204,6 +213,34 @@ void GroupNodeGui::draw(NodeView * fw) {
 //
 //        m_minimum_size = m_header_size;
 }
+
+
+GroupNodeGui * GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
+    if (! isInContext(cid)) return NULL;
+    if (getId() == id) return NULL;
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+
+    auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+    auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
+    auto g_sz = ImVec2(node_param.size[0],node_param.size[1]);
+
+    if (pos[0]<g_pos.x) return NULL;
+    if (pos[0]>g_pos.x+g_sz.x) return NULL;
+    if (pos[1]<g_pos.y) return NULL;
+    if (pos[1]>g_pos.y+g_sz.y) return NULL;
+
+    auto c = getChilds();
+    for (auto it=c.cbegin();it!=c.cend();it++) {
+        if (GroupNodeGui * g = dynamic_cast<GroupNodeGui*>(*it)) {
+            auto res = g->can_group(cid,id,fw);
+            if (res) return res;
+        }
+    }
+
+    return this;
+}
+
 
 std::set<BaseNodeGui *> GroupNodeGui::getChilds() {
     std::set<BaseNodeGui *> res;
@@ -278,11 +315,11 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 }
 
 void GroupNodeGui::draw_links(NodeView * fw) {
-    // auto model_grouped_nodes = getChilds();
-    // for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-    //     auto gui = *it;
-    //     gui->draw_links(fw);
-    // }
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->draw_links(fw);
+    }
 }
 
 float GroupNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
