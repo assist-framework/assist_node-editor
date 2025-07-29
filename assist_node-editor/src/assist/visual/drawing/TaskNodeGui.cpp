@@ -50,8 +50,8 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 
 }
 
-inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
-    msg << sig->getName() << std::endl;
+inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
+    msg << core::helper::NameDecoder::decodeClassName(sig->getType()) << std::endl;
 
     if (sig->getRequirements().size()) {
         msg << "\t-Test Requirement on :" << std::endl;
@@ -70,9 +70,7 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * s
     if (sig->getExecMap().size()) {
         msg << "\t-Exec :" << std::endl;
         for (auto in: sig->getExecMap()) {
-            for (auto t : in.second) {
-                msg << "\t  *" << t->getName() << std::endl;
-            }
+            msg << "\t  *" << in->getName() << std::endl;
         }
     }
     msg << std::endl;
@@ -111,7 +109,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     msg << "****************************" << std::endl;
 
     for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-        fill_signal_message(msg,(*it).get());
+        fill_signal_message(msg,(*it)->getSignal());
     }
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());

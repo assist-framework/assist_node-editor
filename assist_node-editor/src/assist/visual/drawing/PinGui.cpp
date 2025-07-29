@@ -9,8 +9,8 @@ namespace assist::visual {
 
 
 
-inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * sig) {
-    msg << sig->getName() << std::endl;
+inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
+    msg << core::helper::NameDecoder::decodeClassName(sig->getType()) << std::endl;
 
     if (sig->getRequirements().size()) {
         msg << "\t-Test Requirement on :" << std::endl;
@@ -29,9 +29,7 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignalOut * s
     if (sig->getExecMap().size()) {
         msg << "\t-Exec :" << std::endl;
         for (auto & in: sig->getExecMap()) {
-            for (auto t : in.second) {
-                msg << "\t  *" << t->getName() << std::endl;
-            }
+            msg << "\t  *" << in->getName() << std::endl;
         }
     }
     msg << std::endl;
@@ -75,12 +73,19 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            }
         //        }
 
+        if (auto sig = std::dynamic_pointer_cast<core::BaseConnectable>(data)) {
+            fill_signal_message(msg,&sig->signal_connection);
+            fill_signal_message(msg,&sig->signal_disconnection);
+        }
+
         if (auto sig = std::dynamic_pointer_cast<core::BaseDataContainer>(data)) {
-            for (auto it = sig->getOutputSignals().cbegin();it!=sig->getOutputSignals().cend();it++) {
-                fill_signal_message(msg,(*it).get());
-            }
-        } else if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
-            fill_signal_message(msg,sig.get());
+            fill_signal_message(msg,&sig->signal_modification);
+            fill_signal_message(msg,&sig->signal_validation);
+            fill_signal_message(msg,&sig->signal_invalidation);
+        }
+
+        if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
+            fill_signal_message(msg,sig->getSignal());
         }
 
         //        auto help = data->internalData().get_from_xml<core::InternalDataHelp>().lock();
@@ -89,6 +94,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            msg << help->d_help.getValue() << std::endl;
         //        }
 
+        msg << "-----------IN/OUT-----------" << std::endl;
         auto & input = data->getInputs();
         if (input.size()) {
             msg << "Inputs:" << std::endl;
@@ -246,8 +252,8 @@ void LinkGui::draw_link(NodeView * fw) {
         auto base_c_out = pin_out->getBaseConnectable(OUTPUT).lock();
         if (base_c_out == NULL) return;
 
-        unsigned nb_in = base_c_in->getNbEvent(base_c_out.get());
-        unsigned nb_out = base_c_out->getNbEvent(base_c_in.get());
+        unsigned nb_in = base_c_in->getNbEvent();
+        unsigned nb_out = base_c_out->getNbEvent();
 
         if (m_in_flow != nb_in) {
             m_in_flow = nb_in;
