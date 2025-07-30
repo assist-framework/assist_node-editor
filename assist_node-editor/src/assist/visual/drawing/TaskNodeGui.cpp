@@ -87,6 +87,19 @@ void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
     fill_signal_message(msg,&task->signal_task_invalidation);
 //    }
 
+    msg << "****************************" << std::endl;
+    msg << "Requirements:" << std::endl;
+    for (auto it = task->getRequirements().cbegin();it!=task->getRequirements().cend();it++) {
+        auto r = (*it).get();
+        msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*r)) << " {" << (*it)->toString() << "}" << std::endl;
+    }
+
+    msg << "Inputs:" << std::endl;
+    for (auto it = task->getInputs().cbegin();it!=task->getInputs().cend();it++) {
+        auto i = (*it).get();
+        msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*i)) << " {" << (*it)->toString() << "}" << std::endl;
+    }
+
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;
 
