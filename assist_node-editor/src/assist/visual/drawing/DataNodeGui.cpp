@@ -239,10 +239,10 @@ float DataNodeGui::drawHeader(float size) {
     double short_template_size = ImGui::CalcTextSize(short_template_name.c_str()).x;
 
     ImGui::SetCursorPosX(posc + (size - 20 - name_size) * 0.5);
-    bool save = data->hasFlag(core::BaseDataContainer::NO_SAVE);
+    bool save = data->hasFlag(core::BaseDataSignal::NO_SAVE);
     ImColor color;
     if (save) {
-        if (data->hasFlag(core::BaseDataContainer::SAVE_XML)) color = ImColor(255,255,0,255);
+        if (data->hasFlag(core::BaseDataSignal::SAVE_XML)) color = ImColor(255,255,0,255);
         else color = ImColor(255,0,0,255);
     } else color = ImColor(0,255,0,255);
 

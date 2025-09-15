@@ -556,7 +556,7 @@ public:
 
     core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type == OUTPUT) return m_owner;
-        else return core::BaseDataContainer::WPtr();
+        else return core::BaseDataSignal::WPtr();
     }
 
     float draw(NodeView * fw,unsigned size) override {
@@ -683,7 +683,7 @@ public:
 
    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
        if (type == INPUT) return m_owner;
-       else return core::BaseDataContainer::WPtr();
+       else return core::BaseDataSignal::WPtr();
    }
 
    GuiPinData * getPinDataIn() override { return &m_pin_in; }
@@ -735,7 +735,7 @@ public:
 
     core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
         if (type == INPUT) return m_owner;
-        return core::BaseDataContainer::WPtr();
+        return core::BaseDataSignal::WPtr();
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }

@@ -5,7 +5,7 @@
 #include <map>
 #include <memory>
 #include <assist/core/helper/NameDecoder.h>
-#include <assist/core/model/BaseParams.h>
+#include <assist/core/model/links/Params.h>
 
 namespace assist::visual {
 

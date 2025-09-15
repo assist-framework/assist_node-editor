@@ -53,7 +53,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         if (! data) return;
 
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
-        if (auto d = std::dynamic_pointer_cast<core::BaseDataContainer>(data))
+        if (auto d = std::dynamic_pointer_cast<core::BaseDataSignal>(data))
             msg << "(" << d->getNbModification() << ")" << std::endl;
         else msg << std::endl;
 
@@ -78,10 +78,12 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
             fill_signal_message(msg,&sig->signal_disconnection);
         }
 
-        if (auto sig = std::dynamic_pointer_cast<core::BaseDataContainer>(data)) {
-            fill_signal_message(msg,&sig->signal_modification);
-            fill_signal_message(msg,&sig->signal_validation);
-            fill_signal_message(msg,&sig->signal_invalidation);
+        if (auto sig = std::dynamic_pointer_cast<core::BaseDataSignal>(data)) {
+            for (auto it = sig->getSignals().cbegin();it!=sig->getSignals().cend();it++) {
+                fill_signal_message(msg,*it);
+            }
+            // fill_signal_message(msg,&sig->signal_validation);
+            // fill_signal_message(msg,&sig->signal_invalidation);
         }
 
         if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
