@@ -110,7 +110,7 @@ public:
         BaseCustomGUI::testKeys();
         //Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
-            std::map<BaseNodeGui*,core::BaseNode::SPtr> parentChildMap;
+            std::map<BaseNodeGui*,core::BaseNode * > parentChildMap;
 
             std::vector<ed::NodeId> selectedNodes;
             selectedNodes.resize(ed::GetSelectedObjectCount());
@@ -127,8 +127,8 @@ public:
 
                 core::BaseNode::SPtr newNode = nodegui->duplicate(this);
                 if (newNode) {
-                    core::Context::getRootContext()->addNode(newNode);
-                    parentChildMap[nodegui] = newNode;
+                    core::Context::getRootContext()->addNode(std::shared_ptr<core::BaseNode>(newNode));
+                    parentChildMap[nodegui] = newNode.get();
                 }
             }
 
@@ -373,7 +373,7 @@ public:
                 if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
                     core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                     if (node) {
-                        auto gui = NodeGuiFactory::create(node);
+                        auto gui = NodeGuiFactory::create(node.get());
                         if (gui) {
                             gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
@@ -381,7 +381,7 @@ public:
                         node->init();
 
                         //Shouldn't we try to draw tasks as well ?
-                        BaseNodeGui::SPtr nodegui = NodeGuiFactory::getFactory()->create(node);
+                        BaseNodeGui::SPtr nodegui = NodeGuiFactory::getFactory()->create(node.get());
                         if (nodegui) {
                             node->internalData().set<BaseNodeGui>(nodegui);
                             nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
@@ -452,7 +452,7 @@ public:
     inline void showWidgets(int tabs_y) {
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui::SPtr gui = NodeEditor::toGui((*it));
+            BaseNodeGui::SPtr gui = NodeEditor::toGui((*it).get());
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -466,7 +466,7 @@ public:
         //We first update all links even if grouped or not in context
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui(*it);
+            auto gui = NodeEditor::toGui((*it).get());
             if (gui==NULL) continue;
 
             gui->update_links();
@@ -477,7 +477,7 @@ public:
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui(*it);
+            auto gui = NodeEditor::toGui((*it).get());
             if (gui==NULL) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -511,7 +511,7 @@ public:
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui(*it);
+            auto gui = NodeEditor::toGui((*it).get());
             if (gui==NULL) continue;
             // if (gui->getGroup()) continue;
 

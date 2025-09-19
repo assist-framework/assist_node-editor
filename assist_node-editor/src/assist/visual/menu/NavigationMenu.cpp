@@ -69,7 +69,7 @@ void NavigationMenu::draw(NodeView * view) {
 
     const auto & nodes = core::Context::getRootContext()->getNodes();
     for (auto it = nodes.cbegin(); it != nodes.cend(); ++it) {
-        auto node = NodeEditor::toGui(*it);
+        auto node = NodeEditor::toGui((*it).get());
         if (! match_filter(node,filter)) continue;
         if (! node->isInContext(view->getContextId())) continue;
 

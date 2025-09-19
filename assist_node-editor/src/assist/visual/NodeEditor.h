@@ -16,8 +16,8 @@ public:
         return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
     }
 
-    static BaseNodeGui::SPtr toGui(core::BaseNode::WPtr n) {
-        auto node = n.lock();
+    static BaseNodeGui::SPtr toGui(core::BaseNode * n) {
+        auto node = n;
         if (node == NULL) return NULL;
 
         BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();

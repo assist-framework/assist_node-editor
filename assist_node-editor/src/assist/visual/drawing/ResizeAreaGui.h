@@ -53,16 +53,12 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override { m_node->showInsight(beginHooverTime,hoover); }
 
-    inline void draw_resize(NodeView * fw) {
+    inline void draw_resize(const Vec2d & position, const Vec2d & size_resize) {
         ed::NodeId resize_id(this);
         if (ed::IsNodeSelected(resize_id)) {
             ed::SelectNode(m_node->getId(),true);
             ed::DeselectNode(resize_id);
         }
-
-        float RESIZE_PADDING = fw->get_resizePadding();
-        auto size_resize = m_node->getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
-        auto position = m_node->getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));

@@ -62,7 +62,7 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & /*parentMap*/) override {}
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *> & /*parentMap*/) override {}
 
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;

@@ -17,7 +17,7 @@ bool load(visual::NodeView * v, TreeElement::SPtr parent) {
         if (it->first == "namespace") continue;
         if (it->first == "template") continue;
 
-        if (auto p = v->getParam(it->first).lock()) {
+        if (auto p = v->getParam(it->first)) {
             xml::XMLFactory::load(p,parent);
         } else {
             std::cerr << "NodeView has no attribute " << it->first << ". cannot load attribute in node " << v->getName() << std::endl;

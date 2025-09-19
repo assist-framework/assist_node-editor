@@ -30,7 +30,7 @@ PyObject * get_gui(PyObject */*self*/, PyObject * args) {
         return AssistPython::returnError("Cannot find the node provided as argument");
     }
 
-    auto gui = visual::NodeEditor::toGui(node);
+    auto gui = visual::NodeEditor::toGui((node).get());
 
     if (gui == NULL) {
         return AssistPython::returnError("Node gui is not yet created ! cannot return object");

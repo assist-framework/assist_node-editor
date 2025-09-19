@@ -9,8 +9,8 @@
 
 namespace assist::visual {
 
-BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode::WPtr d) {
-    auto node = d.lock();
+BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode * d) {
+    auto node = d;
     if (!node) return NULL;
 
     BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
@@ -25,11 +25,11 @@ BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode::WPtr d) {
     }
 
     if (! gui) {
-        if (auto n = std::dynamic_pointer_cast<core::BaseDataNode>(node)) {
+        if (auto n = dynamic_cast<core::BaseDataNode*>(node)) {
             gui = DataNodeGui::SPtr(new DataNodeGui(n));
             if (gui) node->internalData().set<BaseNodeGui>(gui);
             return gui;
-        } else if (auto n = std::dynamic_pointer_cast<core::TaskNode>(node)) {
+        } else if (auto n = dynamic_cast<core::TaskNode*>(node)) {
             gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
             if (gui) node->internalData().set<BaseNodeGui>(gui);
             return gui;

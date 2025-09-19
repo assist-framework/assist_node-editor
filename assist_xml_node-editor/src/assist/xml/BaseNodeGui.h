@@ -51,7 +51,7 @@ bool load(visual::BaseNodeGui * gui, TreeElement::SPtr loadedInternalData) {
         if (it->first == "size") continue;
         if (it->first == "name") continue;
 
-        if (auto p = gui->getParam(it->first).lock()) {
+        if (auto p = gui->getParam(it->first)) {
             xml::XMLFactory::load(p,loadedInternalData);
         } else {
             std::cerr << "BaseNodeGui has no attribute " << it->first << ". cannot load attribute in node " << gui->getName() << std::endl;

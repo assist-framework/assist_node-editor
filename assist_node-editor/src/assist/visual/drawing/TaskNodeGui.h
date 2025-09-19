@@ -46,7 +46,7 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & parentMap) override {
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode * > & /*parentMap*/) override {
         //			//link creation
         //            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
         //			{
@@ -111,7 +111,7 @@ public:
         //              });
     }
 
-    core::BaseNode::WPtr getNode() { return m_node; }
+    core::BaseNode * getNode() { return m_node; }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
@@ -121,10 +121,10 @@ public:
 
     void renderWidget(int , NodeView * ) override;
 
-    core::TaskNode::WPtr getTask() { return m_node; }
+    core::TaskNode * getTask() { return m_node; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
-        auto connectable_node = m_node.lock();
+        auto connectable_node = m_node;
         if (!connectable_node) return 0.0;
 
         m_external_pins.clear_pins();
@@ -146,18 +146,18 @@ public:
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
 
 private:
-    core::TaskNode::WPtr m_node;
+    core::TaskNode * m_node;
     core::LocalTask * m_task_hovered;
     ResizeAreaGui<NodeTaskGui> m_resize;
     GroupNodePinGui m_external_pins;
     std::set<core::BaseConnectable*> m_export;
 
 protected:
-    NodeTaskGui(core::TaskNode::WPtr node)
-        : m_node(node)
-        , m_task_hovered(NULL)
-        , m_resize(this) {
-        auto task = node.lock();
+    NodeTaskGui(core::TaskNode * node)
+    : m_node(node)
+    , m_task_hovered(NULL)
+    , m_resize(this) {
+        auto task = node;
         if (! task) return;
     }
 

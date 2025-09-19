@@ -11,21 +11,21 @@ public:
     public:
         typedef std::shared_ptr<BaseCreator> SPtr;
 
-        virtual bool canCreate(core::BaseNode::SPtr ) = 0;
+        virtual bool canCreate(core::BaseNode *) = 0;
 
-        virtual BaseNodeGui::SPtr create(core::BaseNode::SPtr ) = 0;
+        virtual BaseNodeGui::SPtr create(core::BaseNode *) = 0;
     };
 
     template<class OBJECT,class NODE_OBJECT>
     class Creator : public BaseCreator {
     public:
 
-        bool canCreate(core::BaseNode::SPtr node) override {
+        bool canCreate(core::BaseNode * node) override {
             return node->canCast(typeid(OBJECT));
         }
 
-        BaseNodeGui::SPtr create(core::BaseNode::SPtr node) override {
-            return BaseNodeGui::SPtr(new NODE_OBJECT(std::dynamic_pointer_cast<OBJECT>(node)));
+        BaseNodeGui::SPtr create(core::BaseNode * node) override {
+            return BaseNodeGui::SPtr(new NODE_OBJECT(dynamic_cast<OBJECT*>(node)));
         }
     };
 
@@ -49,7 +49,7 @@ public:
         operator int() { return 0; }
     };
 
-    static BaseNodeGui::SPtr create(core::BaseNode::WPtr d);
+    static BaseNodeGui::SPtr create(core::BaseNode * d);
 
 private:
     std::vector<BaseCreator::SPtr> m_creators;

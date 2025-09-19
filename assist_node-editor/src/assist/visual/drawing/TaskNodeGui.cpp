@@ -6,10 +6,10 @@
 namespace assist::visual {
 
 void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
-    auto node = getTask().lock();
+    auto node = getTask();
     if (!node) return;
 
-    TreeViewFactory::draw(node.get());
+    TreeViewFactory::draw(node);
 //    if (ImGui::BeginPopup("Node Menu")) {
 //        ImGui::Text("%s",node->getName());
 //        ImGui::Separator();
@@ -146,32 +146,32 @@ void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHoove
             showlocalTaskInsights(getHoveredTask());
         }
     } else {
-        core::TaskNode::SPtr task = m_node.lock();
+        core::TaskNode * task = m_node;
         if (task == NULL) return;
 
-        if (task.get() != hoover) {
+        if (task != hoover) {
             beginHooverTime = std::chrono::system_clock::now();
-            hoover = task.get();
+            hoover = task;
             return;
         }
 
         if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
         {
-            showTaskNodeInsights(task.get());
+            showTaskNodeInsights(task);
         }
     }
 }
 
 const char * NodeTaskGui::getName() {
-    core::BaseNode::WPtr delNode = getNode();
-    auto n = delNode.lock();
+    core::BaseNode * delNode = getNode();
+    auto n = delNode;
     if (!n) return "???";
     return n->getName();
 }
 
 void NodeTaskGui::deleteNode() {
-    core::BaseNode::WPtr delNode = getNode();
-    auto n = delNode.lock();
+    core::BaseNode * delNode = getNode();
+    auto n = delNode;
     if (!n) return;
 
     core::Context::getRootContext()->delNode(n);
@@ -185,7 +185,7 @@ void NodeTaskGui::deleteNode() {
 }
 
 core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
-    auto n = getNode().lock();
+    auto n = getNode();
     if (!n) return NULL;
 
     core::BaseObjectDescription currObject;
@@ -202,7 +202,7 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
         }
     }
 
-    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res);
+    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res.get());
     if (internalData) {
         internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
     }
@@ -242,27 +242,25 @@ void NodeTaskGui::resizeAction(NodeView * fw) {
 }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {
-    auto node = m_node.lock();
+    auto node = m_node;
     if (!node) return;
 
-    visual::ActionMenuFactory::draw(m_node.lock().get());
+    visual::ActionMenuFactory::draw(m_node);
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     if (mw) {
-        std::weak_ptr<core::TaskNode> wptr = m_node;
-        mw->addPopupWidget([wptr]() {
-            auto node = wptr.lock();
-            if (! node) return false;
-            else visual::TabViewFactory::draw(node.get());
+        mw->addPopupWidget([this]() {
+            if (!core::Context::getRootContext()->getNode(m_node)) return false;
+            else visual::TabViewFactory::draw(m_node);
             return true;
-        },m_node.lock()->getName());
+        },m_node->getName());
     }
 }
 
 float NodeTaskGui::drawHeader(float size) {
-    auto node = m_node.lock();
+    auto node = m_node;
     if (!node) return 0.0;
 
 //    auto size = ed::GetNodeSize(getId());
@@ -284,7 +282,7 @@ float NodeTaskGui::drawHeader(float size) {
 }
 
 void NodeTaskGui::drawPins(NodeView * fw) {
-    auto node = m_node.lock();
+    auto node = m_node;
     if (!node) return;
 
 //    ImGui::Spacing();
@@ -302,8 +300,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ///INOUT
     if (fw->show_data_links()) {
         for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            core::BaseDataLinkInOut::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseDataLinkInOut * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link);
             float calc = data_link->draw(fw,size.x);
@@ -315,8 +313,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     double pos_y = ImGui::GetCursorPosY();
     if (fw->show_signals()) {
         for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
-            core::BaseSignalIn::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseSignalIn * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link);
             float calc = data_link->draw(fw, size.x);
@@ -326,8 +324,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
     if (fw->show_data_links()) {
         for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
-            core::BaseDataListInput::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseDataListInput * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link);
             float calc = data_link->draw(fw, size.x);
@@ -335,8 +333,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
 
         for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-            core::BaseDataLinkIn::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseDataLinkIn * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link);
             float calc = data_link->draw(fw,size.x);
@@ -350,8 +348,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ///OUTPUT
     if (fw->show_signals()) {
         for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-            core::BaseSignalOut::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseSignalOut * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link);
             float calc = data_link->draw(fw,size.x);
@@ -361,8 +359,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
     if (fw->show_data_links()) {
         for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
-            core::BaseDataOut::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseDataOut * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link);
             float calc = data_link->draw(fw,size.x);
@@ -370,8 +368,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
 
         for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-            core::BaseDataLinkOut::SPtr link = *it;
-            if (! is_hidden(link.get())) continue;
+            core::BaseDataLinkOut * link = *it;
+            if (! is_hidden(link)) continue;
 
             NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link);
             float calc = data_link->draw(fw,size.x);
@@ -394,7 +392,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
-            core::LocalTask* task = node->getTasks()[t].get();
+            core::LocalTask* task = node->getTasks()[t];
             double name_size = ImGui::CalcTextSize(task->getName()).x;
 
             ImGuiID id = (long) task;
@@ -420,47 +418,47 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 }
 
 void NodeTaskGui::update_links() {
-    auto node = m_node.lock();
+    auto node = m_node;
     if (!node) return;
 
     for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
-        core::BaseDataOut::SPtr link = *it;
+        core::BaseDataOut * link = *it;
         DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        core::BaseDataLinkInOut::SPtr link = *it;
+        core::BaseDataLinkInOut * link = *it;
         DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        core::BaseDataLinkIn::SPtr link = *it;
+        core::BaseDataLinkIn * link = *it;
         DataLinkInPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-        core::BaseDataLinkOut::SPtr link = *it;
+        core::BaseDataLinkOut * link = *it;
         DataLinkOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
-        core::BaseDataListInput::SPtr link = *it;
+        core::BaseDataListInput * link = *it;
         DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        core::BaseSignalIn::SPtr link = *it;
+        core::BaseSignalIn * link = *it;
         SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
         data_link->update_links();
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        core::BaseSignalOut::SPtr link = *it;
+        core::BaseSignalOut * link = *it;
         SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link);
         data_link->update_links();
     }
@@ -468,47 +466,47 @@ void NodeTaskGui::update_links() {
 
 
 void NodeTaskGui::draw_links(NodeView * c) {
-    auto node = m_node.lock();
+    auto node = m_node;
     if (!node) return;
 
     for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
-        core::BaseDataOut::SPtr link = *it;
+        core::BaseDataOut * link = *it;
         DataOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataOutPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        core::BaseDataLinkInOut::SPtr link = *it;
+        core::BaseDataLinkInOut * link = *it;
         DataLinkInOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInOutPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        core::BaseDataLinkIn::SPtr link = *it;
+        core::BaseDataLinkIn * link = *it;
         DataLinkInPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkInPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-       core::BaseDataLinkOut::SPtr link = *it;
+       core::BaseDataLinkOut * link = *it;
         DataLinkOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataLinkOutPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
-        core::BaseDataListInput::SPtr link = *it;
+        core::BaseDataListInput * link = *it;
         DataListInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,DataListInputPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        core::BaseSignalIn::SPtr link = *it;
+        core::BaseSignalIn * link = *it;
         SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
         data_link->draw_links(c);
     }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        core::BaseSignalOut::SPtr link = *it;
+        core::BaseSignalOut * link = *it;
         SignalOutPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalOutPin>(link);
         data_link->draw_links(c);
     }
@@ -585,11 +583,15 @@ void NodeTaskGui::draw(NodeView * fw) {
 ////    m_resize.resize(d_size.getValue());
 //    if (getResize()!=NULL)
 //        getResize()->draw(cid,fw);
-    m_resize.draw_resize(fw);
+
+    float RESIZE_PADDING = fw->get_resizePadding();
+    auto size_resize = getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
+    auto position = getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
+    m_resize.draw_resize(position,size_resize);
 }
 
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
-    auto n = m_node.lock();
+    auto n = m_node;
     if (n == NULL) return;
     // if (n->internalData().has<HideWidget>()) return;
 
@@ -610,7 +612,7 @@ void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    auto widget = visual::get_widget(n.get());
+    auto widget = visual::get_widget(n);
     if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();

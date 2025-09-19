@@ -49,11 +49,11 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         ConnectablePin * c = getOwner();
         std::stringstream msg;
 
-        core::BaseConnectable::SPtr data = pin->getOwner()->getBaseConnectable(pin->type()).lock();
+        core::BaseConnectable * data = pin->getOwner()->getBaseConnectable(pin->type());
         if (! data) return;
 
         msg << core::helper::NameDecoder::decodeFullClassName(c->getTypeInfo());
-        if (auto d = std::dynamic_pointer_cast<core::BaseDataSignal>(data))
+        if (auto d = dynamic_cast<core::BaseDataSignal*>(data))
             msg << "(" << d->getNbModification() << ")" << std::endl;
         else msg << std::endl;
 
@@ -73,12 +73,12 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
         //            }
         //        }
 
-        if (auto sig = std::dynamic_pointer_cast<core::BaseConnectable>(data)) {
+        if (auto sig = dynamic_cast<core::BaseConnectable*>(data)) {
             fill_signal_message(msg,&sig->signal_connection);
             fill_signal_message(msg,&sig->signal_disconnection);
         }
 
-        if (auto sig = std::dynamic_pointer_cast<core::BaseDataSignal>(data)) {
+        if (auto sig = dynamic_cast<core::BaseDataSignal*>(data)) {
             for (auto it = sig->getSignals().cbegin();it!=sig->getSignals().cend();it++) {
                 fill_signal_message(msg,*it);
             }
@@ -86,7 +86,7 @@ void GuiPinData::showInsight(std::chrono::system_clock::time_point &beginHooverT
             // fill_signal_message(msg,&sig->signal_invalidation);
         }
 
-        if (auto sig = std::dynamic_pointer_cast<core::BaseSignalOut>(data)) {
+        if (auto sig = dynamic_cast<core::BaseSignalOut*>(data)) {
             fill_signal_message(msg,sig->getSignal());
         }
 
@@ -199,16 +199,16 @@ void LinkGui::disconnect() {
     auto pin_out = m_pinOut.lock();
     if (pin_out == NULL) return;
 
-    auto base_c_in = pin_in->getBaseConnectable(INPUT).lock();
+    auto base_c_in = pin_in->getBaseConnectable(INPUT);
     if (base_c_in == NULL) return;
 
-    auto base_c_out = pin_out->getBaseConnectable(OUTPUT).lock();
+    auto base_c_out = pin_out->getBaseConnectable(OUTPUT);
     if (base_c_out == NULL) return;
 
-    base_c_in->delInput(base_c_out.get());
+    base_c_in->delInput(base_c_out);
     // base_c_in->delOutput(base_c_out.get());
     // base_c_out->delInput(base_c_in.get());
-    base_c_out->delOutput(base_c_in.get());
+    base_c_out->delOutput(base_c_in);
 
     // m_pinIn = std::weak_ptr<NodePinGui>();
     // m_pinOut = std::weak_ptr<NodePinGui>();
@@ -249,9 +249,9 @@ void LinkGui::draw_link(NodeView * fw) {
     }
 
     if (fw->get_show_flow()) {
-        auto base_c_in = pin_in->getBaseConnectable(INPUT).lock();
+        auto base_c_in = pin_in->getBaseConnectable(INPUT);
         if (base_c_in == NULL) return;
-        auto base_c_out = pin_out->getBaseConnectable(OUTPUT).lock();
+        auto base_c_out = pin_out->getBaseConnectable(OUTPUT);
         if (base_c_out == NULL) return;
 
         unsigned nb_in = base_c_in->getNbEvent();

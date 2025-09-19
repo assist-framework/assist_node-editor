@@ -6,13 +6,13 @@ namespace assist::visual {
 
 
 
-void GroupNodeGui::drawTreeMenu(NodeView * fw) {
+void GroupNodeGui::drawTreeMenu(NodeView * ) {
     if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TreePop();
     }
 }
 
-void GroupNodeGui::showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
+void GroupNodeGui::showInsight(std::chrono::system_clock::time_point & , void *& ) {
 
 }
 
@@ -255,7 +255,7 @@ std::set<BaseNodeGui *> GroupNodeGui::getChilds() {
 
     const auto & nodes = core::Context::getRootContext()->getNodes();
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        auto gui = NodeEditor::toGui(*it);
+        auto gui = NodeEditor::toGui((*it).get());
         if (gui==NULL) continue;
         gui->fillGrouped(getGroupId(),res);
             // getGroup()==getGroupId())

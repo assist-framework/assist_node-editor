@@ -78,7 +78,7 @@ public:
 
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
 
-    virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr>  & parentMap) = 0;
+    virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *>  & parentMap) = 0;
 
     ed::NodeId getId() const override { return m_ID; }
 

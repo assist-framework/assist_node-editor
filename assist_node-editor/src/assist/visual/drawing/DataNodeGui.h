@@ -40,7 +40,7 @@ public:
             m_pin_out.draw(fw,callBack,alpha);
         }
 
-        core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_node->m_data; }
+        core::BaseConnectable * getBaseConnectable(PinType ) override { return m_node->m_data; }
 
         const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
@@ -76,7 +76,7 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    core::BaseNode::WPtr getNode() { return m_data; }
+    core::BaseNode * getNode() { return m_data; }
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -88,18 +88,18 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode::SPtr> & parentMap) override {}
+    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode*> & /*parentMap*/) override {}
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType ) override { return m_data; }
+    core::BaseConnectable * getBaseConnectable(PinType ) override { return m_data; }
 
     const std::type_info & getTypeInfo() const override {
-        return m_data.lock()->getTypeInfo();
+        return m_data->getTypeInfo();
     }
 
-    core::BaseDataNode::WPtr getDataNode() { return m_data; }
+    core::BaseDataNode * getDataNode() { return m_data; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
-        auto connectable = m_data.lock();
+        auto connectable = m_data;
         if (!connectable) return  0.0;
 
         auto data_link = connectable->internalData().get<NodePinGui>();
@@ -115,22 +115,22 @@ public:
 
     void renderWidget(int tabs_y,NodeView * fw) override;
 
-    core::BaseDataNode::WPtr getData() { return m_data; }
+    core::BaseDataNode * getData() { return m_data; }
 
     bool isLocalValid() {
-        auto n = m_data.lock();
+        auto n = m_data;
         if (n == NULL) return false;
 
         return n->isLocalValid();
     }
 
 private:
-    core::BaseDataNode::WPtr m_data;
+    core::BaseDataNode * m_data;
     ResizeAreaGui<DataNodeGui> m_resize;
     bool m_show_widget;
     GroupNodePinGui m_external_pins;
 
-    DataNodeGui(core::BaseDataNode::SPtr node)
+    DataNodeGui(core::BaseDataNode * node)
     : m_data(node)
     , m_resize(this)
     , m_show_widget(true)

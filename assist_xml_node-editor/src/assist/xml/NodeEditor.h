@@ -28,7 +28,7 @@ void loadNode(visual::NodeEditor * /*ed*/, TreeElement::SPtr c) {
         return;
     }
 
-    auto gui = visual::NodeEditor::toGui(node);
+    auto gui = visual::NodeEditor::toGui((node).get());
     // node->internalData().get<visual::BaseNodeGui>();
 
     //if the node-component is not yet created, we save the XML data

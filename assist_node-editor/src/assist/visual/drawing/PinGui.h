@@ -23,35 +23,34 @@ enum PinType {
 class ConnectablePin : public core::Base {
 public:
 
-    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType type) = 0;
+    virtual core::BaseConnectable * getBaseConnectable(PinType type) = 0;
 
     virtual const char * getName() = 0;
 
     bool canConnect(PinType type,ConnectablePin * c) {
-        auto owner = getBaseConnectable(type).lock();
+        auto owner = getBaseConnectable(type);
         if(!owner) return false;
 
-        if (type == INPUT) return owner->canAddInput(c->getBaseConnectable(OUTPUT).lock().get());
-        else return owner->canAddOutput(c->getBaseConnectable(INPUT).lock().get());
+        if (type == INPUT) return owner->canAddInput(c->getBaseConnectable(OUTPUT));
+        else return owner->canAddOutput(c->getBaseConnectable(INPUT));
     }
 
     void connect(PinType type,ConnectablePin * c) {
-        auto owner = getBaseConnectable(type).lock();
+        auto owner = getBaseConnectable(type);
         if(!owner) return;
 
-        if (type == INPUT) return owner->addInput(c->getBaseConnectable(OUTPUT).lock().get());
-        else return owner->addOutput(c->getBaseConnectable(INPUT).lock().get());
+        if (type == INPUT) return owner->addInput(c->getBaseConnectable(OUTPUT));
+        else return owner->addOutput(c->getBaseConnectable(INPUT));
     }
 
     void disconnect(PinType type,ConnectablePin * c) {
-        auto owner = getBaseConnectable(type).lock();
+        auto owner = getBaseConnectable(type);
         if(!owner) return;
 
-        if (type == INPUT) return owner->delInput(c->getBaseConnectable(OUTPUT).lock().get());
-        else return owner->delOutput(c->getBaseConnectable(INPUT).lock().get());
+        if (type == INPUT) return owner->delInput(c->getBaseConnectable(OUTPUT));
+        else return owner->delOutput(c->getBaseConnectable(INPUT));
     }
 
-    // void update_event(LinkGui * link);
 };
 
 class GuiPinData {
@@ -165,27 +164,27 @@ public:
     virtual void doubleClickAction(NodeView * ) override {
         visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
         if (mw) {
-            core::BaseConnectable::WPtr c = m_owner->getBaseConnectable(type());
+            core::BaseConnectable * c = m_owner->getBaseConnectable(type());
             mw->addPopupWidget([c]() {
-                auto connectable = c.lock();
+                auto connectable = c;
                 if (!connectable) return false;
 
                 auto widget = visual::get_widget(connectable);
                 if (widget) widget->draw();
                 return true;
-            },c.lock()->getName());
+            },c->getName());
         }
     }
 
     virtual void menuAction(NodeView * ) override {
-        auto c = m_owner->getBaseConnectable(type()).lock();
+        auto c = m_owner->getBaseConnectable(type());
         if (c==NULL) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
             ImGui::Text("%s",m_owner->getName());
             ImGui::Separator();
 
-            auto widget = get_widget(c.get());
+            auto widget = get_widget(c);
             if (widget) widget->draw();
 
             ImGui::EndPopup();
@@ -278,7 +277,7 @@ public :
     virtual float draw(NodeView * ,unsigned sz) = 0;
 
     void update_links() {
-        core::BaseConnectable::SPtr c_in = getBaseConnectable(INPUT).lock();
+        core::BaseConnectable * c_in = getBaseConnectable(INPUT);
         if (c_in != NULL) {
             auto & in = c_in->getInputs();
 
@@ -306,7 +305,7 @@ public :
             }
         }
 
-        core::BaseConnectable::SPtr c_out = getBaseConnectable(OUTPUT).lock();
+        core::BaseConnectable * c_out = getBaseConnectable(OUTPUT);
         if (c_out != NULL) {
             auto & out = c_out->getOutputs();
 
@@ -372,24 +371,24 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataOut::SPtr l)
+    DataOutPin(core::BaseDataOut * l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
     {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
+    core::BaseConnectable * getBaseConnectable(PinType /*type*/) override {
         return m_owner;
     }
 
     float draw(NodeView * fw,unsigned size) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
@@ -416,7 +415,7 @@ public:
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
 private:
-    core::BaseDataOut::WPtr m_owner;
+    core::BaseDataOut * m_owner;
     const std::type_info & m_type_info;
     PinDataOut m_pin_out;
 };
@@ -426,17 +425,17 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut::SPtr l)
+    DataLinkInOutPin(core::BaseDataLinkInOut * l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     , m_pin_out(this)
     {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     float draw(NodeView * fw,unsigned size) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float posX = ImGui::GetCursorPosX();
@@ -466,17 +465,16 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
+    core::BaseConnectable * getBaseConnectable(PinType /*type*/) override {
         return m_owner;
     }
-
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
 private:
-    core::BaseDataLinkInOut::WPtr m_owner;
+    core::BaseDataLinkInOut * m_owner;
     const std::type_info & m_type_info;
     PinIn m_pin_in;
     PinDataOut m_pin_out;
@@ -487,25 +485,25 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn::SPtr l)
+    DataLinkInPin(core::BaseDataLinkIn * l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+    core::BaseConnectable * getBaseConnectable(PinType type) override {
         if (type == INPUT) return m_owner;
-        else return core::BaseConnectable::WPtr();
+        else return NULL;
     }
 
     float draw(NodeView * fw,unsigned ) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
@@ -530,7 +528,7 @@ public:
     GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
-    core::BaseDataLinkIn::WPtr m_owner;
+    core::BaseDataLinkIn * m_owner;
     const std::type_info & m_type_info;
     PinIn m_pin_in;
 };
@@ -540,7 +538,7 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut::SPtr l)
+    DataLinkOutPin(core::BaseDataLinkOut *  l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
@@ -548,19 +546,19 @@ public:
 
     virtual ~DataLinkOutPin () {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     const std::type_info & getTypeInfo() const override {
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+    core::BaseConnectable *  getBaseConnectable(PinType type) override {
         if (type == OUTPUT) return m_owner;
-        else return core::BaseDataSignal::WPtr();
+        else return NULL;
     }
 
     float draw(NodeView * fw,unsigned size) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
@@ -588,7 +586,7 @@ public:
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
 private:
-    core::BaseDataLinkOut::WPtr m_owner;
+    core::BaseDataLinkOut * m_owner;
     const std::type_info & m_type_info;
     PinOut m_pin_out;
 };
@@ -597,18 +595,18 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut::SPtr l)
+    SignalOutPin(core::BaseSignalOut * l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_out(this)
     {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     virtual ~SignalOutPin () {}
 
     float draw(NodeView * fw,unsigned size) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x + PIN_RIGHT_SHIFT;
@@ -629,8 +627,8 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_type_info; }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
-        if (type == INPUT) return core::BaseConnectable::WPtr();
+    core::BaseConnectable * getBaseConnectable(PinType type) override {
+        if (type == INPUT) return NULL;
         else return m_owner;
     }
 
@@ -639,7 +637,7 @@ public:
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
 private:
-    core::BaseSignalOut::WPtr m_owner;
+    core::BaseSignalOut * m_owner;
     const std::type_info & m_type_info;
     PinSignalOut m_pin_out;
 };
@@ -649,16 +647,16 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput::SPtr l)
+   DataListInputPin(core::BaseDataListInput * l)
    : m_owner(l)
    , m_type_info(l->getTypeInfo())
    , m_pin_in(this)
    {}
 
-   const char * getName() override { return m_owner.lock()->getName(); }
+   const char * getName() override { return m_owner->getName(); }
 
    float draw(NodeView * fw,unsigned) override {
-       auto owner = m_owner.lock();
+       auto owner = m_owner;
        if(!owner) return 0.0;
 
        float calc = ImGui::CalcTextSize(owner->getName()).x;
@@ -681,9 +679,9 @@ public:
        return m_type_info;
    }
 
-   core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+   core::BaseConnectable * getBaseConnectable(PinType type) override {
        if (type == INPUT) return m_owner;
-       else return core::BaseDataSignal::WPtr();
+       else return NULL;
    }
 
    GuiPinData * getPinDataIn() override { return &m_pin_in; }
@@ -691,7 +689,7 @@ public:
    GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
-   core::BaseDataListInput::WPtr m_owner;
+   core::BaseDataListInput * m_owner;
    const std::type_info & m_type_info;
    PinList m_pin_in;
 };
@@ -701,16 +699,16 @@ public:
 
     typedef std::shared_ptr<SignalInputPin> SPtr;
 
-    SignalInputPin(core::BaseSignalIn::SPtr l)
+    SignalInputPin(core::BaseSignalIn * l)
     : m_owner(l)
     , m_type_info(l->getTypeInfo())
     , m_pin_in(this)
     {}
 
-    const char * getName() override { return m_owner.lock()->getName(); }
+    const char * getName() override { return m_owner->getName(); }
 
     float draw(NodeView * fw,unsigned ) override {
-        auto owner = m_owner.lock();
+        auto owner = m_owner;
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
@@ -733,9 +731,9 @@ public:
         return m_type_info;
     }
 
-    core::BaseConnectable::WPtr getBaseConnectable(PinType type) override {
+    core::BaseConnectable * getBaseConnectable(PinType type) override {
         if (type == INPUT) return m_owner;
-        return core::BaseDataSignal::WPtr();
+        return NULL;
     }
 
     GuiPinData * getPinDataIn() override { return &m_pin_in; }
@@ -743,7 +741,7 @@ public:
     GuiPinData * getPinDataOut() override { return NULL; }
 
 private:
-    core::BaseSignalIn::WPtr m_owner;
+    core::BaseSignalIn * m_owner;
     const std::type_info & m_type_info;
     PinSig m_pin_in;
 };
@@ -972,8 +970,8 @@ public:
 
     GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
-    virtual core::BaseConnectable::WPtr getBaseConnectable(PinType /*type*/) override {
-        return core::BaseConnectable::WPtr();
+    virtual core::BaseConnectable * getBaseConnectable(PinType /*type*/) override {
+        return NULL;
     }
 
     const std::type_info& getTypeInfo() const override {

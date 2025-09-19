@@ -9,7 +9,7 @@ namespace assist::visual {
 #define MINIMUM_WIDGET 30
 
 void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
-    auto data = m_data.lock();
+    auto data = m_data;
     if (!data) return;
 
     TreeViewFactory::draw(data);
@@ -37,31 +37,31 @@ void DataNodeGui::showDataNodeInsights(core::BaseNode * node) {
 }
 
 void DataNodeGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-    auto n = getNode().lock();
+    auto n = getNode();
     if (n == NULL) return;
 
-    if (n.get() != hoover) {
+    if (n != hoover) {
         beginHooverTime = std::chrono::system_clock::now();
-        hoover = n.get();
+        hoover = n;
         return;
     }
 
     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
     {
-        showDataNodeInsights(n.get());
+        showDataNodeInsights(n);
     }
 }
 
 const char * DataNodeGui::getName() {
-    core::BaseNode::WPtr delNode = getNode();
-    auto n = delNode.lock();
+    core::BaseNode * delNode = getNode();
+    auto n = delNode;
     if (!n) return "???";
     return n->getName();
 }
 
 void DataNodeGui::deleteNode() {
-    core::BaseNode::WPtr delNode = getNode();
-    auto n = delNode.lock();
+    core::BaseNode * delNode = getNode();
+    auto n = delNode;
     if (!n) return;
 
     core::Context::getRootContext()->delNode(n);
@@ -75,7 +75,7 @@ void DataNodeGui::deleteNode() {
 }
 
 core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
-    auto n = getNode().lock();
+    auto n = getNode();
     if (!n) return NULL;
 
     core::BaseObjectDescription currObject;
@@ -90,7 +90,7 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
                 res->setParam(param->getName(),param->getValueString());
         }
 
-        BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res);
+        BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res.get());
         if (internalData) {
             internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
             internalData->resize(fw->getContextId(),getSize(fw->getContextId())[0],getSize(fw->getContextId())[1]);
@@ -135,12 +135,12 @@ void DataNodeGui::resizeAction(NodeView * fw) {
 
 void DataNodeGui::menuAction(NodeView * /*fw*/) {
     if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",m_data.lock()->getName());
+        ImGui::Text("%s",m_data->getName());
         ImGui::Separator();
 
         ImGui::Checkbox("Show Widget",&m_show_widget);
 
-        auto widget = get_widget(m_data.lock());
+        auto widget = get_widget(m_data);
         if (widget) widget->draw();
         ImGui::SameLine();
         ImGui::Text("Value");
@@ -156,11 +156,11 @@ void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
     if (mw) {
         auto d = m_data;
         mw->addPopupWidget([d]() {
-            auto data = d.lock();
+            auto data = d;
             if (!data) return false;
-            visual::TabViewFactory::draw(data.get());
+            visual::TabViewFactory::draw(data);
             return true;
-        },m_data.lock()->getName());
+        },m_data->getName());
     }
 }
 
@@ -221,11 +221,14 @@ void DataNodeGui::draw(NodeView * fw) {
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-    m_resize.draw_resize(fw);
+    float RESIZE_PADDING = fw->get_resizePadding();
+    auto size_resize = getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
+    auto position = getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
+    m_resize.draw_resize(position,size_resize);
 }
 
 float DataNodeGui::drawHeader(float size) {
-    auto data = m_data.lock();
+    auto data = m_data;
     if (!data) return 0.0;
 
     float posc = ImGui::GetCursorPosX();
@@ -265,7 +268,7 @@ float DataNodeGui::drawHeader(float size) {
 
 
 void DataNodeGui::drawPins(NodeView * fw, float size) {
-    auto data = m_data.lock();
+    auto data = m_data;
     if (!data) return;
 
     auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(this);
@@ -291,7 +294,7 @@ void DataNodeGui::dragAction(NodeView * fw) {
 }
 
 void DataNodeGui::draw_links(NodeView *fw) {
-    auto node = m_data.lock();
+    auto node = m_data;
     if (!node) return;
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
@@ -300,7 +303,7 @@ void DataNodeGui::draw_links(NodeView *fw) {
 
 
 void DataNodeGui::update_links() {
-    auto node = m_data.lock();
+    auto node = m_data;
     if (!node) return;
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
@@ -308,7 +311,7 @@ void DataNodeGui::update_links() {
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    auto n = m_data.lock();
+    auto n = m_data;
     if (n == NULL) return;
     if (! m_show_widget) return;
 
@@ -331,7 +334,7 @@ void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    auto widget = visual::get_widget(n.get());
+    auto widget = visual::get_widget(n);
     if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
