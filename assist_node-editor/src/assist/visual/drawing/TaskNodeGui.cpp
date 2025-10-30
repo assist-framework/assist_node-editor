@@ -51,7 +51,7 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 }
 
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
-    msg << core::helper::NameDecoder::decodeClassName(sig->getType()) << std::endl;
+    msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
     if (sig->getRequirements().size()) {
         msg << "\t-Test Requirement on :" << std::endl;
