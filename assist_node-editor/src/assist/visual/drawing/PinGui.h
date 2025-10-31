@@ -694,57 +694,57 @@ private:
    PinList m_pin_in;
 };
 
-class SignalInputPin : public NodePinGui {
-public:
+// class SignalInputPin : public NodePinGui {
+// public:
 
-    typedef std::shared_ptr<SignalInputPin> SPtr;
+//     typedef std::shared_ptr<SignalInputPin> SPtr;
 
-    SignalInputPin(core::BaseSignalIn * l)
-    : m_owner(l)
-    , m_type_info(l->getTypeInfo())
-    , m_pin_in(this)
-    {}
+//     SignalInputPin(core::BaseSignalIn * l)
+//     : m_owner(l)
+//     , m_type_info(l->getTypeInfo())
+//     , m_pin_in(this)
+//     {}
 
-    const char * getName() override { return m_owner->getName(); }
+//     const char * getName() override { return m_owner->getName(); }
 
-    float draw(NodeView * fw,unsigned ) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
+//     float draw(NodeView * fw,unsigned ) override {
+//         auto owner = m_owner;
+//         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
+//         float calc = ImGui::CalcTextSize(owner->getName()).x;
 
-        m_pin_in.draw(fw,owner->getLinked().size());
-        ImGui::SameLine(0);
+//         m_pin_in.draw(fw,owner->getLinked().size());
+//         ImGui::SameLine(0);
 
 
-        const int s_PinIconSize = 24;
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+//         const int s_PinIconSize = 24;
+//         float initY = ImGui::GetCursorPosY() ;
+//         ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-        ImGui::Text("%s",owner->getName());
-//		ImGui::SetCursorPosY(initY);
+//         ImGui::Text("%s",owner->getName());
+// //		ImGui::SetCursorPosY(initY);
 
-        return calc;
-    }
+//         return calc;
+//     }
 
-    const std::type_info & getTypeInfo() const override {
-        return m_type_info;
-    }
+//     const std::type_info & getTypeInfo() const override {
+//         return m_type_info;
+//     }
 
-    core::BaseConnectable * getBaseConnectable(PinType type) override {
-        if (type == INPUT) return m_owner;
-        return NULL;
-    }
+//     core::BaseConnectable * getBaseConnectable(PinType type) override {
+//         if (type == INPUT) return m_owner;
+//         return NULL;
+//     }
 
-    GuiPinData * getPinDataIn() override { return &m_pin_in; }
+//     GuiPinData * getPinDataIn() override { return &m_pin_in; }
 
-    GuiPinData * getPinDataOut() override { return NULL; }
+//     GuiPinData * getPinDataOut() override { return NULL; }
 
-private:
-    core::BaseSignalIn * m_owner;
-    const std::type_info & m_type_info;
-    PinSig m_pin_in;
-};
+// private:
+//     // core::BaseSignalIn * m_owner;
+//     const std::type_info & m_type_info;
+//     PinSig m_pin_in;
+// };
 
 
 

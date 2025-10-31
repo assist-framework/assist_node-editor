@@ -59,14 +59,14 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
             msg << "\t  *" << req->getClassName() << std::endl;
         }
     }
-
+#ifdef NOINPUT
     if (sig->getTaskInputs().size()) {
         msg << "\t-Notify Inputs on :" << std::endl;
         for (auto req: sig->getTaskInputs()) {
             msg << "\t  *" << req->getClassName() << std::endl;
         }
     }
-
+#endif
     if (sig->getExecMap().size()) {
         msg << "\t-Exec :" << std::endl;
         for (auto in: sig->getExecMap()) {
@@ -76,16 +76,18 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
     msg << std::endl;
 }
 
-void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
+void NodeTaskGui::showlocalTaskInsights(core::BaseLocalTask * task) {
     std::stringstream msg;
     msg << task->getName() << std::endl;
     msg << "Nb exec : " << task->getNumberOfExecution() << std::endl;
     msg << "****************************" << std::endl;
 
+#ifdef NOINPUT
 //    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
     fill_signal_message(msg,&task->signal_task_validation);
     fill_signal_message(msg,&task->signal_task_invalidation);
 //    }
+#endif
 
     msg << "****************************" << std::endl;
     msg << "Requirements:" << std::endl;
@@ -94,11 +96,13 @@ void NodeTaskGui::showlocalTaskInsights(core::LocalTask * task) {
         msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*r)) << " {" << (*it)->toString() << "}" << std::endl;
     }
 
+#ifdef NOINPUT
     msg << "Inputs:" << std::endl;
     for (auto it = task->getInputs().cbegin();it!=task->getInputs().cend();it++) {
         auto i = (*it).get();
         msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*i)) << " {" << (*it)->toString() << "}" << std::endl;
     }
+#endif
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;
@@ -311,16 +315,16 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
     ///INPUT
     double pos_y = ImGui::GetCursorPosY();
-    if (fw->show_signals()) {
-        for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
-            core::BaseSignalIn * link = *it;
-            if (! is_hidden(link)) continue;
+    // if (fw->show_signals()) {
+    //     for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
+    //         core::BaseSignalIn * link = *it;
+    //         if (! is_hidden(link)) continue;
 
-            NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link);
-            float calc = data_link->draw(fw, size.x);
-            sz_in = std::max(sz_in, calc);
-        }
-    }
+    //         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link);
+    //         float calc = data_link->draw(fw, size.x);
+    //         sz_in = std::max(sz_in, calc);
+    //     }
+    // }
 
     if (fw->show_data_links()) {
         for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
@@ -392,7 +396,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
-            core::LocalTask* task = node->getTasks()[t];
+            core::BaseLocalTask* task = node->getTasks()[t];
             double name_size = ImGui::CalcTextSize(task->getName()).x;
 
             ImGuiID id = (long) task;
@@ -451,11 +455,11 @@ void NodeTaskGui::update_links() {
         data_link->update_links();
     }
 
-    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        core::BaseSignalIn * link = *it;
-        SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
-        data_link->update_links();
-    }
+    // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+    //     core::BaseSignalIn * link = *it;
+    //     SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
+    //     data_link->update_links();
+    // }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
         core::BaseSignalOut * link = *it;
@@ -499,11 +503,11 @@ void NodeTaskGui::draw_links(NodeView * c) {
         data_link->draw_links(c);
     }
 
-    for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
-        core::BaseSignalIn * link = *it;
-        SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
-        data_link->draw_links(c);
-    }
+    // for (auto it=node->getInputSignals().cbegin();it!=node->getInputSignals().cend();it++) {
+    //     core::BaseSignalIn * link = *it;
+    //     SignalInputPin::SPtr data_link = link->internalData().get_or_create<NodePinGui,SignalInputPin>(link);
+    //     data_link->draw_links(c);
+    // }
 
     for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
         core::BaseSignalOut * link = *it;

@@ -18,14 +18,14 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
             msg << "\t  *" << req->getClassName() << std::endl;
         }
     }
-
+#ifdef NOINPUT
     if (sig->getTaskInputs().size()) {
         msg << "\t-Notify Inputs on :" << std::endl;
         for (auto req: sig->getTaskInputs()) {
             msg << "\t  *" << req->getClassName() << std::endl;
         }
     }
-
+#endif
     if (sig->getExecMap().size()) {
         msg << "\t-Exec :" << std::endl;
         for (auto & in: sig->getExecMap()) {
