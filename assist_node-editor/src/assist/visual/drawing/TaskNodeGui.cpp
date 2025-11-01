@@ -298,6 +298,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     float sz_in = 0;
     float sz_out = 0;
     float sz_inout = 0;
+    float sz_task = 0;
 
     double py = ImGui::GetCursorPosY();
 
@@ -389,28 +390,12 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         ImGui::SetCursorPosX(posc.x);
         ImGui::Dummy(ImVec2(0,0));
 
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0] - size_padding_x(), 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
         m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
             core::BaseLocalTask* task = node->getTasks()[t];
-            double name_size = ImGui::CalcTextSize(task->getName()).x;
-
-            ImGuiID id = (long) task;
-            ImGui::PushID(id);
-            bool selected = false;
-            ImGui::SetCursorPosX(posc.x);
-            ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
-            ImGui::SameLine();
-            if (ImGui::IsItemHovered()) m_task_hovered = task;
-            ImGui::SetCursorPosX(posc.x);
-
-            if (task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", task->getName());
-            else ImGui::TextColored(ImVec4(250,0,0,255), "%s", task->getName());
-            ImGui::PopID();
+            NodePinGui::SPtr task_link = task->internalData().get_or_create<NodePinGui,DataTaskPinGui>(task);
+            float calc = task_link->draw(fw,size.x);
+            sz_task = std::max(sz_task,calc);
         }
     }
 

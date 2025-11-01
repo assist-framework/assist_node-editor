@@ -694,6 +694,53 @@ private:
    PinList m_pin_in;
 };
 
+class DataTaskPinGui : public NodePinGui {
+public:
+    DataTaskPinGui(core::BaseLocalTask * t)
+    : m_task(t) {}
+
+    GuiPinData * getPinDataIn() { return NULL; }
+
+    GuiPinData * getPinDataOut() { return NULL; }
+
+    const char * getName() override { return m_task->getName(); }
+
+    core::BaseConnectable * getBaseConnectable(PinType type) override {
+        return NULL;
+    }
+
+    float draw(NodeView * fw,unsigned sz_x) override {
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(sz_x/* - size_padding_x()*/, 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        // sz_out = std::max(sz_out,calc);
+
+        double name_size = ImGui::CalcTextSize(m_task->getName()).x;
+
+        ImGuiID id = (long) m_task;
+        ImGui::PushID(id);
+        bool selected = false;
+        // ImGui::SetCursorPosX(posc.x);
+        ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
+        ImGui::SameLine();
+        // if (ImGui::IsItemHovered()) m_task_hovered = task;
+        // ImGui::SetCursorPosX(posc.x);
+
+        if (m_task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
+        else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
+        ImGui::PopID();
+        return 0.0;
+    }
+
+    const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
+
+private:
+    core::BaseLocalTask * m_task;
+};
+
+
 // class SignalInputPin : public NodePinGui {
 // public:
 
@@ -745,7 +792,6 @@ private:
 //     const std::type_info & m_type_info;
 //     PinSig m_pin_in;
 // };
-
 
 
 
