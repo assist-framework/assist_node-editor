@@ -697,9 +697,10 @@ private:
 class DataTaskPinGui : public NodePinGui {
 public:
     DataTaskPinGui(core::BaseLocalTask * t)
-    : m_task(t) {}
+    : m_task(t)
+    , m_sig(this) {}
 
-    GuiPinData * getPinDataIn() { return NULL; }
+    GuiPinData * getPinDataIn() { return &m_sig; }
 
     GuiPinData * getPinDataOut() { return NULL; }
 
@@ -709,35 +710,48 @@ public:
         return NULL;
     }
 
-    float draw(NodeView * fw,unsigned sz_x) override {
+    float draw(NodeView * fw,unsigned size) override {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(sz_x/* - size_padding_x()*/, 0),
+                ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-        // sz_out = std::max(sz_out,calc);
+
+        float posX = ImGui::GetCursorPosX();
+
+        m_sig.draw(fw,m_task->isValid());
+        ImGui::SameLine(0);
 
         double name_size = ImGui::CalcTextSize(m_task->getName()).x;
 
         ImGuiID id = (long) m_task;
         ImGui::PushID(id);
+
+        // ImGui::Text("%s",m_task->getName());
+
         bool selected = false;
         // ImGui::SetCursorPosX(posc.x);
+        ImGui::SetCursorPosX(posX + 30 + (size - name_size) * 0.5);
         ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
         ImGui::SameLine();
         // if (ImGui::IsItemHovered()) m_task_hovered = task;
-        // ImGui::SetCursorPosX(posc.x);
+        // ImGui::SetCursorPosX(posX);
 
+        ImGui::SetCursorPosX(posX + 30 +(size - name_size) * 0.5);
         if (m_task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
-        return 0.0;
+
+
+
+        return name_size + 30;
     }
 
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
 
 private:
     core::BaseLocalTask * m_task;
+    PinSig m_sig;
 };
 
 
