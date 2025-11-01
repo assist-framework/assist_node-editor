@@ -271,21 +271,23 @@ void DataNodeGui::drawPins(NodeView * fw, float size) {
     auto data = m_data;
     if (!data) return;
 
-    auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(this);
+    auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
 
     if (! pin_data_connection) return;
 
-    float px = ImGui::GetCursorPosX();
+    pin_data_connection->draw(fw,size);
 
-    bool valid = isLocalValid();
-    if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
-    else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
+    // float px = ImGui::GetCursorPosX();
 
-    ImGui::SameLine();
+    // bool valid = isLocalValid();
+    // if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
+    // else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
 
-    ImGui::SetCursorPosX(px + size - 24 - size_padding_x());
-    if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
-    else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
+    // ImGui::SameLine();
+
+    // ImGui::SetCursorPosX(px + size - 24 - size_padding_x());
+    // if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
+    // else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
 }
 
 void DataNodeGui::dragAction(NodeView * fw) {
@@ -297,7 +299,7 @@ void DataNodeGui::draw_links(NodeView *fw) {
     auto node = m_data;
     if (!node) return;
 
-    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
+    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
     pin_data_connection->draw_links(fw);
 }
 
@@ -306,7 +308,7 @@ void DataNodeGui::update_links() {
     auto node = m_data;
     if (!node) return;
 
-    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(this);
+    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
     pin_data_connection->update_links();
 }
 

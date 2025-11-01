@@ -5,6 +5,7 @@
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/ResizeAreaGui.h>
+#include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 

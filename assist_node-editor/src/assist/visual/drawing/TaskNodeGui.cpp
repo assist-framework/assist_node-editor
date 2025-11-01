@@ -2,6 +2,7 @@
 #include <assist/visual/NodeView.h>
 #include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/VisualFactory.h>
+#include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 

@@ -10,49 +10,16 @@
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/ResizeAreaGui.h>
+#include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 
 class NodeView;
 
-class DataNodeGui : public BaseNodeGui, public ConnectablePin {
+class DataNodeGui : public BaseNodeGui {
     friend class NodeGuiFactory;
 
 public:
-
-    class DataNodePin : public NodePinGui {
-    public:
-
-        DataNodePin(DataNodeGui * node)
-        : m_node(node)
-        , m_pin_in(node)
-        , m_pin_out(node) {}
-
-        const char * getName() override { return m_node->getName(); }
-
-        float draw(NodeView * /*fw*/,unsigned /*size*/) override { return 0.0; }
-
-        void draw_in(NodeView * fw, bool callBack = true, int alpha = 255) {
-            m_pin_in.draw(fw,callBack,alpha);
-        }
-
-        void draw_out(NodeView * fw, bool callBack = true, int alpha = 255) {
-            m_pin_out.draw(fw,callBack,alpha);
-        }
-
-        core::BaseConnectable * getBaseConnectable(PinType ) override { return m_node->m_data; }
-
-        const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
-
-        GuiPinData * getPinDataIn() override { return &m_pin_in; }
-
-        GuiPinData * getPinDataOut() override { return &m_pin_out; }
-
-    private:
-        DataNodeGui * m_node;
-        PinIn m_pin_in;
-        PinDataOut m_pin_out;
-    };
 
     typedef std::shared_ptr<DataNodeGui> SPtr;
 
@@ -89,8 +56,6 @@ public:
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
 
     void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode*> & /*parentMap*/) override {}
-
-    core::BaseConnectable * getBaseConnectable(PinType ) override { return m_data; }
 
     const std::type_info & getTypeInfo() const override {
         return m_data->getTypeInfo();
