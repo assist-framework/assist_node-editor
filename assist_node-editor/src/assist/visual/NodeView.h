@@ -237,8 +237,8 @@ public:
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             ed::PinId startPinId = 0, endPinId = 0;
             if (ed::QueryNewLink(&startPinId, &endPinId)) {
-                GuiPinData * startPin = startPinId.AsPointer<GuiPinData>();
-                GuiPinData * endPin   = endPinId.AsPointer<GuiPinData>(); //cast pointer address to basedata
+                BaseSocket * startPin = startPinId.AsPointer<BaseSocket>();
+                BaseSocket * endPin   = endPinId.AsPointer<BaseSocket>(); //cast pointer address to basedata
 
                 if (startPin && endPin) {
                     if (startPin!=endPin && (startPin->canConnect(endPin) || endPin->canConnect(startPin))) {
@@ -404,7 +404,7 @@ public:
         if (actiongui) actiongui->doubleClickAction(this);
 
         auto pinid = ed::GetDoubleClickedPin();
-        GuiPinData * puigui = pinid.AsPointer<GuiPinData>();
+        BaseSocket * puigui = pinid.AsPointer<BaseSocket>();
         if (puigui) puigui->doubleClickAction(this);
     }
 
@@ -436,7 +436,7 @@ public:
 
         ed::Resume();
 
-        GuiPinData * pin_gui = m_contextPinId.AsPointer<GuiPinData>();
+        BaseSocket * pin_gui = m_contextPinId.AsPointer<BaseSocket>();
         if (pin_gui == NULL) return;
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         ed::Suspend();
@@ -463,19 +463,10 @@ public:
         }
     }
 
-    inline void updateLinks() {
-        //We first update all links even if grouped or not in context
-        const auto & nodes = core::Context::getRootContext()->getNodes();
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui((*it).get());
-            if (gui==NULL) continue;
-
-            gui->update_links();
-        }
-    }
-
     inline void showNodes() {
         //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        m_links.clear();
+
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui((*it).get());
@@ -485,6 +476,7 @@ public:
             if (gui->getGroup()) continue;
 
             gui->draw(this);
+            gui->get_links(m_links);
 #ifdef DEBUG_SIZE
             auto p = gui->getPosition(getContextId());
             auto s = gui->getSize(getContextId());
@@ -511,12 +503,8 @@ public:
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui((*it).get());
-            if (gui==NULL) continue;
-            // if (gui->getGroup()) continue;
-
-            gui->draw_links(this);
+        for (unsigned i=0;i<m_links.size();i++) {
+            m_links[i]->draw_link(this);
         }
     }
 
@@ -555,7 +543,6 @@ public:
 
 
         ed::Begin("Node editor");
-            updateLinks();
             showNodes();
 
             actionPinMenu(mw);
@@ -711,7 +698,7 @@ public:
 
     void draw_insight() {
         if (ed::GetHoveredPin()) {
-            GuiPinData * pin = ed::GetHoveredPin().AsPointer<GuiPinData>();
+            BaseSocket * pin = ed::GetHoveredPin().AsPointer<BaseSocket>();
             if (pin) pin->showInsight(m_beginHooverTime,m_hoover);
         } else {
             NodeActionGui * actiongui = ed::GetHoveredNode().AsPointer<NodeActionGui>();
@@ -722,8 +709,8 @@ public:
     MenuNodeView * getMenu() { return &m_menu; }
 
 private:
-    GuiPinData * m_startLinkPin;
-    GuiPinData * m_endLinkPin;
+    BaseSocket * m_startLinkPin;
+    BaseSocket * m_endLinkPin;
 
     ax::NodeEditor::EditorContext* m_Editor;
 
@@ -752,6 +739,8 @@ private:
     ed::PinId m_contextPinId;
 
     GroupNodeGui * m_grouping_group;
+
+    std::vector<LinkGui * > m_links;
 
     std::chrono::system_clock::time_point m_beginHooverTime;
     void * m_hoover;

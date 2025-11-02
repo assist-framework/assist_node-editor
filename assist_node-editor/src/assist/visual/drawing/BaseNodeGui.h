@@ -68,9 +68,7 @@ public:
 
     virtual void draw(NodeView * fw) = 0;
 
-    virtual void update_links() = 0;
-
-    virtual void draw_links(NodeView * fw) = 0;
+    virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
     virtual const char * getName() = 0;
 

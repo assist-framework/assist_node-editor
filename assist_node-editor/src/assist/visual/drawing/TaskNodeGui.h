@@ -25,9 +25,7 @@ public:
 
     void draw(NodeView * fw) override;
 
-    void update_links() override;
-
-    void draw_links(NodeView * fw) override;
+    void get_links(std::vector<LinkGui*> & links) override;
 
     void dragAction(NodeView * /*fw*/) override;
 
@@ -125,6 +123,7 @@ public:
     core::TaskNode * getTask() { return m_node; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
+#ifdef NOINTPUT
         auto connectable_node = m_node;
         if (!connectable_node) return 0.0;
 
@@ -138,6 +137,8 @@ public:
         }
 
         return m_external_pins.draw(fw,connectable_node->getName(),sz_x);
+#endif
+        return 0;
     }
 
     void export_pin(core::BaseConnectable* c) { m_export.erase(c); }

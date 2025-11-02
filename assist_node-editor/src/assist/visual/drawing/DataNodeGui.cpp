@@ -295,21 +295,14 @@ void DataNodeGui::dragAction(NodeView * fw) {
     setPosition(fw->getContextId(),pos.x,pos.y);
 }
 
-void DataNodeGui::draw_links(NodeView *fw) {
+
+void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_data;
     if (!node) return;
 
     auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
-    pin_data_connection->draw_links(fw);
-}
+    pin_data_connection->get_links(links);
 
-
-void DataNodeGui::update_links() {
-    auto node = m_data;
-    if (!node) return;
-
-    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
-    pin_data_connection->update_links();
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {

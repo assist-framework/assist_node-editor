@@ -314,11 +314,11 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
     }
 }
 
-void GroupNodeGui::draw_links(NodeView * fw) {
+void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto model_grouped_nodes = getChilds();
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = *it;
-        gui->draw_links(fw);
+        gui->get_links(links);
     }
 }
 

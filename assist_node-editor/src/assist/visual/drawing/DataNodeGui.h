@@ -5,7 +5,7 @@
 #include <assist/core/model/links/DataLinks.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/PinGui.h>
+#include <assist/visual/drawing/Socket.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
@@ -31,9 +31,7 @@ public:
 
     void drawPins(NodeView * fw, float size);
 
-    void update_links() override;
-
-    void draw_links(NodeView * fw) override;
+    void get_links(std::vector<LinkGui*> & links) override;
 
     void dragAction(NodeView * fw) override;
 
@@ -64,6 +62,7 @@ public:
     core::BaseDataNode * getDataNode() { return m_data; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
+#ifdef NOINTPUT
         auto connectable = m_data;
         if (!connectable) return  0.0;
 
@@ -76,6 +75,8 @@ public:
         if (data_link->getOutputLinks().size()) m_external_pins.addPinOut(data_link.get());
 
         return m_external_pins.draw(fw,connectable->getName(),sz_x);
+#endif
+        return 0.0;
     }
 
     void renderWidget(int tabs_y,NodeView * fw) override;

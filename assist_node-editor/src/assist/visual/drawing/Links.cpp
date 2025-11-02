@@ -9,29 +9,19 @@ namespace assist::visual {
 
 
 void LinkGui::disconnect() {
-    auto pin_in = m_pinIn.lock();
-    if (pin_in == NULL) return;
-    auto pin_out = m_pinOut.lock();
-    if (pin_out == NULL) return;
-
-    pin_in->disconnect(pin_out.get());
-    pin_out->disconnect(pin_in.get());
+    m_pinIn->disconnect(m_pinOut);
+    m_pinOut->disconnect(m_pinIn);
 }
 
 void LinkGui::draw_link(NodeView * fw) {
     ImColor color_link(255,255,255);
 
-    auto pin_in = m_pinIn.lock();
-    if (pin_in == NULL) return;
-    auto pin_out = m_pinOut.lock();
-    if (pin_out == NULL) return;
-
-    ed::Link(m_linkID,pin_in->getId(),pin_out->getId(),color_link, 2.0f);
+    ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
 
     ax::NodeEditor::Detail::Link * link = fw->getNodeEditor()->FindLink(m_linkID);
 
-    auto in = fw->getNodeEditor()->FindPin(pin_in->getId());
-    auto out = fw->getNodeEditor()->FindPin(pin_out->getId());
+    auto in = fw->getNodeEditor()->FindPin(m_pinIn->getId());
+    auto out = fw->getNodeEditor()->FindPin(m_pinOut->getId());
 
     if (in == NULL) return;
     if (out == NULL) return;
@@ -48,13 +38,8 @@ void LinkGui::draw_link(NodeView * fw) {
     }
 
     if (fw->get_show_flow()) {
-        auto base_c_in = pin_in->getBaseConnectable(INPUT);
-        if (base_c_in == NULL) return;
-        auto base_c_out = pin_out->getBaseConnectable(OUTPUT);
-        if (base_c_out == NULL) return;
-
-        unsigned nb_in = base_c_in->getNbEvent();
-        unsigned nb_out = base_c_out->getNbEvent();
+        unsigned nb_in = m_pinIn->getNbEvent();
+        unsigned nb_out = m_pinOut->getNbEvent();
 
         if (m_in_flow != nb_in) {
             m_in_flow = nb_in;
@@ -66,15 +51,6 @@ void LinkGui::draw_link(NodeView * fw) {
             ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
         }
     }
-}
-
-
-void addPinInput(NodePinGui* p) {
-    m_pin_in.insert(p);
-}
-
-void addPinOut(NodePinGui*p) {
-    m_pin_out.insert(p);
 }
 
 }

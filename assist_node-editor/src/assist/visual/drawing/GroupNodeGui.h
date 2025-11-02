@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/PinGui.h>
+#include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
@@ -36,9 +36,7 @@ public:
 
     void drawPins(NodeView * fw,float sz);
 
-    void update_links() override {}
-
-    void draw_links(NodeView * ) override;
+    void get_links(std::vector<LinkGui*> & links) override;
 
     void dragAction(NodeView * /*fw*/) override;
 

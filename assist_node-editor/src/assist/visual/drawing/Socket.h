@@ -15,7 +15,7 @@ namespace assist::visual {
 class NodeView;
 class LinkGui;
 
-enum PinType {
+enum SocketType {
     INPUT = 0,
     OUTPUT = 1
 };
@@ -29,14 +29,41 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     return ImColor(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
 }
 
-class GuiPinData {
+
+inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
+    msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
+
+    if (sig->getRequirements().size()) {
+        msg << "\t-Test Requirement on :" << std::endl;
+        for (auto req: sig->getRequirements()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+#ifdef NOINPUT
+    if (sig->getTaskInputs().size()) {
+        msg << "\t-Notify Inputs on :" << std::endl;
+        for (auto req: sig->getTaskInputs()) {
+            msg << "\t  *" << req->getClassName() << std::endl;
+        }
+    }
+#endif
+    if (sig->getExecMap().size()) {
+        msg << "\t-Exec :" << std::endl;
+        for (auto & in: sig->getExecMap()) {
+            msg << "\t  *" << in->getName() << std::endl;
+        }
+    }
+    msg << std::endl;
+}
+
+class BaseSocket {
 public:
 
-    GuiPinData()
+    BaseSocket()
     : m_ID(this)
     {}
 
-    virtual ~GuiPinData() { m_ID = ed::PinId::Invalid; }
+    virtual ~BaseSocket() { m_ID = ed::PinId::Invalid; }
 
     inline ed::PinId getId() const { return m_ID; }
 
@@ -46,28 +73,59 @@ public:
 
     virtual const std::type_info& getTypeInfo() const = 0;
 
-    virtual bool canConnect(GuiPinData * p) = 0;
+    virtual bool canConnect(BaseSocket * p) = 0;
 
-    virtual void connect(GuiPinData * p)  = 0;
+    virtual void connect(BaseSocket * p)  = 0;
 
-    virtual void disconnect(GuiPinData * p) = 0;
+    virtual void disconnect(BaseSocket * p) = 0;
 
-    virtual PinType type() = 0; // true input / false output
+    virtual SocketType type() = 0; // true input / false output
 
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover);
+    inline void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
+        BaseSocket * pin = this;
+
+        if(pin != hoover) {
+            beginHooverTime = std::chrono::system_clock::now();
+            hoover = pin;
+            return;
+        }
+
+        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
+        {
+            // ConnectablePin * c = getOwner();
+            std::stringstream msg;
+
+            msg << core::helper::NameDecoder::decodeFullClassName(getTypeInfo());
+            print_insight(msg);
+
+            ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+            float padding = ImGui::GetTextLineHeight() ;
+
+            ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding),
+                                                      ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                                      ImColor(80, 106, 133), padding*0.2);
+            ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+        }
+    }
 
     virtual void menuAction(NodeView * ) {}
 
     virtual void doubleClickAction(NodeView * ) {}
 
+    virtual unsigned getNbEvent() = 0;
+
+    virtual void get_links(std::vector<LinkGui*> & links) = 0;
+
+    virtual void print_insight(std::stringstream & msg) = 0;
+
 protected:
     ed::PinId m_ID;
 };
 
-class PinDataOut : public GuiPinData {
+class SocketDataOut : public BaseSocket {
 public:
 
-    PinDataOut(core::BaseDataOut * owner)
+    SocketDataOut(core::BaseDataOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -119,22 +177,40 @@ public:
         // }
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return OUTPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return OUTPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbModification(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbModification() << ")" << m_owner->isValid() << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
+        }
+    }
 
 private:
     core::BaseDataOut * m_owner;
 };
 
-class PinSignalOut : public GuiPinData {
+class SocketSignalOut : public BaseSocket {
 public:
 
-    PinSignalOut(core::BaseSignalOut * owner)
+    SocketSignalOut(core::BaseSignalOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -156,22 +232,38 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return OUTPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return OUTPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        fill_signal_message(msg,m_owner->getSignal());
+    }
 
 private:
     core::BaseSignalOut * m_owner;
 };
 
-class PinList : public GuiPinData {
+class SocketList : public BaseSocket {
 public:
 
-    PinList(core::BaseDataListInput * owner)
+    SocketList(core::BaseDataListInput * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -192,22 +284,36 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return INPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return INPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+    }
 
 private:
     core::BaseDataListInput * m_owner;
 };
 
-class PinLinkInOut_In : public GuiPinData {
+class SocketLinkInOut_In : public BaseSocket {
 public:
 
-    PinLinkInOut_In(core::BaseDataLinkInOut * owner)
+    SocketLinkInOut_In(core::BaseDataLinkInOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -230,22 +336,36 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return INPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return INPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << m_owner->isValid() << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+    }
 
 private:
     core::BaseDataLinkInOut * m_owner;
 };
 
-class PinLinkInOut_Out : public GuiPinData {
+class SocketLinkInOut_Out : public BaseSocket {
 public:
 
-    PinLinkInOut_Out(core::BaseDataLinkInOut * owner)
+    SocketLinkInOut_Out(core::BaseDataLinkInOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -299,22 +419,40 @@ public:
         // }
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return OUTPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return OUTPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbModification(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbModification() << ")" << m_owner->isValid() << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
+        }
+    }
 
 private:
     core::BaseDataLinkInOut * m_owner;
 };
 
-class PinDataNode_In : public GuiPinData {
+class SocketDataNode_In : public BaseSocket {
 public:
 
-    PinDataNode_In(core::BaseDataNode * owner)
+    SocketDataNode_In(core::BaseDataNode * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -337,22 +475,36 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return INPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return INPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << m_owner->isValid() << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+    }
 
 private:
     core::BaseDataNode * m_owner;
 };
 
-class PinDataNode_Out : public GuiPinData {
+class SocketDataNode_Out : public BaseSocket {
 public:
 
-    PinDataNode_Out(core::BaseDataNode * owner)
+    SocketDataNode_Out(core::BaseDataNode * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -406,22 +558,40 @@ public:
         // }
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return OUTPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return OUTPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbModification(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbModification() << ")" << m_owner->isValid() << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
+        }
+    }
 
 private:
     core::BaseDataNode * m_owner;
 };
 
-class PinDataLinkIn : public GuiPinData {
+class SocketDataLinkIn : public BaseSocket {
 public:
 
-    PinDataLinkIn(core::BaseDataLinkIn * owner)
+    SocketDataLinkIn(core::BaseDataLinkIn * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -443,22 +613,36 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return INPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return INPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+    }
 
 private:
     core::BaseDataLinkIn * m_owner;
 };
 
-class PinDataLinkOut : public GuiPinData {
+class SocketDataLinkOut : public BaseSocket {
 public:
 
-    PinDataLinkOut(core::BaseDataLinkOut * owner)
+    SocketDataLinkOut(core::BaseDataLinkOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -481,22 +665,40 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return OUTPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return OUTPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
+        }
+    }
 
 private:
     core::BaseDataLinkOut * m_owner;
 };
 
-class PinTaskInSig : public GuiPinData {
+class SocketTaskInSig : public BaseSocket {
 public:
 
-    PinTaskInSig(core::BaseLocalTask * owner)
+    SocketTaskInSig(core::BaseLocalTask * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -518,22 +720,40 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
 
-    PinType type() { return INPUT; }
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    SocketType type() { return INPUT; }
+
+    unsigned getNbEvent() override { return m_owner->getNbExec(); }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << m_owner->getNbExec() << ")" << std::endl;
+        msg << "****************************" << std::endl;
+
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        // for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+        //     fill_signal_message(msg,*it);
+        // }
+    }
 
 private:
     core::BaseLocalTask * m_owner;
 };
 
-class GroupPinIn : public GuiPinData {
+class SocketGroup_In : public BaseSocket {
 public:
 
-    GroupPinIn()
+    SocketGroup_In()
     : m_hide_all(true) {}
 
     const char * getName() override { return "in"; }
@@ -605,7 +825,7 @@ public:
         m_pins.clear();
     }
 
-    void insert(GuiPinData* p) {
+    void insert(BaseSocket* p) {
         m_pins.insert(p);
     }
 
@@ -613,27 +833,41 @@ public:
         return m_pins.empty();
     }
 
-    PinType type() override { return INPUT; }
+    SocketType type() override { return INPUT; }
 
     void doubleClickAction(NodeView * ) override {
         m_hide_all = !m_hide_all;
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
+
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    unsigned getNbEvent() override {
+        unsigned i=0;
+        for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+            i+=(*it)->getNbEvent();
+        }
+        return i;
+    }
+
+    void print_insight(std::stringstream &msg) override {
+
+    }
 
 private:
-    std::set<GuiPinData*> m_pins;
+    std::set<BaseSocket*> m_pins;
     bool m_hide_all;
 };
 
-class GroupPinOut : public GuiPinData {
+class SocketGroup_Out : public BaseSocket {
 public:
 
-    GroupPinOut()
+    SocketGroup_Out()
     : m_hide_all(true) {}
 
     const char * getName() override { return "out"; }
@@ -700,7 +934,7 @@ public:
         m_pins.clear();
     }
 
-    void insert(GuiPinData* p) {
+    void insert(BaseSocket* p) {
         m_pins.insert(p);
     }
 
@@ -708,20 +942,34 @@ public:
         return m_pins.empty();
     }
 
-    PinType type() override { return OUTPUT; }
+    SocketType type() override { return OUTPUT; }
 
     void doubleClickAction(NodeView * ) override {
         m_hide_all = !m_hide_all;
     }
 
-    bool canConnect(GuiPinData * p) override;
+    bool canConnect(BaseSocket * p) override;
 
-    void connect(GuiPinData * p) override;
+    void connect(BaseSocket * p) override;
 
-    void disconnect(GuiPinData * p) override;
+    void disconnect(BaseSocket * p) override;
+
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    unsigned getNbEvent() override {
+        unsigned i=0;
+        for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
+            i+=(*it)->getNbEvent();
+        }
+        return i;
+    }
+
+    void print_insight(std::stringstream &msg) override {
+
+    }
 
 private:
-    std::set<GuiPinData*> m_pins;
+    std::set<BaseSocket*> m_pins;
     bool m_hide_all;
 };
 
