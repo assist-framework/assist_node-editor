@@ -39,6 +39,10 @@ public:
 
     ed::LinkId getId() { return m_linkID; }
 
+    BaseSocket * getInputSocket() { return m_pinIn; }
+
+    BaseSocket * getOutputSocket() { return m_pinOut; }
+
 private:
     ed::LinkId m_linkID;
     BaseSocket * m_pinIn;

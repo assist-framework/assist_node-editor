@@ -114,12 +114,20 @@ public:
 
     virtual unsigned getNbEvent() = 0;
 
-    virtual void get_links(std::vector<LinkGui*> & links) = 0;
+    virtual void update_links() = 0;
+
+    inline void get_links(std::vector<LinkGui*> & links) {
+        update_links();
+        for (unsigned i=0;i<m_links.size();i++) {
+            links.push_back(m_links[i].get());
+        }
+    }
 
     virtual void print_insight(std::stringstream & msg) = 0;
 
 protected:
     ed::PinId m_ID;
+    std::vector<std::shared_ptr<LinkGui> > m_links;
 };
 
 class SocketDataOut : public BaseSocket {
@@ -183,7 +191,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return OUTPUT; }
 
@@ -202,6 +210,8 @@ public:
             fill_signal_message(msg,*it);
         }
     }
+
+    core::BaseDataOut * getOwner() { return m_owner; }
 
 private:
     core::BaseDataOut * m_owner;
@@ -238,7 +248,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return OUTPUT; }
 
@@ -255,6 +265,8 @@ public:
 
         fill_signal_message(msg,m_owner->getSignal());
     }
+
+    core::BaseSignalOut * getOwner() { return m_owner; }
 
 private:
     core::BaseSignalOut * m_owner;
@@ -290,7 +302,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return INPUT; }
 
@@ -305,6 +317,8 @@ public:
             msg << "****************************" << std::endl;
         }
     }
+
+    core::BaseDataListInput * getOwner() { return m_owner; }
 
 private:
     core::BaseDataListInput * m_owner;
@@ -342,7 +356,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return INPUT; }
 
@@ -357,6 +371,8 @@ public:
             msg << "****************************" << std::endl;
         }
     }
+
+    core::BaseDataLinkInOut * getOwner() { return m_owner; }
 
 private:
     core::BaseDataLinkInOut * m_owner;
@@ -425,7 +441,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return OUTPUT; }
 
@@ -444,6 +460,8 @@ public:
             fill_signal_message(msg,*it);
         }
     }
+
+    core::BaseDataLinkInOut * getOwner() { return m_owner; }
 
 private:
     core::BaseDataLinkInOut * m_owner;
@@ -481,7 +499,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return INPUT; }
 
@@ -496,6 +514,8 @@ public:
             msg << "****************************" << std::endl;
         }
     }
+
+    core::BaseDataNode * getOwner() { return m_owner; }
 
 private:
     core::BaseDataNode * m_owner;
@@ -564,7 +584,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return OUTPUT; }
 
@@ -583,6 +603,8 @@ public:
             fill_signal_message(msg,*it);
         }
     }
+
+    core::BaseDataNode * getOwner() { return m_owner; }
 
 private:
     core::BaseDataNode * m_owner;
@@ -619,7 +641,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return INPUT; }
 
@@ -634,6 +656,8 @@ public:
             msg << "****************************" << std::endl;
         }
     }
+
+    core::BaseDataLinkIn * getOwner() { return m_owner; }
 
 private:
     core::BaseDataLinkIn * m_owner;
@@ -671,7 +695,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return OUTPUT; }
 
@@ -690,6 +714,8 @@ public:
             fill_signal_message(msg,*it);
         }
     }
+
+    core::BaseDataLinkOut * getOwner() { return m_owner; }
 
 private:
     core::BaseDataLinkOut * m_owner;
@@ -726,7 +752,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     SocketType type() { return INPUT; }
 
@@ -745,6 +771,8 @@ public:
         //     fill_signal_message(msg,*it);
         // }
     }
+
+    core::BaseLocalTask * getOwner() { return m_owner; }
 
 private:
     core::BaseLocalTask * m_owner;
@@ -845,7 +873,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     unsigned getNbEvent() override {
         unsigned i=0;
@@ -954,7 +982,7 @@ public:
 
     void disconnect(BaseSocket * p) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void update_links() override;
 
     unsigned getNbEvent() override {
         unsigned i=0;

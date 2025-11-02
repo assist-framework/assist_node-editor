@@ -76,6 +76,10 @@ public:
         m_pin_out.get_links(links);
     }
 
+    SocketDataNode_In * getInSocket() { return &m_pin_in; }
+
+    SocketDataNode_Out * getOutSocket() { return &m_pin_out; }
+
 private:
     core::BaseDataNode * m_node;
     SocketDataNode_In m_pin_in;
