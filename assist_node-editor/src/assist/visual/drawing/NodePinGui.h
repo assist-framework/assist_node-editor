@@ -122,6 +122,8 @@ public:
         m_pin_out.get_links(links);
     }
 
+    SocketDataOut * getOutSocket() { return &m_pin_out; }
+
 private:
     core::BaseDataOut * m_owner;
     SocketDataOut m_pin_out;
@@ -174,6 +176,10 @@ public:
         m_pin_out.get_links(links);
     }
 
+    SocketLinkInOut_In * getInSocket() { return &m_pin_in; }
+
+    SocketLinkInOut_Out * getOutSocket() { return &m_pin_out; }
+
 private:
     core::BaseDataLinkInOut * m_owner;    
     SocketLinkInOut_In m_pin_in;
@@ -213,6 +219,8 @@ public:
     void get_links(std::vector<LinkGui*> & links) override {
         m_pin_in.get_links(links);
     }
+
+    SocketDataLinkIn * getInSocket() { return &m_pin_in; }
 
 private:
     core::BaseDataLinkIn * m_owner;
@@ -257,6 +265,8 @@ public:
         m_pin_out.get_links(links);
     }
 
+    SocketDataLinkOut * getOutSocket() { return &m_pin_out; }
+
 private:
     core::BaseDataLinkOut * m_owner;
     SocketDataLinkOut m_pin_out;
@@ -299,6 +309,8 @@ public:
         m_pin_out.get_links(links);
     }
 
+    SocketSignalOut * getOutSocket() { return &m_pin_out; }
+
 private:
     core::BaseSignalOut * m_owner;
     SocketSignalOut m_pin_out;
@@ -339,6 +351,8 @@ public:
    void get_links(std::vector<LinkGui*> & links) override {
        m_pin_in.get_links(links);
    }
+
+   SocketList * getInSocket() { return &m_pin_in; }
 
 private:
    core::BaseDataListInput * m_owner;
@@ -391,6 +405,8 @@ public:
     void get_links(std::vector<LinkGui*> & links) override {
         m_sig.get_links(links);
     }
+
+    SocketTaskInSig * getInSocket() { return &m_sig; }
 
 private:
     core::BaseLocalTask * m_task;
@@ -469,6 +485,9 @@ public:
         m_pin_in.get_links(links);
         m_pin_out.get_links(links);
     }
+
+    SocketGroup_In * getInSocket() { return &m_pin_in; }
+    SocketGroup_Out * getOutSocket() { return &m_pin_out; }
 
 private:
     SocketGroup_In m_pin_in;
