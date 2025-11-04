@@ -47,9 +47,11 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
         }
     }
 #endif
-    if (sig->getExecMap().size()) {
+    std::vector<core::BaseLocalTask*> tasks;
+    sig->getExecMap(tasks);
+    if (tasks.size()) {
         msg << "\t-Exec :" << std::endl;
-        for (auto & in: sig->getExecMap()) {
+        for (auto & in: tasks) {
             msg << "\t  *" << in->getName() << std::endl;
         }
     }
