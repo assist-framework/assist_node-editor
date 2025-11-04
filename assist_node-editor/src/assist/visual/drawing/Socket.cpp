@@ -111,7 +111,10 @@ void SocketDataNode_Out::disconnect(BaseSocket * p) {}
 void SocketDataNode_Out::update_links() {}
 
 bool SocketDataLinkIn::canConnect(BaseSocket * p) {
-    return dynamic_cast<SocketDataNode_Out*>(p);
+    if (auto * socket = dynamic_cast<SocketDataNode_Out*>(p)) {
+        return m_owner->canAddInput(socket->getOwner());
+    }
+    return false;
 }
 
 void SocketDataLinkIn::connect(BaseSocket * p) {
@@ -153,10 +156,51 @@ void SocketDataLinkIn::update_links() {
     m_links.clear();
 }
 
-bool SocketDataLinkOut::canConnect(BaseSocket * p) {return false; }
-void SocketDataLinkOut::connect(BaseSocket * p) {}
-void SocketDataLinkOut::disconnect(BaseSocket * p) {}
-void SocketDataLinkOut::update_links() {}
+bool SocketDataLinkOut::canConnect(BaseSocket * p) {
+    if (auto * socket = dynamic_cast<SocketDataNode_In*>(p)) {
+        return m_owner->canAddOutput(socket->getOwner());
+    }
+    return false;
+}
+
+void SocketDataLinkOut::connect(BaseSocket * p) {
+    if (auto * socket = dynamic_cast<SocketDataNode_In*>(p)) {
+        m_owner->addOutput(socket->getOwner());
+    }
+}
+
+void SocketDataLinkOut::disconnect(BaseSocket * p) {
+    if (auto * socket = dynamic_cast<SocketDataNode_In*>(p)) {
+        m_owner->delOutput(socket->getOwner());
+    }
+}
+
+void SocketDataLinkOut::update_links() {
+    if (m_owner->getLinked()) {
+        auto pid_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
+
+        if (auto data_n = std::dynamic_pointer_cast<DataNodePin>(pid_dst)) {
+            auto * socket = data_n->getInSocket();
+
+            if (m_links.empty()) {
+                m_links.push_back(LinkGui::SPtr(new LinkGui(socket,this)));
+                return;
+            } else if (m_links.size() == 1) {
+                LinkGui * link = m_links[0].get();
+                if (link->getInputSocket() != socket || link->getOutputSocket() != this) {
+                        m_links.clear();
+                        m_links.push_back(LinkGui::SPtr(new LinkGui(socket,this)));
+                }
+                return;
+            } else {
+                m_links.clear();
+                m_links.push_back(LinkGui::SPtr(new LinkGui(socket,this)));
+                return;
+            }
+        }
+    }
+    m_links.clear();
+}
 
 bool SocketTaskInSig::canConnect(BaseSocket * p) { return true; }
 void SocketTaskInSig::connect(BaseSocket * p) {}
