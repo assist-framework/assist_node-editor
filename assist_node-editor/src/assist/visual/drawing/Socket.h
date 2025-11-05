@@ -770,17 +770,17 @@ public:
 
         msg << "Requirements:" << std::endl;
         auto req = m_owner->asRequirement();
-        for (unsigned i=0;i<req->get_requirement_size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(req->get_requirement_type(i)) <<
-                   " {" << req->get_requirement_string(i) << "}" <<
+        for (unsigned i=0;i<req->size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(req->type(i)) <<
+                   " {" << req->toString(i) << "}" <<
                    std::endl;
         }
 
         msg << "Inputs:" << std::endl;
         auto input = m_owner->asInput();
-        for (unsigned i=0;i<input->get_input_size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(input->get_input_type(i)) <<
-                   " {" << input->get_input_string(i) << "}" <<
+        for (unsigned i=0;i<input->size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(input->type(i)) <<
+                   " {" << input->toString(i) << "}" <<
                    std::endl;
         }
     }
