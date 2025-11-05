@@ -120,6 +120,10 @@ public:
         }
     }
 
+    inline std::vector<std::shared_ptr<LinkGui>>& get_raw_links() {
+        return m_links;
+    };
+
     virtual void print_insight(std::stringstream & msg) = 0;
 
 protected:

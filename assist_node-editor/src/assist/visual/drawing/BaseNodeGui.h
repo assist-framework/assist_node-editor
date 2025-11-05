@@ -12,7 +12,7 @@ namespace assist::visual {
 
 #define VALID_ALPHA 255
 #define INVALID_ALPHA 150
-#define HOVER_TIME 1000
+#define HOVER_TIME 0
 
 class NodeView;
 class LinkGui;
