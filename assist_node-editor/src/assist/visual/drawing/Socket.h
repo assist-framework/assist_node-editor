@@ -41,14 +41,7 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
             msg << "\t  *" << req->getName() << std::endl;
         }
     }
-#ifdef NOINPUT
-    if (sig->getTaskInputs().size()) {
-        msg << "\t-Notify Inputs on :" << std::endl;
-        for (auto req: sig->getTaskInputs()) {
-            msg << "\t  *" << req->getClassName() << std::endl;
-        }
-    }
-#endif
+
     std::vector<core::BaseLocalTask*> tasks;
     sig->getInstalledInputsTasks(tasks);
     if (tasks.size()) {
@@ -763,17 +756,33 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbExec(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbExec() << ")" << std::endl;
+        msg << m_owner->getName() << std::endl;
+        msg << "Nb exec : " << m_owner->getNumberOfExecution() << std::endl;
         msg << "****************************" << std::endl;
 
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
+
+        // for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+        //     fill_signal_message(msg,&task->signal_task_validation);
+        //     fill_signal_message(msg,&task->signal_task_invalidation);
+        // }
+
+        msg << "****************************" << std::endl;
+
+        msg << "Requirements:" << std::endl;
+        auto req = m_owner->asRequirement();
+        for (unsigned i=0;i<req->get_requirement_size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(req->get_requirement_type(i)) <<
+                   " {" << req->get_requirement_string(i) << "}" <<
+                   std::endl;
         }
 
-        // for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-        //     fill_signal_message(msg,*it);
-        // }
+        msg << "Inputs:" << std::endl;
+        auto input = m_owner->asInput();
+        for (unsigned i=0;i<input->get_input_size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(input->get_input_type(i)) <<
+                   " {" << input->get_input_string(i) << "}" <<
+                   std::endl;
+        }
     }
 
     core::BaseLocalTask * getOwner() { return m_owner; }

@@ -51,44 +51,6 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 
 }
 
-void NodeTaskGui::showlocalTaskInsights(core::BaseLocalTask * task) {
-    std::stringstream msg;
-    msg << task->getName() << std::endl;
-    msg << "Nb exec : " << task->getNumberOfExecution() << std::endl;
-    msg << "****************************" << std::endl;
-
-#ifdef NOINPUT
-//    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-    fill_signal_message(msg,&task->signal_task_validation);
-    fill_signal_message(msg,&task->signal_task_invalidation);
-//    }
-#endif
-
-#ifdef NOINPUT
-    msg << "****************************" << std::endl;
-    msg << "Requirements:" << std::endl;
-    std::vector<core::BaseLocalTask*> requirements;
-    for (auto it = task->getRequirements().cbegin();it!=task->getRequirements().cend();it++) {
-        auto r = (*it).get();
-        msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*r)) << " {" << (*it)->toString() << "}" << std::endl;
-    }
-
-    msg << "Inputs:" << std::endl;
-    for (auto it = task->getInputs().cbegin();it!=task->getInputs().cend();it++) {
-        auto i = (*it).get();
-        msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*i)) << " {" << (*it)->toString() << "}" << std::endl;
-    }
-#endif
-
-    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-    float padding = ImGui::GetTextLineHeight() ;
-
-    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                              ImColor(122, 86, 86), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-}
-
-
 void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
@@ -114,31 +76,28 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
 }
 
 void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-    if (getHoveredTask()) {
-        if (getHoveredTask() != hoover) {
-            beginHooverTime = std::chrono::system_clock::now();
-            hoover = getHoveredTask();
+    core::TaskNode * node = m_node;
+    if (node == NULL) return;
+
+    for(unsigned t=0;t<node->getTasks().size();t++) {
+        core::BaseLocalTask* task = node->getTasks()[t];
+        DataTaskPinGui * task_link = task->internalData().get_or_create<NodePinGui,DataTaskPinGui>(task).get();
+
+        if (task_link->isHoovered()) {
+            task_link->getInSocket()->showInsight(beginHooverTime,hoover);
             return;
         }
+    }
 
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-        {
-            showlocalTaskInsights(getHoveredTask());
-        }
-    } else {
-        core::TaskNode * task = m_node;
-        if (task == NULL) return;
+    if (node != hoover) {
+        beginHooverTime = std::chrono::system_clock::now();
+        hoover = node;
+        return;
+    }
 
-        if (task != hoover) {
-            beginHooverTime = std::chrono::system_clock::now();
-            hoover = task;
-            return;
-        }
-
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-        {
-            showTaskNodeInsights(task);
-        }
+    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
+    {
+        showTaskNodeInsights(node);
     }
 }
 
@@ -366,7 +325,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         ImGui::SetCursorPosX(posc.x);
         ImGui::Dummy(ImVec2(0,0));
 
-        m_task_hovered = NULL;
         for(unsigned t=0;t<node->getTasks().size();t++) {
             core::BaseLocalTask* task = node->getTasks()[t];
             NodePinGui::SPtr task_link = task->internalData().get_or_create<NodePinGui,DataTaskPinGui>(task);

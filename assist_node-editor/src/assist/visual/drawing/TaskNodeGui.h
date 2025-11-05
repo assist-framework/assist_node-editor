@@ -114,8 +114,6 @@ public:
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
-    core::BaseLocalTask * getHoveredTask() { return m_task_hovered; }
-
     void draw_resize(NodeView * fw);
 
     void renderWidget(int , NodeView * ) override;
@@ -149,7 +147,6 @@ public:
 
 private:
     core::TaskNode * m_node;
-    core::BaseLocalTask * m_task_hovered;
     ResizeAreaGui<NodeTaskGui> m_resize;
     GroupNodePinGui m_external_pins;
     std::set<core::BaseConnectable*> m_export;
@@ -157,14 +154,10 @@ private:
 protected:
     NodeTaskGui(core::TaskNode * node)
     : m_node(node)
-    , m_task_hovered(NULL)
     , m_resize(this) {
         auto task = node;
         if (! task) return;
     }
-
-
-    void showlocalTaskInsights(core::BaseLocalTask * task);
 
     void showTaskNodeInsights(core::TaskNode * task);
 

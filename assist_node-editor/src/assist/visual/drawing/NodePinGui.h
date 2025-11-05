@@ -389,8 +389,7 @@ public:
         ImGui::SetCursorPosX(posX + 30 + (size - name_size) * 0.5);
         ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
         ImGui::SameLine();
-        // if (ImGui::IsItemHovered()) m_task_hovered = task;
-        // ImGui::SetCursorPosX(posX);
+        m_hovered = ImGui::IsItemHovered();
 
         ImGui::SetCursorPosX(posX + 30 +(size - name_size) * 0.5);
         if (m_task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
@@ -408,9 +407,12 @@ public:
 
     SocketTaskInSig * getInSocket() { return &m_sig; }
 
+    bool isHoovered() { return m_hovered; }
+
 private:
     core::BaseLocalTask * m_task;
     SocketTaskInSig m_sig;
+    bool m_hovered;
 };
 
 class GroupNodePinGui : public NodePinGui {
