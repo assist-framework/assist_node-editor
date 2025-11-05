@@ -33,10 +33,12 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
 inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
     msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-    if (sig->getRequirements().size()) {
+    std::vector<core::BaseLocalTask*> requirements;
+    sig->getInstalledRequirementsTasks(requirements);
+    if (requirements.size()) {
         msg << "\t-Test Requirement on :" << std::endl;
-        for (auto req: sig->getRequirements()) {
-            msg << "\t  *" << req->getClassName() << std::endl;
+        for (auto req: requirements) {
+            msg << "\t  *" << req->getName() << std::endl;
         }
     }
 #ifdef NOINPUT
@@ -48,11 +50,11 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
     }
 #endif
     std::vector<core::BaseLocalTask*> tasks;
-    sig->getExecMap(tasks);
+    sig->getInstalledInputsTasks(tasks);
     if (tasks.size()) {
         msg << "\t-Exec :" << std::endl;
         for (auto & in: tasks) {
-            msg << "\t  *" << in->getName() << std::endl;
+            msg << "\t  #" << in->getName() << std::endl;
         }
     }
     msg << std::endl;

@@ -64,14 +64,15 @@ void NodeTaskGui::showlocalTaskInsights(core::BaseLocalTask * task) {
 //    }
 #endif
 
+#ifdef NOINPUT
     msg << "****************************" << std::endl;
     msg << "Requirements:" << std::endl;
+    std::vector<core::BaseLocalTask*> requirements;
     for (auto it = task->getRequirements().cbegin();it!=task->getRequirements().cend();it++) {
         auto r = (*it).get();
         msg << " -" << core::helper::NameDecoder::decodeClassName(typeid(*r)) << " {" << (*it)->toString() << "}" << std::endl;
     }
 
-#ifdef NOINPUT
     msg << "Inputs:" << std::endl;
     for (auto it = task->getInputs().cbegin();it!=task->getInputs().cend();it++) {
         auto i = (*it).get();
