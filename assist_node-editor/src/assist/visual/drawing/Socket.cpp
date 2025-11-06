@@ -65,14 +65,20 @@ void SocketLink_In::update_links() {
 bool SocketLink_Out::canConnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_In*>(p))
         return m_owner->canConnect(socket->getOwner());
+    else if(auto * socket = dynamic_cast<SocketLinkInOut_In*>(p))
+        return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketLink_Out::connect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_In*>(p))
         m_owner->connect(socket->getOwner());
+    if(auto * socket = dynamic_cast<SocketLinkInOut_In*>(p))
+        m_owner->connect(socket->getOwner());
 }
 void SocketLink_Out::disconnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        m_owner->disconnect(socket->getOwner());
+    if(auto * socket = dynamic_cast<SocketLinkInOut_In*>(p))
         m_owner->disconnect(socket->getOwner());
 }
 void SocketLink_Out::update_links() {
@@ -101,7 +107,7 @@ void SocketLinkInOut_In::update_links() {
     if (m_owner->getLinked()) {
         auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
 
-        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin>(this, pin_dst);
+        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
     } else
         m_links.clear();
 }
