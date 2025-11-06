@@ -625,7 +625,7 @@ public:
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
-        bool connected = m_owner->hasInput();
+        bool connected = m_owner->isConnected();
         int alpha = INVALID_ALPHA;
         if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
@@ -679,7 +679,7 @@ public:
 
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
-        bool connected = m_owner->hasOutput();
+        bool connected = m_owner->isConnected();
         int alpha = INVALID_ALPHA;
         if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
