@@ -28,7 +28,7 @@ void SocketList::connect(BaseSocket * p) {}
 void SocketList::disconnect(BaseSocket * p) {}
 void SocketList::update_links() {}
 
-bool SocketLinkInOut_In::canConnect(BaseSocket * p) { 
+bool SocketLinkInOut_In::canConnect(BaseSocket * p) {
     return helper::canConnectFrom<SocketDataNode_Out, SocketLinkInOut_Out, SocketDataOut>(m_owner, p);
 }
 void SocketLinkInOut_In::connect(BaseSocket * p) {
@@ -51,7 +51,7 @@ void SocketLinkInOut_Out::connect(BaseSocket * p) {}
 void SocketLinkInOut_Out::disconnect(BaseSocket * p) {}
 void SocketLinkInOut_Out::update_links() {}
 
-bool SocketDataNode_In::canConnect(BaseSocket * p) { 
+bool SocketDataNode_In::canConnect(BaseSocket * p) {
     return helper::canConnectFrom<SocketDataNode_Out, SocketLinkInOut_Out, SocketDataOut>(m_owner, p);
 }
 void SocketDataNode_In::connect(BaseSocket * p) {
@@ -69,8 +69,9 @@ void SocketDataNode_In::update_links() {
 
             helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
         }
-    } else
+    } else {
         m_links.clear();
+    }
 #endif
 }
 
