@@ -14,26 +14,25 @@
 namespace assist::visual {
 
 bool SocketData_In::canConnect(BaseSocket * p) { 
-    // if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-    //     return m_owner->canAddInput(socket->getOwner());
-    // return false;
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        return m_owner->canAddInput(socket->getOwner());
+    return false;
 }
 void SocketData_In::connect(BaseSocket * p) {
-    // helper::connectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->addInput(socket->getOwner());
 }
 void SocketData_In::disconnect(BaseSocket * p) {
-    // helper::disconnectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->delInput(socket->getOwner());
 }
 void SocketData_In::update_links() {
-    // auto input = m_owner->getInput();
-    // if (input) {
-    //     if(auto incoming_node = dynamic_cast<core::SignalContainer*>(input)) {
-    //         auto pin_dst =  incoming_node->internalData().get<NodePinGui>();
+    if (auto input = m_owner->getInput()) {
+        auto pin_dst = input->internalData().get<NodePinGui>();
 
-    //         helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
-    //     }
-    // } else
-    //     m_links.clear();
+        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
+    } else
+        m_links.clear();
 }
 
 bool SocketData_Out::canConnect(BaseSocket * p) { return false; }
@@ -42,63 +41,69 @@ void SocketData_Out::disconnect(BaseSocket * p) {}
 void SocketData_Out::update_links() {}
 
 bool SocketLink_In::canConnect(BaseSocket * p) {
-    // if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-    //     if(auto * data = dynamic_cast<core::BaseDataNode*>(m_owner))
-    //         return data->canAddInput(socket->getOwner());
-    // return helper::canConnectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketLink_In::connect(BaseSocket * p) {
-    // helper::connectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->connect(socket->getOwner());
 }
 void SocketLink_In::disconnect(BaseSocket * p) {
-    // helper::disconnectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->disconnect(socket->getOwner());
 }
 void SocketLink_In::update_links() {
-    // if (m_owner->isConnected()) {
-    //     auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
+    if (m_owner->isConnected()) {
+        auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
 
-    //     helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
-    // } else
-    //     m_links.clear();
+        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
+    } else
+        m_links.clear();
 }
 
 bool SocketLink_Out::canConnect(BaseSocket * p) {
-    // return helper::canConnectTo<SocketData_In>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketLink_Out::connect(BaseSocket * p) {
-    // helper::connectTo<SocketData_In>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        m_owner->connect(socket->getOwner());
 }
 void SocketLink_Out::disconnect(BaseSocket * p) {
-    // helper::disconnectTo<SocketData_In>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        m_owner->disconnect(socket->getOwner());
 }
 void SocketLink_Out::update_links() {
-    // if (m_owner->getLinked()) {
-    //     auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
+    if (m_owner->getLinked()) {
+        auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
 
-    //     helper::updateLinkTo<DataNodePin, DataLinkInOutPin>(this, pin_dst);
-    // } else
-    //     m_links.clear();
+        helper::updateLinkTo<DataNodePin, DataLinkInOutPin>(this, pin_dst);
+    } else
+        m_links.clear();
 }
 
 bool SocketLinkInOut_In::canConnect(BaseSocket * p) { 
-    // return helper::canConnectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketLinkInOut_In::connect(BaseSocket * p) {
-    // helper::connectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->connect(socket->getOwner());
 }
 void SocketLinkInOut_In::disconnect(BaseSocket * p) {
-    // helper::disconnectFrom<SocketData_Out>(m_owner, p);
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
+        m_owner->disconnect(socket->getOwner());
 }
 void SocketLinkInOut_In::update_links() {
-    // if (m_owner->getLinked()) {
-    //     auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
+    if (m_owner->getLinked()) {
+        auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
 
-    //     helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
-    // } else
-    //     m_links.clear();
+        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin>(this, pin_dst);
+    } else
+        m_links.clear();
 }
 
 
