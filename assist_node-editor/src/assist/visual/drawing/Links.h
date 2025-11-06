@@ -59,6 +59,7 @@ inline bool isInSet(core::BaseConnectable* c,std::set<core::BaseConnectable*> s)
 }
 
 static inline void update_connectable_input(core::BaseConnectable * c_in, std::map<core::BaseConnectable*, LinkGui::SPtr > & m_internal_link_in) {
+#ifdef NOINPUT
     if (c_in != NULL) {
         auto & in = c_in->getInputs();
 
@@ -85,9 +86,11 @@ static inline void update_connectable_input(core::BaseConnectable * c_in, std::m
             }
         }
     }
+#endif
 }
 
 static inline void update_connectable_output(core::BaseConnectable * c_out, std::map<core::BaseConnectable*, LinkGui::SPtr > & m_internal_link_out) {
+#ifdef NOINPUT
     if (c_out != NULL) {
         auto & out = c_out->getOutputs();
 
@@ -115,6 +118,7 @@ static inline void update_connectable_output(core::BaseConnectable * c_out, std:
             }
         }
     }
+#endif
 }
 
 }

@@ -61,6 +61,7 @@ void SocketDataNode_In::disconnect(BaseSocket * p) {
     helper::disconnectFrom<SocketDataNode_Out, SocketLinkInOut_Out, SocketDataOut>(m_owner, p);
 }
 void SocketDataNode_In::update_links() {
+#ifdef NOINPUT
     if (m_owner->hasInput()) {
         // only one input possible
         if(auto incoming_node = dynamic_cast<core::SignalContainer*>(*m_owner->getInputs().begin())) {
@@ -70,6 +71,7 @@ void SocketDataNode_In::update_links() {
         }
     } else
         m_links.clear();
+#endif
 }
 
 bool SocketDataNode_Out::canConnect(BaseSocket * p) { return false; }
