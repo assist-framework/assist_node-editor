@@ -76,14 +76,14 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketDataNode_In * getInSocket() { return &m_pin_in; }
+    SocketData_In * getInSocket() { return &m_pin_in; }
 
-    SocketDataNode_Out * getOutSocket() { return &m_pin_out; }
+    SocketData_Out * getOutSocket() { return &m_pin_out; }
 
 private:
     core::BaseDataNode * m_node;
-    SocketDataNode_In m_pin_in;
-    SocketDataNode_Out m_pin_out;
+    SocketData_In m_pin_in;
+    SocketData_Out m_pin_out;
 };
 
 class DataOutPin : public NodePinGui {
@@ -91,7 +91,7 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataOut * l)
+    DataOutPin(core::BaseDataSignal * l)
     : m_owner(l)
     , m_pin_out(l)
     {}
@@ -122,11 +122,11 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketDataOut * getOutSocket() { return &m_pin_out; }
+    SocketData_Out * getOutSocket() { return &m_pin_out; }
 
 private:
-    core::BaseDataOut * m_owner;
-    SocketDataOut m_pin_out;
+    core::BaseDataSignal * m_owner;
+    SocketData_Out m_pin_out;
 };
 
 class DataLinkInOutPin : public NodePinGui {
@@ -178,12 +178,12 @@ public:
 
     SocketLinkInOut_In * getInSocket() { return &m_pin_in; }
 
-    SocketLinkInOut_Out * getOutSocket() { return &m_pin_out; }
+    SocketData_Out * getOutSocket() { return &m_pin_out; }
 
 private:
     core::BaseDataLinkInOut * m_owner;    
     SocketLinkInOut_In m_pin_in;
-    SocketLinkInOut_Out m_pin_out;
+    SocketData_Out m_pin_out;
 };
 
 class DataLinkInPin : public NodePinGui {
@@ -220,11 +220,11 @@ public:
         m_pin_in.get_links(links);
     }
 
-    SocketDataLinkIn * getInSocket() { return &m_pin_in; }
+    SocketLink_In * getInSocket() { return &m_pin_in; }
 
 private:
     core::BaseDataLinkIn * m_owner;
-    SocketDataLinkIn m_pin_in;
+    SocketLink_In m_pin_in;
 };
 
 class DataLinkOutPin : public NodePinGui {
@@ -265,11 +265,11 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketDataLinkOut * getOutSocket() { return &m_pin_out; }
+    SocketLink_Out * getOutSocket() { return &m_pin_out; }
 
 private:
     core::BaseDataLinkOut * m_owner;
-    SocketDataLinkOut m_pin_out;
+    SocketLink_Out m_pin_out;
 };
 
 class SignalOutPin : public NodePinGui {
@@ -278,7 +278,7 @@ public:
 
     SignalOutPin(core::BaseSignalOut * l)
     : m_owner(l)
-    , m_pin_out(l)
+    , m_pin_out(dynamic_cast<core::BaseSignal*>(l))
     {}
 
     virtual ~SignalOutPin () {}
@@ -309,11 +309,11 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketSignalOut * getOutSocket() { return &m_pin_out; }
+    SocketSignal_Out * getOutSocket() { return &m_pin_out; }
 
 private:
     core::BaseSignalOut * m_owner;
-    SocketSignalOut m_pin_out;
+    SocketSignal_Out m_pin_out;
 };
 
 class DataListInputPin : public NodePinGui {
@@ -405,13 +405,13 @@ public:
         m_sig.get_links(links);
     }
 
-    SocketTaskInSig * getInSocket() { return &m_sig; }
+    SocketSignal_In * getInSocket() { return &m_sig; }
 
     bool isHoovered() { return m_hovered; }
 
 private:
     core::BaseLocalTask * m_task;
-    SocketTaskInSig m_sig;
+    SocketSignal_In m_sig;
     bool m_hovered;
 };
 
