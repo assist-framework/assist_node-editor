@@ -37,18 +37,18 @@ inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig)
     std::vector<core::BaseLocalTask*> requirements;
     sig->getInstalledRequirementsTasks(requirements);
     if (requirements.size()) {
-        msg << "\t-Test Requirement on :" << std::endl;
+//        msg << "\t-Test Requirement on :" << std::endl;
         for (auto req: requirements) {
-            msg << "\t  *" << req->getName() << std::endl;
+            msg << " - [R] " << req->getName() << std::endl;
         }
     }
 
     std::vector<core::BaseLocalTask*> tasks;
     sig->getInstalledInputsTasks(tasks);
     if (tasks.size()) {
-        msg << "\t-Exec :" << std::endl;
+//        msg << "\t-Exec :" << std::endl;
         for (auto & in: tasks) {
-            msg << "\t  #" << in->getName() << std::endl;
+            msg << " - [I] " << in->getName() << std::endl;
         }
     }
     msg << std::endl;
