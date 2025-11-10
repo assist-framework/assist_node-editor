@@ -1,6 +1,8 @@
+#include "assist/core/helper/Cast.h"
 #include "assist/core/model/Base.h"
 #include "assist/core/model/BaseData.h"
 #include "assist/core/model/BaseLinks.h"
+#include "assist/core/model/tasks/TaskInputs.h"
 #include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include "SocketHelper.h"
@@ -111,9 +113,20 @@ void SocketLinkInOut_In::update_links() {
     } else
         m_links.clear();
 }
-
-
-bool SocketSignal_In::canConnect(BaseSocket * p) { return false; }
+ 
+bool SocketSignal_In::canConnect(BaseSocket * p) { 
+    if(auto socket = dynamic_cast<SocketData_Out*>(p)) {
+        for(core::BaseSignal* sig : socket->getOwner()->getSignals()) {
+            for(uint i = 0; i < m_owner->asInput()->size(); ++i) {
+                std::cout << m_owner->asInput()->type(i).name() << " <-> " << sig->getTypeInfo().name() << "\n";
+                if(core::helper::AbiCast::can_dynamic_cast(m_owner->asInput()->type(i), sig->getTypeInfo()))
+                    return true;
+            }
+        }
+        std::cout << "\n";
+    }
+    return false;
+}
 void SocketSignal_In::connect(BaseSocket * p) {}
 void SocketSignal_In::disconnect(BaseSocket * p) {}
 void SocketSignal_In::update_links() {}
