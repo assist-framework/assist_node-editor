@@ -31,27 +31,31 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
 }
 
 
-inline void fill_signal_message(std::stringstream & msg, core::BaseSignal * sig) {
-    msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
+inline void fill_signal_message(std::stringstream & msg, core::SignalContainer * sig_container) {
+    msg << "**********SIGNALS******************" << std::endl;
+    for (auto it = sig_container->getSignals().cbegin();it!=sig_container->getSignals().cend();it++) {
+        auto sig = *it;
+        msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-    std::vector<core::BaseLocalTask*> requirements;
-    sig->getInstalledRequirementsTasks(requirements);
-    if (requirements.size()) {
-//        msg << "\t-Test Requirement on :" << std::endl;
-        for (auto req: requirements) {
-            msg << " - [R] " << req->getName() << std::endl;
+        std::vector<core::BaseLocalTask*> requirements;
+        sig->getInstalledRequirementsTasks(requirements);
+        if (requirements.size()) {
+    //        msg << "\t-Test Requirement on :" << std::endl;
+            for (auto req: requirements) {
+                msg << " - [R] " << req->getName() << std::endl;
+            }
         }
-    }
 
-    std::vector<core::BaseLocalTask*> tasks;
-    sig->getInstalledInputsTasks(tasks);
-    if (tasks.size()) {
-//        msg << "\t-Exec :" << std::endl;
-        for (auto & in: tasks) {
-            msg << " - [I] " << in->getName() << std::endl;
+        std::vector<core::BaseLocalTask*> tasks;
+        sig->getInstalledInputsTasks(tasks);
+        if (tasks.size()) {
+    //        msg << "\t-Exec :" << std::endl;
+            for (auto & in: tasks) {
+                msg << " - [I] " << in->getName() << std::endl;
+            }
         }
+        msg << std::endl;
     }
-    msg << std::endl;
 }
 
 class BaseSocket {
@@ -178,15 +182,7 @@ public:
             msg << "****************************" << std::endl;
         }
 
-        msg << "**********SIGNALS******************" << std::endl;
-        fill_signal_message(msg,&m_owner->signal_connection);
-        fill_signal_message(msg,&m_owner->signal_disconnection);
-        fill_signal_message(msg,&m_owner->signal_validation);
-        fill_signal_message(msg,&m_owner->signal_invalidation);
-        fill_signal_message(msg,&m_owner->signal_modification);
-        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-            fill_signal_message(msg,*it);
-        }
+        fill_signal_message(msg,m_owner);
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -271,15 +267,7 @@ public:
              msg << "****************************" << std::endl;
          }
 
-         msg << "**********SIGNALS******************" << std::endl;
-         fill_signal_message(msg,&m_owner->signal_connection);
-         fill_signal_message(msg,&m_owner->signal_disconnection);
-         fill_signal_message(msg,&m_owner->signal_validation);
-         fill_signal_message(msg,&m_owner->signal_invalidation);
-         fill_signal_message(msg,&m_owner->signal_modification);
-         for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-             fill_signal_message(msg,*it);
-         }
+         fill_signal_message(msg,m_owner);
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -337,9 +325,7 @@ public:
             msg << "****************************" << std::endl;
         }
 
-        msg << "**********SIGNALS******************" << std::endl;
-        fill_signal_message(msg,&m_owner->signal_connection);
-        fill_signal_message(msg,&m_owner->signal_disconnection);
+        fill_signal_message(msg,m_owner);
     }
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
@@ -395,12 +381,7 @@ public:
             msg << "****************************" << std::endl;
         }
 
-        msg << "**********SIGNALS******************" << std::endl;
-        fill_signal_message(msg,&m_owner->signal_connection);
-        fill_signal_message(msg,&m_owner->signal_disconnection);
-        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-            fill_signal_message(msg,*it);
-        }
+        fill_signal_message(msg,m_owner);
     }
 
     core::BaseDataLinkOut * getOwner() { return m_owner; }
@@ -455,15 +436,7 @@ public:
             msg << "****************************" << std::endl;
         }
 
-        msg << "**********SIGNALS******************" << std::endl;
-        fill_signal_message(msg,&m_owner->signal_connection);
-        fill_signal_message(msg,&m_owner->signal_disconnection);
-        fill_signal_message(msg,&m_owner->signal_validation);
-        fill_signal_message(msg,&m_owner->signal_invalidation);
-        fill_signal_message(msg,&m_owner->signal_modification);
-        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-            fill_signal_message(msg,*it);
-        }
+        fill_signal_message(msg,m_owner);
     }
 
     core::BaseDataLinkInOut * getOwner() { return m_owner; }
@@ -549,7 +522,7 @@ private:
 
 class SocketSignal_Out : public BaseSocket {
 public:
-    SocketSignal_Out(core::BaseSignal * owner)
+    SocketSignal_Out(core::BaseSignalOut * owner)
     : m_owner(owner) {}
 
     const char * getName() override { return "";/* TODO m_owner->getName();*/ }
@@ -594,14 +567,13 @@ public:
 
         // TODO fill_signal_message(msg,m_owner->getSignal());
 
-        msg << "**********SIGNALS******************" << std::endl;
         fill_signal_message(msg,m_owner);
     }
 
-    core::BaseSignal * getOwner() { return m_owner; }
+    core::BaseSignalOut * getOwner() { return m_owner; }
 
 private:
-    core::BaseSignal * m_owner;
+    core::BaseSignalOut * m_owner;
 };
 
 class SocketList : public BaseSocket {

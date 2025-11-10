@@ -278,7 +278,7 @@ public:
 
     SignalOutPin(core::BaseSignalOut * l)
     : m_owner(l)
-    , m_pin_out(dynamic_cast<core::BaseSignal*>(l))
+    , m_pin_out(l)
     {}
 
     virtual ~SignalOutPin () {}
