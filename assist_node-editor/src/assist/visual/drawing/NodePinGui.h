@@ -379,14 +379,9 @@ public:
                 ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-
         float posX = ImGui::GetCursorPosX();
 
-        for(BaseSocket* socket : m_sockets)
-            if(socket)
-                socket->draw(fw);
-
-        ImGui::SameLine(0);
+        // ImGui::SetCursorPosY(ImGui::GetCursorPosY()+5);
 
         double name_size = ImGui::CalcTextSize(m_task->getName()).x;
 
@@ -397,15 +392,19 @@ public:
 
         bool selected = false;
         // ImGui::SetCursorPosX(posc.x);
-        ImGui::SetCursorPosX(posX + 30 + (size - name_size) * 0.5);
+        ImGui::SetCursorPosX(posX + (size - name_size) * 0.5);
         ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
         ImGui::SameLine();
         m_hovered = ImGui::IsItemHovered();
 
-        ImGui::SetCursorPosX(posX + 30 +(size - name_size) * 0.5);
+        ImGui::SetCursorPosX(posX +(size - name_size) * 0.5);
         if (m_task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
+
+        for(BaseSocket* socket : m_sockets)
+            if(socket)
+                socket->draw(fw);
 
         return name_size + 30;
     }

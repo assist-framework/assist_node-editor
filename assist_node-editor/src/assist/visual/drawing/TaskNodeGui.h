@@ -161,6 +161,8 @@ protected:
 
     void showTaskNodeInsights(core::TaskNode * task);
 
+    void showLocalTaskInsights(core::BaseLocalTask* task);
+
     Vec4f getColor(NodeView * fw);
 };
 

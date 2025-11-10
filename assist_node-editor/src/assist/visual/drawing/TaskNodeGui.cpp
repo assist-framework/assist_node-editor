@@ -54,11 +54,30 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
+    msg << task->getHelp() << std::endl;
+
 
     auto help = task->internalData().get_or_create<visual::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;
+    }
+
+    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+    float padding = ImGui::GetTextLineHeight() ;
+
+    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                              ImColor(122, 86, 153), padding*0.2);
+    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+}
+
+void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
+    std::stringstream msg;
+    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
+    msg << task->getHelp() << std::endl;
+
+    if (auto c = dynamic_cast<core::SignalContainer*>(task)) {
+        fill_signal_message(msg,c);
     }
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
@@ -78,7 +97,16 @@ void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHoove
         DataTaskPinGui * task_link = task->internalData().get_or_create<NodePinGui,DataTaskPinGui>(task).get();
 
         if (task_link->isHoovered()) {
-            // task_link->getInSocket()->showInsight(beginHooverTime,hoover);
+            if (task != hoover) {
+                beginHooverTime = std::chrono::system_clock::now();
+                hoover = task;
+                return;
+            }
+
+            if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME) {
+                showLocalTaskInsights(task);
+            }
+
             return;
         }
     }
@@ -245,6 +273,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
     ///INPUT
     double pos_y = ImGui::GetCursorPosY();
+    ImGui::Dummy(ImVec2(0,0));
     // if (fw->show_signals()) {
     //     for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
     //         core::BaseSignalIn * link = *it;
@@ -327,7 +356,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         }
     }
 
-    double sizeX = std::max(sz_in + sz_out, sz_inout) + 80;
+    double sizeX = std::max(sz_in + sz_out, sz_inout) + 100;
     double sizeY = ImGui::GetCursorPosY() - py;
 
     m_header_size[0] = std::max(m_header_size[0],sizeX);
