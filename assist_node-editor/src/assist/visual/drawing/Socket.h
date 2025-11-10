@@ -58,6 +58,13 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
     }
 }
 
+inline void fill_allocator_message(std::stringstream & msg,const core::Allocator * allocator) {
+    msg << "**********ALLOCATOR******************" << std::endl;
+    for (auto it = allocator->getAllocatorMap().cbegin();it!=allocator->getAllocatorMap().cend();it++) {
+        msg << " - " << it->first << std::endl;
+    }
+}
+
 class BaseSocket {
 public:
 
@@ -183,6 +190,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
+        fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -268,6 +276,7 @@ public:
          }
 
          fill_signal_message(msg,m_owner);
+         fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -326,6 +335,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
+        fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
@@ -382,6 +392,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
+        fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseDataLinkOut * getOwner() { return m_owner; }
@@ -437,6 +448,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
+        fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseDataLinkInOut * getOwner() { return m_owner; }
@@ -568,6 +580,7 @@ public:
         // TODO fill_signal_message(msg,m_owner->getSignal());
 
         fill_signal_message(msg,m_owner);
+        fill_allocator_message(msg,m_owner->allocator());
     }
 
     core::BaseSignalOut * getOwner() { return m_owner; }
