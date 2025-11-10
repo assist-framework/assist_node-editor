@@ -331,10 +331,7 @@ public:
     void print_insight(std::stringstream &msg) override {
         msg << "(" << m_owner << ") e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
-        msg << "Stored callback : " << m_owner->allocator()->m_delete_callback.size() << "\n";
-        for(auto const& [key, _] : m_owner->allocator()->m_delete_callback) {
-            msg << "   " << key << "\n";
-        }
+        
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
@@ -392,10 +389,7 @@ public:
     void print_insight(std::stringstream &msg) override {
         msg << "(" << m_owner<< ") e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
-        msg << "Stored callback : " << m_owner->allocator()->m_delete_callback.size() << "\n";
-        for(auto const& [key, _] : m_owner->allocator()->m_delete_callback) {
-            msg << "   " << key << "\n";
-        }
+        
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
@@ -455,10 +449,7 @@ public:
     void print_insight(std::stringstream &msg) override {
         msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
-        msg << "Stored callback : " << m_owner->allocator()->m_delete_callback.size() << "\n";
-        for(auto const& [key, _] : m_owner->allocator()->m_delete_callback) {
-            msg << "   " << key << "\n";
-        }
+
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
@@ -651,7 +642,7 @@ public:
     void print_insight(std::stringstream &msg) override {
         msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
         msg << "****************************" << std::endl;
-        msg << "Stored callback : " << m_owner->allocator()->m_delete_callback.size() << "\n";
+        
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
