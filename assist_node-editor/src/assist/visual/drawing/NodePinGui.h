@@ -9,6 +9,7 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/Links.h>
+#include <assist/visual/drawing/SocketSignalFactory.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -363,7 +364,14 @@ class DataTaskPinGui : public NodePinGui {
 public:
     DataTaskPinGui(core::BaseLocalTask * t)
     : m_task(t)
-    , m_sig(t) {}
+    {
+        core::BaseTaskInput* inputs = t->asInput();
+        for(uint i = 0; i < inputs->size(); ++i) {
+            BaseSocket* socket = SocketSignalFactory::create(inputs->type(i), t);
+            if(socket)
+                m_sockets.push_back(socket);
+        }
+    }
 
     float draw(NodeView * fw,unsigned size) override {
         ImGui::GetWindowDrawList()->AddRectFilled(
@@ -374,7 +382,10 @@ public:
 
         float posX = ImGui::GetCursorPosX();
 
-        m_sig.draw(fw);
+        for(BaseSocket* socket : m_sockets)
+            if(socket)
+                socket->draw(fw);
+
         ImGui::SameLine(0);
 
         double name_size = ImGui::CalcTextSize(m_task->getName()).x;
@@ -402,16 +413,17 @@ public:
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        m_sig.get_links(links);
+        for(BaseSocket* socket : m_sockets)
+            socket->get_links(links);
     }
 
-    SocketSignal_In * getInSocket() { return &m_sig; }
+    std::vector<BaseSocket*> const& getInSocket() { return m_sockets; }
 
     bool isHoovered() { return m_hovered; }
 
 private:
     core::BaseLocalTask * m_task;
-    SocketSignal_In m_sig;
+    std::vector<BaseSocket*> m_sockets;
     bool m_hovered;
 };
 

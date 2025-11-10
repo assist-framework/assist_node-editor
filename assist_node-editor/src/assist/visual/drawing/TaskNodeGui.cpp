@@ -78,7 +78,7 @@ void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHoove
         DataTaskPinGui * task_link = task->internalData().get_or_create<NodePinGui,DataTaskPinGui>(task).get();
 
         if (task_link->isHoovered()) {
-            task_link->getInSocket()->showInsight(beginHooverTime,hoover);
+            // task_link->getInSocket()->showInsight(beginHooverTime,hoover);
             return;
         }
     }
