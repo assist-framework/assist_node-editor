@@ -61,11 +61,10 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
         msg << help->d_help.getValue() << std::endl;
     }
 
-    msg << "****************************" << std::endl;
-
-    for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-        fill_signal_message(msg,(*it)->getSignal());
-    }
+        msg << "**********SIGNALS******************" << std::endl;
+        for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
+            fill_signal_message(msg,(*it)->getSignal());
+        }
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;

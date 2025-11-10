@@ -170,13 +170,22 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << m_owner->isValid() << std::endl;
-        msg << "****************************" << std::endl;
+        msg << "(" << m_owner << ") : v=" << m_owner->isValid() << " e=" << m_owner->getNbEvent() << std::endl;
 
-        // if (! std::string(m_owner->getHelp()).empty()) {
-        //     msg << m_owner->getHelp() << std::endl;
-        //     msg << "****************************" << std::endl;
-        // }
+        if (! std::string(m_owner->getHelp()).empty()) {
+            msg << m_owner->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        msg << "**********SIGNALS******************" << std::endl;
+        fill_signal_message(msg,&m_owner->signal_connection);
+        fill_signal_message(msg,&m_owner->signal_disconnection);
+        fill_signal_message(msg,&m_owner->signal_validation);
+        fill_signal_message(msg,&m_owner->signal_invalidation);
+        fill_signal_message(msg,&m_owner->signal_modification);
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
+        }
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -254,17 +263,22 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbModification() << ")" << m_owner->isValid() << std::endl;
-        msg << "****************************" << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " m=" << m_owner->getNbModification() << std::endl;
 
-        // if (! std::string(m_owner->getHelp()).empty()) {
-        //     msg << m_owner->getHelp() << std::endl;
-        //     msg << "****************************" << std::endl;
-        // }
+         if (! std::string(m_owner->getHelp()).empty()) {
+             msg << m_owner->getHelp() << std::endl;
+             msg << "****************************" << std::endl;
+         }
 
-        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
-            fill_signal_message(msg,*it);
-        }
+         msg << "**********SIGNALS******************" << std::endl;
+         fill_signal_message(msg,&m_owner->signal_connection);
+         fill_signal_message(msg,&m_owner->signal_disconnection);
+         fill_signal_message(msg,&m_owner->signal_validation);
+         fill_signal_message(msg,&m_owner->signal_invalidation);
+         fill_signal_message(msg,&m_owner->signal_modification);
+         for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+             fill_signal_message(msg,*it);
+         }
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -314,13 +328,17 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "(" << m_owner << ") e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
 
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
         }
+
+        msg << "**********SIGNALS******************" << std::endl;
+        fill_signal_message(msg,&m_owner->signal_connection);
+        fill_signal_message(msg,&m_owner->signal_disconnection);
     }
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
@@ -368,7 +386,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "(" << m_owner<< ") e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
 
         if (! std::string(m_owner->getHelp()).empty()) {
@@ -376,6 +394,9 @@ public:
             msg << "****************************" << std::endl;
         }
 
+        msg << "**********SIGNALS******************" << std::endl;
+        fill_signal_message(msg,&m_owner->signal_connection);
+        fill_signal_message(msg,&m_owner->signal_disconnection);
         for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
             fill_signal_message(msg,*it);
         }
@@ -425,12 +446,22 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << m_owner->isValid() << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbEvent() << std::endl;
         msg << "****************************" << std::endl;
 
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
             msg << "****************************" << std::endl;
+        }
+
+        msg << "**********SIGNALS******************" << std::endl;
+        fill_signal_message(msg,&m_owner->signal_connection);
+        fill_signal_message(msg,&m_owner->signal_disconnection);
+        fill_signal_message(msg,&m_owner->signal_validation);
+        fill_signal_message(msg,&m_owner->signal_invalidation);
+        fill_signal_message(msg,&m_owner->signal_modification);
+        for (auto it = m_owner->getSignals().cbegin();it!=m_owner->getSignals().cend();it++) {
+            fill_signal_message(msg,*it);
         }
     }
 
@@ -477,9 +508,12 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbExec(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << m_owner->getName() << std::endl;
-        msg << "Nb exec : " << m_owner->getNumberOfExecution() << std::endl;
-        msg << "****************************" << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNumberOfExecution() << std::endl;
+//        msg << "****************************" << std::endl;
+
+//        msg << m_owner->getName() << std::endl;
+//        msg << "Nb exec : " << m_owner->getNumberOfExecution() << std::endl;
+//        msg << "****************************" << std::endl;
 
 
         // for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
@@ -492,7 +526,7 @@ public:
         msg << "Requirements:" << std::endl;
         auto req = m_owner->asRequirement();
         for (unsigned i=0;i<req->size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(req->type(i)) <<
+            msg << " -" << req->ptr(i) << " : " << core::helper::NameDecoder::decodeClassName(req->type(i)) <<
                    " {" << req->toString(i) << "}" <<
                    std::endl;
         }
@@ -500,7 +534,7 @@ public:
         msg << "Inputs:" << std::endl;
         auto input = m_owner->asInput();
         for (unsigned i=0;i<input->size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(input->type(i)) <<
+            msg << " -" << req->ptr(i) << " : " << core::helper::NameDecoder::decodeClassName(input->type(i)) <<
                    " {" << input->toString(i) << "}" <<
                    std::endl;
         }
@@ -558,6 +592,9 @@ public:
         // }
 
         // TODO fill_signal_message(msg,m_owner->getSignal());
+
+        msg << "**********SIGNALS******************" << std::endl;
+        fill_signal_message(msg,m_owner);
     }
 
     core::BaseSignal * getOwner() { return m_owner; }
