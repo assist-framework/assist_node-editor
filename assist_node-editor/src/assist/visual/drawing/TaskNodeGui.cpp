@@ -57,7 +57,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     msg << task->getHelp() << std::endl;
 
 
-    auto help = task->internalData().get_or_create<visual::InternalDataHelp>();
+    auto help = task->internalData().get<visual::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;
@@ -73,7 +73,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
 
 void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
     std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
+    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << " id=" << task->getExecId() << " n_exec=" << task->getNbExec() <<  std::endl;
     msg << task->getHelp() << std::endl;
 
     if (auto c = dynamic_cast<core::SignalContainer*>(task)) {

@@ -59,7 +59,7 @@ void SocketLink_In::update_links() {
     if (m_owner->isConnected()) {
         auto pin_dst = m_owner->getLinked()->internalData().get<NodePinGui>();
 
-        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
+        helper::updateLinkFrom<BaseDataNodePin>(this, pin_dst);
     } else
         m_links.clear();
 }

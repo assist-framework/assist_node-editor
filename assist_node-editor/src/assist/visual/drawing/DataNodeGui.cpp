@@ -20,13 +20,13 @@ void DataNodeGui::showDataNodeInsights(core::BaseNode * node) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
 
-    auto help = node->internalData().get_or_create<visual::InternalDataHelp>();
+    auto help = node->internalData().get<visual::InternalDataHelp>();
     if (help) {
         msg << "-----------NOTE-----------" << std::endl;
         msg << help->d_help.getValue() << std::endl;
     }
 
-    msg << "****************************" << std::endl;
+    // msg << "****************************" << std::endl;
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
     float padding = ImGui::GetTextLineHeight() ;

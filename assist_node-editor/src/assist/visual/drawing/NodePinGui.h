@@ -53,7 +53,14 @@ public :
 
 };
 
-class DataNodePin : public NodePinGui {
+class BaseDataNodePin : public NodePinGui {
+public:
+
+    virtual BaseSocket * getDataSocket() = 0;
+
+};
+
+class DataNodePin : public BaseDataNodePin {
 public:
 
     DataNodePin(core::BaseDataNode * node)
@@ -81,13 +88,15 @@ public:
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
+    BaseSocket * getDataSocket() override { return getOutSocket(); }
+
 private:
     core::BaseDataNode * m_node;
     SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
-class DataOutPin : public NodePinGui {
+class DataOutPin : public BaseDataNodePin {
 public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
@@ -125,12 +134,14 @@ public:
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
+    BaseSocket * getDataSocket() override { return getOutSocket(); }
+
 private:
     core::BaseDataSignal * m_owner;
     SocketData_Out m_pin_out;
 };
 
-class DataLinkInOutPin : public NodePinGui {
+class DataLinkInOutPin : public BaseDataNodePin {
 public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
@@ -180,6 +191,8 @@ public:
     SocketLinkInOut_In * getInSocket() { return &m_pin_in; }
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
+
+    BaseSocket * getDataSocket() override { return getOutSocket(); }
 
 private:
     core::BaseDataLinkInOut * m_owner;    

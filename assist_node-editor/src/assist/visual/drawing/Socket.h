@@ -494,7 +494,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbExec(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNumberOfExecution() << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbExec() << std::endl;
 //        msg << "****************************" << std::endl;
 
 //        msg << m_owner->getName() << std::endl;

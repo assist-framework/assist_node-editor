@@ -13,7 +13,7 @@ BaseSocket* get_socket_from(NodePinGui::SPtr pin_src) {
     
     (( [&pin_src, &socket](){
         if (auto data_n = std::dynamic_pointer_cast<AllowedPin>(pin_src))
-            socket = data_n->getOutSocket();
+            socket = data_n->getDataSocket();
     }()), ...);
 
     return socket;
