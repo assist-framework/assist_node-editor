@@ -121,7 +121,7 @@ public:
     core::TaskNode * getTask() { return m_node; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
-#ifdef NOINTPUT
+#ifdef NOINPUT
         auto connectable_node = m_node;
         if (!connectable_node) return 0.0;
 

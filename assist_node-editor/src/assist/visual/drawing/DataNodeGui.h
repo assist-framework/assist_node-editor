@@ -62,7 +62,7 @@ public:
     core::BaseDataNode * getDataNode() { return m_data; }
 
     float drawGroupedPins(NodeView * fw, double sz_x) override {
-#ifdef NOINTPUT
+#ifdef NOINPUT
         auto connectable = m_data;
         if (!connectable) return  0.0;
 
