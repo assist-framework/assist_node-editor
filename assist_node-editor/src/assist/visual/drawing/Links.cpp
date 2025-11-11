@@ -9,11 +9,15 @@ namespace assist::visual {
 
 
 void LinkGui::disconnect() {
+    if (m_pinIn == NULL || m_pinOut==NULL) return;
+
     m_pinIn->disconnect(m_pinOut);
     m_pinOut->disconnect(m_pinIn);
 }
 
 void LinkGui::draw_link(NodeView * fw) {
+    if (m_pinIn == NULL || m_pinOut==NULL) return;
+
     ImColor color_link(255,255,255);
 
     ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
