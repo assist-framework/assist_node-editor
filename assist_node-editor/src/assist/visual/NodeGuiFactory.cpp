@@ -6,6 +6,7 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/core/model/nodes/SimpleTaskNode.h>
 
 namespace assist::visual {
 
@@ -36,10 +37,20 @@ BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode * d) {
             //     } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
             //         gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
             //         if (gui) node->internalData().set<BaseNodeGui>(gui);
+        } else if (auto n = dynamic_cast<core::TaskNode*>(node)) {
+            gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
+            if (gui) node->internalData().set<BaseNodeGui>(gui);
+            return gui;
+            //     } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
+            //         gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
+            //         if (gui) node->internalData().set<BaseNodeGui>(gui);
         }
     }
 
     return NULL;
 }
+
+int simpleGui = NodeGuiFactory::RegisterClass()
+.add<core::SimpleTaskNode,NodeTaskGui>();
 
 }
