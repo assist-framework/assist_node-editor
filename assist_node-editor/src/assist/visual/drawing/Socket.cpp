@@ -37,10 +37,27 @@ void SocketData_In::update_links() {
         m_links.clear();
 }
 
-bool SocketData_Out::canConnect(BaseSocket * p) { return false; }
-void SocketData_Out::connect(BaseSocket * p) {}
-void SocketData_Out::disconnect(BaseSocket * p) {}
-void SocketData_Out::update_links() {}
+bool SocketData_Out::canConnect(BaseSocket * /*p*/ ) { return false; }
+void SocketData_Out::connect(BaseSocket * /*p*/ ) {}
+void SocketData_Out::disconnect(BaseSocket * /*p*/ ) {}
+void SocketData_Out::update_links() {
+    for(core::BaseSignal* sig : m_owner->getSignals()) {
+        std::vector<core::BaseLocalTask *> tasks;
+        sig->getInstalledInputsTasks(tasks);
+
+        for(core::BaseLocalTask* task : tasks) {
+            auto pin_dst = task->internalData().get<NodePinGui>().get();
+            if(auto * pin = dynamic_cast<DataTaskPinGui*>(pin_dst)) {
+                auto task_sockets = pin->getInSocket();
+                for(SocketSignal_In* socket : task_sockets) {
+                    socket->getOwner();
+                    
+                    m_links.push_back(LinkGui::SPtr(new LinkGui(socket, this)));
+                }
+            }
+        }
+    }
+}
 
 bool SocketLink_In::canConnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
@@ -113,23 +130,38 @@ void SocketLinkInOut_In::update_links() {
     } else
         m_links.clear();
 }
- 
-bool SocketSignal_In::canConnect(BaseSocket * p) { 
-    if(auto socket = dynamic_cast<SocketData_Out*>(p)) {
-        for(core::BaseSignal* sig : socket->getOwner()->getSignals()) {
-            for(uint i = 0; i < m_owner->asInput()->size(); ++i) {
-                std::cout << m_owner->asInput()->type(i).name() << " <-> " << sig->getTypeInfo().name() << "\n";
-                if(core::helper::AbiCast::can_dynamic_cast(m_owner->asInput()->type(i), sig->getTypeInfo()))
-                    return true;
-            }
-        }
-        std::cout << "\n";
+
+bool SocketOnAnySignal::canConnect(BaseSocket * p) { 
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p)) {
+        auto* in_sig = dynamic_cast<core::TaskInput_OnAnySignal*>(m_owner);
+
+        for(auto * out_sig : socket->getOwner()->getSignals())
+            if(in_sig->canConnect(out_sig))
+                return true;
     }
+    
     return false;
 }
-void SocketSignal_In::connect(BaseSocket * p) {}
-void SocketSignal_In::disconnect(BaseSocket * p) {}
-void SocketSignal_In::update_links() {}
+void SocketOnAnySignal::connect(BaseSocket * p) {
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p)) {
+        auto* in_sig = dynamic_cast<core::TaskInput_OnAnySignal*>(m_owner);
+
+        for(auto * out_sig : socket->getOwner()->getSignals())
+            if(in_sig->canConnect(out_sig))
+                in_sig->connect(out_sig);
+    }
+}
+void SocketOnAnySignal::disconnect(BaseSocket * p) {
+    if(auto * socket = dynamic_cast<SocketData_Out*>(p)) {
+        auto* in_sig = dynamic_cast<core::TaskInput_OnAnySignal*>(m_owner);
+
+        for(auto * out_sig : socket->getOwner()->getSignals()) 
+            in_sig->disconnect(out_sig);
+    }
+}
+void SocketOnAnySignal::update_links() {}
+
+static int signalOnAnySignal = RegisterSignalSocket().add_socket<SocketOnAnySignal, core::TaskInput_OnAnySignal>();
 
 bool SocketSignal_Out::canConnect(BaseSocket * p) { return false; }
 void SocketSignal_Out::connect(BaseSocket * p) {}

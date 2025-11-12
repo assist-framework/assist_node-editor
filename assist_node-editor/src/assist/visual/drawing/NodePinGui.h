@@ -380,7 +380,7 @@ public:
     {
         core::BaseTaskInput* inputs = t->asInput();
         for(uint i = 0; i < inputs->size(); ++i) {
-            BaseSocket* socket = SocketSignalFactory::create(inputs->type(i), t);
+            SocketSignal_In* socket = SocketSignalFactory::create(inputs->type(i), t);
             if(socket)
                 m_sockets.push_back(socket);
         }
@@ -429,13 +429,13 @@ public:
             socket->get_links(links);
     }
 
-    std::vector<BaseSocket*> const& getInSocket() { return m_sockets; }
+    std::vector<SocketSignal_In*> const& getInSocket() { return m_sockets; }
 
     bool isHoovered() { return m_hovered; }
 
 private:
     core::BaseLocalTask * m_task;
-    std::vector<BaseSocket*> m_sockets;
+    std::vector<SocketSignal_In*> m_sockets;
     bool m_hovered;
 };
 

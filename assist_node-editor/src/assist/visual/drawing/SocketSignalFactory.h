@@ -8,9 +8,9 @@
 namespace assist::visual {
 
 struct SocketSignalFactory {
-    typedef BaseSocket*(*Constructor)(core::BaseLocalTask* /*owner*/);
+    typedef SocketSignal_In*(*Constructor)(core::BaseLocalTask* /*owner*/);
 
-    static BaseSocket* create(std::type_info const& type, core::BaseLocalTask* owner);
+    static SocketSignal_In* create(std::type_info const& type, core::BaseLocalTask* owner);
 
 protected:
     template<typename Socket_t>
@@ -18,7 +18,7 @@ protected:
         if(!s_factories)
             s_factories = new std::unordered_map<unsigned long, Constructor>;
 
-        s_factories->try_emplace(type.hash_code(), [](core::BaseLocalTask* owner) -> BaseSocket* {
+        s_factories->try_emplace(type.hash_code(), [](core::BaseLocalTask* owner) -> SocketSignal_In* {
             return new Socket_t(owner);
         });
     }

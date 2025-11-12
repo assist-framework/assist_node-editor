@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assist/core/model/Base.h"
 #include "assist/core/model/BaseLinks.h"
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
@@ -481,14 +482,6 @@ public:
         ed::EndPin();
     }
 
-    bool canConnect(BaseSocket * p) override;
-
-    void connect(BaseSocket * p) override;
-
-    void disconnect(BaseSocket * p) override;
-
-    void update_links() override;
-
     SocketType type() override { return INPUT; }
 
     unsigned getNbEvent() override { return m_owner->getNbExec(); }
@@ -528,8 +521,24 @@ public:
 
     core::BaseLocalTask * getOwner() { return m_owner; }
 
-private:
+protected:
     core::BaseLocalTask * m_owner;
+};
+
+
+class SocketOnAnySignal : public SocketSignal_In {
+public:
+    SocketOnAnySignal(core::BaseLocalTask* owner) :
+        SocketSignal_In(owner)
+    {}
+
+    bool canConnect(BaseSocket * p) override;
+
+    void connect(BaseSocket * p) override;
+
+    void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
 };
 
 class SocketSignal_Out : public BaseSocket {
