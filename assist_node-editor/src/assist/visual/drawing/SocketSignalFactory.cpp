@@ -14,6 +14,6 @@ BaseSocket* SocketSignalFactory::create(std::type_info const& type, core::BaseLo
     return nullptr;
 }
 
-int socketSig = SocketSignalFactory::register_entry().add_socket_to_type<SocketSignal_In>(typeid(core::TaskInput_OnAnySignal));
+int socketSig = RegisterSignalSocket().add_socket<SocketSignal_In, core::TaskInput_OnAnySignal>();
 
 }

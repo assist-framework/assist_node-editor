@@ -2,6 +2,7 @@
 
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/Socket.h>
+#include <typeinfo>
 #include <unordered_map>
 
 namespace assist::visual {
@@ -11,26 +12,35 @@ struct SocketSignalFactory {
 
     static BaseSocket* create(std::type_info const& type, core::BaseLocalTask* owner);
 
-    static SocketSignalFactory register_entry() {
-        return SocketSignalFactory();
-    }
-
+protected:
     template<typename Socket_t>
-    SocketSignalFactory& add_socket_to_type(std::type_info const& type) {
+    static void add(std::type_info const& type) {
         if(!s_factories)
             s_factories = new std::unordered_map<unsigned long, Constructor>;
-        
+
         s_factories->try_emplace(type.hash_code(), [](core::BaseLocalTask* owner) -> BaseSocket* {
             return new Socket_t(owner);
         });
+    }
 
+private:
+    static std::unordered_map<unsigned long, Constructor>* s_factories;
+};
+
+struct RegisterSignalSocket : private SocketSignalFactory {
+    template<typename Socket_t>
+    RegisterSignalSocket& add_socket(std::type_info const& type) {
+        SocketSignalFactory::add<Socket_t>(type);
+        return *this;
+    }
+
+    template<typename Socket_t, typename Signal_t>
+    RegisterSignalSocket& add_socket() {
+        SocketSignalFactory::add<Socket_t>(typeid(Signal_t));
         return *this;
     }
 
     inline operator int() const { return 0; }
-
-private:
-    static std::unordered_map<unsigned long, Constructor>* s_factories;
 };
 
 }
