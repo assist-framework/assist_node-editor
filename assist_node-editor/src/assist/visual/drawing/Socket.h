@@ -519,6 +519,12 @@ public:
         }
     }
 
+    bool canConnect(BaseSocket * p) override;
+
+    void connect(BaseSocket * p) override;
+
+    void disconnect(BaseSocket * p) override;
+    
     core::BaseLocalTask * getOwner() { return m_owner; }
 
 protected:
@@ -531,12 +537,6 @@ public:
     SocketOnAnySignal(core::BaseLocalTask* owner) :
         SocketSignal_In(owner)
     {}
-
-    bool canConnect(BaseSocket * p) override;
-
-    void connect(BaseSocket * p) override;
-
-    void disconnect(BaseSocket * p) override;
 
     void update_links() override;
 };

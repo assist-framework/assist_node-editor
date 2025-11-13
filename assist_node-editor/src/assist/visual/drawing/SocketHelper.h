@@ -2,6 +2,7 @@
 
 #include "assist/visual/drawing/Socket.h"
 #include "assist/visual/drawing/NodePinGui.h"
+#include <concepts>
 
 namespace assist::visual {
 namespace helper {
@@ -10,11 +11,14 @@ namespace helper {
 template<typename ...AllowedPin>
 BaseSocket* get_socket_from(NodePinGui::SPtr pin_src) {
     BaseSocket* socket = nullptr;
-    
-    (( [&pin_src, &socket](){
-        if (auto data_n = std::dynamic_pointer_cast<AllowedPin>(pin_src))
-            socket = data_n->getDataSocket();
-    }()), ...);
+    ([&pin_src, &socket](){
+        if (auto data_n = std::dynamic_pointer_cast<AllowedPin>(pin_src)) {
+            if constexpr (std::is_same<AllowedPin, SignalOutPin>{}())
+                socket = data_n->getOutSocket();
+            else
+                socket = data_n->getDataSocket();
+        }
+    }(), ...);
 
     return socket;
 }
@@ -24,10 +28,10 @@ template<typename ...AllowedPin>
 BaseSocket* get_socket_to(NodePinGui::SPtr pin_dst) {
     BaseSocket* socket = nullptr;
     
-    (( [&pin_dst, &socket](){
+    ([&pin_dst, &socket](){
         if (auto data_n = std::dynamic_pointer_cast<AllowedPin>(pin_dst))
             socket = data_n->getInSocket();
-    }()), ...);
+    }(), ...);
 
     return socket;
 }
