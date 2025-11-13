@@ -7,7 +7,7 @@
 
 namespace assist::xml {
 
-bool save(visual::GroupNodeGui * gui, TreeElement::SPtr c) {
+bool save(visual::GroupNodeGui * gui, TreeElement * c) {
     save((visual::BaseNodeGui*)gui,c);
 
     size_t id = gui->getGroupId();
@@ -16,7 +16,7 @@ bool save(visual::GroupNodeGui * gui, TreeElement::SPtr c) {
     return true;
 }
 
-bool load(visual::GroupNodeGui * gui, TreeElement::SPtr parent) {
+bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
     size_t id=0;
     parent->getAttribute("id",id);
     gui->setId(id);

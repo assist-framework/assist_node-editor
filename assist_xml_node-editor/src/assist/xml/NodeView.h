@@ -6,7 +6,7 @@
 
 namespace assist::xml {
 
-bool load(visual::NodeView * v, TreeElement::SPtr parent) {
+bool load(visual::NodeView * v, TreeElement * parent) {
 //    m_menu.loadFromXml(c);
 
 //    for (auto itd=v->getParams().cbegin();itd!=v->getParams().cend();itd++) {
@@ -27,7 +27,7 @@ bool load(visual::NodeView * v, TreeElement::SPtr parent) {
     return true;
 }
 
-bool save(visual::NodeView * v,TreeElement::SPtr c) {
+bool save(visual::NodeView * v,TreeElement * c) {
 //    m_menu.saveToXml(c);
     for (auto itd=v->getParams().cbegin();itd!=v->getParams().cend();itd++) {
         xml::XMLFactory::save(*itd,c);

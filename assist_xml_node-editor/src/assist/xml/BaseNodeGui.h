@@ -7,7 +7,7 @@
 
 namespace assist::xml {
 
-bool save(visual::BaseNodeGui * gui, TreeElement::SPtr baseNodeGui) {
+bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
     // std::cout << "SAVE " << gui->getClassName() << std::endl;
 
 ////        core::InternalDataContainer::InternalDataWithParams::saveToXml(currXmlElem);
@@ -24,11 +24,10 @@ bool save(visual::BaseNodeGui * gui, TreeElement::SPtr baseNodeGui) {
     for (auto it=params.cbegin();it!=params.cend();it++) {
        if (it->first.empty()) continue;
 
-       auto view_node = TreeElement::create("Param");
+       auto view_node = baseNodeGui->createChild("Param");
        view_node->setAttribute("context",it->first);
        view_node->setAttribute("position",it->second.position);
        view_node->setAttribute("size",it->second.size);
-       baseNodeGui->insertEndChild(view_node);
     }
 
 //    save_pin_export(baseNodeGui);
@@ -43,9 +42,9 @@ bool save(visual::BaseNodeGui * gui, TreeElement::SPtr baseNodeGui) {
     return true;
 }
 
-//virtual void save_pin_export(TreeElement::SPtr ) {}
+//virtual void save_pin_export(TreeElement * ) {}
 
-bool load(visual::BaseNodeGui * gui, TreeElement::SPtr loadedInternalData) {
+bool load(visual::BaseNodeGui * gui, TreeElement * loadedInternalData) {
     for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
         if (it->first == "position") continue;
         if (it->first == "size") continue;
