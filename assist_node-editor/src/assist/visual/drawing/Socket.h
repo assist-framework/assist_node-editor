@@ -524,6 +524,8 @@ public:
     void connect(BaseSocket * p) override;
 
     void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
     
     core::BaseLocalTask * getOwner() { return m_owner; }
 
@@ -537,8 +539,13 @@ public:
     SocketOnAnySignal(core::BaseLocalTask* owner) :
         SocketSignal_In(owner)
     {}
+};
 
-    void update_links() override;
+class SocketOnSignal : public SocketSignal_In {
+public:
+    SocketOnSignal(core::BaseLocalTask* owner) :
+        SocketSignal_In(owner)
+    {}
 };
 
 class SocketSignal_Out : public BaseSocket {

@@ -3,6 +3,7 @@
 #include "assist/core/model/Base.h"
 #include "assist/core/model/BaseData.h"
 #include "assist/core/model/BaseLinks.h"
+#include "assist/core/model/tasks/TaskEvent.h"
 #include "assist/core/model/tasks/TaskInputs.h"
 #include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
@@ -150,7 +151,7 @@ void SocketSignal_In::disconnect(BaseSocket * p) {
         in_sig->disconnect(p_owner);
     }
 }
-void SocketOnAnySignal::update_links() {
+void SocketSignal_In::update_links() {
     auto owner = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
     if(!owner) return; // should never happen
 
@@ -201,7 +202,8 @@ void SocketOnAnySignal::update_links() {
     }
 }
 
-static int signalOnAnySignal = RegisterSignalSocket().add_socket<SocketOnAnySignal, core::TaskInput_OnAnySignal>();
+static int socketOnAnySignal = RegisterSignalSocket().add_socket<SocketOnAnySignal, core::TaskInput_OnAnySignal>();
+static int socketOnSignal = RegisterSignalSocket().add_socket<SocketOnSignal, core::TaskInput_OnBaseSignal>();
 
 bool SocketSignal_Out::canConnect(BaseSocket * p) { return false; }
 void SocketSignal_Out::connect(BaseSocket * p) {}
