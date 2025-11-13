@@ -18,19 +18,19 @@ namespace assist::visual {
 
 bool SocketData_In::canConnect(BaseSocket * p) { 
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        return m_owner->canAddInput(socket->getOwner());
+        return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketData_In::connect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        m_owner->addInput(socket->getOwner());
+        m_owner->connect(socket->getOwner());
 }
 void SocketData_In::disconnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        m_owner->delInput(socket->getOwner());
+        m_owner->disconnect(socket->getOwner());
 }
 void SocketData_In::update_links() {
-    if (auto input = m_owner->getInput()) {
+    if (auto input = m_owner->getLinked()) {
         auto pin_dst = input->internalData().get<NodePinGui>();
 
         helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin_dst);
