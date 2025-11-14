@@ -129,26 +129,30 @@ core::SignalContainer* get_socket_owner(BaseSocket * socket) {
 
 bool SocketSignal_In::canConnect(BaseSocket * p) {
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* in_sig = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
-
-        return in_sig->canConnect(p_owner);
+        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        
+        for(auto incoming_signal : p_owner->getSignals()) {
+            if(task_input->canConnect(incoming_signal))
+                return true;
+        }
     }
 
     return false;
 }
 void SocketSignal_In::connect(BaseSocket * p) {
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* in_sig = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
 
-        if(in_sig->canConnect(p_owner))
-            in_sig->connect(p_owner);
+        for(auto incoming_signal : p_owner->getSignals())
+            task_input->connect(incoming_signal);
     }
 }
 void SocketSignal_In::disconnect(BaseSocket * p) {
     if(auto * p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* in_sig = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
 
-        in_sig->disconnect(p_owner);
+        for(auto incoming_signal : p_owner->getSignals())
+            task_input->disconnect(incoming_signal);
     }
 }
 void SocketSignal_In::update_links() {

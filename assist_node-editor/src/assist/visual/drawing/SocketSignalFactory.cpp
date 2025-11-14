@@ -15,7 +15,7 @@ SocketSignal_In* SocketSignalFactory::create(std::type_info const& type, core::B
         
     auto it = s_factories->find(key);
     if(it != s_factories->end())
-        return it->second(owner);
+        return it->second(owner, type);
     
     return nullptr;
 }

@@ -460,8 +460,10 @@ private:
 
 class SocketSignal_In : public BaseSocket {
 public:
-    SocketSignal_In(core::BaseLocalTask * owner)
-    : m_owner(owner) {}
+    SocketSignal_In(core::BaseLocalTask * owner, std::type_info const& register_on)
+    : m_owner(owner)
+    , m_register_on_signal(register_on) 
+    {}
 
     const char * getName() override { return m_owner->getName(); }
 
@@ -531,20 +533,21 @@ public:
 
 protected:
     core::BaseLocalTask * m_owner;
+    std::type_info const& m_register_on_signal;
 };
 
 
 class SocketOnAnySignal : public SocketSignal_In {
 public:
-    SocketOnAnySignal(core::BaseLocalTask* owner) :
-        SocketSignal_In(owner)
+    SocketOnAnySignal(core::BaseLocalTask* owner, std::type_info const& register_on) :
+        SocketSignal_In(owner, register_on)
     {}
 };
 
 class SocketOnSignal : public SocketSignal_In {
 public:
-    SocketOnSignal(core::BaseLocalTask* owner) :
-        SocketSignal_In(owner)
+    SocketOnSignal(core::BaseLocalTask* owner, std::type_info const& register_on) :
+        SocketSignal_In(owner, register_on)
     {}
 };
 
