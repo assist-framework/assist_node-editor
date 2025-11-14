@@ -54,7 +54,7 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
     std::stringstream msg;
     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
-    msg << task->getHelp() << std::endl;
+    msg << task->getDescription() << std::endl;
 
 
     auto help = task->internalData().get<visual::InternalDataHelp>();
