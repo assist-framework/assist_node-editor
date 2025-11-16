@@ -128,6 +128,7 @@ core::SignalContainer* get_socket_owner(BaseSocket * socket) {
 }
 
 bool SocketSignal_In::canConnect(BaseSocket * p) {
+#ifdef NOBIND
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
         auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
         
@@ -136,26 +137,31 @@ bool SocketSignal_In::canConnect(BaseSocket * p) {
                 return true;
         }
     }
-
+#endif
     return false;
 }
 void SocketSignal_In::connect(BaseSocket * p) {
+#ifdef NOBIND
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
         auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
 
         for(auto incoming_signal : p_owner->getSignals())
             task_input->connect(incoming_signal);
     }
+#endif
 }
 void SocketSignal_In::disconnect(BaseSocket * p) {
+#ifdef NOBIND
     if(auto * p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
         auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
 
         for(auto incoming_signal : p_owner->getSignals())
             task_input->disconnect(incoming_signal);
     }
+#endif
 }
 void SocketSignal_In::update_links() {
+#ifdef NOBIND
     auto owner = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
     if(!owner) return; // should never happen
 
@@ -204,6 +210,7 @@ void SocketSignal_In::update_links() {
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));
         }
     }
+#endif
 }
 
 static int socketOnAnySignal = RegisterSignalSocket().add_socket<SocketOnAnySignal, core::TaskInput_OnAnySignal>();

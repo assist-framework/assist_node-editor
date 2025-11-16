@@ -38,21 +38,21 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         auto sig = *it;
         msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-        std::vector<core::BaseLocalTask*> requirements;
+        std::vector<void*> requirements;
         sig->getInstalledRequirementsTasks(requirements);
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
-                msg << " - [R] " << req->getName() << std::endl;
+                msg << " - [R] " << req << std::endl;
             }
         }
 
-        std::vector<core::BaseLocalTask*> tasks;
+        std::vector<void*> tasks;
         sig->getInstalledInputsTasks(tasks);
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in->getName() << std::endl;
+                msg << " - [I] " << in << std::endl;
             }
         }
         msg << std::endl;
@@ -180,10 +180,10 @@ public:
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+    unsigned getNbEvent() override { return 0; }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") : v=" << m_owner->isValid() << " e=" << m_owner->getNbEvent() << std::endl;
+        msg << "(" << m_owner << ") : v=" << m_owner->isValid() << std::endl;
 
         if (! std::string(m_owner->getHelp()).empty()) {
             msg << m_owner->getHelp() << std::endl;
@@ -324,10 +324,10 @@ public:
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+    unsigned getNbEvent() override { return 0; }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") e=" << m_owner->getNbEvent() << std::endl;
+        msg << "(" << m_owner << ") " << std::endl;
         msg << "****************************" << std::endl;
         
         if (! std::string(m_owner->getHelp()).empty()) {
@@ -381,10 +381,10 @@ public:
 
     SocketType type() override { return OUTPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+    unsigned getNbEvent() override { return 0; }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner<< ") e=" << m_owner->getNbEvent() << std::endl;
+        msg << "(" << m_owner<< ") " << std::endl;
         msg << "****************************" << std::endl;
         
         if (! std::string(m_owner->getHelp()).empty()) {
@@ -437,10 +437,10 @@ public:
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+    unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbEvent() << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " m=" << m_owner->getNbModification() << std::endl;
         msg << "****************************" << std::endl;
 
         if (! std::string(m_owner->getHelp()).empty()) {
@@ -641,10 +641,10 @@ public:
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbEvent(); }
+    unsigned getNbEvent() override { return 0; }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
+        msg << "(" << m_owner << ")" << std::endl;
         msg << "****************************" << std::endl;
         
         if (! std::string(m_owner->getHelp()).empty()) {
