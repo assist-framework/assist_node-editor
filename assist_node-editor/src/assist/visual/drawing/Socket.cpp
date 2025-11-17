@@ -128,41 +128,34 @@ core::SignalContainer* get_socket_owner(BaseSocket * socket) {
 }
 
 bool SocketSignal_In::canConnect(BaseSocket * p) {
-#ifdef NOBIND
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        auto* task_input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
         
         for(auto incoming_signal : p_owner->getSignals()) {
             if(task_input->canConnect(incoming_signal))
                 return true;
         }
     }
-#endif
     return false;
 }
 void SocketSignal_In::connect(BaseSocket * p) {
-#ifdef NOBIND
     if(auto p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        auto* task_input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
 
         for(auto incoming_signal : p_owner->getSignals())
             task_input->connect(incoming_signal);
     }
-#endif
 }
 void SocketSignal_In::disconnect(BaseSocket * p) {
-#ifdef NOBIND
     if(auto * p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
-        auto* task_input = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+        auto* task_input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
 
         for(auto incoming_signal : p_owner->getSignals())
             task_input->disconnect(incoming_signal);
     }
-#endif
 }
 void SocketSignal_In::update_links() {
-#ifdef NOBIND
-    auto owner = dynamic_cast<core::Connectable_TaskInput*>(m_owner);
+    auto owner = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
     if(!owner) return; // should never happen
 
     auto incoming_links = owner->get_connection();
@@ -179,7 +172,7 @@ void SocketSignal_In::update_links() {
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = (*incoming_links_it)->internalData().get<NodePinGui>();
+            auto pin_src = (*incoming_links_it)->getOwner()->internalData().get<NodePinGui>();
             ++incoming_links_it;
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
             if(!socket) continue;
@@ -202,7 +195,7 @@ void SocketSignal_In::update_links() {
         for(size_t i = 0; i < handled_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = (*incoming_links_it)->internalData().get<NodePinGui>();
+            auto pin_src = (*incoming_links_it)->getOwner()->internalData().get<NodePinGui>();
             ++incoming_links_it;
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
             if(!socket) continue;
@@ -210,7 +203,6 @@ void SocketSignal_In::update_links() {
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));
         }
     }
-#endif
 }
 
 static int socketOnAnySignal = RegisterSignalSocket().add_socket<SocketOnAnySignal, core::TaskInput_OnAnySignal>();
