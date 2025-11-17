@@ -486,10 +486,10 @@ public:
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return 0; }
+    unsigned getNbEvent() override { return m_owner->getNbExec(); }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << std::endl;
+        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbExec() << std::endl;
 //        msg << "****************************" << std::endl;
 
 //        msg << m_owner->getName() << std::endl;
