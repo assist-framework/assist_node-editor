@@ -149,7 +149,7 @@ void SocketSignal_In::connect(BaseSocket * p) {
 void SocketSignal_In::disconnect(BaseSocket * p) {
     if(auto * p_owner = get_socket_owner<SocketData_Out, SocketSignal_Out>(p)) {
         auto* task_input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
-
+        
         for(auto incoming_signal : p_owner->getSignals())
             task_input->disconnect(incoming_signal);
     }
@@ -169,7 +169,10 @@ void SocketSignal_In::update_links() {
     while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
         bool found = false;
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
-            if(handled_links[i]) continue;
+            if(handled_links[i]) {
+                found = true;
+                continue;
+            }
 
             auto pin_src = incoming_links[i]->getOwner()->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
@@ -237,7 +240,10 @@ void SocketList::update_links() {
     while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
         bool found = false;
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
-            if(handled_links[i]) continue;
+            if(handled_links[i]) {
+                found = true;
+                continue;
+            }
 
             auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin>(pin_src);
