@@ -168,12 +168,10 @@ void SocketSignal_In::update_links() {
     auto registered_link = m_links.begin();
     while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
         bool found = false;
-        auto incoming_links_it = incoming_links.begin();
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = (*incoming_links_it)->getOwner()->internalData().get<NodePinGui>();
-            ++incoming_links_it;
+            auto pin_src = incoming_links[i]->getOwner()->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
             if(!socket) continue;
 
