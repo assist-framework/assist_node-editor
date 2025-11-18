@@ -145,30 +145,56 @@ protected:
     std::vector<std::shared_ptr<LinkGui> > m_links;
 };
 
-class SocketData_In : public BaseSocket {
+class BaseSocketData_In : public BaseSocket {
 public:
-    SocketData_In(core::BaseDataSignal * owner)
-    : m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() override { return getOwner()->getName(); }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getTypeInfo() const override { return getOwner()->getTypeInfo(); }
 
     void draw(NodeView * /*fw*/) override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         int alpha = INVALID_ALPHA;
-        if (m_owner->isValid()) alpha = VALID_ALPHA;
+        if (getOwner()->isValid()) alpha = VALID_ALPHA;
 
-        bool fill = ! m_owner->isValid();
+        bool fill = ! getOwner()->isValid();
 
         const int s_PinIconSize = 24;
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+        ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
+
+    // void update_links() override;
+
+    SocketType type() override { return INPUT; }
+
+    unsigned getNbEvent() override { return 0; }
+
+    void print_insight(std::stringstream &msg) override {
+        msg << "(" << getOwner() << ") : v=" << getOwner()->isValid() << std::endl;
+
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            msg << getOwner()->getHelp() << std::endl;
+            msg << "****************************" << std::endl;
+        }
+
+        fill_signal_message(msg,getOwner());
+        fill_allocator_message(msg,getOwner()->allocator());
+    }
+
+    virtual core::BaseDataSignal * getOwner() const = 0;
+};
+
+class SocketParams_In : public BaseSocketData_In {
+public:
+    SocketParams_In(core::BaseParams * p)
+    : m_owner(p) {}
+
+    core::BaseDataSignal * getOwner() const override { return m_owner; }
 
     bool canConnect(BaseSocket * p) override;
 
@@ -178,27 +204,49 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return INPUT; }
+private:
+    core::BaseParams * m_owner;
+};
 
-    unsigned getNbEvent() override { return 0; }
+class SocketDataNode_In : public BaseSocketData_In {
+public:
+    SocketDataNode_In(core::BaseDataNode  * p)
+    : m_owner(p) {}
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") : v=" << m_owner->isValid() << std::endl;
+    core::BaseDataSignal * getOwner() const override { return m_owner; }
 
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
-        }
+    bool canConnect(BaseSocket * p) override;
 
-        fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner->allocator());
-    }
+    void connect(BaseSocket * p) override;
 
-    core::BaseDataSignal * getOwner() { return m_owner; }
+    void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
 
 private:
-    core::BaseDataSignal * m_owner;
+    core::BaseDataNode * m_owner;
 };
+
+
+class SocketDataLinkInOut_In : public BaseSocketData_In {
+public:
+    SocketDataLinkInOut_In(core::BaseDataLinkInOut * p)
+    : m_owner(p) {}
+
+    core::BaseDataSignal * getOwner() const override { return m_owner; }
+
+    bool canConnect(BaseSocket * p) override;
+
+    void connect(BaseSocket * p) override;
+
+    void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
+
+private:
+    core::BaseDataLinkInOut * m_owner;
+};
+
 
 class SocketData_Out : public BaseSocket {
 public:
@@ -402,61 +450,61 @@ private:
     core::BaseDataLinkOut * m_owner;
 };
 
-class SocketLinkInOut_In : public BaseSocket{
-public:
-    SocketLinkInOut_In(core::BaseDataLinkInOut * owner)
-    : m_owner(owner) {}
+// class SocketLinkInOut_In : public BaseSocket{
+// public:
+//     SocketLinkInOut_In(core::BaseDataLinkInOut * owner)
+//     : m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+//     const char * getName() override { return m_owner->getName(); }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+//     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+//     void draw(NodeView * /*fw*/) override {
+//         ed::BeginPin(m_ID, ed::PinKind::Input);
+//         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
-        int alpha = INVALID_ALPHA;
-        if (m_owner->isValid()) alpha = VALID_ALPHA;
+//         int alpha = INVALID_ALPHA;
+//         if (m_owner->isValid()) alpha = VALID_ALPHA;
 
-        bool fill = ! m_owner->isLocalValid();
+//         bool fill = ! m_owner->isLocalValid();
 
-        const int s_PinIconSize = 24;
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
+//         const int s_PinIconSize = 24;
+//         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+//         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
-        ed::EndPin();
-    }
+//         ed::EndPin();
+//     }
 
-    bool canConnect(BaseSocket * p) override;
+//     bool canConnect(BaseSocket * p) override;
 
-    void connect(BaseSocket * p) override;
+//     void connect(BaseSocket * p) override;
 
-    void disconnect(BaseSocket * p) override;
+//     void disconnect(BaseSocket * p) override;
 
-    void update_links() override;
+//     void update_links() override;
 
-    SocketType type() override { return INPUT; }
+//     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbModification(); }
+//     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " m=" << m_owner->getNbModification() << std::endl;
-        msg << "****************************" << std::endl;
+//     void print_insight(std::stringstream &msg) override {
+//         msg << "(" << m_owner << ") v=" << m_owner->isValid() << " m=" << m_owner->getNbModification() << std::endl;
+//         msg << "****************************" << std::endl;
 
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
-        }
+//         if (! std::string(m_owner->getHelp()).empty()) {
+//             msg << m_owner->getHelp() << std::endl;
+//             msg << "****************************" << std::endl;
+//         }
 
-        fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner->allocator());
-    }
+//         fill_signal_message(msg,m_owner);
+//         fill_allocator_message(msg,m_owner->allocator());
+//     }
 
-    core::BaseDataLinkInOut * getOwner() { return m_owner; }
+//     core::BaseDataLinkInOut * getOwner() { return m_owner; }
 
-private:
-    core::BaseDataLinkInOut * m_owner;
-};
+// private:
+//     core::BaseDataLinkInOut * m_owner;
+// };
 
 class SocketSignal_In : public BaseSocket {
 public:

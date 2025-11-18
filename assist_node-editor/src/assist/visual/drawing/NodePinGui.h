@@ -84,7 +84,7 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketData_In * getInSocket() { return &m_pin_in; }
+    SocketDataNode_In * getInSocket() { return &m_pin_in; }
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
@@ -92,7 +92,7 @@ public:
 
 private:
     core::BaseDataNode * m_node;
-    SocketData_In m_pin_in;
+    SocketDataNode_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
@@ -188,7 +188,7 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketLinkInOut_In * getInSocket() { return &m_pin_in; }
+    SocketDataLinkInOut_In * getInSocket() { return &m_pin_in; }
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
@@ -196,7 +196,7 @@ public:
 
 private:
     core::BaseDataLinkInOut * m_owner;    
-    SocketLinkInOut_In m_pin_in;
+    SocketDataLinkInOut_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
