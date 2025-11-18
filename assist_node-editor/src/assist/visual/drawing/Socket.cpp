@@ -169,10 +169,8 @@ void SocketSignal_In::update_links() {
     while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
         bool found = false;
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
-            if(handled_links[i]) {
-                found = true;
+            if(handled_links[i])
                 continue;
-            }
 
             auto pin_src = incoming_links[i]->getOwner()->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
@@ -192,12 +190,10 @@ void SocketSignal_In::update_links() {
     }
 
     if(m_links.size() != incoming_links.size()) { // some links have to be added
-        auto incoming_links_it = incoming_links.begin();
         for(size_t i = 0; i < handled_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = (*incoming_links_it)->getOwner()->internalData().get<NodePinGui>();
-            ++incoming_links_it;
+            auto pin_src = incoming_links[i]->getOwner()->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
             if(!socket) continue;
 
@@ -240,10 +236,8 @@ void SocketList::update_links() {
     while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
         bool found = false;
         for(size_t i = 0 ; i < incoming_links.size(); ++i) {
-            if(handled_links[i]) {
-                found = true;
+            if(handled_links[i])
                 continue;
-            }
 
             auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
             auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin>(pin_src);
