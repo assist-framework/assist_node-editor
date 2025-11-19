@@ -378,9 +378,9 @@ public:
     DataTaskPinGui(core::BaseLocalTask * t)
     : m_task(t)
     {
-        core::BaseTaskInput* inputs = t->asInput();
-        for(uint i = 0; i < inputs->size(); ++i) {
-            SocketSignal_In* socket = SocketSignalFactory::create(inputs->type(i), t);
+        const auto & inputs = t->getPolicy()->get_inputs();
+        for(uint i = 0; i < inputs.size(); ++i) {
+            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i]->typeInfo(), t);
             if(socket)
                 m_sockets.push_back(socket);
         }

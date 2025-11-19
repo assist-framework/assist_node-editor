@@ -73,7 +73,7 @@ void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
 
 void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
     std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << " id=" << task->getExecId() << " n_exec=" << task->getNbExec() <<  std::endl;
+    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << " n_exec=" << task->getNbExec() <<  std::endl;
     msg << task->getHelp() << std::endl;
 
     if (auto c = dynamic_cast<core::SignalContainer*>(task)) {

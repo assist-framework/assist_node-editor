@@ -38,21 +38,21 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         auto sig = *it;
         msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-        std::vector<void*> requirements;
+        std::vector<core::BaseLocalTask*> requirements;
         sig->getInstalledRequirementsTasks(requirements);
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
-                msg << " - [R] " << req << std::endl;
+                msg << " - [R] " << req->getName() << std::endl;
             }
         }
 
-        std::vector<void*> tasks;
+        std::vector<core::BaseLocalTask*> tasks;
         sig->getInstalledInputsTasks(tasks);
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in << std::endl;
+                msg << " - [I] " << in->getName() << std::endl;
             }
         }
         msg << std::endl;
@@ -553,18 +553,18 @@ public:
         msg << "****************************" << std::endl;
         
         msg << "Requirements:" << std::endl;
-        auto req = m_owner->asRequirement();
-        for (unsigned i=0;i<req->size();i++) {
-            msg << " -" << req->ptr(i) << " : " << core::helper::NameDecoder::decodeClassName(req->type(i)) <<
-                   " {" << req->toString(i) << "}" <<
+        const auto & req = m_owner->getPolicy()->get_requirements();
+        for (unsigned i=0;i<req.size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(req[i]->typeInfo()) <<
+                   " {" << req[i]->toString() << "}" <<
                    std::endl;
         }
 
         msg << "Inputs:" << std::endl;
-        auto input = m_owner->asInput();
-        for (unsigned i=0;i<input->size();i++) {
-            msg << " -" << req->ptr(i) << " : " << core::helper::NameDecoder::decodeClassName(input->type(i)) <<
-                   " {" << input->toString(i) << "}" <<
+        const auto & input = m_owner->getPolicy()->get_inputs();
+        for (unsigned i=0;i<input.size();i++) {
+            msg << " -" << core::helper::NameDecoder::decodeClassName(input[i]->typeInfo()) <<
+                   " {" << input[i]->toString() << "}" <<
                    std::endl;
         }
     }
