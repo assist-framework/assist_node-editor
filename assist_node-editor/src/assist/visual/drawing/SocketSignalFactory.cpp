@@ -7,19 +7,13 @@
 
 namespace assist::visual {
 
-std::unordered_map<std::type_index, SocketSignalFactory::Constructor>* SocketSignalFactory::s_factories = nullptr;
+SocketSignal_In* SocketSignalFactory::create(core::BaseTaskInput* task_input) {
+    for (auto it=getFactory()->cbegin();it!=getFactory()->cend();it++) {
+        bool res_cast = core::helper::AbiCast::abi_dynamic_cast(task_input,typeid(core::BaseTaskInput),*it->first);
+        if (res_cast) return it->second(task_input);
+    }
 
-SocketSignal_In* SocketSignalFactory::create(core::BaseTaskInput* task_input, core::BaseLocalTask* owner) {
-    std::type_index key = task_input->typeInfo();
-
-    if(dynamic_cast<core::TaskInput_OnBaseSignal*>(task_input))
-        key = typeid(core::TaskInput_OnBaseSignal);
-
-    auto it = s_factories->find(key);
-    if(it != s_factories->end())
-        return it->second(owner, task_input->typeInfo());
-    
-    return nullptr;
+    return NULL;
 }
 
 }

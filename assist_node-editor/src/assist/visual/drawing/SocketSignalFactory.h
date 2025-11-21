@@ -8,35 +8,38 @@
 namespace assist::visual {
 
 struct SocketSignalFactory {
-    typedef SocketSignal_In*(*Constructor)(core::BaseLocalTask* /*owner*/, std::type_info const&);
+    typedef SocketSignal_In*(*Constructor)(core::BaseTaskInput* /*owner*/);
 
-    static SocketSignal_In* create(core::BaseTaskInput* task_input, core::BaseLocalTask* owner);
+    static SocketSignal_In* create(core::BaseTaskInput* task_input);
 
 protected:
-    template<typename Socket_t>
-    static void add(std::type_index const& type) {
-        if(!s_factories)
-            s_factories = new std::unordered_map<std::type_index, Constructor>;
 
-        s_factories->try_emplace(type, [](core::BaseLocalTask* owner, std::type_info const& registered_on) -> SocketSignal_In* {
-            return new Socket_t(owner, registered_on);
+    static std::unordered_map<const std::type_info *, Constructor>* getFactory() {
+        static std::unordered_map<const std::type_info *, Constructor>* s_factories = NULL;
+        if(!s_factories) s_factories = new std::unordered_map<const std::type_info *, Constructor>();
+        return s_factories;
+    }
+
+    template<typename Model_t,typename Socket_t>
+    static void add() {
+        getFactory()->try_emplace(&typeid(Model_t), [](core::BaseTaskInput* owner) -> SocketSignal_In* {
+            Model_t* model = dynamic_cast<Model_t*>(owner);
+            return new Socket_t(model);
         });
     }
 
-private:
-    static std::unordered_map<std::type_index, Constructor>* s_factories;
 };
 
 struct RegisterSignalSocket : private SocketSignalFactory {
-    template<typename Socket_t>
-    RegisterSignalSocket& add_socket(std::type_index const& type) {
-        SocketSignalFactory::add<Socket_t>(type);
-        return *this;
-    }
+    // template<typename Socket_t>
+    // RegisterSignalSocket& add_socket(std::type_index const& type) {
+    //     SocketSignalFactory::add<Socket_t>(type);
+    //     return *this;
+    // }
 
-    template<typename Socket_t, typename Signal_t>
+    template<typename Model_t, typename Socket_t>
     RegisterSignalSocket& add_socket() {
-        SocketSignalFactory::add<Socket_t>(typeid(Signal_t));
+        SocketSignalFactory::add<Model_t,Socket_t>();
         return *this;
     }
 

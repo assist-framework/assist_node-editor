@@ -60,6 +60,42 @@ public:
 
 };
 
+// class ParamsNodePin : public BaseDataNodePin {
+// public:
+
+//     ParamsNodePin(core::BaseParams * node)
+//     : m_node(node)
+//     , m_pin_in(node)
+//     , m_pin_out(node) {}
+
+//     float draw(NodeView * fw,unsigned size) override {
+//         float posx = ImGui::GetCursorPosX();
+//         m_pin_in.draw(fw);
+//         ImGui::SameLine(0);
+//         ImGui::SetCursorPosX(posx + size - 40);
+//         m_pin_out.draw(fw);
+//         return size;
+//     }
+
+//     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
+
+//     void get_links(std::vector<LinkGui*> & links) override {
+//         m_pin_in.get_links(links);
+//         m_pin_out.get_links(links);
+//     }
+
+//     SocketParams_In * getInSocket() { return &m_pin_in; }
+
+//     SocketData_Out * getOutSocket() { return &m_pin_out; }
+
+//     BaseSocket * getDataSocket() override { return getOutSocket(); }
+
+// private:
+//     core::BaseParams * m_node;
+//     SocketParams_In m_pin_in;
+//     SocketData_Out m_pin_out;
+// };
+
 class DataNodePin : public BaseDataNodePin {
 public:
 
@@ -380,9 +416,16 @@ public:
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
-            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i], t);
-            if(socket)
+            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i]);
+            if(socket) {
                 m_sockets.push_back(socket);
+            }
+        }
+    }
+
+    virtual ~DataTaskPinGui() {
+        for(uint i = 0; i < m_sockets.size(); ++i) {
+            delete m_sockets[i];
         }
     }
 
@@ -416,8 +459,7 @@ public:
         ImGui::PopID();
 
         for(BaseSocket* socket : m_sockets)
-            if(socket)
-                socket->draw(fw);
+            socket->draw(fw);
 
         return name_size + 30;
     }

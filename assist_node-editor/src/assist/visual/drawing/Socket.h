@@ -189,24 +189,24 @@ public:
     virtual core::BaseDataSignal * getOwner() const = 0;
 };
 
-class SocketParams_In : public BaseSocketData_In {
-public:
-    SocketParams_In(core::BaseParams * p)
-    : m_owner(p) {}
+// class SocketParams_In : public BaseSocketData_In {
+// public:
+//     SocketParams_In(core::BaseParams * p)
+//     : m_owner(p) {}
 
-    core::BaseDataSignal * getOwner() const override { return m_owner; }
+//     core::BaseDataSignal * getOwner() const override { return m_owner; }
 
-    bool canConnect(BaseSocket * p) override;
+//     bool canConnect(BaseSocket * p) override;
 
-    void connect(BaseSocket * p) override;
+//     void connect(BaseSocket * p) override;
 
-    void disconnect(BaseSocket * p) override;
+//     void disconnect(BaseSocket * p) override;
 
-    void update_links() override;
+//     void update_links() override;
 
-private:
-    core::BaseParams * m_owner;
-};
+// private:
+//     core::BaseParams * m_owner;
+// };
 
 class SocketDataNode_In : public BaseSocketData_In {
 public:
@@ -508,14 +508,13 @@ private:
 
 class SocketSignal_In : public BaseSocket {
 public:
-    SocketSignal_In(core::BaseLocalTask * owner, std::type_info const& register_on)
+    SocketSignal_In(core::TaskInput_OnBaseSignal * owner)
     : m_owner(owner)
-    , m_register_on_signal(register_on) 
     {}
 
     const char * getName() override { return m_owner->getName(); }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getTypeInfo() const override { return m_owner->typeInfo(); }
 
     void draw(NodeView * ) override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
@@ -523,21 +522,24 @@ public:
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
         int alpha = VALID_ALPHA;
-        if (!m_owner->isValid()) alpha = INVALID_ALPHA;
+        // if (!m_owner->isValid()) alpha = INVALID_ALPHA;
 
         const int s_PinIconSize = 24;
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+        ImColor color = type_to_color(m_owner->typeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
+
+        ImGui::SameLine();
+        ImGui::Text("%s",m_owner->getName());
     }
 
     SocketType type() override { return INPUT; }
 
-    unsigned getNbEvent() override { return m_owner->getNbExec(); }
+    unsigned getNbEvent() override { return 0; }
 
     void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " e=" << m_owner->getNbExec() << std::endl;
+        msg << "(" << m_owner << ")" << std::endl;
 //        msg << "****************************" << std::endl;
 
 //        msg << m_owner->getName() << std::endl;
@@ -551,22 +553,7 @@ public:
         // }
 
         msg << "****************************" << std::endl;
-        
-        msg << "Requirements:" << std::endl;
-        const auto & req = m_owner->getPolicy()->get_requirements();
-        for (unsigned i=0;i<req.size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(req[i]->typeInfo()) <<
-                   " {" << req[i]->toString() << "}" <<
-                   std::endl;
-        }
-
-        msg << "Inputs:" << std::endl;
-        const auto & input = m_owner->getPolicy()->get_inputs();
-        for (unsigned i=0;i<input.size();i++) {
-            msg << " -" << core::helper::NameDecoder::decodeClassName(input[i]->typeInfo()) <<
-                   " {" << input[i]->toString() << "}" <<
-                   std::endl;
-        }
+        msg << m_owner->toString() << std::endl;
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -577,27 +564,26 @@ public:
 
     void update_links() override;
     
-    core::BaseLocalTask * getOwner() { return m_owner; }
+    core::TaskInput_OnBaseSignal * getOwner() { return m_owner; }
 
 protected:
-    core::BaseLocalTask * m_owner;
-    std::type_info const& m_register_on_signal;
+    core::TaskInput_OnBaseSignal * m_owner;
 };
 
 
-class SocketOnAnySignal : public SocketSignal_In {
-public:
-    SocketOnAnySignal(core::BaseLocalTask* owner, std::type_info const& register_on) :
-        SocketSignal_In(owner, register_on)
-    {}
-};
+// class SocketOnAnySignal : public SocketSignal_In {
+// public:
+//     SocketOnAnySignal(core::TaskInput_OnBaseSignal* owner) :
+//         SocketSignal_In(owner)
+//     {}
+// };
 
-class SocketOnSignal : public SocketSignal_In {
-public:
-    SocketOnSignal(core::BaseLocalTask* owner, std::type_info const& register_on) :
-        SocketSignal_In(owner, register_on)
-    {}
-};
+// class SocketOnSignal : public SocketSignal_In {
+// public:
+//     SocketOnSignal(core::TaskInput_OnBaseSignal* owner) :
+//         SocketSignal_In(owner)
+//     {}
+// };
 
 class SocketSignal_Out : public BaseSocket {
 public:
