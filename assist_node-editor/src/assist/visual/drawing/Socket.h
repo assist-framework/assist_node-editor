@@ -157,9 +157,9 @@ public:
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         int alpha = INVALID_ALPHA;
-        if (getOwner()->isValid()) alpha = VALID_ALPHA;
+        if (! getOwner()->isLocalValid()) alpha = VALID_ALPHA;
 
-        bool fill = ! getOwner()->isValid();
+        bool fill = getOwner()->getLinked() != NULL;
 
         const int s_PinIconSize = 24;
         ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
@@ -262,7 +262,7 @@ public:
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
 
         int alpha = INVALID_ALPHA;
-        if (m_owner->isValid()) alpha = VALID_ALPHA;
+        if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
 
         bool fill = m_owner->isValid();
 

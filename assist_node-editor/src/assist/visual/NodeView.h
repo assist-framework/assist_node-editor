@@ -517,8 +517,9 @@ public:
         float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
 
         if (width>=MINIMUM_SPLITTER_WIDTH) {
-            Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH);
-
+            if (Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH)) {
+                d_menu_width.setValue(width);
+            }
 
             ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
             m_menu.update();
@@ -565,13 +566,12 @@ public:
         ImGui::EndChild();
 
         ImGui::EndChild();
-
-        d_menu_width.setValue(width);
     }
 
     void handleViewResetPosition() {
         if (m_reset_view_later == 0 && m_save_view) {
             d_viewLocation.setValue(getClipRect());
+            m_reset_view_later=-1;
         }
 
         if (m_reset_view_later==1)
