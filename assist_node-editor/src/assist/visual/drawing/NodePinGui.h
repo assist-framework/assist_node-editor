@@ -380,7 +380,7 @@ public:
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
-            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i]->typeInfo(), t);
+            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i], t);
             if(socket)
                 m_sockets.push_back(socket);
         }
