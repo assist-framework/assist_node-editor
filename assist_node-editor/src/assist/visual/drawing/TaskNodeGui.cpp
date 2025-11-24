@@ -222,7 +222,56 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
     auto node = m_node;
     if (!node) return;
 
-    visual::ActionMenuFactory::draw(m_node);
+    if (ImGui::BeginPopup("Node Menu")) {
+        ImGui::Text("%s",node->getName());
+        ImGui::Separator();
+
+        std::vector<core::BaseConnectable*> connectable;
+        connectable.insert(connectable.end(), node->getInOutputLinks().begin(), node->getInOutputLinks().end());
+        connectable.insert(connectable.end(), node->getOutputLinks().begin(), node->getOutputLinks().end());
+        connectable.insert(connectable.end(), node->getInputLinks().begin(), node->getInputLinks().end());
+        connectable.insert(connectable.end(), node->getDataListInputs().begin(), node->getDataListInputs().end());
+        connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
+        connectable.insert(connectable.end(), node->getOutputSignals().begin(), node->getOutputSignals().end());
+        
+        if(ImGui::TreeNode("Pins")) {
+            for(core::BaseConnectable * link : connectable) {
+                auto pin = NodeEditor::toGui(link);
+
+                if(pin->visibility == NodePinGui::Visibility::force)
+                    ImGui::BeginDisabled();
+                ImGui::Checkbox(link->getName(), (bool*)&pin->visibility); // harmless little hack
+                if(pin->visibility == NodePinGui::Visibility::force) {
+                    ImGui::EndDisabled();
+                }
+            }
+
+            for(core::BaseLocalTask * task : node->getTasks()) {
+                auto pin = NodeEditor::toGui(task);
+
+                if(pin->visibility == NodePinGui::Visibility::force)
+                    ImGui::BeginDisabled();
+                ImGui::Checkbox(task->getName(), (bool*)&pin->visibility); // harmless little hack
+                if(pin->visibility == NodePinGui::Visibility::force) {
+                    ImGui::EndDisabled();
+                }
+            }
+            ImGui::TreePop();
+        }
+
+        // if (ImGui::TreeNode("Params")) {
+        //     // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
+        //     //     ImGui::Checkbox()
+        //     // }
+        //     // ActionMenuFactory::draw_as_tree(m_node.lock());
+        //     ImGui::TreePop();
+        // }
+
+
+
+        ImGui::EndPopup();
+    }
+    // visual::ActionMenuFactory::draw(m_node);
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
