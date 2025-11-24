@@ -250,10 +250,8 @@ float DataNodeGui::drawHeader(float size) {
     ImGui::SetCursorPosX(posc + (size - 20 - name_size) * 0.5);
     bool save = data->hasFlag(core::BaseDataSignal::NO_SAVE);
     ImColor color;
-    if (save) {
-        if (data->hasFlag(core::BaseDataSignal::SAVE_XML)) color = ImColor(255,255,0,255);
-        else color = ImColor(255,0,0,255);
-    } else color = ImColor(0,255,0,255);
+    if (save) color = ImColor(255,0,0,255);
+    else color = ImColor(0,255,0,255);
 
     ImGui::TextColored(color,"%s",data->getName());
 
