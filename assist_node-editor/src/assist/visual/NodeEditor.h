@@ -4,6 +4,7 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/PinFactory.h>
 
 namespace assist::visual {
 
@@ -23,6 +24,15 @@ public:
         BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
         if (! nodegui) return NodeGuiFactory::getFactory()->create(node);
         else return nodegui;
+    }
+
+    static BaseDataNodePin::SPtr toGui(core::BaseDataSignal * n) {
+        if(!n)
+            return nullptr;
+
+        BaseDataNodePin::SPtr pin = n->internalData().get<NodePinGui>();
+        if(!pin) return PinFactory::create(n);
+        else return pin;
     }
 
     static GroupNodeGui::SPtr createGroup() {
