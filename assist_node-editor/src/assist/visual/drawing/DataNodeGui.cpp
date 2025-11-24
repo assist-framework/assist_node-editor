@@ -1,8 +1,12 @@
+#include "assist/core/model/Base.h"
+#include "assist/visual/NodeEditor.h"
+#include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/VisualFactory.h>
+#include <memory>
 
 namespace assist::visual {
 
@@ -147,6 +151,8 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
 
         // ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
 
+        ImGui::Separator();
+
         ImGui::EndPopup();
     }
 }
@@ -271,7 +277,7 @@ void DataNodeGui::drawPins(NodeView * fw, float size) {
     auto data = m_data;
     if (!data) return;
 
-    auto pin_data_connection = data->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
+    auto pin_data_connection = NodeEditor::toGui((core::InternalDataOwner*)m_data);
 
     if (! pin_data_connection) return;
 
@@ -300,7 +306,9 @@ void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_data;
     if (!node) return;
 
-    auto pin_data_connection = node->internalData().get_or_create<NodePinGui,DataNodePin>(m_data);
+    auto pin_data_connection = NodeEditor::toGui((core::InternalDataOwner*)m_data);
+    if(!pin_data_connection) return;
+
     pin_data_connection->get_links(links);
 
 }

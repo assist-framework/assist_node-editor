@@ -21,39 +21,29 @@ class NodePinGui;
 
 class NodePinGui : public core::InternalData {
 public :
+    enum class Visibility {
+        none, // not drawn
+        user, // user asked to be drawn
+        force // connected : required to be drawn
+    } visibility = Visibility::none;
+
+    NodePinGui(Visibility const& v) : visibility(v) {}
 
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
-
-    virtual float draw(NodeView * ,unsigned sz) = 0;
+    
+    float draw(NodeView* node, unsigned sz) {
+        if(visibility != Visibility::none)
+            return do_draw(node, sz);
+        return 0.0;
+    }
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
-
-    // void update_links() {
-    //     // update_connectable_input(
-    // }
-
-    // void draw_links(NodeView * n) {
-    //     for (auto it=m_internal_link_in.cbegin();it!=m_internal_link_in.cend();it++) {
-    //         it->second->draw_link(n);
-    //     }
-    //     for (auto it=m_internal_link_out.cbegin();it!=m_internal_link_out.cend();it++) {
-    //         it->second->draw_link(n);
-    //     }
-    // }
-
-
-//     const std::map<core::BaseConnectable*, LinkGui::SPtr > & getInputLinks() { return m_internal_link_in; }
-
-//     const std::map<core::BaseConnectable*, LinkGui::SPtr > & getOutputLinks() { return m_internal_link_out; }
-
-// private:
-//     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_in;
-//     std::map<core::BaseConnectable*, LinkGui::SPtr > m_internal_link_out;
-
+protected:
+    virtual float do_draw(NodeView * ,unsigned sz) = 0;
 };
 
-class BaseDataNodePin : public NodePinGui {
+class BaseDataNodePin : public virtual NodePinGui {
 public:
 
     virtual BaseSocket * getDataSocket() = 0;
@@ -63,12 +53,13 @@ public:
 // class ParamsNodePin : public BaseDataNodePin {
 // public:
 
-//     ParamsNodePin(core::BaseParams * node)
-//     : m_node(node)
+//     ParamsNodePin(core::BaseParams * node, NodePinGui::Visibility const& visibility)
+//     : NodePinGui(visibility)
+//     , m_node(node)
 //     , m_pin_in(node)
 //     , m_pin_out(node) {}
 
-//     float draw(NodeView * fw,unsigned size) override {
+//     float do_draw(NodeView * fw,unsigned size) override {
 //         float posx = ImGui::GetCursorPosX();
 //         m_pin_in.draw(fw);
 //         ImGui::SameLine(0);
@@ -99,12 +90,13 @@ public:
 class DataNodePin : public BaseDataNodePin {
 public:
 
-    DataNodePin(core::BaseDataNode * node)
-    : m_node(node)
+    DataNodePin(core::BaseDataNode * node, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_node(node)
     , m_pin_in(node)
     , m_pin_out(node) {}
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
         ImGui::SameLine(0);
@@ -137,14 +129,15 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataSignal * l)
-    : m_owner(l)
+    DataOutPin(core::BaseDataSignal * l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
     , m_pin_out(l)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -182,13 +175,14 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut * l)
-    : m_owner(l)
+    DataLinkInOutPin(core::BaseDataLinkInOut * l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
     , m_pin_in(l)
     , m_pin_out(l)
     {}
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -241,14 +235,15 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn * l)
-    : m_owner(l)
+    DataLinkInPin(core::BaseDataLinkIn * l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
     , m_pin_in(l)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float draw(NodeView * fw,unsigned ) override {
+    float do_draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -282,8 +277,9 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut *  l)
-    : m_owner(l)
+    DataLinkOutPin(core::BaseDataLinkOut *  l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
     , m_pin_out(l)
     {}
 
@@ -291,7 +287,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -326,14 +322,15 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut * l)
-    : m_owner(l)
+    SignalOutPin(core::BaseSignalOut * l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
     , m_pin_out(l)
     {}
 
     virtual ~SignalOutPin () {}
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -371,12 +368,13 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput * l)
-   : m_owner(l)
-   , m_pin_in(l)
+   DataListInputPin(core::BaseDataListInput * l, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_owner(l)
+    , m_pin_in(l)
    {}
 
-   float draw(NodeView * fw,unsigned) override {
+   float do_draw(NodeView * fw,unsigned) override {
        auto owner = m_owner;
        if(!owner) return 0.0;
 
@@ -411,8 +409,9 @@ private:
 
 class DataTaskPinGui : public NodePinGui {
 public:
-    DataTaskPinGui(core::BaseLocalTask * t)
-    : m_task(t)
+    DataTaskPinGui(core::BaseLocalTask * t, NodePinGui::Visibility const& visibility)
+    : NodePinGui(visibility)
+    , m_task(t)
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
@@ -429,7 +428,7 @@ public:
         }
     }
 
-    float draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) override {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
                 ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
@@ -481,8 +480,9 @@ private:
     bool m_hovered;
 };
 
-class GroupNodePinGui : public NodePinGui {
+class GroupNodePinGui : public virtual NodePinGui {
 public:
+    GroupNodePinGui(NodePinGui::Visibility const& visibility = NodePinGui::Visibility::user) : NodePinGui(visibility) {}
 
     float draw(NodeView * fw,const char * name,unsigned sz) {
         if (empty()) return 0.0;
@@ -562,7 +562,7 @@ private:
     SocketGroup_Out m_pin_out;
 
     //use draw with name
-    float draw(NodeView * ,unsigned ) override { return 0.0; }
+    float do_draw(NodeView * ,unsigned ) override { return 0.0; }
 
 };
 

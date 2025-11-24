@@ -26,13 +26,22 @@ public:
         else return nodegui;
     }
 
-    static BaseDataNodePin::SPtr toGui(core::BaseDataSignal * n) {
+    static NodePinGui::SPtr toGui(core::InternalDataOwner * n) {
         if(!n)
             return nullptr;
 
-        BaseDataNodePin::SPtr pin = n->internalData().get<NodePinGui>();
-        if(!pin) return PinFactory::create(n);
-        else return pin;
+        NodePinGui::SPtr pin = n->internalData().get<NodePinGui>();
+        if(!pin) {
+            pin = PinFactory::create(n);
+            if(!pin) { // not registered in factory
+                return nullptr;
+            }
+            
+            n->internalData().set<NodePinGui>(pin);
+            return n->internalData().get<NodePinGui>();
+        }
+
+        return pin;
     }
 
     static GroupNodeGui::SPtr createGroup() {

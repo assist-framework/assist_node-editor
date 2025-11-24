@@ -10,7 +10,7 @@ namespace assist::visual {
 
 class PinFactory {
 public:
-    typedef BaseDataNodePin::SPtr(*Constructor)(core::BaseDataSignal*);
+    typedef std::function<NodePinGui::SPtr(core::InternalDataOwner*)> Constructor;
 
     static std::unordered_map<std::type_info const*, Constructor> * getFactory() {
         static std::unordered_map<std::type_info const*, Constructor>* m_creators = nullptr;
@@ -22,10 +22,10 @@ public:
     class Register {
     public:
         template<class Model_t, class Pin_t>
-        Register& add() {
-            getFactory()->try_emplace(&typeid(Model_t), [](core::BaseDataSignal* owner) -> BaseDataNodePin::SPtr {
+        Register& add(NodePinGui::Visibility const& default_visibility = NodePinGui::Visibility::user) {
+            getFactory()->try_emplace(&typeid(Model_t), [default_visibility](core::InternalDataOwner* owner) -> NodePinGui::SPtr {
                 Model_t * o = dynamic_cast<Model_t*>(owner);
-                return BaseDataNodePin::SPtr(new Pin_t(o));
+                return NodePinGui::SPtr(new Pin_t(o, default_visibility));
             });
             return *this;
         }
@@ -33,7 +33,7 @@ public:
         operator int() { return 0; }
     };
 
-    static BaseDataNodePin::SPtr create(core::BaseDataSignal * d);
+    static NodePinGui::SPtr create(core::InternalDataOwner * d);
 
 private:
     PinFactory() {}
