@@ -3,7 +3,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/xml/XMLFactory.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/xml/core/ParamsContainer.h>
+#include <assist/xml/core/Container.h>
 
 namespace assist::xml {
 
@@ -14,7 +14,7 @@ bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
 
 ////        auto baseNodeGui = TreeElement::create(getInternalDataName());
 
-    save((core::ParamsContainer*)gui,baseNodeGui);
+    XML_ParamsContainer::save(gui,baseNodeGui);
 
     const auto & default_params = gui->getContextParams()[""];
     baseNodeGui->setAttribute("position",default_params.position);

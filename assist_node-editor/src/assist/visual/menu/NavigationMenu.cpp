@@ -46,8 +46,15 @@ void NavigationMenu::draw(NodeView * view) {
             ed::NavigateToSelection(true);
         }
 
+        auto rect = view->getClipRect();
+
+        ImGui::Text("Location : %f %f %f %f",rect.Min.x
+                                            ,rect.Min.y
+                                            ,rect.Max.x
+                                            ,rect.Max.y);
+
         ImGui::Separator();
-        ImGui::Separator();
+//        ImGui::Separator();
 
 
     ImGui::InputText("Filter", m_filter, 256);

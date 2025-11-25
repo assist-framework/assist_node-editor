@@ -77,8 +77,7 @@ public:
         m_startLinkPin = NULL;
         m_endLinkPin = NULL;
 
-        //Don't ask me why, but node editor doesn't take NavigateTo command into account the 4 first times
-        m_reset_view_later = 5;
+
 
         memset(m_buffer,0,256);
 
@@ -91,6 +90,8 @@ public:
         m_data_color = Vec4f(0.4, 0.08, 0.08, 0.9);
         m_group_color = Vec4f(0.18, 0.4, 0.08, 0.9);
         m_resizePadding = 4.0f;
+
+        m_reset_view_later = 5;
     }
 
     ~NodeView()
@@ -569,10 +570,10 @@ public:
     }
 
     void handleViewResetPosition() {
-        if (m_reset_view_later == 0 && m_save_view) {
-            d_viewLocation.setValue(getClipRect());
-            m_reset_view_later=-1;
-        }
+//        if (m_reset_view_later == 0 && m_save_view) {
+//            d_viewLocation.setValue(getClipRect());
+//            m_reset_view_later=-1;
+//        }
 
         if (m_reset_view_later==1)
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);

@@ -3,7 +3,6 @@
 #include <assist/core/model/Base.h>
 #include <assist/xml/XMLFactory.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
-#include <assist/xml/core/ParamsContainer.h>
 
 namespace assist::xml {
 
