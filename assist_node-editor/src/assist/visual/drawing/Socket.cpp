@@ -18,44 +18,23 @@
 
 namespace assist::visual {
 
-bool SocketDataNode_In::canConnect(BaseSocket * p) {
+bool SocketData_In::canConnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         return m_owner->canConnect(socket->getOwner());
     return false;
 }
-void SocketDataNode_In::connect(BaseSocket * p) {
+void SocketData_In::connect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         m_owner->connect(socket->getOwner());
 }
-void SocketDataNode_In::disconnect(BaseSocket * p) {
+void SocketData_In::disconnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         m_owner->disconnect(socket->getOwner());
 }
-void SocketDataNode_In::update_links() {
+void SocketData_In::update_links() {
     auto pin = NodeEditor::toGui(m_owner->getLinked());
     if(pin)
         helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin/*, ParamsNodePin */>(this, pin);
-    else
-        m_links.clear();
-}
-
-bool SocketDataLinkInOut_In::canConnect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        return m_owner->canConnect(socket->getOwner());
-    return false;
-}
-void SocketDataLinkInOut_In::connect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        m_owner->connect(socket->getOwner());
-}
-void SocketDataLinkInOut_In::disconnect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        m_owner->disconnect(socket->getOwner());
-}
-void SocketDataLinkInOut_In::update_links() {
-    auto pin = NodeEditor::toGui(m_owner->getLinked());
-    if(pin)
-        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin>(this, pin);
     else
         m_links.clear();
 }
@@ -87,16 +66,16 @@ void SocketLink_In::update_links() {
 }
 
 bool SocketLink_Out::canConnect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<BaseSocketData_In*>(p))
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
         return m_owner->canConnect(socket->getOwner());
     return false;
 }
 void SocketLink_Out::connect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<BaseSocketData_In*>(p))
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
         m_owner->connect(socket->getOwner());
 }
 void SocketLink_Out::disconnect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<BaseSocketData_In*>(p))
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
         m_owner->disconnect(socket->getOwner());
 }
 void SocketLink_Out::update_links() {

@@ -27,7 +27,7 @@ public :
         force // connected : required to be drawn
     } visibility = Visibility::none;
 
-    NodePinGui(Visibility const& v) : visibility(v) {}
+    NodePinGui(Visibility const& v = Visibility::none) : visibility(v) {}
 
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
@@ -90,7 +90,7 @@ public:
 class DataNodePin : public BaseDataNodePin {
 public:
 
-    DataNodePin(core::BaseDataNode * node, NodePinGui::Visibility const& visibility)
+    DataNodePin(core::BaseDataNode * node, NodePinGui::Visibility const& visibility = Visibility::user)
     : NodePinGui(visibility)
     , m_node(node)
     , m_pin_in(node)
@@ -112,7 +112,7 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketDataNode_In * getInSocket() { return &m_pin_in; }
+    SocketData_In * getInSocket() { return &m_pin_in; }
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
@@ -120,7 +120,7 @@ public:
 
 private:
     core::BaseDataNode * m_node;
-    SocketDataNode_In m_pin_in;
+    SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
@@ -129,7 +129,7 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataSignal * l, NodePinGui::Visibility const& visibility)
+    DataOutPin(core::BaseDataSignal * l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_out(l)
@@ -175,7 +175,7 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut * l, NodePinGui::Visibility const& visibility)
+    DataLinkInOutPin(core::BaseDataLinkInOut * l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_in(l)
@@ -218,7 +218,7 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketDataLinkInOut_In * getInSocket() { return &m_pin_in; }
+    SocketData_In * getInSocket() { return &m_pin_in; }
 
     SocketData_Out * getOutSocket() { return &m_pin_out; }
 
@@ -226,7 +226,7 @@ public:
 
 private:
     core::BaseDataLinkInOut * m_owner;    
-    SocketDataLinkInOut_In m_pin_in;
+    SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
@@ -235,7 +235,7 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn * l, NodePinGui::Visibility const& visibility)
+    DataLinkInPin(core::BaseDataLinkIn * l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_in(l)
@@ -277,7 +277,7 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut *  l, NodePinGui::Visibility const& visibility)
+    DataLinkOutPin(core::BaseDataLinkOut *  l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_out(l)
@@ -322,7 +322,7 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut * l, NodePinGui::Visibility const& visibility)
+    SignalOutPin(core::BaseSignalOut * l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_out(l)
@@ -368,7 +368,7 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput * l, NodePinGui::Visibility const& visibility)
+   DataListInputPin(core::BaseDataListInput * l, NodePinGui::Visibility const& visibility = Visibility::none)
     : NodePinGui(visibility)
     , m_owner(l)
     , m_pin_in(l)
@@ -421,7 +421,7 @@ public:
         delete m_pin_in;
     }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned /*size*/) const override {
         m_pin_in->draw(fw);
 
         return 0;
