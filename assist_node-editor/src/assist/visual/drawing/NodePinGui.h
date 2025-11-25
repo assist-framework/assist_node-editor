@@ -32,7 +32,7 @@ public :
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
     
-    float draw(NodeView* node, unsigned sz) {
+    float draw(NodeView* node, unsigned sz) const {
         if(visibility != Visibility::none)
             return do_draw(node, sz);
         return 0.0;
@@ -40,7 +40,7 @@ public :
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 protected:
-    virtual float do_draw(NodeView * ,unsigned sz) = 0;
+    virtual float do_draw(NodeView * ,unsigned sz) const = 0;
 };
 
 class BaseDataNodePin : public virtual NodePinGui {
@@ -96,7 +96,7 @@ public:
     , m_pin_in(node)
     , m_pin_out(node) {}
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
         ImGui::SameLine(0);
@@ -137,7 +137,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -182,7 +182,7 @@ public:
     , m_pin_out(l)
     {}
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -243,7 +243,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float do_draw(NodeView * fw,unsigned ) override {
+    float do_draw(NodeView * fw,unsigned ) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -287,7 +287,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -330,7 +330,7 @@ public:
 
     virtual ~SignalOutPin () {}
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -374,7 +374,7 @@ public:
     , m_pin_in(l)
    {}
 
-   float do_draw(NodeView * fw,unsigned) override {
+   float do_draw(NodeView * fw,unsigned) const override {
        auto owner = m_owner;
        if(!owner) return 0.0;
 
@@ -407,6 +407,43 @@ private:
    SocketList m_pin_in;
 };
 
+class SignalInPin : public NodePinGui {
+public:
+    typedef std::shared_ptr<DataListInputPin> SPtr;
+
+    SignalInPin(core::BaseLocalTask * l, SocketSignal_In * socket, NodePinGui::Visibility const& visibility)
+        : NodePinGui(visibility)
+        , m_owner(l)
+        , m_pin_in(socket)
+    {}
+
+    ~SignalInPin() {
+        delete m_pin_in;
+    }
+
+    float do_draw(NodeView * fw,unsigned size) const override {
+        m_pin_in->draw(fw);
+
+        return 0;
+    }
+
+    const std::type_info & getTypeInfo() const override { 
+        return m_owner->getTypeInfo(); 
+    }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+       m_pin_in->get_links(links);
+    }
+
+    SocketSignal_In * getInSocket() {
+        return m_pin_in;
+    }
+
+private:
+    core::BaseLocalTask* m_owner;
+    SocketSignal_In* m_pin_in;
+};
+
 class DataTaskPinGui : public NodePinGui {
 public:
     DataTaskPinGui(core::BaseLocalTask * t, NodePinGui::Visibility const& visibility)
@@ -415,20 +452,17 @@ public:
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
-            SocketSignal_In* socket = SocketSignalFactory::create(inputs[i]);
-            if(socket) {
-                m_sockets.push_back(socket);
-            }
+            if(auto * socket = SocketSignalFactory::create(inputs[i]))
+                m_signal_pins.push_back(new SignalInPin(t, socket, visibility));
         }
     }
 
-    virtual ~DataTaskPinGui() {
-        for(uint i = 0; i < m_sockets.size(); ++i) {
-            delete m_sockets[i];
-        }
+    ~DataTaskPinGui() {
+        for(SignalInPin* pin : m_signal_pins)
+            delete pin;
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(NodeView * fw,unsigned size) const override {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
                 ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
@@ -457,8 +491,8 @@ public:
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
 
-        for(BaseSocket* socket : m_sockets)
-            socket->draw(fw);
+        for(SignalInPin* pin : m_signal_pins)
+            pin->draw(fw, size);
 
         return name_size + 30;
     }
@@ -466,18 +500,28 @@ public:
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        for(BaseSocket* socket : m_sockets)
+        for(SignalInPin* socket : m_signal_pins)
             socket->get_links(links);
     }
 
-    std::vector<SocketSignal_In*> const& getInSocket() { return m_sockets; }
+    std::vector<SocketSignal_In*> getInSocket() { 
+        std::vector<SocketSignal_In*> res(m_signal_pins.size());
+        std::transform(m_signal_pins.begin(), m_signal_pins.end(), res.begin(), [](SignalInPin * pin) {
+            return pin->getInSocket();
+        });
+        return res;
+    }
+
+    std::vector<SignalInPin*> const& getSignalPins() {
+        return m_signal_pins;
+    }
 
     bool isHoovered() { return m_hovered; }
 
 private:
     core::BaseLocalTask * m_task;
-    std::vector<SocketSignal_In*> m_sockets;
-    bool m_hovered;
+    std::vector<SignalInPin*> m_signal_pins;
+    mutable bool m_hovered;
 };
 
 class GroupNodePinGui : public virtual NodePinGui {
@@ -562,7 +606,7 @@ private:
     SocketGroup_Out m_pin_out;
 
     //use draw with name
-    float do_draw(NodeView * ,unsigned ) override { return 0.0; }
+    float do_draw(NodeView * ,unsigned ) const override { return 0.0; }
 
 };
 

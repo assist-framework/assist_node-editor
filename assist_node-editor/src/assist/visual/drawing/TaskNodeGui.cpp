@@ -234,6 +234,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
         connectable.insert(connectable.end(), node->getOutputSignals().begin(), node->getOutputSignals().end());
         
+
         if(ImGui::TreeNode("Pins")) {
             for(core::BaseConnectable * link : connectable) {
                 auto pin = NodeEditor::toGui(link);
@@ -247,13 +248,37 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
             }
 
             for(core::BaseLocalTask * task : node->getTasks()) {
-                auto pin = NodeEditor::toGui(task);
+                auto taskpin = std::dynamic_pointer_cast<DataTaskPinGui>(NodeEditor::toGui(task));
+                if(!taskpin) continue; // shouldn't happen
 
-                if(pin->visibility == NodePinGui::Visibility::force)
-                    ImGui::BeginDisabled();
-                ImGui::Checkbox(task->getName(), (bool*)&pin->visibility); // harmless little hack
-                if(pin->visibility == NodePinGui::Visibility::force) {
-                    ImGui::EndDisabled();
+                auto const& pins = taskpin->getSignalPins();
+                if(pins.size() == 0) continue;
+
+                if(ImGui::TreeNode(task->getName())) {
+                    // this is not pretty, but pins and inputs are stored in the same order
+                    // toGui should be applied on inputs to directly retrive the corerct pin
+                    // but this requires an in depth modification of existing code (mainly factory) which is keep for later
+                    auto const& inputs = task->getPolicy()->get_inputs();
+                    
+                    int input_offset = 0;
+                    for(size_t i = 0; i < pins.size(); ++i) {
+                        // inputs which does not display have to be skip to keep indexing correct
+                        while(!dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i + input_offset]))
+                            ++input_offset;
+
+                        if(pins[i]->visibility == NodePinGui::Visibility::force)
+                            ImGui::BeginDisabled();
+
+                        // ensure poor user naming doesn't cause issue with imgui IDs
+                        std::string name(inputs[i]->getName());
+                        name += "##" + std::to_string(i);
+
+                        ImGui::Checkbox(name.c_str(), (bool*)&pins[i]->visibility); // harmless little hack
+                        if(pins[i]->visibility == NodePinGui::Visibility::force) {
+                            ImGui::EndDisabled();
+                        }
+                    }
+                    ImGui::TreePop();
                 }
             }
             ImGui::TreePop();

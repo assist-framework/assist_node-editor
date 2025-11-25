@@ -77,7 +77,7 @@ public:
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual void draw(NodeView * /*fw*/) = 0;
+    virtual void draw(NodeView * /*fw*/) const = 0;
 
     virtual const char * getName() = 0;
 
@@ -152,7 +152,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return getOwner()->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
@@ -257,7 +257,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Output);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
 
@@ -343,7 +343,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
@@ -402,7 +402,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Output);
 
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -459,7 +459,7 @@ private:
 
 //     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-//     void draw(NodeView * /*fw*/) override {
+//     void draw(NodeView * /*fw*/) const override {
 //         ed::BeginPin(m_ID, ed::PinKind::Input);
 //         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
@@ -516,7 +516,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->typeInfo(); }
 
-    void draw(NodeView * ) override {
+    void draw(NodeView * ) const override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
 
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -570,21 +570,6 @@ protected:
     core::TaskInput_OnBaseSignal * m_owner;
 };
 
-
-// class SocketOnAnySignal : public SocketSignal_In {
-// public:
-//     SocketOnAnySignal(core::TaskInput_OnBaseSignal* owner) :
-//         SocketSignal_In(owner)
-//     {}
-// };
-
-// class SocketOnSignal : public SocketSignal_In {
-// public:
-//     SocketOnSignal(core::TaskInput_OnBaseSignal* owner) :
-//         SocketSignal_In(owner)
-//     {}
-// };
-
 class SocketSignal_Out : public BaseSocket {
 public:
     SocketSignal_Out(core::BaseSignalOut * owner)
@@ -594,7 +579,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Output);
 
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -651,7 +636,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
 
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;
@@ -702,7 +687,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(this); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Input);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
 
@@ -815,7 +800,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return typeid(this); }
 
-    void draw(NodeView * /*fw*/) override {
+    void draw(NodeView * /*fw*/) const override {
         ed::BeginPin(m_ID, ed::PinKind::Output);
         ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
 
