@@ -38,21 +38,22 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         auto sig = *it;
         msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-        std::vector<core::BaseLocalTask*> requirements;
-        sig->getInstalledRequirementsTasks(requirements);
+        const auto & requirements = sig->getInstalledRequirementsTasks();
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
-                msg << " - [R] " << req->getName() << std::endl;
+                if (req.requirement)
+                    msg << " - [R] " << req.requirement->getTask()->getName() << std::endl;
+                else
+                    msg << " - [R] ??? "<< std::endl;
             }
         }
 
-        std::vector<core::BaseLocalTask*> tasks;
-        sig->getInstalledInputsTasks(tasks);
+        const auto & tasks = sig->getInstalledInputsTasks();
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in->getName() << std::endl;
+                msg << " - [I] " << in.input->getTask()->getName() << std::endl;
             }
         }
         msg << std::endl;
