@@ -34,7 +34,7 @@ void SocketData_In::disconnect(BaseSocket * p) {
 void SocketData_In::update_links() {
     auto pin = NodeEditor::toGui(m_owner->getLinked());
     if(pin)
-        helper::updateLinkFrom<DataNodePin, DataLinkInOutPin, DataOutPin/*, ParamsNodePin */>(this, pin);
+        helper::updateLinkFrom<BaseDataNodePin>(this, pin);
     else
         m_links.clear();
 }
