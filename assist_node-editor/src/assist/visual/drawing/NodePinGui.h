@@ -48,7 +48,7 @@ public :
         bool m_is_visible;
     } visibility;
 
-    NodePinGui(bool is_visible) : visibility(is_visible) {}
+    NodePinGui(bool is_visible = true) : visibility(is_visible) {}
 
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
@@ -112,7 +112,7 @@ public:
 class DataNodePin : public BaseDataNodePin {
 public:
 
-    DataNodePin(core::BaseDataNode * node, bool is_visible)
+    DataNodePin(core::BaseDataNode * node, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_node(node)
     , m_pin_in(node, this)
@@ -151,7 +151,7 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataSignal * l, bool is_visible)
+    DataOutPin(core::BaseDataSignal * l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_out(l, this)
@@ -197,7 +197,7 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut * l, bool is_visible)
+    DataLinkInOutPin(core::BaseDataLinkInOut * l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_in(l, this)
@@ -257,7 +257,7 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn * l, bool is_visible)
+    DataLinkInPin(core::BaseDataLinkIn * l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_in(l, this)
@@ -299,7 +299,7 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut *  l, bool is_visible)
+    DataLinkOutPin(core::BaseDataLinkOut *  l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_out(l, this)
@@ -344,7 +344,7 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut * l, bool is_visible)
+    SignalOutPin(core::BaseSignalOut * l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_out(l, this)
@@ -390,7 +390,7 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput * l, bool is_visible)
+   DataListInputPin(core::BaseDataListInput * l, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_owner(l)
     , m_pin_in(l, this)
@@ -433,7 +433,7 @@ class SignalInPin : public NodePinGui {
 public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
-    SignalInPin(core::TaskInput_OnBaseSignal * l, bool is_visible)
+    SignalInPin(core::TaskInput_OnBaseSignal * l, bool is_visible = true)
     : NodePinGui(is_visible)
         , m_owner(l->getTask())
         , m_pin_in(l, this)
@@ -464,7 +464,7 @@ private:
 
 class DataTaskPinGui : public NodePinGui {
 public:
-    DataTaskPinGui(core::BaseLocalTask * t, bool is_visible)
+    DataTaskPinGui(core::BaseLocalTask * t, bool is_visible = true)
     : NodePinGui(is_visible)
     , m_task(t)
     {
@@ -544,7 +544,7 @@ private:
 
 class GroupNodePinGui : public virtual NodePinGui {
 public:
-    GroupNodePinGui(bool is_visible)
+    GroupNodePinGui(bool is_visible = true)
     : NodePinGui(is_visible)
     , m_pin_in(this)
     , m_pin_out(this) {}
