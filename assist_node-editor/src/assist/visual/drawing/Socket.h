@@ -43,7 +43,7 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (req.requirement)
-                    msg << " - [R] " << req.requirement->getTask()->getName() << std::endl;
+                    msg << " - [R] " << req.requirement->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req.requirement->typeInfo()) << std::endl;
                 else
                     msg << " - [R] ??? "<< std::endl;
             }
@@ -53,7 +53,7 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in.input->getTask()->getName() << std::endl;
+                msg << " - [I] " << in.input->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in.input->typeInfo()) << std::endl;
             }
         }
         msg << std::endl;
