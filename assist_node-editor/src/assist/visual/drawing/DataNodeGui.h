@@ -100,7 +100,6 @@ private:
     : m_data(node)
     , m_resize(this)
     , m_show_widget(true)
-    , m_external_pins(true)
     {}
 
     void showDataNodeInsights(core::BaseNode * node);

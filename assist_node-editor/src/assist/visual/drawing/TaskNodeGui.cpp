@@ -241,7 +241,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 
                 if(pin->visibility.is_forced())
                     ImGui::BeginDisabled();
-                ImGui::Checkbox(link->getName(), (bool*)&pin->visibility); // harmless little hack
+                ImGui::Checkbox(link->getName(), &pin->visibility);
                 if(pin->visibility.is_forced()) {
                     ImGui::EndDisabled();
                 }

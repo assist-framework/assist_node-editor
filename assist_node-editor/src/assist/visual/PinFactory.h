@@ -25,7 +25,9 @@ public:
         Register& add(bool is_visible = true) {
             getFactory()->try_emplace(&typeid(Model_t), [is_visible](core::InternalDataOwner* owner) -> NodePinGui::SPtr {
                 Model_t * o = dynamic_cast<Model_t*>(owner);
-                return NodePinGui::SPtr(new Pin_t(o, is_visible));
+                NodePinGui::SPtr ret = NodePinGui::SPtr(new Pin_t(o));
+                ret->visibility = is_visible;
+                return ret;
             });
             return *this;
         }
