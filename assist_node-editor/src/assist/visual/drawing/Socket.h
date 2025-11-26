@@ -69,8 +69,9 @@ inline void fill_allocator_message(std::stringstream & msg,const core::Allocator
 class BaseSocket {
 public:
 
-    BaseSocket()
+    BaseSocket(NodePinGui * pin)
     : m_ID(this)
+    , m_pin(pin)
     {}
 
     virtual ~BaseSocket() { m_ID = ed::PinId::Invalid; }
@@ -140,16 +141,20 @@ public:
 
     virtual void print_insight(std::stringstream & msg) = 0;
 
+    inline NodePinGui* get_pin() { return m_pin; }
+
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;
+    NodePinGui * m_pin;
 };
 
 class SocketData_In : public BaseSocket {
 public:
 
-    SocketData_In(core::BaseDataSignal * p)
-    : m_owner(p) {}
+    SocketData_In(core::BaseDataSignal * p, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(p) {}
 
     const char * getName() override { return getOwner()->getName(); }
 
@@ -206,8 +211,9 @@ private:
 
 class SocketData_Out : public BaseSocket {
 public:
-    SocketData_Out(core::BaseDataSignal * owner)
-    : m_owner(owner) {}
+    SocketData_Out(core::BaseDataSignal * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
 
@@ -292,8 +298,9 @@ private:
 
 class SocketLink_In : public BaseSocket {
 public:
-    SocketLink_In(core::BaseDataLinkIn * owner)
-    : m_owner(owner) {}
+    SocketLink_In(core::BaseDataLinkIn * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
 
@@ -351,8 +358,9 @@ private:
 
 class SocketLink_Out : public BaseSocket {
 public:
-    SocketLink_Out(core::BaseDataLinkOut * owner)
-    : m_owner(owner) {}
+    SocketLink_Out(core::BaseDataLinkOut * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
 
@@ -408,8 +416,9 @@ private:
 
 class SocketSignal_In : public BaseSocket {
 public:
-    SocketSignal_In(core::TaskInput_OnBaseSignal * owner)
-    : m_owner(owner)
+    SocketSignal_In(core::TaskInput_OnBaseSignal * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner)
     {}
 
     const char * getName() override { return m_owner->getName(); }
@@ -472,8 +481,9 @@ protected:
 
 class SocketSignal_Out : public BaseSocket {
 public:
-    SocketSignal_Out(core::BaseSignalOut * owner)
-    : m_owner(owner) {}
+    SocketSignal_Out(core::BaseSignalOut * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const char * getName() override { return "";/* TODO m_owner->getName();*/ }
 
@@ -529,8 +539,9 @@ private:
 
 class SocketList : public BaseSocket {
 public:
-    SocketList(core::BaseDataListInput * owner)
-    : m_owner(owner) {}
+    SocketList(core::BaseDataListInput * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const char * getName() override { return m_owner->getName(); }
 
@@ -580,8 +591,9 @@ private:
 
 class SocketGroup_In : public BaseSocket {
 public:
-    SocketGroup_In()
-    : m_hide_all(true) {}
+    SocketGroup_In(NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_hide_all(true) {}
 
     const char * getName() override { return "in"; }
 
@@ -693,8 +705,9 @@ private:
 
 class SocketGroup_Out : public BaseSocket {
 public:
-    SocketGroup_Out()
-    : m_hide_all(true) {}
+    SocketGroup_Out(NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_hide_all(true) {}
 
     const char * getName() override { return "out"; }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "assist/core/model/Base.h"
+#include "assist/core/model/tasks/TaskInputs.h"
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
@@ -21,24 +23,44 @@ class NodePinGui;
 
 class NodePinGui : public core::InternalData {
 public :
-    enum class Visibility {
-        none, // not drawn
-        user, // user asked to be drawn
-        force // connected : required to be drawn
-    } visibility = Visibility::none;
+    /* This may seems overkill, and it is a bit, but this is allows less invasive code elsewhere. 
+     * This "shared pointer" approach is justified by the fact that not all pins know all their connections
+     * so forced visibility have to be determine on LinkGui creation / destruction, 
+     * but because some pins can have multiple connection, it is not a simple on/off switch.
+     */
+    struct Visibility {
+        Visibility(bool const& v) : m_is_visible(v) {}
+        Visibility& operator=(bool const& v) { m_is_visible = v; return *this; }
+        operator bool& () { return m_is_visible; }
+        operator bool const& () const { return m_is_visible; }
+        bool* operator&() { return &m_is_visible; }
+        operator bool() = delete;
 
-    NodePinGui(Visibility const& v = Visibility::none) : visibility(v) {}
+        inline void lock() { ++m_connection_count; }
+        inline void unlock() {
+            if(m_connection_count > 0)
+                --m_connection_count;
+        }
+        inline bool is_forced() const { return m_connection_count > 0; }
+
+    private:
+        size_t m_connection_count = 0;
+        bool m_is_visible;
+    } visibility;
+
+    NodePinGui(bool is_visible) : visibility(is_visible) {}
 
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
     
     float draw(NodeView* node, unsigned sz) const {
-        if(visibility != Visibility::none)
+        if(visibility || visibility.is_forced())
             return do_draw(node, sz);
         return 0.0;
     }
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
+
 protected:
     virtual float do_draw(NodeView * ,unsigned sz) const = 0;
 };
@@ -90,11 +112,11 @@ public:
 class DataNodePin : public BaseDataNodePin {
 public:
 
-    DataNodePin(core::BaseDataNode * node, NodePinGui::Visibility const& visibility = Visibility::user)
-    : NodePinGui(visibility)
+    DataNodePin(core::BaseDataNode * node, bool is_visible)
+    : NodePinGui(is_visible)
     , m_node(node)
-    , m_pin_in(node)
-    , m_pin_out(node) {}
+    , m_pin_in(node, this)
+    , m_pin_out(node, this) {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
         float posx = ImGui::GetCursorPosX();
@@ -129,10 +151,10 @@ public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
 
-    DataOutPin(core::BaseDataSignal * l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+    DataOutPin(core::BaseDataSignal * l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_out(l)
+    , m_pin_out(l, this)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -175,11 +197,11 @@ public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
-    DataLinkInOutPin(core::BaseDataLinkInOut * l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+    DataLinkInOutPin(core::BaseDataLinkInOut * l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_in(l)
-    , m_pin_out(l)
+    , m_pin_in(l, this)
+    , m_pin_out(l, this)
     {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
@@ -235,10 +257,10 @@ public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
-    DataLinkInPin(core::BaseDataLinkIn * l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+    DataLinkInPin(core::BaseDataLinkIn * l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_in(l)
+    , m_pin_in(l, this)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -277,10 +299,10 @@ public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
-    DataLinkOutPin(core::BaseDataLinkOut *  l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+    DataLinkOutPin(core::BaseDataLinkOut *  l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_out(l)
+    , m_pin_out(l, this)
     {}
 
     virtual ~DataLinkOutPin () {}
@@ -322,10 +344,10 @@ class SignalOutPin : public NodePinGui {
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
-    SignalOutPin(core::BaseSignalOut * l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+    SignalOutPin(core::BaseSignalOut * l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_out(l)
+    , m_pin_out(l, this)
     {}
 
     virtual ~SignalOutPin () {}
@@ -368,10 +390,10 @@ public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput * l, NodePinGui::Visibility const& visibility = Visibility::none)
-    : NodePinGui(visibility)
+   DataListInputPin(core::BaseDataListInput * l, bool is_visible)
+    : NodePinGui(is_visible)
     , m_owner(l)
-    , m_pin_in(l)
+    , m_pin_in(l, this)
    {}
 
    float do_draw(NodeView * fw,unsigned) const override {
@@ -411,18 +433,14 @@ class SignalInPin : public NodePinGui {
 public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
-    SignalInPin(core::BaseLocalTask * l, SocketSignal_In * socket, NodePinGui::Visibility const& visibility)
-        : NodePinGui(visibility)
-        , m_owner(l)
-        , m_pin_in(socket)
+    SignalInPin(core::TaskInput_OnBaseSignal * l, bool is_visible)
+    : NodePinGui(is_visible)
+        , m_owner(l->getTask())
+        , m_pin_in(l, this)
     {}
 
-    ~SignalInPin() {
-        delete m_pin_in;
-    }
-
     float do_draw(NodeView * fw,unsigned /*size*/) const override {
-        m_pin_in->draw(fw);
+        m_pin_in.draw(fw);
 
         return 0;
     }
@@ -432,28 +450,28 @@ public:
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-       m_pin_in->get_links(links);
+       m_pin_in.get_links(links);
     }
 
     SocketSignal_In * getInSocket() {
-        return m_pin_in;
+        return &m_pin_in;
     }
 
 private:
     core::BaseLocalTask* m_owner;
-    SocketSignal_In* m_pin_in;
+    SocketSignal_In m_pin_in;
 };
 
 class DataTaskPinGui : public NodePinGui {
 public:
-    DataTaskPinGui(core::BaseLocalTask * t, NodePinGui::Visibility const& visibility)
-    : NodePinGui(visibility)
+    DataTaskPinGui(core::BaseLocalTask * t, bool is_visible)
+    : NodePinGui(is_visible)
     , m_task(t)
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
-            if(auto * socket = SocketSignalFactory::create(inputs[i]))
-                m_signal_pins.push_back(new SignalInPin(t, socket, visibility));
+            if(SocketSignalFactory::can_create(inputs[i]))
+                m_signal_pins.push_back(new SignalInPin(dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i]), is_visible));
         }
     }
 
@@ -526,7 +544,10 @@ private:
 
 class GroupNodePinGui : public virtual NodePinGui {
 public:
-    GroupNodePinGui(NodePinGui::Visibility const& visibility = NodePinGui::Visibility::user) : NodePinGui(visibility) {}
+    GroupNodePinGui(bool is_visible)
+    : NodePinGui(is_visible)
+    , m_pin_in(this)
+    , m_pin_out(this) {}
 
     float draw(NodeView * fw,const char * name,unsigned sz) {
         if (empty()) return 0.0;

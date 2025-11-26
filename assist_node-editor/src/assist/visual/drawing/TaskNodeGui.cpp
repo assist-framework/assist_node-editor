@@ -239,10 +239,10 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
             for(core::BaseConnectable * link : connectable) {
                 auto pin = NodeEditor::toGui(link);
 
-                if(pin->visibility == NodePinGui::Visibility::force)
+                if(pin->visibility.is_forced())
                     ImGui::BeginDisabled();
                 ImGui::Checkbox(link->getName(), (bool*)&pin->visibility); // harmless little hack
-                if(pin->visibility == NodePinGui::Visibility::force) {
+                if(pin->visibility.is_forced()) {
                     ImGui::EndDisabled();
                 }
             }
@@ -266,15 +266,15 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                         while(!dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i + input_offset]))
                             ++input_offset;
 
-                        if(pins[i]->visibility == NodePinGui::Visibility::force)
+                        if(pins[i]->visibility.is_forced())
                             ImGui::BeginDisabled();
 
                         // ensure poor user naming doesn't cause issue with imgui IDs
                         std::string name(inputs[i]->getName());
                         name += "##" + std::to_string(i);
 
-                        ImGui::Checkbox(name.c_str(), (bool*)&pins[i]->visibility); // harmless little hack
-                        if(pins[i]->visibility == NodePinGui::Visibility::force) {
+                        ImGui::Checkbox(name.c_str(), &pins[i]->visibility); 
+                        if(pins[i]->visibility.is_forced()) {
                             ImGui::EndDisabled();
                         }
                     }

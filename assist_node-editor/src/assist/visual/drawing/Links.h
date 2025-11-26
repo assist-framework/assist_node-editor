@@ -23,11 +23,7 @@ public:
     typedef std::shared_ptr<LinkGui> SPtr;
     typedef std::weak_ptr<LinkGui> WPtr;
 
-    LinkGui(BaseSocket * in,BaseSocket * out)
-    : m_linkID(this)
-    , m_pinIn(in)
-    , m_pinOut(out)
-    {}
+    LinkGui(BaseSocket * in,BaseSocket * out);
 
     virtual ~LinkGui() {
         ed::DeleteLink(m_linkID);

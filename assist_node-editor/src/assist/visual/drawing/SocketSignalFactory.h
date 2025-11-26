@@ -2,15 +2,17 @@
 
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/Socket.h>
-#include <typeindex>
 #include <unordered_map>
 
 namespace assist::visual {
 
-struct SocketSignalFactory {
-    typedef SocketSignal_In*(*Constructor)(core::BaseTaskInput* /*owner*/);
+class NodePinGui;
 
-    static SocketSignal_In* create(core::BaseTaskInput* task_input);
+struct SocketSignalFactory {
+    typedef SocketSignal_In*(*Constructor)(core::BaseTaskInput*, NodePinGui*);
+
+    static SocketSignal_In* create(core::BaseTaskInput* task_input, NodePinGui* pin);
+    static bool can_create(core::BaseTaskInput* task_input);
 
 protected:
 
@@ -22,9 +24,9 @@ protected:
 
     template<typename Model_t,typename Socket_t>
     static void add() {
-        getFactory()->try_emplace(&typeid(Model_t), [](core::BaseTaskInput* owner) -> SocketSignal_In* {
+        getFactory()->try_emplace(&typeid(Model_t), [](core::BaseTaskInput* owner, NodePinGui* pin) -> SocketSignal_In* {
             Model_t* model = dynamic_cast<Model_t*>(owner);
-            return new Socket_t(model);
+            return new Socket_t(model, pin);
         });
     }
 

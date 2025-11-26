@@ -154,7 +154,8 @@ private:
 protected:
     NodeTaskGui(core::TaskNode * node)
     : m_node(node)
-    , m_resize(this) {
+    , m_resize(this)
+    , m_external_pins(true) {
         auto task = node;
         if (! task) return;
     }
