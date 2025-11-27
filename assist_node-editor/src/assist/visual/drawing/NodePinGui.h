@@ -458,20 +458,22 @@ public:
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
 
-        for(SignalInPin* pin : m_signal_pins)
-            pin->draw(fw, size);
-
-        ///OUTPUT
         if (fw->show_signals()) {
+
+            auto py = ImGui::GetCursorPosY();
+            ImGui::Dummy(ImVec2(0,0));
+
+            for(SignalInPin* pin : m_signal_pins)
+                pin->draw(fw, size);
+
+            ImGui::SetCursorPosY(py);
+            ImGui::Dummy(ImVec2(0,0));
             for (auto it=m_task->getOutputSignals().cbegin();it!=m_task->getOutputSignals().cend();it++) {
                 core::BaseSignalOut * link = *it;
-//                if (! is_hidden(link)) continue;
 
                 NodePinGui::SPtr data_link = NodeEditor::toGui(link);
                 if(!data_link) continue;
                 data_link->draw(fw,size);
-//                float calc =
-//                sz_out = std::max(sz_out,calc);
             }
         }
 
