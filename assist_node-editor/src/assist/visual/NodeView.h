@@ -17,7 +17,7 @@
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
-#include <assist/visual/drawing/NodePinGui.h>
+#include <assist/visual/drawing/Links.h>
 
 // #define DEBUG_SIZE
 

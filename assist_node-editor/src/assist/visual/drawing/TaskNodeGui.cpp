@@ -232,10 +232,15 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         connectable.insert(connectable.end(), node->getInputLinks().begin(), node->getInputLinks().end());
         connectable.insert(connectable.end(), node->getDataListInputs().begin(), node->getDataListInputs().end());
         connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
-        connectable.insert(connectable.end(), node->getOutputSignals().begin(), node->getOutputSignals().end());
+
+        for (unsigned i=0;i<node->getTasks().size();i++) {
+            connectable.insert(connectable.end(),
+                               node->getTasks()[i]->getOutputSignals().begin(),
+                               node->getTasks()[i]->getOutputSignals().end());
+        }
         
 
-        if(ImGui::TreeNode("Pins")) {
+        if(ImGui::TreeNodeEx("Pins",ImGuiTreeNodeFlags_DefaultOpen)) {
             for(core::BaseConnectable * link : connectable) {
                 auto pin = NodeEditor::toGui(link);
 
@@ -402,18 +407,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ImGui::SetCursorPosY(pos_y);
     ImGui::Dummy(ImVec2(0,0));
 
-    ///OUTPUT
-    if (fw->show_signals()) {
-        for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-            core::BaseSignalOut * link = *it;
-            if (! is_hidden(link)) continue;
-
-            NodePinGui::SPtr data_link = NodeEditor::toGui(link);
-            if(!data_link) continue;
-            float calc = data_link->draw(fw,size.x);
-            sz_out = std::max(sz_out,calc);
-        }
-    }
 
     if (fw->show_data_links()) {
         for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
@@ -513,13 +506,7 @@ void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
     //     data_link->update_links();
     // }
 
-    for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-        core::BaseSignalOut * link = *it;
-        NodePinGui::SPtr data_link = NodeEditor::toGui(link);
-        if(!data_link) continue;
-        
-        data_link->get_links(links);
-    }
+
 
 
     for (auto it=node->getTasks().cbegin();it!=node->getTasks().cend();it++) {
