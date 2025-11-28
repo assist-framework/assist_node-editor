@@ -245,21 +245,11 @@ BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::
 std::set<BaseNodeGui *> BlockNodeGui::getChilds() {
     std::set<BaseNodeGui *> res;
 
-    for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-        auto gui = (*it);
-        if (gui==NULL) continue;
-
-        if (gui->getGroup()==getGroupId())
-            res.insert(gui.get());
-    }
-
-    const auto & nodes = core::Context::getRootContext()->getNodes();
+    const auto & nodes = m_node->getNodes();
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        auto gui = NodeEditor::toGui((*it).get());
+        auto gui = NodeEditor::toGui(it->second.get());
         if (gui==NULL) continue;
-        gui->fillGrouped(getGroupId(),res);
-            // getGroup()==getGroupId())
-            // res.insert(gui.get());
+        res.insert(gui);
     }
 
     // // return res;
@@ -278,18 +268,6 @@ std::set<BaseNodeGui *> BlockNodeGui::getChilds() {
     // }
 
     return res;
-}
-
-void BlockNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes) {
-    for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
-        BaseNodeGui* gui = (*it);
-
-        auto current_group = NodeEditor::getContext()->getGroup(gui);
-        if (current_group) current_group->ungroup(fw,gui);
-
-        gui->setGroup(getGroupId());
-    }
-    fit_size_to_childs(fw);
 }
 
 void BlockNodeGui::show_nodes(NodeView * fw) {

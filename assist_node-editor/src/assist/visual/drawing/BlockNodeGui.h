@@ -21,7 +21,6 @@ public:
     BlockNodeGui(core::BlockNode * node)
     : p_name(initParams(&p_name,std::string("group"),"name",""))
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
-    , m_group_id((size_t) this)
     , m_ID(this)
     , m_node(node)
     {}
@@ -92,17 +91,9 @@ public:
 
     BlockNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
 
-    size_t getGroupId() { return m_group_id; }
-
     void fit_size_to_childs(NodeView *fw);
 
     inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
-
-    void setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes);
-
-    bool hasChild(BaseNodeGui * gui) {
-        return gui->getGroup() == getGroupId();
-    }
 
     void ungroup(NodeView * fw, BaseNodeGui * gui) {
         gui->clearGroup();
@@ -113,10 +104,7 @@ public:
 
     std::set<BaseNodeGui *> getChilds();
 
-    void setId(size_t id) { m_group_id = id; }
-
 private:
-    size_t m_group_id;
     ed::NodeId m_ID;
     core::BlockNode * m_node;
 };
