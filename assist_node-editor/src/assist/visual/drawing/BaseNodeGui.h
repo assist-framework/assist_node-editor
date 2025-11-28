@@ -49,7 +49,6 @@ struct ContextParam {
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
-    friend class GroupNodeGui;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
@@ -197,7 +196,9 @@ public:
 
     size_t getGroup() { return p_group.getValue() ; }
 
-//    void setGroup(size_t g) { p_group.setValue(g); }
+    void setGroup(size_t g) { p_group.setValue(g); }
+
+    void clearGroup() { p_group.setValue(0); }
 
     virtual void fillGrouped(size_t g, std::set<BaseNodeGui *> & res) {
         if (getGroup() == g)

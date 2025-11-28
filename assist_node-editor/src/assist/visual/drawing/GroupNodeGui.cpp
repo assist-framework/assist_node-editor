@@ -287,7 +287,7 @@ void GroupNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & select
         auto current_group = NodeEditor::getContext()->getGroup(gui);
         if (current_group) current_group->ungroup(fw,gui);
 
-        gui->p_group.setValue(getGroupId());
+        gui->setGroup(getGroupId());
     }
     fit_size_to_childs(fw);
 }

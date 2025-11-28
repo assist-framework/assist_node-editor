@@ -2,30 +2,39 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/xml/XMLFactory.h>
+#include <assist/xml/BaseNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 
 namespace assist::xml {
 
-bool save(visual::GroupNodeGui * gui, TreeElement * c) {
-    save((visual::BaseNodeGui*)gui,c);
+namespace XML_GroupNodeGui {
 
-    size_t id = gui->getGroupId();
-    c->setAttribute("id",id);
+    bool save(visual::GroupNodeGui * gui, TreeElement * c) {
+        XML_BaseNodeGui::save(gui,c);
 
-    return true;
-}
+        size_t id = gui->getGroupId();
+        c->setAttribute("id",id);
 
-bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
-    size_t id=0;
-    parent->getAttribute("id",id);
-    gui->setId(id);
-    parent->delAttribute("id");
+        return true;
+    }
 
-    load((visual::BaseNodeGui*)gui,parent);
+    bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
+        size_t id=0;
+        parent->getAttribute("id",id);
+        gui->setId(id);
+        parent->delAttribute("id");
 
+        XML_BaseNodeGui::load(gui,parent);
 
+        return true;
+    }
 
-    return true;
+    static void initPlugin(void) __attribute__((constructor));
+    static void initPlugin(void) {
+        XMLLoadFactory::add<visual::GroupNodeGui>(&load);
+        XMLSaveFactory::add<visual::GroupNodeGui>(&save);
+    }
+
 }
 
 }

@@ -17,11 +17,15 @@ namespace assist::visual {
 class NodeView;
 
 class DataNodeGui : public BaseNodeGui {
-    friend class NodeGuiFactory;
-
 public:
 
     typedef std::shared_ptr<DataNodeGui> SPtr;
+
+    DataNodeGui(core::BaseDataNode * node)
+    : m_data(node)
+    , m_resize(this)
+    , m_show_widget(true)
+    {}
 
     virtual ~DataNodeGui() { }
 
@@ -96,11 +100,6 @@ private:
     bool m_show_widget;
     GroupNodePinGui m_external_pins;
 
-    DataNodeGui(core::BaseDataNode * node)
-    : m_data(node)
-    , m_resize(this)
-    , m_show_widget(true)
-    {}
 
     void showDataNodeInsights(core::BaseNode * node);
 

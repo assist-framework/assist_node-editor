@@ -16,7 +16,7 @@ void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     auto data = m_data;
     if (!data) return;
 
-    TreeViewFactory::draw(data);
+    TreeViewFactory::invoke(data);
 }
 
 
@@ -94,7 +94,7 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
                 res->setParam(param->getName(),param->getValueString());
         }
 
-        BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res.get());
+        BaseNodeGui * internalData = NodeGuiFactory::invoke(res.get());
         if (internalData) {
             internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
             internalData->resize(fw->getContextId(),getSize(fw->getContextId())[0],getSize(fw->getContextId())[1]);
@@ -164,7 +164,7 @@ void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
         mw->addPopupWidget([d]() {
             auto data = d;
             if (!data) return false;
-            visual::TabViewFactory::draw(data);
+            visual::TabViewFactory::invoke(data);
             return true;
         },m_data->getName());
     }

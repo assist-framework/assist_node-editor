@@ -1,0 +1,376 @@
+#include <assist/visual/drawing/BlockNodeGui.h>
+#include <assist/visual/NodeView.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+
+namespace assist::visual {
+
+
+
+void BlockNodeGui::drawTreeMenu(NodeView * ) {
+    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TreePop();
+    }
+}
+
+void BlockNodeGui::showInsight(std::chrono::system_clock::time_point & , void *& ) {
+
+}
+
+
+void BlockNodeGui::deleteNode() {
+
+}
+
+
+void BlockNodeGui::menuAction(NodeView * /*fw*/) {
+    // if (ImGui::BeginPopup("Node Menu")) {
+    //     ImGui::Text("%s",m_node.lock()->getName().c_str());
+    //     ImGui::Separator();
+
+    //     ActionMenuFactory::draw_as_tree(m_node);
+
+    //     ImGui::EndPopup();
+    // }
+}
+
+
+
+void BlockNodeGui::doubleClickAction(NodeView * /*fw*/) {
+// //    if (isExpanded()) group();
+// //    else expand();
+//     auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
+//     BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
+//     backend->getActiveWindow()->addPopupWidget(widget,getNode().lock()->getName());
+}
+
+void BlockNodeGui::resizeAction(NodeView * /*fw*/) {
+//    ImGuiIO& io = ImGui::GetIO();
+
+//    auto it=m_params.find(fw->getContextId());
+//    if (it == m_params.cend()) return;
+//    ContextParam & params = it->second;
+
+//    Vec2d & pos = params.position;
+//    Vec2d & size = params.size;
+//    ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+//    if (m_click_time!=io.MouseClickedTime[0]) {
+//        ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
+//        const int CLICK_THRESHOLD = 5;
+
+//        ed::NodeId resize_id(&m_resize);
+//        ImVec2 nodePos = ed::GetNodePosition(resize_id);
+//        ImVec2 nodeSize = ed::GetNodeSize(resize_id);
+
+//        m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
+//        m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
+//        m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
+//        m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
+//        m_click_time = io.MouseClickedTime[0];
+//    }
+
+//    if (m_resizing[0]) {
+//        size[0] = pos[0] - mouse_pos[0]  + size[0];
+//        pos = Vec2d(mouse_pos[0],pos[1]);
+//    }
+
+//    if (m_resizing[1]) {
+//        size[1] = pos[1] - mouse_pos[1] + size[1];
+//        pos = Vec2d(pos[0],mouse_pos[1]);
+//    }
+
+//    if (m_resizing[2]) {
+//        size[0] = mouse_pos[0] - pos[0];
+//    }
+
+//    if (m_resizing[3]) {
+//        size[1] = mouse_pos[1] - pos[1];
+//    }
+
+//    if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
+//    if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
+}
+
+void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
+    ContextParam & node_param = m_params[fw->getContextId()];
+    Vec2d g_pos = node_param.position;
+    Vec2d max_pos = node_param.position;
+
+    // node_param.size = m_header_size;
+
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+
+        auto pos = gui->getPosition(fw->getContextId());
+        auto sz = gui->getSize(fw->getContextId());
+
+        if (g_pos[0]>pos[0]-10) g_pos[0] = pos[0]-10;
+        if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
+        if (max_pos[0] < pos[0]+sz[0]+15) max_pos[0] = pos[0]+sz[0]+15;
+        if (max_pos[1] < pos[1]+sz[1]+15) max_pos[1] = pos[1]+sz[1]+15;
+    }
+
+    node_param.position = g_pos;
+    node_param.size = max_pos - g_pos;
+
+    if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
+    if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
+}
+
+void BlockNodeGui::translate(const std::string & cid,const Vec2d & t) {
+    auto & params = m_params[cid];
+    params.position += t;
+
+    auto model_grouped_nodes = getChilds();
+    for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->translate(cid,t);
+    }
+
+}
+
+void BlockNodeGui::dragAction(NodeView * fw) {
+    auto prev_pos = getPosition(fw->getContextId());
+    auto pos = ed::GetNodePosition(getId());
+
+    translate(fw->getContextId(), Vec2d(pos.x,pos.y) - prev_pos);
+}
+
+Vec4f BlockNodeGui::getColor(NodeView * fw) {
+    if (!getTag().empty()) {
+        auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto it = node_editor->getTagColors().find(getTag());
+        if (it!=node_editor->getTagColors().cend()) return it->second;
+    }
+
+    return fw->get_group_color();
+}
+
+void BlockNodeGui::draw(NodeView * fw) {
+//    m_childs.clear();
+//    const auto & nodes = core::Context::getRootContext()->getNodes();
+//    for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+//        auto n = NodeEditor::toGui(*it);
+//        if (n == NULL) continue;
+//        if (n->getGroup() == getGroupId()) {
+//            m_childs.insert(n.get());
+//        }
+//    }
+
+    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+
+    ed::BeginNode(getId());
+
+    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
+
+    ImVec2 posc = ImGui::GetCursorPos();
+
+
+    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
+    ImGui::SetCursorPos(posc);
+
+    m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
+    m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
+
+    if (! isExpanded()) {
+        ImGui::Spacing();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        drawPins(fw,node_param.size[0]);
+    } else {
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImVec2 p1 = p0 + ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-m_header_size[1]);
+
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            p0,p1,
+            ImColor(c[0],c[1],c[2],c[3]*0.5), ImGui::GetTextLineHeight() * 0.25f);
+
+
+        // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
+        // builder.m_IsGroup = true;
+        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+            fit_size_to_childs(fw);
+        }
+    }
+
+    ed::EndNode();
+
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    if (isExpanded()) {
+        show_nodes(fw);
+    }
+
+//
+//        m_minimum_size = m_header_size;
+}
+
+
+BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
+    if (! isInContext(cid)) return NULL;
+    if (getId() == id) return NULL;
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+
+    auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+    auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
+    auto g_sz = ImVec2(node_param.size[0],node_param.size[1]);
+
+    if (pos[0]<g_pos.x) return NULL;
+    if (pos[0]>g_pos.x+g_sz.x) return NULL;
+    if (pos[1]<g_pos.y) return NULL;
+    if (pos[1]>g_pos.y+g_sz.y) return NULL;
+
+    auto c = getChilds();
+    for (auto it=c.cbegin();it!=c.cend();it++) {
+        if (BlockNodeGui * g = dynamic_cast<BlockNodeGui*>(*it)) {
+            auto res = g->can_group(cid,id,fw);
+            if (res) return res;
+        }
+    }
+
+    return this;
+}
+
+
+std::set<BaseNodeGui *> BlockNodeGui::getChilds() {
+    std::set<BaseNodeGui *> res;
+
+    for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+        auto gui = (*it);
+        if (gui==NULL) continue;
+
+        if (gui->getGroup()==getGroupId())
+            res.insert(gui.get());
+    }
+
+    const auto & nodes = core::Context::getRootContext()->getNodes();
+    for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+        auto gui = NodeEditor::toGui((*it).get());
+        if (gui==NULL) continue;
+        gui->fillGrouped(getGroupId(),res);
+            // getGroup()==getGroupId())
+            // res.insert(gui.get());
+    }
+
+    // // return res;
+    // std::vector<ed::NodeId> nodes;
+    // nodes.resize(ed::GetNodeCount());
+    // unsigned n = ed::GetOrderedNodeIds(nodes.data(),nodes.size());
+
+    // std::cout << "N nodes = " << n << std::endl;
+    // for (unsigned i=0;i<nodes.size();i++) {
+    //     auto action = nodes[i].AsPointer<NodeActionGui>();
+    //     if (auto bgui = dynamic_cast<BaseNodeGui*>(action)) {
+    //         if (bgui->p_group.getValue() == getGroupId()) {
+    //             res.insert(bgui);
+    //         }
+    //     }
+    // }
+
+    return res;
+}
+
+void BlockNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes) {
+    for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
+        BaseNodeGui* gui = (*it);
+
+        auto current_group = NodeEditor::getContext()->getGroup(gui);
+        if (current_group) current_group->ungroup(fw,gui);
+
+        gui->setGroup(getGroupId());
+    }
+    fit_size_to_childs(fw);
+}
+
+void BlockNodeGui::show_nodes(NodeView * fw) {
+    ContextParam & node_param = m_params[fw->getContextId()];
+    auto model_grouped_nodes = getChilds();
+    auto z_group = ed::GetNodeZPosition(getId());
+
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+
+        if (!gui->hasParam(fw->getContextId())) {
+            //Automatic created nodes !
+            gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
+                                                      node_param.position[1]+m_header_size[1]+20));
+
+        }
+
+        if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
+            ed::SetNodeZPosition(gui->getId(),z_group+1);
+            gui->draw(fw);
+        }
+    }
+}
+
+void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->get_links(links);
+    }
+}
+
+float BlockNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
+    float res = 0.0;
+    auto childs = getChilds();
+    for (auto it=childs.begin();it!=childs.end();it++) {
+        auto gui = *it;
+
+        res = std::max(res,gui->drawGroupedPins(fw,sz_x));
+    }
+    return res;
+}
+
+void BlockNodeGui::drawPins(NodeView * fw, float sz) {
+    double childs_width = 0;
+    float py = ImGui::GetCursorPosY();
+    auto childs = getChilds();
+    for (auto it=childs.begin();it!=childs.end();it++) {
+        auto gui = *it;
+
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        childs_width = std::max(childs_width,(double) gui->drawGroupedPins(fw,sz));
+    }
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+    node_param.size[0] = std::max(m_header_size[0],childs_width);
+    node_param.size[1] = m_header_size[1] + ImGui::GetCursorPosY() - py;
+}
+
+float BlockNodeGui::drawHeader(float size) {
+    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+
+    double posx = ImGui::GetCursorPosX();
+    ImGui::PushID(&p_expanded);
+    if (isExpanded()) {
+        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
+    } else {
+        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
+    }
+    ImGui::PopID();
+
+    ImGui::SameLine();
+
+    ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
+    ImGui::TextUnformatted(p_name.getValue().c_str());
+
+    return name_size;
+}
+
+}

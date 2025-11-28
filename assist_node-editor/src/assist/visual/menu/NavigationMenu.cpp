@@ -8,7 +8,7 @@ NavigationMenu::NavigationMenu() {
     memset(m_filter,0,256);
 }
 
-bool NavigationMenu::match_filter(BaseNodeGui::SPtr node, const std::string & filter) {
+bool NavigationMenu::match_filter(BaseNodeGui * node, const std::string & filter) {
     if (filter.empty()) return true;
 
 
@@ -65,7 +65,7 @@ void NavigationMenu::draw(NodeView * view) {
     bool fit_to_new_selection = false;
 
     for (auto it = NodeEditor::getContext()->getGroups().cbegin(); it != NodeEditor::getContext()->getGroups().cend(); ++it) {
-        if (! match_filter((*it),filter)) continue;
+        if (! match_filter((*it).get(),filter)) continue;
         if (! (*it)->isInContext(view->getContextId())) continue;
 
         if (ImGui::Selectable((*it)->getName())) {

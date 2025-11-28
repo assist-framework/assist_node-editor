@@ -5,6 +5,7 @@
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/PinFactory.h>
+#include <assist/visual/NodeGuiFactory.h>
 
 namespace assist::visual {
 
@@ -17,13 +18,13 @@ public:
         return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
     }
 
-    static BaseNodeGui::SPtr toGui(core::BaseNode * n) {
+    static BaseNodeGui * toGui(core::BaseNode * n) {
         auto node = n;
         if (node == NULL) return NULL;
 
         BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
-        if (! nodegui) return NodeGuiFactory::getFactory()->create(node);
-        else return nodegui;
+        if (! nodegui) return NodeGuiFactory::invoke(node);
+        else return nodegui.get();
     }
 
     static NodePinGui::SPtr toGui(core::InternalDataOwner * n) {

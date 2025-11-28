@@ -38,8 +38,8 @@ private:
 //    void showGroup(NodeView * view, GroupNodeGui::SPtr node, const std::string & filter, bool & fit_to_new_selection);
 //    void showNode(NodeView * view, BaseNodeGui::SPtr node, const std::string & filter,bool & fit_to_new_selection);
 
-    bool match_filter(BaseNodeGui::SPtr node, const std::string & filter);
-    bool match_filter(BaseNodeGui::SPtr node, const std::string & filter,const std::set<core::BaseNode::SPtr> & childs);
+    bool match_filter(BaseNodeGui * node, const std::string & filter);
+    bool match_filter(BaseNodeGui * node, const std::string & filter,const std::set<core::BaseNode::SPtr> & childs);
 };
 
 }

@@ -10,12 +10,14 @@
 namespace assist::visual {
 
 class NodeTaskGui : public BaseNodeGui {
-    friend class NodeGuiFactory;
-
 public:
 
     typedef std::shared_ptr<NodeTaskGui> SPtr;
     typedef std::weak_ptr<NodeTaskGui> WPtr;
+
+    NodeTaskGui(core::TaskNode * node)
+    : m_node(node)
+    , m_resize(this) {}
 
     // virtual ~NodeTaskGui() { }
 
@@ -152,12 +154,6 @@ private:
     std::set<core::BaseConnectable*> m_export;
 
 protected:
-    NodeTaskGui(core::TaskNode * node)
-    : m_node(node)
-    , m_resize(this) {
-        auto task = node;
-        if (! task) return;
-    }
 
     void showTaskNodeInsights(core::TaskNode * task);
 

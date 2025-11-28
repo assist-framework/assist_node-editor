@@ -36,7 +36,7 @@ PyObject * get_gui(PyObject */*self*/, PyObject * args) {
         return AssistPython::returnError("Node gui is not yet created ! cannot return object");
     }
 
-    return AssistPython::makePyPtr(gui.get());
+    return AssistPython::makePyPtr(gui);
 }
 
 static PyModuleDef * getModule() {

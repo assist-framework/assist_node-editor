@@ -9,8 +9,6 @@
 namespace assist::visual {
 
 class GroupNodeGui : public BaseNodeGui {
-    friend class NodeGuiFactory;
-
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
@@ -101,11 +99,11 @@ public:
     void setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes);
 
     bool hasChild(BaseNodeGui * gui) {
-        return gui->p_group.getValue() == getGroupId();
+        return gui->getGroup() == getGroupId();
     }
 
     void ungroup(NodeView * fw, BaseNodeGui * gui) {
-        gui->p_group.setValue(0);
+        gui->clearGroup();
         fit_size_to_childs(fw);
     }
 

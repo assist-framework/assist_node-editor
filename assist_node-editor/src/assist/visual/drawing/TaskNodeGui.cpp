@@ -12,7 +12,7 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
     auto node = getTask();
     if (!node) return;
 
-    TreeViewFactory::draw(node);
+    TreeViewFactory::invoke(node);
 //    if (ImGui::BeginPopup("Node Menu")) {
 //        ImGui::Text("%s",node->getName());
 //        ImGui::Separator();
@@ -179,7 +179,7 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
         }
     }
 
-    BaseNodeGui::SPtr internalData = NodeGuiFactory::create(res.get());
+    BaseNodeGui * internalData = NodeGuiFactory::invoke(res.get());
     if (internalData) {
         internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
     }
@@ -309,7 +309,7 @@ void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
     if (mw) {
         mw->addPopupWidget([this]() {
             if (!core::Context::getRootContext()->getNode(m_node)) return false;
-            else visual::TabViewFactory::draw(m_node);
+            else visual::TabViewFactory::invoke(m_node);
             return true;
         },m_node->getName());
     }

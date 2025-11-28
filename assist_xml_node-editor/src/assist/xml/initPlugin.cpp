@@ -8,12 +8,5 @@
 
 namespace assist::xml {
 
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
-    XMLFactory::add<visual::BaseNodeGui>(&save,&load);
-    XMLFactory::add<visual::NodeEditor>(&save,&load);
-    XMLFactory::add<visual::GroupNodeGui>(&save,&load);
-
-}
 
 }

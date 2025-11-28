@@ -24,7 +24,7 @@ void ContextSelection::preDraw(NodeView * view) {
 
     const auto & nodes = core::Context::getRootContext()->getNodes();
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        BaseNodeGui::SPtr gui = NodeEditor::toGui((*it).get());
+        BaseNodeGui * gui = NodeEditor::toGui((*it).get());
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }

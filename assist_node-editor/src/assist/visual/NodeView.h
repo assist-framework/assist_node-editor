@@ -375,7 +375,7 @@ public:
                 if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
                     core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                     if (node) {
-                        auto gui = NodeGuiFactory::create(node.get());
+                        auto gui = NodeGuiFactory::invoke(node.get());
                         if (gui) {
                             gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
@@ -383,9 +383,8 @@ public:
                         node->init();
 
                         //Shouldn't we try to draw tasks as well ?
-                        BaseNodeGui::SPtr nodegui = NodeGuiFactory::getFactory()->create(node.get());
+                        BaseNodeGui * nodegui = NodeGuiFactory::invoke(node.get());
                         if (nodegui) {
-                            node->internalData().set<BaseNodeGui>(nodegui);
                             nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                         }
                     }
@@ -454,7 +453,7 @@ public:
     inline void showWidgets(int tabs_y) {
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui::SPtr gui = NodeEditor::toGui((*it).get());
+            BaseNodeGui * gui = NodeEditor::toGui((*it).get());
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -695,7 +694,7 @@ public:
     Vec4f & get_group_color() { return m_group_color; }
     float & get_resizePadding() { return m_resizePadding; }
 
-    inline GroupNodeGui * getGroupingGroup() { return m_grouping_group;}
+    inline BaseNodeGui * getGroupingGroup() { return m_grouping_group;}
 
     void draw_insight() {
         if (ed::GetHoveredPin()) {

@@ -11,7 +11,7 @@ namespace XML_NodeView {
     bool load(visual::NodeView * v, TreeElement * parent) {
         for (auto it=parent->attributes().cbegin();it!=parent->attributes().cend();it++) {
             if (auto p = v->getParam(it->first)) {
-                xml::XMLFactory::load(p,parent);
+                xml::XMLLoadFactory::invoke(p,parent);
             } else {
                 std::cerr << "NodeView has no attribute " << it->first << ". cannot load attribute in node " << v->getName() << std::endl;
             }
@@ -25,7 +25,7 @@ namespace XML_NodeView {
             v->d_viewLocation.setValue(v->getClipRect());
 
         for (auto itd=v->getParams().cbegin();itd!=v->getParams().cend();itd++) {
-            xml::XMLFactory::save(*itd,c);
+            xml::XMLSaveFactory::invoke(*itd,c);
         }
 
         return true;
@@ -33,8 +33,8 @@ namespace XML_NodeView {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        XMLFactory::add(&save,&load);
-
+        XMLLoadFactory::add<visual::NodeView>(&load);
+        XMLSaveFactory::add<visual::NodeView>(&save);
     }
 
 }

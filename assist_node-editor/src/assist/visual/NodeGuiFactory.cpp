@@ -6,51 +6,65 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/drawing/BlockNodeGui.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
+#include <assist/core/model/nodes/BlockNode.h>
 
 namespace assist::visual {
 
-BaseNodeGui::SPtr NodeGuiFactory::create(core::BaseNode * d) {
-    auto node = d;
-    if (!node) return NULL;
+    static BaseNodeGui * create_node(core::BaseNode * node) {
+        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui.get();
 
-    BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-    if (gui) return gui;
-
-    for (unsigned i=0;i<getFactory()->m_creators.size();i++) {
-        if (getFactory()->m_creators[i]->canCreate(node)) {
-            auto new_gui = getFactory()->m_creators[i]->create(node);
-            if (new_gui) node->internalData().set<BaseNodeGui>(new_gui);
-            return new_gui;
-        }
+        BaseNodeGui::SPtr res(new GeneralNodeGui(node));
+        node->internalData().set<BaseNodeGui>(res);
+        return res.get();
     }
 
-    if (! gui) {
-        if (auto n = dynamic_cast<core::BaseDataNode*>(node)) {
-            gui = DataNodeGui::SPtr(new DataNodeGui(n));
-            if (gui) node->internalData().set<BaseNodeGui>(gui);
-            return gui;
-        } else if (auto n = dynamic_cast<core::TaskNode*>(node)) {
-            gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
-            if (gui) node->internalData().set<BaseNodeGui>(gui);
-            return gui;
-            //     } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
-            //         gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
-            //         if (gui) node->internalData().set<BaseNodeGui>(gui);
-        } else if (auto n = dynamic_cast<core::TaskNode*>(node)) {
-            gui = NodeTaskGui::SPtr(new NodeTaskGui(n));
-            if (gui) node->internalData().set<BaseNodeGui>(gui);
-            return gui;
-            //     } else if (core::GroupNode::SPtr g = std::dynamic_pointer_cast<core::GroupNode>(node)) {
-            //         gui = GroupNodeGui::SPtr(new GroupNodeGui(g));
-            //         if (gui) node->internalData().set<BaseNodeGui>(gui);
-        }
+    static BaseNodeGui * create_data_node(core::BaseDataNode * node) {
+        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui.get();
+
+        BaseNodeGui::SPtr res(new DataNodeGui(node));
+        node->internalData().set<BaseNodeGui>(res);
+        return res.get();
     }
 
-    return NULL;
-}
+    static BaseNodeGui * create_task_node(core::TaskNode * node) {
+        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui.get();
 
-int simpleGui = NodeGuiFactory::RegisterClass()
-.add<core::SimpleTaskNode,NodeTaskGui>();
+        BaseNodeGui::SPtr res(new NodeTaskGui(node));
+        node->internalData().set<BaseNodeGui>(res);
+        return res.get();
+    }
 
+    static BaseNodeGui * create_simple_task_node(core::SimpleTaskNode * node) {
+        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui.get();
+
+        BaseNodeGui::SPtr res(new NodeTaskGui(node));
+        node->internalData().set<BaseNodeGui>(res);
+        return res.get();
+    }
+
+    static BaseNodeGui * create_block_node(core::BlockNode * node) {
+        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+        if (gui) return gui.get();
+
+        BaseNodeGui::SPtr res(new BlockNodeGui(node));
+        node->internalData().set<BaseNodeGui>(res);
+        return res.get();
+    }
+
+    static void initPlugin(void) __attribute__((constructor));
+    static void initPlugin(void) {
+        NodeGuiFactory::add<core::BaseNode>(&create_node);
+        NodeGuiFactory::add<core::BaseDataNode>(&create_data_node);
+        NodeGuiFactory::add<core::TaskNode>(&create_task_node);
+        NodeGuiFactory::add<core::SimpleTaskNode>(&create_simple_task_node);
+        NodeGuiFactory::add<core::BlockNode>(&create_block_node);
+
+    }
 }
