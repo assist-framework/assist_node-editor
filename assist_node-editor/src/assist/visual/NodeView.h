@@ -89,6 +89,8 @@ public:
         m_task_color = Vec4f(0.15,0.15,0.15, 0.9);
         m_data_color = Vec4f(0.4, 0.08, 0.08, 0.9);
         m_group_color = Vec4f(0.18, 0.4, 0.08, 0.9);
+        m_block_color = Vec4f(0.1, 0.0, 0.3, 0.9);
+
         m_resizePadding = 4.0f;
 
         m_reset_view_later = 5;
@@ -692,6 +694,8 @@ public:
     Vec4f & get_task_color() { return m_task_color; }
     Vec4f & get_data_color() { return m_data_color; }
     Vec4f & get_group_color() { return m_group_color; }
+    Vec4f & get_block_color() { return m_block_color; }
+
     float & get_resizePadding() { return m_resizePadding; }
 
     inline BaseNodeGui * getGroupingGroup() { return m_grouping_group;}
@@ -727,6 +731,7 @@ private:
     Vec4f m_task_color;
     Vec4f m_data_color;
     Vec4f m_group_color;
+    Vec4f m_block_color;
 
     float m_resizePadding;
 

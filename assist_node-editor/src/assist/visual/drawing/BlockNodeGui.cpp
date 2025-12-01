@@ -112,7 +112,7 @@ void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
     }
 
     node_param.position = g_pos;
-    node_param.size = max_pos - g_pos;
+    if (isExpanded()) node_param.size = max_pos - g_pos;
 
     if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
     if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
@@ -144,7 +144,7 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
         if (it!=node_editor->getTagColors().cend()) return it->second;
     }
 
-    return fw->get_group_color();
+    return fw->get_block_color();
 }
 
 void BlockNodeGui::draw(NodeView * fw) {
@@ -158,9 +158,9 @@ void BlockNodeGui::draw(NodeView * fw) {
 //        }
 //    }
 
-    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
+    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 0, 1.0, 0.9) : getColor(fw);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],0));
+    // ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
 
     ContextParam & node_param = m_params[fw->getContextId()];
 
@@ -170,12 +170,17 @@ void BlockNodeGui::draw(NodeView * fw) {
 
     ImVec2 posc = ImGui::GetCursorPos();
 
-
     ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
     ImGui::SetCursorPos(posc);
 
     m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
+
+    ImGui::Spacing();
+    ImGui::GetWindowDrawList()->AddRectFilled(
+            ImGui::GetCursorScreenPos(),
+            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
     if (! isExpanded()) {
         ImGui::Spacing();
@@ -186,32 +191,24 @@ void BlockNodeGui::draw(NodeView * fw) {
 
         drawPins(fw,node_param.size[0]);
     } else {
-        ImVec2 p0 = ImGui::GetCursorScreenPos();
-        ImVec2 p1 = p0 + ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-m_header_size[1]);
-
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            p0,p1,
-            ImColor(c[0],c[1],c[2],c[3]*0.5), ImGui::GetTextLineHeight() * 0.25f);
-
-
-        // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
-        // builder.m_IsGroup = true;
-        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-            fit_size_to_childs(fw);
-        }
+        ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-m_header_size[1]));
     }
 
+    ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
+    ImVec2 p1 = p0 + ImVec2(node_param.size[0],node_param.size[1]);
+    ImGui::GetWindowDrawList()->AddRectFilled(
+        p0,p1,
+        ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
+
+    fit_size_to_childs(fw);
     ed::EndNode();
 
-    ImGui::PopStyleVar();
+    // ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     if (isExpanded()) {
         show_nodes(fw);
     }
-
-//
-//        m_minimum_size = m_header_size;
 }
 
 
@@ -314,16 +311,16 @@ float BlockNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
 void BlockNodeGui::drawPins(NodeView * fw, float sz) {
     double childs_width = 0;
     float py = ImGui::GetCursorPosY();
-    auto childs = getChilds();
-    for (auto it=childs.begin();it!=childs.end();it++) {
-        auto gui = *it;
+
+    for (auto it=m_node->getExposedConnectable().cbegin();it!=m_node->getExposedConnectable().cend();it++) {
+        auto gui = NodeEditor::toGui(*it);
 
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
                 ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-        childs_width = std::max(childs_width,(double) gui->drawGroupedPins(fw,sz));
+        childs_width = std::max(childs_width,(double) gui->draw(fw,sz));
     }
 
     ContextParam & node_param = m_params[fw->getContextId()];
@@ -332,7 +329,9 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
 }
 
 float BlockNodeGui::drawHeader(float size) {
-    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+    double name_size = ImGui::CalcTextSize(m_node->getName()).x;
+    std::string taskType = m_node->getClassName();
+    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
     double posx = ImGui::GetCursorPosX();
     ImGui::PushID(&p_expanded);
@@ -346,9 +345,12 @@ float BlockNodeGui::drawHeader(float size) {
     ImGui::SameLine();
 
     ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
-    ImGui::TextUnformatted(p_name.getValue().c_str());
+    ImGui::TextUnformatted(m_node->getName());
 
-    return name_size;
+    ImGui::SetCursorPosX(posx + (size - class_template_size) * 0.5);
+    ImGui::TextUnformatted(taskType.c_str());
+
+    return std::max(name_size,class_template_size);
 }
 
 }

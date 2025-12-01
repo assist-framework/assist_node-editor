@@ -1,5 +1,6 @@
 #pragma once
 
+#include <assist/visual/drawing/ResizeAreaGui.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
@@ -15,13 +16,12 @@ public:
     typedef std::shared_ptr<BlockNodeGui> SPtr;
     typedef std::weak_ptr<BlockNodeGui> WPtr;
 
-    Params<std::string> p_name;
     Params<bool> p_expanded;
 
     BlockNodeGui(core::BlockNode * node)
-    : p_name(initParams(&p_name,std::string("group"),"name",""))
-    , p_expanded(initParams(&p_expanded,false,"expanded",""))
+    : p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_ID(this)
+    , m_group_area(this)
     , m_node(node)
     {}
 
@@ -53,7 +53,7 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
 
-    const char * getName() override { return p_name.getValue().c_str(); }
+    const char * getName() override { return m_node->getName(); }
 
     void deleteNode() override;
 
@@ -106,6 +106,7 @@ public:
 
 private:
     ed::NodeId m_ID;
+    GoupAreaGui<BlockNodeGui> m_group_area;
     core::BlockNode * m_node;
 };
 
