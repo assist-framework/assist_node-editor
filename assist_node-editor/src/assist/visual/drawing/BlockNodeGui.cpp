@@ -312,8 +312,9 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
     double childs_width = 0;
     float py = ImGui::GetCursorPosY();
 
-    for (auto it=m_node->getExposedConnectable().cbegin();it!=m_node->getExposedConnectable().cend();it++) {
+    for (auto it=m_node->getInput().cbegin();it!=m_node->getInput().cend();it++) {
         auto gui = NodeEditor::toGui(*it);
+        if (!gui) continue;
 
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
