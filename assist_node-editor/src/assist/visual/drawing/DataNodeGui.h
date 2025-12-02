@@ -98,8 +98,6 @@ private:
     core::BaseDataNode * m_data;
     ResizeAreaGui<DataNodeGui> m_resize;
     bool m_show_widget;
-    GroupNodePinGui m_external_pins;
-
 
     void showDataNodeInsights(core::BaseNode * node);
 

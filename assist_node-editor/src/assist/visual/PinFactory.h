@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assist/visual/drawing/Links.h"
 #include <assist/core/model/Base.h>
 #include <assist/core/factory/TreeFactory.h>
 #include <assist/core/model/InternalData.h>

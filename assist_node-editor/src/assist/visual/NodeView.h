@@ -479,14 +479,13 @@ public:
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui((*it).get());
+            
             if (gui==NULL) continue;
+            if (! gui->isInContext(getContextId())) continue;
 
             cached_gui.push_back(gui);
-
-            if (! gui->isInContext(getContextId())) continue;
-            if (gui->getGroup()) continue;
-
             gui->get_links(m_links);
+
 #ifdef DEBUG_SIZE
             auto p = gui->getPosition(getContextId());
             auto s = gui->getSize(getContextId());
@@ -502,6 +501,7 @@ public:
 
         // Then draw nodes
         for(BaseNodeGui* gui : cached_gui) {
+            if (gui->getGroup()) continue;
             gui->draw(this);
         }
 

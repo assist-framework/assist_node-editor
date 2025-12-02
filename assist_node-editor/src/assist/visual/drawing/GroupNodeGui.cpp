@@ -1,10 +1,17 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
 namespace assist::visual {
 
-
+GroupNodeGui::GroupNodeGui()
+    : p_name(initParams(&p_name,std::string("group"),"name",""))
+    , p_expanded(initParams(&p_expanded,false,"expanded",""))
+    , m_group_id((size_t) this)
+    , m_ID(this)
+    , m_pin(new GroupNodePinGui())
+{}
 
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
     if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -337,17 +344,18 @@ float GroupNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
 void GroupNodeGui::drawPins(NodeView * fw, float sz) {    
     double childs_width = 0;
     float py = ImGui::GetCursorPosY();
-    auto childs = getChilds();
-    for (auto it=childs.begin();it!=childs.end();it++) {
-        auto gui = *it;
+    // auto childs = getChilds();
+    // for (auto it=childs.begin();it!=childs.end();it++) {
+    //     auto gui = *it;
 
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    //     ImGui::GetWindowDrawList()->AddRectFilled(
+    //             ImGui::GetCursorScreenPos(),
+    //             ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
+    //             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-        childs_width = std::max(childs_width,(double) gui->drawGroupedPins(fw,sz));
-    }
+    //     childs_width = std::max(childs_width,(double) gui->drawGroupedPins(fw,sz));
+    // }
+    m_pin->draw(fw, "", sz);
 
     ContextParam & node_param = m_params[fw->getContextId()];
     node_param.size[0] = std::max(m_header_size[0],childs_width);

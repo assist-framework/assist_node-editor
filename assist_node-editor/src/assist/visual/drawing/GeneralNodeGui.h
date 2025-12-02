@@ -83,7 +83,7 @@ public:
 private:
     core::BaseNode * m_node;
     ResizeAreaGui<GeneralNodeGui> m_resize;
-    GroupNodePinGui m_external_pins;
+    
     std::set<core::BaseConnectable*> m_export;
 
 protected:

@@ -150,7 +150,7 @@ public:
 private:
     core::TaskNode * m_node;
     ResizeAreaGui<NodeTaskGui> m_resize;
-    GroupNodePinGui m_external_pins;
+    
     std::set<core::BaseConnectable*> m_export;
 
 protected:

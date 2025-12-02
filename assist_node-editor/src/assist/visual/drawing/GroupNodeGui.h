@@ -8,6 +8,8 @@
 
 namespace assist::visual {
 
+class GroupNodePinGui;
+
 class GroupNodeGui : public BaseNodeGui {
 public:
 
@@ -17,12 +19,7 @@ public:
     Params<std::string> p_name;
     Params<bool> p_expanded;
 
-    GroupNodeGui()
-    : p_name(initParams(&p_name,std::string("group"),"name",""))
-    , p_expanded(initParams(&p_expanded,false,"expanded",""))
-    , m_group_id((size_t) this)
-    , m_ID(this)
-    {}
+    GroupNodeGui();
 
     virtual ~GroupNodeGui() { }
 
@@ -116,6 +113,9 @@ public:
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
+
+    // pointer to avoid include cycle
+    GroupNodePinGui* m_pin;
 };
 
 }
