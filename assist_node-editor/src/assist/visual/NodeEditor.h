@@ -33,7 +33,7 @@ public:
 
         NodePinGui::SPtr pin = n->internalData().get<NodePinGui>();
         if(!pin) {
-            pin = PinFactory::create(n);
+            pin = PinFactory::invoke(n);
             if(!pin) { // not registered in factory
                 return nullptr;
             }

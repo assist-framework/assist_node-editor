@@ -8,25 +8,25 @@
 
 namespace assist::visual {
 
-BaseDataNodePin::SPtr PinFactory::create(core::InternalDataOwner * d) {
-    for (auto const& constructor : *getFactory()) {
-        bool res_cast = core::helper::AbiCast::abi_dynamic_cast(d, typeid(core::InternalDataOwner), *constructor.first);
-        if (res_cast) return constructor.second(d);
-    }
-
-    return nullptr;    
+template<typename Model_t, typename Pin_t>
+static auto create(bool is_visible = true) {
+    return [is_visible](Model_t* o) -> NodePinGui::SPtr {
+        NodePinGui::SPtr ret = NodePinGui::SPtr(new Pin_t(o));
+        ret->visibility = is_visible;
+        return ret;
+    };
 }
 
-static int pinfactory = PinFactory::Register()
-    .add<core::BaseDataNode, DataNodePin>()
-    .add<core::BaseDataLinkIn, DataLinkInPin>()
-    .add<core::BaseDataLinkOut, DataLinkOutPin>()
-    .add<core::BaseDataLinkInOut, DataLinkInOutPin>()
-    .add<core::BaseDataOut, DataOutPin>()
-    .add<core::BaseSignalOut, SignalOutPin>()
-    .add<core::BaseLocalTask, DataTaskPinGui>()
-    .add<core::BaseDataListInput, DataListInputPin>()
-    ;
-
+static void initPlugin(void) __attribute__((constructor));
+static void initPlugin(void) {
+    PinFactory::add<core::BaseDataNode>(create<core::BaseDataNode, DataNodePin>());
+    PinFactory::add<core::BaseDataLinkIn>(create<core::BaseDataLinkIn, DataLinkInPin>());
+    PinFactory::add<core::BaseDataLinkOut>(create<core::BaseDataLinkOut, DataLinkOutPin>());
+    PinFactory::add<core::BaseDataLinkInOut>(create<core::BaseDataLinkInOut, DataLinkInOutPin>());
+    PinFactory::add<core::BaseDataOut>(create<core::BaseDataOut, DataOutPin>());
+    PinFactory::add<core::BaseSignalOut>(create<core::BaseSignalOut, SignalOutPin>());
+    PinFactory::add<core::BaseLocalTask>(create<core::BaseLocalTask, DataTaskPinGui>());
+    PinFactory::add<core::BaseDataListInput>(create<core::BaseDataListInput, DataListInputPin>());
+}
 
 }
