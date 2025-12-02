@@ -485,14 +485,6 @@ public:
     void get_links(std::vector<LinkGui*> & links) override {
         for(SignalInPin* socket : m_signal_pins)
             socket->get_links(links);
-
-//        for (auto it=node->getOutputSignals().cbegin();it!=node->getOutputSignals().cend();it++) {
-//            core::BaseSignalOut * link = *it;
-//            NodePinGui::SPtr data_link = NodeEditor::toGui(link);
-//            if(!data_link) continue;
-
-//            data_link->get_links(links);
-//        }
     }
 
     std::vector<SocketSignal_In*> getInSocket() { 

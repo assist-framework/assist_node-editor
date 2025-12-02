@@ -12,18 +12,13 @@ LinkGui::LinkGui(BaseSocket * in,BaseSocket * out)
     : m_linkID(this)
     , m_pinIn(in)
     , m_pinOut(out)
-{
-    m_pinIn->get_pin()->visibility.lock();
-    m_pinOut->get_pin()->visibility.lock();
-}
+{}
 
 void LinkGui::disconnect() {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
     m_pinIn->disconnect(m_pinOut);
-    m_pinIn->get_pin()->visibility.unlock();
     m_pinOut->disconnect(m_pinIn);
-    m_pinOut->get_pin()->visibility.unlock();
 }
 
 void LinkGui::draw_link(NodeView * fw) {

@@ -466,18 +466,26 @@ public:
     }
 
     inline void showNodes() {
-        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        // Reset links and pin visibility state
+        for(LinkGui* link : m_links) {
+            link->getInputSocket()->get_pin()->is_forced_visible = false;
+            link->getOutputSocket()->get_pin()->is_forced_visible = false;
+        }
         m_links.clear();
 
+        std::vector<BaseNodeGui*> cached_gui;
+
+        // Gather connected links
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui((*it).get());
             if (gui==NULL) continue;
 
+            cached_gui.push_back(gui);
+
             if (! gui->isInContext(getContextId())) continue;
             if (gui->getGroup()) continue;
 
-            gui->draw(this);
             gui->get_links(m_links);
 #ifdef DEBUG_SIZE
             auto p = gui->getPosition(getContextId());
@@ -486,7 +494,18 @@ public:
 #endif
         }
 
-        //Then we draw nodes. Here we only draw pins that are in contextex and grouped
+        // Update visibility flags
+        for(LinkGui* link : m_links) {
+            link->getInputSocket()->get_pin()->is_forced_visible = true;
+            link->getOutputSocket()->get_pin()->is_forced_visible = true;
+        }
+
+        // Then draw nodes
+        for(BaseNodeGui* gui : cached_gui) {
+            gui->draw(this);
+        }
+
+        //Then draw groups
         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
             auto gui = (*it);
             if (gui==NULL) continue;
