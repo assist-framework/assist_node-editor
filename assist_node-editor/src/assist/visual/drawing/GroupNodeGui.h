@@ -21,7 +21,7 @@ public:
 
     GroupNodeGui();
 
-    virtual ~GroupNodeGui() { }
+    virtual ~GroupNodeGui();
 
     void draw(NodeView * fw) override;
 
@@ -104,18 +104,21 @@ public:
         fit_size_to_childs(fw);
     }
 
-    float drawGroupedPins(NodeView * fw, double sz_x) override;
+    void update_pins(std::vector<LinkGui*> const& links);
 
     std::set<BaseNodeGui *> getChilds();
 
     void setId(size_t id) { m_group_id = id; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) const override;
+
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
 
-    // pointer to avoid include cycle
-    GroupNodePinGui* m_pin;
+    // vector of pointer to avoid include cycle
+    std::vector<GroupNodePinGui*> m_pin_in;
+    std::vector<GroupNodePinGui*> m_pin_out;
 };
 
 }

@@ -513,6 +513,8 @@ public:
             if (! gui->isInContext(getContextId())) continue;
             if (gui->getGroup()) continue;
 
+            gui->update_pins(m_links);
+            gui->get_links(m_links);
             gui->draw(this);
 #ifdef DEBUG_SIZE
             auto p = gui->getPosition(getContextId());

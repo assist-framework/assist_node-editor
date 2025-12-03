@@ -507,88 +507,32 @@ private:
     mutable bool m_hovered;
 };
 
+
 class GroupNodePinGui : public virtual NodePinGui {
 public:
-    GroupNodePinGui()
-    : m_pin_in(this)
-    , m_pin_out(this) {}
+    GroupNodePinGui(BaseSocket * underlying_socket)
+    : m_socket(this, underlying_socket) {}
 
-    float draw(NodeView * fw,const char * name,unsigned sz) {
-        if (empty()) return 0.0;
-
-        auto posc = ImGui::GetCursorPos();
-
-        float name_size = ImGui::CalcTextSize(name).x;
-        ImGui::SetCursorPosX(posc.x + (sz - name_size) * 0.5);
-        ImGui::SetCursorPosY(posc.y + 5);
-        ImGui::Text("%s",name);
-
-        //fake visible pins
-        float sz_in = 0.0;
-        if (!m_pin_in.empty()) {
-            sz_in = m_pin_in.draw_child_pins(fw,posc.x,posc.y,sz);
-        }
-        float py_in = ImGui::GetCursorPosY();
-
-        float sz_out = 0.0;
-        if (!m_pin_out.empty()) {
-            sz_out = m_pin_out.draw_child_pins(fw,posc.x,posc.y,sz);
-        }
-        float py_out = ImGui::GetCursorPosY();
-
-        ImGui::SetCursorPosY(std::max(py_in,py_out));
-        ImGui::Dummy(ImVec2(0,0));
-
-        return std::max(sz_in+sz_out,name_size+60);
+    float draw(NodeView * fw,unsigned sz) {
+        const int s_PinIconSize = 24;
+        m_socket.draw(fw);
+        return s_PinIconSize;
     }
-
-    // GuiPinData * getPinDataIn() override { return &m_pin_in; }
-
-    // GuiPinData * getPinDataOut() override { return &m_pin_out; }
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
 
-    void clear_pins() {
-        m_pin_in.clear_pins();
-        m_pin_out.clear_pins();
-    }
-
-    void addPinInput(NodePinGui* p) {
-        // m_pin_in.addPinInput
-
-
-
-                // void addPinInput(NodePinGui* p) {
-                //     m_pin_in.insert(p);
-                // }
-
-                // void addPinOut(NodePinGui*p) {
-                //     m_pin_out.insert(p);
-                // }
-
-    }
-
-    void addPinOut(NodePinGui*p) {
-
-    }
-
-    bool empty() const {
-        return m_pin_in.empty() && m_pin_out.empty();
-    }
-
     void get_links(std::vector<LinkGui*> & links) override {
-        m_pin_in.get_links(links);
-        m_pin_out.get_links(links);
+        m_socket.get_links(links);
     }
 
-    SocketGroup_In * getInSocket() { return &m_pin_in; }
-    SocketGroup_Out * getOutSocket() { return &m_pin_out; }
+    SocketGroup * getSocket() {
+        return &m_socket;
+    }
 
 private:
-    SocketGroup_In m_pin_in;
-    SocketGroup_Out m_pin_out;
+    SocketGroup m_socket;
 
     //use draw with name
     float do_draw(NodeView * ,unsigned ) const override { return 0.0; }

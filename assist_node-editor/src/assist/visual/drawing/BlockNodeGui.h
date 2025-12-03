@@ -100,9 +100,11 @@ public:
         fit_size_to_childs(fw);
     }
 
-    float drawGroupedPins(NodeView * fw, double sz_x) override;
-
     std::set<BaseNodeGui *> getChilds();
+
+    void gather_sockets(std::vector<BaseSocket*> & /* sockets */) const override {
+        // TODO : To update when blockpin will be added
+    }
 
 private:
     ed::NodeId m_ID;

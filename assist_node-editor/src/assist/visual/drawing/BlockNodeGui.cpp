@@ -297,16 +297,6 @@ void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
     }
 }
 
-float BlockNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
-    float res = 0.0;
-    auto childs = getChilds();
-    for (auto it=childs.begin();it!=childs.end();it++) {
-        auto gui = *it;
-
-        res = std::max(res,gui->drawGroupedPins(fw,sz_x));
-    }
-    return res;
-}
 
 void BlockNodeGui::drawPins(NodeView * fw, float sz) {
     double childs_width = 0;

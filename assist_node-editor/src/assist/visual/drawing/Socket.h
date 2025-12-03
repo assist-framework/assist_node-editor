@@ -590,94 +590,28 @@ private:
     core::BaseDataListInput * m_owner;
 };
 
-class SocketGroup_In : public BaseSocket {
+
+class SocketGroup : public BaseSocket {
 public:
-    SocketGroup_In(NodePinGui * pin)
+    SocketGroup(NodePinGui * pin, BaseSocket * underlying_socket)
     : BaseSocket(pin)
-    , m_hide_all(true) {}
+    , m_pin(underlying_socket)
+    {}
 
     const char * getName() override { return "in"; }
 
     const std::type_info& getTypeInfo() const override { return typeid(this); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
-
-        const int s_PinIconSize = 24;
-        ImColor color(255,0,255,255);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, m_hide_all, color, ImColor(32, 32, 32, 255));
-
-        ed::EndPin();
+    void draw(NodeView * fw) const override {
+        m_pin->draw(fw);
     }
 
-    float draw_child_pins(NodeView * fw,float x,float y,float /*sz*/) {
-        ImGui::SetCursorPosX(x);
-        ImGui::SetCursorPosY(y);
-        draw(fw);
+    void menuAction(NodeView * ) override {}
 
-        if (m_hide_all) {
-            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                ImGui::SetCursorPosX(x+10);
-                ImGui::SetCursorPosY(y+12);
-                ed::BeginPin((*it)->getId(), ed::PinKind::Input);
-                ImGui::Dummy(ImVec2(1,1));
-                ed::EndPin();
-            }
-            ImGui::SetCursorPosY(y);
-            ImGui::Dummy(ImVec2(0,24));
-            return 0.0;
-        } else {
-            float sz_in=0;
-            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                float name_size = ImGui::CalcTextSize((*it)->getName()).x;
-
-                ImGui::SetCursorPosX(x);
-                (*it)->draw(fw);
-                ImGui::SameLine();
-                ImGui::Text("%s",(*it)->getName());
-
-                sz_in=std::max(sz_in,name_size+40);
-            }
-            return sz_in;
-        }
-    }
-
-    virtual void menuAction(NodeView * ) override {
-        if (ImGui::BeginPopup("Pin Menu")) {
-            if (m_hide_all) {
-                if (ImGui::Button("Hide")) {
-                    m_hide_all = false;
-                    ImGui::CloseCurrentPopup();
-                }
-            } else {
-                if (ImGui::Button("Show")) {
-                    m_hide_all = true;
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-
-            ImGui::EndPopup();
-        }
-    }
-
-    void clear_pins() {
-        m_pins.clear();
-    }
-
-    void insert(BaseSocket* p) {
-        m_pins.insert(p);
-    }
-
-    bool empty() const {
-        return m_pins.empty();
-    }
-
+    // TODO : Can be either Input or Output
     SocketType type() override { return INPUT; }
 
-    void doubleClickAction(NodeView * ) override {
-        m_hide_all = !m_hide_all;
-    }
+    void doubleClickAction(NodeView * ) override {}
 
     bool canConnect(BaseSocket * p) override;
 
@@ -688,129 +622,15 @@ public:
     void update_links() override;
 
     unsigned getNbEvent() override {
-        unsigned i=0;
-        for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-            i+=(*it)->getNbEvent();
-        }
-        return i;
+        return m_pin->getNbEvent();
     }
 
-    void print_insight(std::stringstream &msg) override {
+    BaseSocket* get_underlying_socket() { return m_pin; }
 
-    }
+    void print_insight(std::stringstream & /*msg*/) override {}
 
 private:
-    std::set<BaseSocket*> m_pins;
-    bool m_hide_all;
-};
-
-class SocketGroup_Out : public BaseSocket {
-public:
-    SocketGroup_Out(NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_hide_all(true) {}
-
-    const char * getName() override { return "out"; }
-
-    const std::type_info& getTypeInfo() const override { return typeid(this); }
-
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::RoundSquare;
-
-        const int s_PinIconSize = 24;
-        ImColor color(255,0,255,VALID_ALPHA);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, m_hide_all, color, ImColor(32, 32, 32, 255));
-
-        ed::EndPin();
-
-    }
-
-    float draw_child_pins(NodeView * fw,float x,float y,float sz) {
-        ImGui::SetCursorPosX(x + sz - 40);
-        ImGui::SetCursorPosY(y);
-        draw(fw);
-
-        if (m_hide_all) {
-            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                ImGui::SetCursorPosX(x + sz - 30);
-                ImGui::SetCursorPosY(y+12);
-                ed::BeginPin((*it)->getId(), ed::PinKind::Output);
-                ImGui::Dummy(ImVec2(1,1));
-                ed::EndPin();
-            }
-            ImGui::SetCursorPosY(y);
-            ImGui::Dummy(ImVec2(0,24));
-            return 0.0;
-        } else {
-            float sz_out=0;
-            for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-                float name_size = ImGui::CalcTextSize((*it)->getName()).x;
-
-                ImGui::SetCursorPosX(x + sz - name_size - 40);
-                ImGui::Text("%s",(*it)->getName());
-                ImGui::SameLine();
-                (*it)->draw(fw);
-                sz_out=std::max(sz_out,name_size+40);
-            }
-            return sz_out;
-        }
-    }
-
-    virtual void menuAction(NodeView * ) override {
-        if (ImGui::BeginPopup("Pin Menu")) {
-
-            if (m_hide_all) {
-                if (ImGui::Button("Hide")) m_hide_all = false;
-            } else {
-                if (ImGui::Button("Show")) m_hide_all = true;
-            }
-
-            ImGui::EndPopup();
-        }
-    }
-
-    void clear_pins() {
-        m_pins.clear();
-    }
-
-    void insert(BaseSocket* p) {
-        m_pins.insert(p);
-    }
-
-    bool empty() const {
-        return m_pins.empty();
-    }
-
-    SocketType type() override { return OUTPUT; }
-
-    void doubleClickAction(NodeView * ) override {
-        m_hide_all = !m_hide_all;
-    }
-
-    bool canConnect(BaseSocket * p) override;
-
-    void connect(BaseSocket * p) override;
-
-    void disconnect(BaseSocket * p) override;
-
-    void update_links() override;
-
-    unsigned getNbEvent() override {
-        unsigned i=0;
-        for (auto it=m_pins.cbegin();it!=m_pins.cend();it++) {
-            i+=(*it)->getNbEvent();
-        }
-        return i;
-    }
-
-    void print_insight(std::stringstream &msg) override {
-
-    }
-
-private:
-    std::set<BaseSocket*> m_pins;
-    bool m_hide_all;
+    BaseSocket* m_pin;
 };
 
 }

@@ -55,30 +55,13 @@ public:
 
     void renderWidget(int , NodeView * ) override;
 
-    float drawGroupedPins(NodeView * fw, double sz_x) override {
-#ifdef NOINPUT
-        auto connectable_node = m_node;
-        if (!connectable_node) return 0.0;
-
-        m_external_pins.clear_pins();
-        for (auto c = connectable_node->getConnectableIterator();! c->end();c->next()) {
-            auto gui_pin = c->get()->internalData().get<NodePinGui>();
-            if (! gui_pin) continue;
-
-            if (gui_pin->getInputLinks().size()) m_external_pins.addPinInput(gui_pin.get());
-            if (gui_pin->getOutputLinks().size()) m_external_pins.addPinOut(gui_pin.get());
-        }
-
-        return m_external_pins.draw(fw,connectable_node->getName(),sz_x);
-#endif
-        return 0;
-    }
-
     void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
 
     void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
 
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
+
+    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) const override {}
 
 private:
     core::BaseNode * m_node;

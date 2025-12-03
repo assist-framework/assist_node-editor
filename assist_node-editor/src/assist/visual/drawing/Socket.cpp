@@ -239,15 +239,18 @@ void SocketList::update_links() {
     }
 }
 
-bool SocketGroup_In::canConnect(BaseSocket * p) { return false; }
-void SocketGroup_In::connect(BaseSocket * p) {}
-void SocketGroup_In::disconnect(BaseSocket * p) {}
-void SocketGroup_In::update_links() {}
-
-bool SocketGroup_Out::canConnect(BaseSocket * p) { return false; }
-void SocketGroup_Out::connect(BaseSocket * p) {}
-void SocketGroup_Out::disconnect(BaseSocket * p) {}
-void SocketGroup_Out::update_links() {}
+bool SocketGroup::canConnect(BaseSocket * p) {
+    return m_pin->canConnect(p);
+}
+void SocketGroup::connect(BaseSocket * p) {
+    m_pin->connect(p);
+}
+void SocketGroup::disconnect(BaseSocket * p) {
+    m_pin->disconnect(p);
+}
+void SocketGroup::update_links() {
+    m_pin->update_links();
+}
 
 }
 

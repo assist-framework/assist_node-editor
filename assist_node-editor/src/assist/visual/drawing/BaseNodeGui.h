@@ -17,6 +17,7 @@ namespace assist::visual {
 class NodeView;
 class LinkGui;
 class NodePinGui;
+class BaseSocket;
 
 class NodeActionGui {
 public:
@@ -62,8 +63,6 @@ public:
     }
 
     virtual float drawHeader(float size) = 0;
-
-    virtual float drawGroupedPins(NodeView * fw, double sz_x) = 0;
 
     virtual void draw(NodeView * fw) = 0;
 
@@ -204,6 +203,8 @@ public:
         if (getGroup() == g)
             res.insert(this);
     }
+
+    virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
 
 protected:
     Params<size_t> p_group;

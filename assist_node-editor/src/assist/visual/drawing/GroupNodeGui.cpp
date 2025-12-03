@@ -3,6 +3,11 @@
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
+#include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/drawing/BlockNodeGui.h>
+#include <assist/visual/drawing/TaskNodeGui.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
+
 namespace assist::visual {
 
 GroupNodeGui::GroupNodeGui()
@@ -10,8 +15,14 @@ GroupNodeGui::GroupNodeGui()
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_group_id((size_t) this)
     , m_ID(this)
-    , m_pin(new GroupNodePinGui())
 {}
+
+GroupNodeGui::~GroupNodeGui() {
+    for(GroupNodePinGui* pin : m_pin_in)
+        delete pin;
+    for(GroupNodePinGui* pin : m_pin_out)
+        delete pin;
+}
 
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
     if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -192,8 +203,6 @@ void GroupNodeGui::draw(NodeView * fw) {
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         drawPins(fw,node_param.size[0]);
-    } else {
-
     }
 
     ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
@@ -291,7 +300,7 @@ std::set<BaseNodeGui *> GroupNodeGui::getChilds() {
 void GroupNodeGui::setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes) {
     for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
         BaseNodeGui* gui = (*it);
-
+        
         auto current_group = NodeEditor::getContext()->getGroup(gui);
         if (current_group) current_group->ungroup(fw,gui);
 
@@ -324,41 +333,89 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 
 void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto model_grouped_nodes = getChilds();
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = *it;
-        gui->get_links(links);
+
+    if(isExpanded()) {
+        for (BaseNodeGui* gui : model_grouped_nodes)
+            gui->get_links(links);
+    } else {
+        for(GroupNodePinGui * pin : m_pin_in)
+            pin->get_links(links);
+        for(GroupNodePinGui * pin : m_pin_out)
+            pin->get_links(links);
     }
 }
 
-float GroupNodeGui::drawGroupedPins(NodeView * fw, double sz_x) {
-    float res = 0.0;
-    auto childs = getChilds();
-    for (auto it=childs.begin();it!=childs.end();it++) {
-        auto gui = *it;
+void GroupNodeGui::update_pins(std::vector<LinkGui*> const& links) {
+    for(auto* pin : m_pin_in)
+        delete pin;
+    m_pin_in.clear();
+    for(auto* pin : m_pin_out)
+        delete pin;
+    m_pin_out.clear();
 
-        res = std::max(res,gui->drawGroupedPins(fw,sz_x));
+    std::vector<BaseSocket*> children_sockets;
+
+    for(BaseNodeGui* gui : getChilds())
+        gui->gather_sockets(children_sockets);
+
+    // Gather all external links (link between a children's pin and a non-children's pin)
+    for(LinkGui* link : links) {
+        auto it_in = std::find(children_sockets.begin(), children_sockets.end(), link->getInputSocket());
+        auto it_out = std::find(children_sockets.begin(), children_sockets.end(), link->getOutputSocket());
+
+        if(it_in == children_sockets.end()) {
+            if(it_out != children_sockets.end())
+                m_pin_out.push_back(new GroupNodePinGui(link->getOutputSocket()));
+        } else {
+            if(it_out == children_sockets.end())
+                m_pin_in.push_back(new GroupNodePinGui(link->getInputSocket()));
+        }
     }
-    return res;
 }
 
 void GroupNodeGui::drawPins(NodeView * fw, float sz) {    
-    double childs_width = 0;
-    float py = ImGui::GetCursorPosY();
-    // auto childs = getChilds();
-    // for (auto it=childs.begin();it!=childs.end();it++) {
-    //     auto gui = *it;
-
-    //     ImGui::GetWindowDrawList()->AddRectFilled(
-    //             ImGui::GetCursorScreenPos(),
-    //             ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
-    //             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
-    //     childs_width = std::max(childs_width,(double) gui->drawGroupedPins(fw,sz));
-    // }
-    m_pin->draw(fw, "", sz);
-
     ContextParam & node_param = m_params[fw->getContextId()];
-    node_param.size[0] = std::max(m_header_size[0],childs_width);
+
+    float py = ImGui::GetCursorPosY();
+    ImGui::Dummy(ImVec2(0,0));
+
+    const int s_PinIconSize = 24;
+
+    float sz_in = 0;
+    for(GroupNodePinGui * pin : m_pin_in) {
+        const char* name = pin->getSocket()->get_underlying_socket()->getName();
+
+        pin->draw(fw, sz);
+        ImGui::SameLine(0);
+
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(name).y)/2);
+        ImGui::Text("%s", name);
+
+        sz_in = std::max(sz_in, s_PinIconSize + ImGui::CalcTextSize(name).x);
+    }
+
+    ImGui::SetCursorPosY(py);
+    ImGui::Dummy(ImVec2(0,0));
+
+    float sz_out = 0;
+    for(GroupNodePinGui * pin : m_pin_out) {
+        const char* name = pin->getSocket()->get_underlying_socket()->getName();
+
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(name).y)/2);
+
+        float px = ImGui::GetCursorPosX();
+        float width = s_PinIconSize + ImGui::CalcTextSize(name).x;
+        ImGui::SetCursorPosX(px + node_param.size[0] - width);
+        ImGui::Text("%s", name);
+        ImGui::SameLine(0);
+        pin->draw(fw, sz);
+
+        sz_out = std::max(sz_out, width);
+    }
+
+    node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out + 30);
     node_param.size[1] = m_header_size[1] + ImGui::GetCursorPosY() - py;
 }
 
@@ -380,6 +437,13 @@ float GroupNodeGui::drawHeader(float size) {
     ImGui::TextUnformatted(p_name.getValue().c_str());
 
     return name_size;
+}
+
+void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & sockets) const {
+    for(GroupNodePinGui * pin : m_pin_in)
+        sockets.push_back(pin->getSocket());
+    for(GroupNodePinGui * pin : m_pin_out)
+        sockets.push_back(pin->getSocket());
 }
 
 }

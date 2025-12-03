@@ -122,30 +122,59 @@ public:
 
     core::TaskNode * getTask() { return m_node; }
 
-    float drawGroupedPins(NodeView * fw, double sz_x) override {
-#ifdef NOINPUT
-        auto connectable_node = m_node;
-        if (!connectable_node) return 0.0;
-
-        m_external_pins.clear_pins();
-        for (auto c = connectable_node->getConnectableIterator();! c->end();c->next()) {
-            auto gui_pin = c->get()->internalData().get<NodePinGui>();
-            if (! gui_pin) continue;
-
-            if (gui_pin->getInputLinks().size()) m_external_pins.addPinInput(gui_pin.get());
-            if (gui_pin->getOutputLinks().size()) m_external_pins.addPinOut(gui_pin.get());
-        }
-
-        return m_external_pins.draw(fw,connectable_node->getName(),sz_x);
-#endif
-        return 0;
-    }
-
     void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
 
     void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
 
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
+        NodePinGui::SPtr pin = NodeEditor::toGui((core::InternalDataOwner*)m_node);
+        auto * task_pin = dynamic_cast<DataTaskPinGui*>(pin.get());
+        if(task_pin) // should always occur
+            for(SocketSignal_In* socket : task_pin->getInSocket())
+                sockets.push_back(socket);
+
+        for(auto* o : m_node->getDataListInputs()) {
+            auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+            auto * p = dynamic_cast<DataListInputPin*>(pin.get());
+            if(!p) continue; // should never occur
+            sockets.push_back(p->getInSocket());
+        }
+        for(auto* o : m_node->getDataOuts()) {
+            auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+            auto * p = dynamic_cast<DataOutPin*>(pin.get());
+            if(!p) continue; // should never occur
+            sockets.push_back(p->getOutSocket());
+        }
+        for(auto* o : m_node->getInOutputLinks()) {
+            auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+            auto * p = dynamic_cast<DataLinkInOutPin*>(pin.get());
+            if(!p) continue; // should never occur
+            sockets.push_back(p->getInSocket());
+            sockets.push_back(p->getOutSocket());
+        }
+        for(auto* o : m_node->getInputLinks()) {
+            auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+            auto * p = dynamic_cast<DataLinkInPin*>(pin.get());
+            if(!p) continue; // should never occur
+            sockets.push_back(p->getInSocket());
+        }
+        for(auto* o : m_node->getOutputLinks()) {
+            auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+            auto * p = dynamic_cast<DataLinkOutPin*>(pin.get());
+            if(!p) continue; // should never occur
+            sockets.push_back(p->getOutSocket());
+        }
+        for(auto* tasks : m_node->getTasks()) {
+            for(auto* o :tasks->getOutputSignals()) {
+                auto pin = NodeEditor::toGui((core::InternalDataOwner*)o);
+                auto * p = dynamic_cast<SignalOutPin*>(pin.get());
+                if(!p) continue; // should never occur
+                sockets.push_back(p->getOutSocket());
+            }
+        }
+    }
 
 private:
     core::TaskNode * m_node;

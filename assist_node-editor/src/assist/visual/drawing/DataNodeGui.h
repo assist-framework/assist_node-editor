@@ -65,24 +65,6 @@ public:
 
     core::BaseDataNode * getDataNode() { return m_data; }
 
-    float drawGroupedPins(NodeView * fw, double sz_x) override {
-#ifdef NOINPUT
-        auto connectable = m_data;
-        if (!connectable) return  0.0;
-
-        auto data_link = connectable->internalData().get<NodePinGui>();
-        if (! data_link) return 0.0;
-
-        m_external_pins.clear_pins();
-
-        if (data_link->getInputLinks().size()) m_external_pins.addPinInput(data_link.get());
-        if (data_link->getOutputLinks().size()) m_external_pins.addPinOut(data_link.get());
-
-        return m_external_pins.draw(fw,connectable->getName(),sz_x);
-#endif
-        return 0.0;
-    }
-
     void renderWidget(int tabs_y,NodeView * fw) override;
 
     core::BaseDataNode * getData() { return m_data; }
@@ -92,6 +74,15 @@ public:
         if (n == NULL) return false;
 
         return n->isLocalValid();
+    }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
+        NodePinGui::SPtr pin = NodeEditor::toGui((core::InternalDataOwner*)m_data);
+        auto * data_pin = dynamic_cast<DataNodePin*>(pin.get());
+        if(!data_pin) return; // should never occur
+        
+        sockets.push_back(data_pin->getInSocket());
+        sockets.push_back(data_pin->getOutSocket());
     }
 
 private:
