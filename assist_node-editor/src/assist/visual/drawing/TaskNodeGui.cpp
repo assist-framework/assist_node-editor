@@ -353,6 +353,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     float sz_task = 0;
 
     double py = ImGui::GetCursorPosY();
+    ImGui::Dummy(ImVec2(0,0));
 
     ///INOUT
     if (fw->show_data_links()) {
@@ -362,24 +363,14 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
             NodePinGui::SPtr data_link = NodeEditor::toGui(link);
             if(!data_link) continue;
-            float calc = data_link->draw(fw,size.x);
-            sz_inout = std::max(sz_inout,calc);
+            
+            sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
         }
     }
 
     ///INPUT
     double pos_y = ImGui::GetCursorPosY();
     ImGui::Dummy(ImVec2(0,0));
-    // if (fw->show_signals()) {
-    //     for (auto it = node->getInputSignals().cbegin(); it != node->getInputSignals().cend(); it++) {
-    //         core::BaseSignalIn * link = *it;
-    //         if (! is_hidden(link)) continue;
-
-    //         NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, SignalInputPin>(link);
-    //         float calc = data_link->draw(fw, size.x);
-    //         sz_in = std::max(sz_in, calc);
-    //     }
-    // }
 
     if (fw->show_data_links()) {
         for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
@@ -389,8 +380,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             // NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link);
             NodePinGui::SPtr data_link = NodeEditor::toGui(link);
             if(!data_link) continue;
-            float calc = data_link->draw(fw, size.x);
-            sz_in = std::max(sz_in, calc);
+            
+            sz_in = std::max(sz_in, data_link->draw(fw, size.x));
         }
 
         for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
@@ -399,8 +390,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
             NodePinGui::SPtr data_link = NodeEditor::toGui(link);
             if(!data_link) continue;
-            float calc = data_link->draw(fw,size.x);
-            sz_in = std::max(sz_in,calc);
+
+            sz_in = std::max(sz_in,data_link->draw(fw,size.x));
         }
     }
     double pos_y_in = ImGui::GetCursorPosY();
@@ -415,8 +406,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
             NodePinGui::SPtr data_link = NodeEditor::toGui(link);
             if(!data_link) continue;
-            float calc = data_link->draw(fw,size.x);
-            sz_out = std::max(sz_out,calc);
+
+            sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
 
         for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
@@ -425,8 +416,8 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
             NodePinGui::SPtr data_link = NodeEditor::toGui(link);
             if(!data_link) continue;
-            float calc = data_link->draw(fw,size.x);
-            sz_out = std::max(sz_out,calc);
+
+            sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
     }
 
@@ -444,12 +435,12 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             
             NodePinGui::SPtr task_link = NodeEditor::toGui(task);
             if(!task_link) continue;
-            float calc = task_link->draw(fw,size.x);
-            sz_task = std::max(sz_task,calc);
+
+            sz_task = std::max(sz_task, task_link->draw(fw,size.x));
         }
     }
 
-    double sizeX = std::max(sz_in + sz_out, sz_inout) + 100;
+    double sizeX = std::max(std::max(sz_in + sz_out + 100, sz_inout), sz_task);
     double sizeY = ImGui::GetCursorPosY() - py;
 
     m_header_size[0] = std::max(m_header_size[0],sizeX);

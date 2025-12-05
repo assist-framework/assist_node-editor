@@ -122,9 +122,8 @@ public:
         float calc = ImGui::CalcTextSize(owner->getName()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
-        const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
@@ -164,28 +163,34 @@ public:
         if(!owner) return 0.0;
 
         float posX = ImGui::GetCursorPosX();
+        float posY = ImGui::GetCursorPosY();
+        auto name_size = ImGui::CalcTextSize(owner->getName());
 
         // bool isConnected = owner->hasInput();
 
         // if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
         // else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
         // else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
+
+        
         m_pin_in.draw(fw);
 
         ImGui::SameLine(0);
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
+        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
+        ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
 
-        ImGui::SetCursorPosX(posX + (size - calc) * 0.5);
         ImGui::Text("%s",owner->getName());
 
-
         ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posX + size - 25);
+        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
+        ImGui::SetCursorPosY(posY);
+
         // if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
         // else m_pin_out.draw(fw,true,VALID_ALPHA);
+
         m_pin_out.draw(fw);
 
-        return calc;
+        return name_size.x + PIN_ICON_SIZE;
     }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -228,9 +233,9 @@ public:
         m_pin_in.draw(fw);
 
         ImGui::SameLine(0);
-        const int s_PinIconSize = 24;
+        
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
 
@@ -269,9 +274,8 @@ public:
         float calc = ImGui::CalcTextSize(owner->getName()).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
-        const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
@@ -311,9 +315,8 @@ public:
         float calc = ImGui::CalcTextSize(owner->getName()).x + PIN_RIGHT_SHIFT;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc);
 
-        const int s_PinIconSize = 24;
         float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
         ImGui::SameLine(0);
@@ -321,7 +324,7 @@ public:
 
         m_pin_out.draw(fw);
 
-        return calc;
+        return calc + PIN_ICON_SIZE;
     }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -356,10 +359,8 @@ public:
        m_pin_in.draw(fw);
        ImGui::SameLine(0);
 
-
-       const int s_PinIconSize = 24;
        float initY = ImGui::GetCursorPosY() ;
-       ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(owner->getName()).y)/2);
+       ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
        ImGui::Text("%s",owner->getName());
 //		ImGui::SetCursorPosY(initY);
@@ -390,9 +391,16 @@ public:
     {}
 
     float do_draw(NodeView * fw,unsigned /*size*/) const override {
+        auto name_size = ImGui::CalcTextSize(m_pin_in.getOwner()->getName());
+
         m_pin_in.draw(fw);
 
-        return 0;
+        ImGui::SameLine();
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - name_size.y)/2);
+
+        ImGui::Text("%s", m_pin_in.getOwner()->getName());
+
+        return PIN_ICON_SIZE + name_size.x;
     }
 
     const std::type_info & getTypeInfo() const override { 
@@ -458,13 +466,15 @@ public:
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
 
+        float width_in = 0;
+        float width_out = 0;
         if (fw->show_signals()) {
 
             auto py = ImGui::GetCursorPosY();
             ImGui::Dummy(ImVec2(0,0));
 
             for(SignalInPin* pin : m_signal_pins)
-                pin->draw(fw, size);
+                width_in = std::max(width_in, pin->draw(fw, size));
 
             ImGui::SetCursorPosY(py);
             ImGui::Dummy(ImVec2(0,0));
@@ -473,11 +483,11 @@ public:
 
                 NodePinGui::SPtr data_link = NodeEditor::toGui(link);
                 if(!data_link) continue;
-                data_link->draw(fw,size);
+                width_out = std::max(width_out, data_link->draw(fw,size));
             }
         }
 
-        return name_size + 30;
+        return std::max((float)name_size, width_in + width_out) + 30;
     }
 
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
@@ -513,12 +523,6 @@ public:
     GroupNodePinGui(BaseSocket * underlying_socket)
     : m_socket(this, underlying_socket) {}
 
-    float draw(NodeView * fw,unsigned ) {
-        const int s_PinIconSize = 24;
-        m_socket.draw(fw);
-        return s_PinIconSize;
-    }
-
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
@@ -535,7 +539,10 @@ private:
     SocketGroup m_socket;
 
     //use draw with name
-    float do_draw(NodeView * ,unsigned ) const override { return 0.0; }
+    float do_draw(NodeView * fw,unsigned ) const override {
+        m_socket.draw(fw);
+        return PIN_ICON_SIZE;
+    }
 
 };
 

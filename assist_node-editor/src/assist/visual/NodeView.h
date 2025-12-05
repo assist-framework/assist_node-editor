@@ -459,7 +459,8 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            if (gui->getGroup()) continue;
+            auto* group = NodeEditor::getContext()->getGroup(gui);
+            if(group && ! group->isExpanded()) continue;
 
             gui->renderWidget(tabs_y,this);
         }

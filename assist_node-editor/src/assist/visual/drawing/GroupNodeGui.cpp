@@ -364,8 +364,9 @@ void GroupNodeGui::update_pins(std::vector<LinkGui*> const& links) {
         auto it_out = std::find(children_sockets.begin(), children_sockets.end(), link->getOutputSocket());
 
         if(it_in == children_sockets.end()) {
-            if(it_out != children_sockets.end())
+            if(it_out != children_sockets.end()) {
                 m_pin_out.push_back(new GroupNodePinGui(link->getOutputSocket()));
+            }
         } else {
             if(it_out == children_sockets.end())
                 m_pin_in.push_back(new GroupNodePinGui(link->getInputSocket()));
@@ -376,10 +377,8 @@ void GroupNodeGui::update_pins(std::vector<LinkGui*> const& links) {
 void GroupNodeGui::drawPins(NodeView * fw, float sz) {    
     ContextParam & node_param = m_params[fw->getContextId()];
 
-    float py = ImGui::GetCursorPosY();
+    float initY = ImGui::GetCursorPosY();
     ImGui::Dummy(ImVec2(0,0));
-
-    const int s_PinIconSize = 24;
 
     float sz_in = 0;
     for(GroupNodePinGui * pin : m_pin_in) {
@@ -388,35 +387,36 @@ void GroupNodeGui::drawPins(NodeView * fw, float sz) {
         pin->draw(fw, sz);
         ImGui::SameLine(0);
 
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(name).y)/2);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
         ImGui::Text("%s", name);
 
-        sz_in = std::max(sz_in, s_PinIconSize + ImGui::CalcTextSize(name).x);
+        sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30);
     }
 
-    ImGui::SetCursorPosY(py);
+    float py = ImGui::GetCursorPosY() - initY;
+    ImGui::SetCursorPosY(initY);
     ImGui::Dummy(ImVec2(0,0));
 
     float sz_out = 0;
     for(GroupNodePinGui * pin : m_pin_out) {
         const char* name = pin->getSocket()->get_underlying_socket()->getName();
 
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (s_PinIconSize - ImGui::CalcTextSize(name).y)/2);
-
         float px = ImGui::GetCursorPosX();
-        float width = s_PinIconSize + ImGui::CalcTextSize(name).x;
+        float py = ImGui::GetCursorPosY();
+        float width = PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30;
+
         ImGui::SetCursorPosX(px + node_param.size[0] - width);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
         ImGui::Text("%s", name);
         ImGui::SameLine(0);
+        ImGui::SetCursorPosY(py);
         pin->draw(fw, sz);
 
         sz_out = std::max(sz_out, width);
     }
 
-    node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out + 30);
-    node_param.size[1] = m_header_size[1] + ImGui::GetCursorPosY() - py;
+    node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out);
+    node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
 }
 
 float GroupNodeGui::drawHeader(float size) {

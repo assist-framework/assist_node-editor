@@ -11,6 +11,7 @@
 #include <assist/visual/Utils.h>
 
 #define PIN_RIGHT_SHIFT 32
+#define PIN_ICON_SIZE 24
 
 namespace assist::visual {
 
@@ -170,9 +171,8 @@ public:
 
         bool fill = getOwner()->getLinked() != NULL;
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
@@ -229,9 +229,8 @@ public:
 
         bool fill = m_owner->isValid();
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
@@ -319,9 +318,8 @@ public:
         } else if(auto obj = dynamic_cast<core::BaseDataLinkInOut*>(m_owner))
             if (connected && obj->getLinked()->isValid()) alpha = VALID_ALPHA;
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
@@ -377,9 +375,8 @@ public:
         
         if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, connected, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
@@ -434,14 +431,10 @@ public:
         int alpha = VALID_ALPHA;
         // if (!m_owner->isValid()) alpha = INVALID_ALPHA;
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(m_owner->typeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
-
-        ImGui::SameLine();
-        ImGui::Text("%s",m_owner->getName());
     }
 
     SocketType type() override { return INPUT; }
@@ -474,7 +467,7 @@ public:
 
     void update_links() override;
     
-    core::TaskInput_OnBaseSignal * getOwner() { return m_owner; }
+    core::TaskInput_OnBaseSignal * getOwner() const { return m_owner; }
 
 protected:
     core::TaskInput_OnBaseSignal * m_owner;
@@ -486,7 +479,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return "";/* TODO m_owner->getName();*/ }
+    const char * getName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
@@ -498,9 +491,8 @@ public:
         int alpha = 255;
         bool fill = true;
 
-        const int s_PinIconSize = 24;
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, fill, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
@@ -554,10 +546,10 @@ public:
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;
 
         const double alpha = 255;
-        const int s_PinIconSize = 24;
+        
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
 
-        ax::Widgets::Icon(ImVec2(s_PinIconSize, s_PinIconSize), iconType, true, color, ImColor(32, 32, 32, alpha));
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
 
         ed::EndPin();
     }
