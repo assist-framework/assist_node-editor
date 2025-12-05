@@ -513,7 +513,7 @@ public:
     GroupNodePinGui(BaseSocket * underlying_socket)
     : m_socket(this, underlying_socket) {}
 
-    float draw(NodeView * fw,unsigned sz) {
+    float draw(NodeView * fw,unsigned ) {
         const int s_PinIconSize = 24;
         m_socket.draw(fw);
         return s_PinIconSize;
