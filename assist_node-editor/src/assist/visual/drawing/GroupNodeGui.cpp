@@ -365,11 +365,26 @@ void GroupNodeGui::update_pins(std::vector<LinkGui*> const& links) {
 
         if(it_in == children_sockets.end()) {
             if(it_out != children_sockets.end()) {
-                m_pin_out.push_back(new GroupNodePinGui(link->getOutputSocket()));
+                // add a pin for this socket, only if no pin has already been created
+                // it happens when multiple connexion are made on an exposed socket
+                if(!std::any_of(m_pin_in.begin(), m_pin_in.end(), [&link](GroupNodePinGui* pin){
+                    if(pin->getSocket() == link->getOutputSocket())
+                        return true;
+                    return false;
+                }))
+                    m_pin_out.push_back(new GroupNodePinGui(link->getOutputSocket()));
             }
         } else {
-            if(it_out == children_sockets.end())
-                m_pin_in.push_back(new GroupNodePinGui(link->getInputSocket()));
+            if(it_out == children_sockets.end()) {
+                // add a pin for this socket, only if no pin has already been created
+                // it happens when multiple connexion are made on an exposed socket
+                if(!std::any_of(m_pin_in.begin(), m_pin_in.end(), [&link](GroupNodePinGui* pin){
+                    if(pin->getSocket() == link->getInputSocket())
+                        return true;
+                    return false;
+                }))
+                    m_pin_in.push_back(new GroupNodePinGui(link->getInputSocket()));
+            }
         }
     }
 }
