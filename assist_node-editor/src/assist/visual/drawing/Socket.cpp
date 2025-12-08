@@ -8,7 +8,6 @@
 #include "assist/core/model/tasks/TaskInputs.h"
 #include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
-#include "SocketHelper.h"
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
@@ -17,6 +16,50 @@
 #include <imgui_node_editor_internal.h>
 
 namespace assist::visual {
+
+static void updateLinkFrom(BaseSocket* source, NodePinGui::SPtr pin_src) {
+    auto pin = std::dynamic_pointer_cast<OutputPin>(pin_src);
+    if(!pin) return; // shouldn't happen
+    
+    auto * socket = pin->getOutSocket();
+    if(!socket) return;
+    std::vector<LinkGui::SPtr> & links = source->get_raw_links();
+
+    if (links.empty()) {
+        links.push_back(LinkGui::SPtr(new LinkGui(source,socket)));
+    } else if (links.size() == 1) {
+        LinkGui * link = links[0].get();
+        if (link->getInputSocket() != source || link->getOutputSocket() != socket) {
+            links.clear();
+            links.push_back(LinkGui::SPtr(new LinkGui(source,socket)));
+        }
+    } else {
+        links.clear();
+        links.push_back(LinkGui::SPtr(new LinkGui(source, socket)));
+    }
+}
+
+static void updateLinkTo(BaseSocket* source, NodePinGui::SPtr pin_dst) {
+    auto pin = std::dynamic_pointer_cast<InputPin>(pin_dst);
+    if(!pin) return; // shouldn't happen
+
+    auto * socket = pin->getInSocket();
+    if(!socket) return;
+    std::vector<LinkGui::SPtr> & links = source->get_raw_links();
+
+    if (links.empty()) {
+        links.push_back(LinkGui::SPtr(new LinkGui(socket, source)));
+    } else if (links.size() == 1) {
+        LinkGui * link = links[0].get();
+        if (link->getOutputSocket() != source || link->getInputSocket() != socket) {
+            links.clear();
+            links.push_back(LinkGui::SPtr(new LinkGui(socket, source)));
+        }
+    } else {
+        links.clear();
+        links.push_back(LinkGui::SPtr(new LinkGui(socket, source)));
+    }
+}
 
 bool SocketData_In::canConnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
@@ -34,7 +77,7 @@ void SocketData_In::disconnect(BaseSocket * p) {
 void SocketData_In::update_links() {
     auto pin = NodeEditor::toGui(m_owner->getLinked());
     if(pin)
-        helper::updateLinkFrom<BaseDataNodePin>(this, pin);
+        updateLinkFrom(this, pin);
     else
         m_links.clear();
 }
@@ -60,7 +103,7 @@ void SocketLink_In::disconnect(BaseSocket * p) {
 void SocketLink_In::update_links() {
     auto pin = NodeEditor::toGui(m_owner->getLinked());
     if (pin) {
-        helper::updateLinkFrom<BaseDataNodePin>(this, pin);
+        updateLinkFrom(this, pin);
     } else
         m_links.clear();
 }
@@ -81,7 +124,7 @@ void SocketLink_Out::disconnect(BaseSocket * p) {
 void SocketLink_Out::update_links() {
     auto pin = NodeEditor::toGui(m_owner->getLinked());
     if (pin) {
-        helper::updateLinkTo<DataNodePin, DataLinkInOutPin>(this, pin);
+        updateLinkTo(this, pin);
     } else
         m_links.clear();
 }
@@ -143,8 +186,9 @@ void SocketSignal_In::update_links() {
             if(handled_links[i])
                 continue;
 
-            auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
-            auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
+            auto pin = NodeEditor::toGui<OutputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getOutSocket();
             if(!socket) continue;
 
             if(socket == registered_link->get()->getOutputSocket()) {
@@ -164,8 +208,9 @@ void SocketSignal_In::update_links() {
         for(size_t i = 0; i < handled_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
-            auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin, SignalOutPin>(pin_src);
+            auto pin = NodeEditor::toGui<OutputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getOutSocket();
             if(!socket) continue;
             
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));
@@ -209,8 +254,9 @@ void SocketList::update_links() {
             if(handled_links[i])
                 continue;
 
-            auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
-            auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin>(pin_src);
+            auto pin = NodeEditor::toGui<OutputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getOutSocket();
             if(!socket) continue;
 
             if(socket == registered_link->get()->getOutputSocket()) {
@@ -230,8 +276,9 @@ void SocketList::update_links() {
         for(size_t i = 0; i < handled_links.size(); ++i) {
             if(handled_links[i]) continue;
 
-            auto pin_src = incoming_links[i]->internalData().get<NodePinGui>();
-            auto socket = helper::get_socket_from<DataNodePin, DataLinkInOutPin, DataOutPin>(pin_src);
+            auto pin = NodeEditor::toGui<OutputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getOutSocket();
             if(!socket) continue;
 
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));

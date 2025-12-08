@@ -24,14 +24,17 @@ class NodeView;
 class LinkGui;
 class NodePinGui;
 
-class BaseDataNodePin : public virtual NodePinGui {
+class InputPin {
 public:
-
-    virtual BaseSocket * getDataSocket() = 0;
-
+    virtual BaseSocket * getInSocket() = 0;
 };
 
-// class ParamsNodePin : public BaseDataNodePin {
+class OutputPin {
+public:
+    virtual BaseSocket * getOutSocket() = 0;
+};
+
+// class ParamsNodePin : {
 // public:
 
 //     ParamsNodePin(core::BaseParams * node, NodePinGui::Visibility const& visibility)
@@ -68,7 +71,7 @@ public:
 //     SocketData_Out m_pin_out;
 // };
 
-class DataNodePin : public BaseDataNodePin {
+class DataNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
 
     DataNodePin(core::BaseDataNode * node)
@@ -92,11 +95,9 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketData_In * getInSocket() { return &m_pin_in; }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    SocketData_Out * getOutSocket() { return &m_pin_out; }
-
-    BaseSocket * getDataSocket() override { return getOutSocket(); }
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
 
 private:
     core::BaseDataNode * m_node;
@@ -104,7 +105,7 @@ private:
     SocketData_Out m_pin_out;
 };
 
-class DataOutPin : public BaseDataNodePin {
+class DataOutPin : public NodePinGui, public OutputPin {
 public:
 
     typedef std::shared_ptr<DataOutPin> SPtr;
@@ -139,16 +140,14 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketData_Out * getOutSocket() { return &m_pin_out; }
-
-    BaseSocket * getDataSocket() override { return getOutSocket(); }
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
 
 private:
     core::BaseDataSignal * m_owner;
     SocketData_Out m_pin_out;
 };
 
-class DataLinkInOutPin : public BaseDataNodePin {
+class DataLinkInOutPin : public NodePinGui, public InputPin, public OutputPin {
 public:
 
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
@@ -201,11 +200,9 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketData_In * getInSocket() { return &m_pin_in; }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    SocketData_Out * getOutSocket() { return &m_pin_out; }
-
-    BaseSocket * getDataSocket() override { return getOutSocket(); }
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
 
 private:
     core::BaseDataLinkInOut * m_owner;    
@@ -213,7 +210,7 @@ private:
     SocketData_Out m_pin_out;
 };
 
-class DataLinkInPin : public NodePinGui {
+class DataLinkInPin : public NodePinGui, public InputPin{
 public:
 
     typedef std::shared_ptr<DataLinkInPin> SPtr;
@@ -247,14 +244,14 @@ public:
         m_pin_in.get_links(links);
     }
 
-    SocketLink_In * getInSocket() { return &m_pin_in; }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
 
 private:
     core::BaseDataLinkIn * m_owner;
     SocketLink_In m_pin_in;
 };
 
-class DataLinkOutPin : public NodePinGui {
+class DataLinkOutPin : public NodePinGui, public OutputPin {
 public:
 
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
@@ -291,14 +288,14 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketLink_Out * getOutSocket() { return &m_pin_out; }
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
 
 private:
     core::BaseDataLinkOut * m_owner;
     SocketLink_Out m_pin_out;
 };
 
-class SignalOutPin : public NodePinGui {
+class SignalOutPin : public NodePinGui, public OutputPin{
 public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
@@ -334,14 +331,14 @@ public:
         m_pin_out.get_links(links);
     }
 
-    SocketSignal_Out * getOutSocket() { return &m_pin_out; }
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
 
 private:
     core::BaseSignalOut * m_owner;
     SocketSignal_Out m_pin_out;
 };
 
-class DataListInputPin : public NodePinGui {
+class DataListInputPin : public NodePinGui, public InputPin {
 public:
 
    typedef std::shared_ptr<DataListInputPin> SPtr;
@@ -375,14 +372,14 @@ public:
        m_pin_in.get_links(links);
    }
 
-   SocketList * getInSocket() { return &m_pin_in; }
+   BaseSocket * getInSocket() override { return &m_pin_in; }
 
 private:
    core::BaseDataListInput * m_owner;
    SocketList m_pin_in;
 };
 
-class SignalInPin : public NodePinGui {
+class SignalInPin : public NodePinGui, public InputPin {
 public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
@@ -412,9 +409,7 @@ public:
        m_pin_in.get_links(links);
     }
 
-    SocketSignal_In * getInSocket() {
-        return &m_pin_in;
-    }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
 
 private:
     core::BaseLocalTask* m_owner;
@@ -501,7 +496,7 @@ public:
     std::vector<SocketSignal_In*> getInSocket() { 
         std::vector<SocketSignal_In*> res(m_signal_pins.size());
         std::transform(m_signal_pins.begin(), m_signal_pins.end(), res.begin(), [](SignalInPin * pin) {
-            return pin->getInSocket();
+            return dynamic_cast<SocketSignal_In*>(pin->getInSocket());
         });
         return res;
     }
@@ -518,10 +513,10 @@ private:
     mutable bool m_hovered;
 };
 
-class BlockInputPin : public virtual NodePinGui {
+class BlockInputPin : public virtual NodePinGui, public InputPin {
 public:
     BlockInputPin(core::BlockNode::BlockInput* b) {
-        auto pin = NodeEditor::toGui<DataNodePin>(b->getInput());
+        auto pin = NodeEditor::toGui<InputPin>(b->getInput());
         if(pin)
             m_socket = pin->getInSocket();
     }
@@ -534,7 +529,7 @@ public:
         m_socket->get_links(links);
     }
 
-    inline BaseSocket * getSocket() { return m_socket; }
+    BaseSocket * getInSocket() override { return m_socket; }
 
 private:
     BaseSocket *m_socket;
@@ -545,10 +540,10 @@ private:
     }
 };
 
-class BlockOutputPin : public virtual NodePinGui {
+class BlockOutputPin : public virtual NodePinGui, public OutputPin {
 public:
     BlockOutputPin(core::BlockNode::BlockOutput* b) {
-        auto pin = NodeEditor::toGui<DataNodePin>(b->getOutput());
+        auto pin = NodeEditor::toGui<OutputPin>(b->getOutput());
         if(pin)
             m_socket = pin->getOutSocket();
     }
@@ -561,7 +556,7 @@ public:
         m_socket->get_links(links);
     }
 
-    inline BaseSocket * getSocket() { return m_socket; }
+    BaseSocket * getOutSocket() override { return m_socket; }
 
 private:
     BaseSocket *m_socket;

@@ -244,12 +244,14 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
             for(core::BaseConnectable * link : connectable) {
                 auto pin = NodeEditor::toGui(link);
 
+                ImGui::PushID(pin.get());
                 if(pin->is_forced_visible)
                     ImGui::BeginDisabled();
                 ImGui::Checkbox(link->getName(), &pin->visibility);
                 if(pin->is_forced_visible) {
                     ImGui::EndDisabled();
                 }
+                ImGui::PopID();
             }
 
             for(core::BaseLocalTask * task : node->getTasks()) {
@@ -274,14 +276,12 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                         if(pins[i]->is_forced_visible)
                             ImGui::BeginDisabled();
 
-                        // ensure poor user naming doesn't cause issue with imgui IDs
-                        std::string name(inputs[i]->getName());
-                        name += "##" + std::to_string(i);
-
-                        ImGui::Checkbox(name.c_str(), &pins[i]->visibility); 
+                        ImGui::PushID(inputs[i]);
+                        ImGui::Checkbox(inputs[i]->getName(), &pins[i]->visibility); 
                         if(pins[i]->is_forced_visible) {
                             ImGui::EndDisabled();
                         }
+                        ImGui::PopID();
                     }
                     ImGui::TreePop();
                 }

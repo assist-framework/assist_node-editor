@@ -108,13 +108,13 @@ public:
         for(core::BlockNode::BlockInput* input : m_node->getInputs()) {
             auto pin = NodeEditor::toGui<BlockInputPin>(input);
             if(pin)
-                sockets.push_back(pin->getSocket());
+                sockets.push_back(pin->getInSocket());
         }
 
         for(core::BlockNode::BlockOutput* output : m_node->getOutputs()) {
             auto pin = NodeEditor::toGui<BlockOutputPin>(output);
             if(pin)
-                sockets.push_back(pin->getSocket());
+                sockets.push_back(pin->getOutSocket());
         }
     }
 
