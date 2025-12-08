@@ -77,12 +77,11 @@ public:
     }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        NodePinGui::SPtr pin = NodeEditor::toGui((core::InternalDataOwner*)m_data);
-        auto * data_pin = dynamic_cast<DataNodePin*>(pin.get());
-        if(!data_pin) return; // should never occur
+        auto pin = NodeEditor::toGui<DataNodePin>(m_data);
+        if(!pin) return; // should never occur
         
-        sockets.push_back(data_pin->getInSocket());
-        sockets.push_back(data_pin->getOutSocket());
+        sockets.push_back(pin->getInSocket());
+        sockets.push_back(pin->getOutSocket());
     }
 
 private:

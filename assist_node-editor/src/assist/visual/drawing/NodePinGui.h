@@ -523,7 +523,7 @@ public:
     BlockInputPin(core::BlockNode::BlockInput* b) {
         auto pin = NodeEditor::toGui<DataNodePin>(b->getInput());
         if(pin)
-            m_socket = pin->getInSocket();//new GhostSocket(this, pin->getInSocket());
+            m_socket = pin->getInSocket();
     }
 
     const std::type_info& getTypeInfo() const override {
@@ -550,7 +550,7 @@ public:
     BlockOutputPin(core::BlockNode::BlockOutput* b) {
         auto pin = NodeEditor::toGui<DataNodePin>(b->getOutput());
         if(pin)
-            m_socket = pin->getOutSocket();//new GhostSocket(this, pin->getOutSocket());
+            m_socket = pin->getOutSocket();
     }
 
     const std::type_info& getTypeInfo() const override {
@@ -593,7 +593,6 @@ public:
 private:
     BaseSocket * m_socket;
 
-    //use draw with name
     float do_draw(NodeView * fw,unsigned ) const override {
         m_socket->draw(fw);
         return PIN_ICON_SIZE;

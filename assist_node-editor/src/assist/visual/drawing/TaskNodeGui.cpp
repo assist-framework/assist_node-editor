@@ -109,7 +109,7 @@ void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHoove
     for(unsigned t=0;t<node->getTasks().size();t++) {
         core::BaseLocalTask* task = node->getTasks()[t];
         
-        DataTaskPinGui * task_link = dynamic_cast<DataTaskPinGui*>(NodeEditor::toGui(task).get());
+        auto task_link = NodeEditor::toGui<DataTaskPinGui>(task);
         if(!task_link) continue;
 
         if (task_link->isHoovered()) {
@@ -253,7 +253,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
             }
 
             for(core::BaseLocalTask * task : node->getTasks()) {
-                auto taskpin = std::dynamic_pointer_cast<DataTaskPinGui>(NodeEditor::toGui(task));
+                auto taskpin = NodeEditor::toGui<DataTaskPinGui>(task);
                 if(!taskpin) continue; // shouldn't happen
 
                 auto const& pins = taskpin->getSignalPins();
@@ -450,7 +450,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_node;
     if (!node) return;
-
+    
     for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
         core::BaseDataOut * link = *it;
         
