@@ -2,6 +2,7 @@
 #include "assist/core/model/BaseData.h"
 #include "assist/core/model/BaseLinks.h"
 #include "assist/core/model/links/Signals.h"
+#include "assist/core/model/nodes/BlockNode.h"
 #include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/PinFactory.h>
@@ -20,6 +21,8 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseSignalOut, SignalOutPin>();
     PinFactory::add<core::BaseLocalTask, DataTaskPinGui>();
     PinFactory::add<core::BaseDataListInput, DataListInputPin>();
+    PinFactory::add<core::BlockNode::BlockInput, BlockInputPin>();
+    PinFactory::add<core::BlockNode::BlockOutput, BlockOutputPin>();
 }
 
 }

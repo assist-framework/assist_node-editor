@@ -582,48 +582,5 @@ private:
     core::BaseDataListInput * m_owner;
 };
 
-
-class SocketGroup : public BaseSocket {
-public:
-    SocketGroup(NodePinGui * pin, BaseSocket * underlying_socket)
-    : BaseSocket(pin)
-    , m_pin(underlying_socket)
-    {}
-
-    const char * getName() override { return "in"; }
-
-    const std::type_info& getTypeInfo() const override { return typeid(this); }
-
-    void draw(NodeView * fw) const override {
-        m_pin->draw(fw);
-    }
-
-    void menuAction(NodeView * ) override {}
-
-    // TODO : Can be either Input or Output
-    SocketType type() override { return INPUT; }
-
-    void doubleClickAction(NodeView * ) override {}
-
-    bool canConnect(BaseSocket * p) override;
-
-    void connect(BaseSocket * p) override;
-
-    void disconnect(BaseSocket * p) override;
-
-    void update_links() override;
-
-    unsigned getNbEvent() override {
-        return m_pin->getNbEvent();
-    }
-
-    BaseSocket* get_underlying_socket() { return m_pin; }
-
-    void print_insight(std::stringstream & /*msg*/) override {}
-
-private:
-    BaseSocket* m_pin;
-};
-
 }
 

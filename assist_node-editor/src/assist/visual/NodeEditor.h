@@ -27,11 +27,12 @@ public:
         else return nodegui.get();
     }
 
-    static NodePinGui::SPtr toGui(core::InternalDataOwner * n) {
+    template<typename Cast_t = NodePinGui>
+    static std::shared_ptr<Cast_t> toGui(core::InternalDataOwner * n) {
         if(!n)
             return nullptr;
 
-        return PinFactory::invoke(n);
+        return std::dynamic_pointer_cast<Cast_t>(PinFactory::invoke(n));
     }
 
     static GroupNodeGui::SPtr createGroup() {

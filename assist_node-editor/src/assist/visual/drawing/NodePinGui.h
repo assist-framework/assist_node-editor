@@ -3,6 +3,7 @@
 #include "assist/core/model/Base.h"
 #include "assist/core/model/tasks/TaskInputs.h"
 #include <assist/core/model/nodes/TaskNode.h>
+#include <assist/core/model/nodes/BlockNode.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
@@ -517,30 +518,84 @@ private:
     mutable bool m_hovered;
 };
 
-
-class GroupNodePinGui : public virtual NodePinGui {
+class BlockInputPin : public virtual NodePinGui {
 public:
-    GroupNodePinGui(BaseSocket * underlying_socket)
-    : m_socket(this, underlying_socket) {}
+    BlockInputPin(core::BlockNode::BlockInput* b) {
+        auto pin = NodeEditor::toGui<DataNodePin>(b->getInput());
+        if(pin)
+            m_socket = pin->getInSocket();//new GhostSocket(this, pin->getInSocket());
+    }
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        m_socket.get_links(links);
+        m_socket->get_links(links);
     }
 
-    SocketGroup * getSocket() {
-        return &m_socket;
+    inline BaseSocket * getSocket() { return m_socket; }
+
+private:
+    BaseSocket *m_socket;
+
+    float do_draw(NodeView * fw, unsigned ) const override {
+        m_socket->draw(fw);
+        return 0.0;
+    }
+};
+
+class BlockOutputPin : public virtual NodePinGui {
+public:
+    BlockOutputPin(core::BlockNode::BlockOutput* b) {
+        auto pin = NodeEditor::toGui<DataNodePin>(b->getOutput());
+        if(pin)
+            m_socket = pin->getOutSocket();//new GhostSocket(this, pin->getOutSocket());
+    }
+
+    const std::type_info& getTypeInfo() const override {
+        return typeid(*this);
+    }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        m_socket->get_links(links);
+    }
+
+    inline BaseSocket * getSocket() { return m_socket; }
+
+private:
+    BaseSocket *m_socket;
+
+    float do_draw(NodeView * fw, unsigned ) const override {
+        m_socket->draw(fw);
+        return 0.0;
+    }
+};
+
+
+class GroupNodePinGui : public virtual NodePinGui {
+public:
+    GroupNodePinGui(BaseSocket * underlying_socket)
+    : m_socket(underlying_socket) {}
+
+    const std::type_info& getTypeInfo() const override {
+        return typeid(*this);
+    }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        m_socket->get_links(links);
+    }
+
+    BaseSocket * getSocket() {
+        return m_socket;
     }
 
 private:
-    SocketGroup m_socket;
+    BaseSocket * m_socket;
 
     //use draw with name
     float do_draw(NodeView * fw,unsigned ) const override {
-        m_socket.draw(fw);
+        m_socket->draw(fw);
         return PIN_ICON_SIZE;
     }
 

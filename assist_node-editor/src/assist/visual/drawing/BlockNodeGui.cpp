@@ -299,24 +299,50 @@ void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
 
 
 void BlockNodeGui::drawPins(NodeView * fw, float sz) {
-    double childs_width = 0;
-    float py = ImGui::GetCursorPosY();
+    ContextParam & node_param = m_params[fw->getContextId()];
 
-    for (auto it=m_node->getInput().cbegin();it!=m_node->getInput().cend();it++) {
-        auto gui = NodeEditor::toGui(*it);
-        if (!gui) continue;
+    float initY = ImGui::GetCursorPosY();
+    ImGui::Dummy(ImVec2(0,0));
 
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(sz-size_padding_x(), 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    float sz_in = 0;
+    for(core::BlockNode::BlockInput * input : m_node->getInputs()) {
+        auto gui = NodeEditor::toGui<BlockInputPin>(input);
+        const char* name = gui->getSocket()->getName();
 
-        childs_width = std::max(childs_width,(double) gui->draw(fw,sz));
+        gui->draw(fw, sz);
+        ImGui::SameLine(0);
+
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
+        ImGui::Text("%s", name);
+
+        sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30);
     }
 
-    ContextParam & node_param = m_params[fw->getContextId()];
-    node_param.size[0] = std::max(m_header_size[0],childs_width);
-    node_param.size[1] = m_header_size[1] + ImGui::GetCursorPosY() - py;
+    float py = ImGui::GetCursorPosY() - initY;
+    ImGui::SetCursorPosY(initY);
+    ImGui::Dummy(ImVec2(0,0));
+
+    float sz_out = 0;
+    for(core::BlockNode::BlockOutput * output : m_node->getOutputs()) {
+        auto gui = NodeEditor::toGui<BlockOutputPin>(output);
+        const char* name = gui->getSocket()->getName();
+
+        float px = ImGui::GetCursorPosX();
+        float py = ImGui::GetCursorPosY();
+        float width = PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30;
+
+        ImGui::SetCursorPosX(px + node_param.size[0] - width);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
+        ImGui::Text("%s", name);
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(py);
+        gui->draw(fw, sz);
+
+        sz_out = std::max(sz_out, width);
+    }
+
+    node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out);
+    node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
 }
 
 float BlockNodeGui::drawHeader(float size) {

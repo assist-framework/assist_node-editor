@@ -239,18 +239,5 @@ void SocketList::update_links() {
     }
 }
 
-bool SocketGroup::canConnect(BaseSocket * p) {
-    return m_pin->canConnect(p);
-}
-void SocketGroup::connect(BaseSocket * p) {
-    m_pin->connect(p);
-}
-void SocketGroup::disconnect(BaseSocket * p) {
-    m_pin->disconnect(p);
-}
-void SocketGroup::update_links() {
-    m_pin->update_links();
-}
-
 }
 

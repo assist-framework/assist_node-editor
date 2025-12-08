@@ -7,6 +7,8 @@
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
 #include <assist/core/model/nodes/BlockNode.h>
+#include <assist/visual/NodeEditor.h>
+#include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 
@@ -102,8 +104,18 @@ public:
 
     std::set<BaseNodeGui *> getChilds();
 
-    void gather_sockets(std::vector<BaseSocket*> & /* sockets */) const override {
-        // TODO : To update when blockpin will be added
+    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
+        for(core::BlockNode::BlockInput* input : m_node->getInputs()) {
+            auto pin = NodeEditor::toGui<BlockInputPin>(input);
+            if(pin)
+                sockets.push_back(pin->getSocket());
+        }
+
+        for(core::BlockNode::BlockOutput* output : m_node->getOutputs()) {
+            auto pin = NodeEditor::toGui<BlockOutputPin>(output);
+            if(pin)
+                sockets.push_back(pin->getSocket());
+        }
     }
 
 private:

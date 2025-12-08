@@ -382,7 +382,7 @@ void GroupNodeGui::drawPins(NodeView * fw, float sz) {
 
     float sz_in = 0;
     for(GroupNodePinGui * pin : m_pin_in) {
-        const char* name = pin->getSocket()->get_underlying_socket()->getName();
+        const char* name = pin->getSocket()->getName();
 
         pin->draw(fw, sz);
         ImGui::SameLine(0);
@@ -399,7 +399,7 @@ void GroupNodeGui::drawPins(NodeView * fw, float sz) {
 
     float sz_out = 0;
     for(GroupNodePinGui * pin : m_pin_out) {
-        const char* name = pin->getSocket()->get_underlying_socket()->getName();
+        const char* name = pin->getSocket()->getName();
 
         float px = ImGui::GetCursorPosX();
         float py = ImGui::GetCursorPosY();
