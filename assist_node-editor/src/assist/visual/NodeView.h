@@ -467,11 +467,6 @@ public:
     }
 
     inline void showNodes() {
-        // Reset links and pin visibility state
-        for(LinkGui* link : m_links) {
-            link->getInputSocket()->get_pin()->is_forced_visible = false;
-            link->getOutputSocket()->get_pin()->is_forced_visible = false;
-        }
         m_links.clear();
 
         std::vector<BaseNodeGui*> cached_gui;
@@ -485,6 +480,7 @@ public:
             if (! gui->isInContext(getContextId())) continue;
 
             cached_gui.push_back(gui);
+            gui->reset_visibility();
             gui->get_links(m_links);
 
 #ifdef DEBUG_SIZE
