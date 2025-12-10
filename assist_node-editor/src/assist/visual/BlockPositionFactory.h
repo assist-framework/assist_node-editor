@@ -31,7 +31,11 @@ private:
 };
 
 struct BlockPositionTag{
-    static BlockPositionFactory::Layout defaultHandler(void * , const std::type_info &) {
+    static BlockPositionFactory::Layout defaultHandler(void * , const std::type_info & runtime_type) {
+        std::cerr << "[BlockPositionFactory] : Cannot find handler for type "
+                  << core::helper::NameDecoder::decodeFullName(runtime_type)
+                  << std::endl;
+
         return BlockPositionFactory::Layout();
     }
 };

@@ -60,7 +60,11 @@ namespace assist::visual {
 
 struct NodeGuiFactoryTag{
 
-    static visual::BaseNodeGui* defaultHandler(void * data, const std::type_info & runtime_type) {
+    static visual::BaseNodeGui* defaultHandler(void * /*data*/, const std::type_info & runtime_type) {
+        std::cerr << "[NodeGuiFactoryTag] : Cannot find handler for type "
+                  << core::helper::NameDecoder::decodeFullName(runtime_type)
+                  << std::endl;
+
         return NULL;
     }
 };
