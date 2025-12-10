@@ -14,48 +14,53 @@
 namespace assist::visual {
 
     static BaseNodeGui * create_node(core::BaseNode * node) {
-        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui.get();
+        return new GeneralNodeGui(node);
+//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+//        if (gui) return gui.get();
 
-        BaseNodeGui::SPtr res(new GeneralNodeGui(node));
-        node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+//        BaseNodeGui::SPtr res(new GeneralNodeGui(node));
+//        node->internalData().set<BaseNodeGui>(res);
+//        return res.get();
     }
 
     static BaseNodeGui * create_data_node(core::BaseDataNode * node) {
-        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui.get();
+        return new DataNodeGui(node);
+//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+//        if (gui) return gui.get();
 
-        BaseNodeGui::SPtr res(new DataNodeGui(node));
-        node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+//        BaseNodeGui::SPtr res(new DataNodeGui(node));
+//        node->internalData().set<BaseNodeGui>(res);
+//        return res.get();
     }
 
     static BaseNodeGui * create_task_node(core::TaskNode * node) {
-        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui.get();
+        return new NodeTaskGui(node);
+//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+//        if (gui) return gui.get();
 
-        BaseNodeGui::SPtr res(new NodeTaskGui(node));
-        node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+//        BaseNodeGui::SPtr res(new NodeTaskGui(node));
+//        node->internalData().set<BaseNodeGui>(res);
+//        return res.get();
     }
 
     static BaseNodeGui * create_simple_task_node(core::SimpleTaskNode * node) {
-        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui.get();
+        return new NodeTaskGui(node);
+//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+//        if (gui) return gui.get();
 
-        BaseNodeGui::SPtr res(new NodeTaskGui(node));
-        node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+//        BaseNodeGui::SPtr res(new NodeTaskGui(node));
+//        node->internalData().set<BaseNodeGui>(res);
+//        return res.get();
     }
 
     static BaseNodeGui * create_block_node(core::BlockNode * node) {
-        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-        if (gui) return gui.get();
+        return new BlockNodeGui(node);
+//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
+//        if (gui) return gui.get();
 
-        BaseNodeGui::SPtr res(new BlockNodeGui(node));
-        node->internalData().set<BaseNodeGui>(res);
-        return res.get();
+//        BaseNodeGui::SPtr res(new BlockNodeGui(node));
+//        node->internalData().set<BaseNodeGui>(res);
+//        return res.get();
     }
 
     static void initPlugin(void) __attribute__((constructor));

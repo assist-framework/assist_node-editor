@@ -12,7 +12,14 @@
 
 namespace assist::visual {
 
-struct BlockPositionTag{};
+struct BlockPositionTag{
+
+    static std::unordered_map<std::string_view, Vec2f> defaultHandler(void * data, const std::type_info & runtime_type) {
+        return std::unordered_map<std::string_view, Vec2f>();
+    }
+
+
+};
 
 struct BlockPosition : core::TreeFactory<
     BlockPositionTag, 
