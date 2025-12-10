@@ -1,6 +1,7 @@
 #include <assist/visual/drawing/BlockNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/BlockPositionFactory.h>
 
 namespace assist::visual {
 
@@ -257,17 +258,15 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
     
     auto z_group = ed::GetNodeZPosition(getId());
 
-    std::unordered_map<std::string_view, Vec2f> node_to_offset;
+    BlockPositionFactory::Layout block_layout;
     if(!model_grouped_nodes[0]->hasParam(fw->getContextId()))
-        node_to_offset = BlockPosition::invoke(m_node);
+        block_layout = BlockPosition::invoke(m_node);
+
+    float y_offset = 0;
 
     for (BaseNodeGui* gui : model_grouped_nodes) {
         if (!gui->hasParam(fw->getContextId())) {
-            Vec2f offset(0, 0);
-
-            auto node_it = node_to_offset.find(gui->getName());
-            if(node_it != node_to_offset.end())
-                offset = node_it->second;
+            Vec2f offset = block_layout.get(gui->getName(), y_offset);
             
             //Automatic created nodes !
             gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
@@ -280,6 +279,7 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
             
             gui->draw(fw);
         }
+        y_offset = gui->getContextParams()[fw->getContextId()].size[1];
     }
 }
 
