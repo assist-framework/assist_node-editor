@@ -9,20 +9,36 @@
 
 namespace assist::visual {
 
+template<typename Model_t, typename Pin_t, bool VISIBLE>
+static NodePinGui * add_pin(Model_t * model) {
+    Pin_t * pin = new Pin_t(model);
+    pin->visibility = VISIBLE;
+    return pin;
 
+//    Factory::add<Model_t>([is_visible](Model_t* o) -> NodePinGui::SPtr {
+//        NodePinGui::SPtr res = o->internalData().template get<NodePinGui>();
+//        if(!res) {
+//            res = NodePinGui::SPtr(new Pin_t(o));
+//            o->internalData().template set<NodePinGui>(res);
+//            res->visibility = is_visible;
+//        }
+
+//        return res;
+//    });
+}
 
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
-    PinFactory::add<core::BaseDataNode, DataNodePin>();
-    PinFactory::add<core::BaseDataLinkIn, DataLinkInPin>();
-    PinFactory::add<core::BaseDataLinkOut, DataLinkOutPin>();
-    PinFactory::add<core::BaseDataLinkInOut, DataLinkInOutPin>();
-    PinFactory::add<core::BaseDataOut, DataOutPin>();
-    PinFactory::add<core::BaseSignalOut, SignalOutPin>();
-    PinFactory::add<core::BaseLocalTask, DataTaskPinGui>();
-    PinFactory::add<core::BaseDataListInput, DataListInputPin>();
-    PinFactory::add<core::BlockNode::BlockInput, BlockInputPin>();
-    PinFactory::add<core::BlockNode::BlockOutput, BlockOutputPin>();
+    PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
+    PinFactory::add<core::BaseDataLinkIn>(&add_pin<core::BaseDataLinkIn, DataLinkInPin,true>);
+    PinFactory::add<core::BaseDataLinkOut>(&add_pin<core::BaseDataLinkOut, DataLinkOutPin,true>);
+    PinFactory::add<core::BaseDataLinkInOut>(&add_pin<core::BaseDataLinkInOut, DataLinkInOutPin,true>);
+    PinFactory::add<core::BaseDataOut>(&add_pin<core::BaseDataOut, DataOutPin,true>);
+    PinFactory::add<core::BaseSignalOut>(&add_pin<core::BaseSignalOut, SignalOutPin,true>);
+    PinFactory::add<core::BaseLocalTask>(&add_pin<core::BaseLocalTask, DataTaskPinGui,true>);
+    PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
+    PinFactory::add<core::BlockNode::BlockInput>(&add_pin<core::BlockNode::BlockInput, BlockInputPin,true>);
+    PinFactory::add<core::BlockNode::BlockOutput>(&add_pin<core::BlockNode::BlockOutput, BlockOutputPin,true>);
 }
 
 }

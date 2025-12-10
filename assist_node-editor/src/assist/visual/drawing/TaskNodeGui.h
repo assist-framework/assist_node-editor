@@ -129,35 +129,35 @@ public:
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        if(auto pin = NodeEditor::toGui<DataTaskPinGui>(m_node)) 
+        if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(m_node))
             for(SocketSignal_In* socket : pin->getInSocket())
                 sockets.push_back(socket);
 
         for(auto* o : m_node->getDataListInputs()) {
-            if(auto pin = NodeEditor::toGui<DataListInputPin>(o))
+            if(auto pin = NodeEditor::toPinGui<DataListInputPin>(o))
                 sockets.push_back(pin->getInSocket());
         }
         for(auto* o : m_node->getDataOuts()) {
-            if(auto pin = NodeEditor::toGui<DataOutPin>(o))
+            if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
                 sockets.push_back(pin->getOutSocket());
         }
         for(auto* o : m_node->getInOutputLinks()) {
-            if(auto pin = NodeEditor::toGui<DataLinkInOutPin>(o)) {
+            if(auto pin = NodeEditor::toPinGui<DataLinkInOutPin>(o)) {
                 sockets.push_back(pin->getInSocket());
                 sockets.push_back(pin->getOutSocket());
             }
         }
         for(auto* o : m_node->getInputLinks()) {
-            if(auto pin = NodeEditor::toGui<DataLinkInPin>(o))
+            if(auto pin = NodeEditor::toPinGui<DataLinkInPin>(o))
                 sockets.push_back(pin->getInSocket());
         }
         for(auto* o : m_node->getOutputLinks()) {
-            if(auto pin = NodeEditor::toGui<DataLinkOutPin>(o))
+            if(auto pin = NodeEditor::toPinGui<DataLinkOutPin>(o))
                 sockets.push_back(pin->getOutSocket());
         }
         for(auto* tasks : m_node->getTasks()) {
             for(auto* o :tasks->getOutputSignals()) {
-                if(auto pin = NodeEditor::toGui<SignalOutPin>(o))
+                if(auto pin = NodeEditor::toPinGui<SignalOutPin>(o))
                     sockets.push_back(pin->getOutSocket());
             }
         }

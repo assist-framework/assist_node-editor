@@ -58,7 +58,12 @@ namespace assist::visual {
 //     NodeGuiFactory() {}
 // };
 
-struct NodeGuiFactoryTag{};
+struct NodeGuiFactoryTag{
+
+    static visual::BaseNodeGui* defaultHandler(void * data, const std::type_info & runtime_type) {
+        return NULL;
+    }
+};
 
 // Factory pour le SAVE de n’importe quel type T
 using NodeGuiFactory = assist::core::TreeFactory<

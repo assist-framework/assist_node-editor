@@ -18,21 +18,39 @@ public:
         return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
     }
 
-    static BaseNodeGui * toGui(core::BaseNode * n) {
-        auto node = n;
+    static inline BaseNodeGui * toGui(core::BaseNode * node) {
         if (node == NULL) return NULL;
 
         BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
-        if (! nodegui) return NodeGuiFactory::invoke(node);
-        else return nodegui.get();
+        if (nodegui) return nodegui.get();
+
+        auto gui = NodeGuiFactory::invoke(node);
+        if (!gui) return NULL;
+
+        node->internalData().set<BaseNodeGui>(std::shared_ptr<BaseNodeGui>(gui));
+        return gui;
     }
 
-    template<typename Cast_t = NodePinGui>
-    static std::shared_ptr<Cast_t> toGui(core::InternalDataOwner * n) {
-        if(!n)
-            return nullptr;
+//    template<typename Cast_t = NodePinGui>
+//    static std::shared_ptr<Cast_t> toGui(core::InternalDataOwner * n) {
+//        if(!n)
+//            return nullptr;
 
-        return std::dynamic_pointer_cast<Cast_t>(PinFactory::invoke(n));
+//        return std::dynamic_pointer_cast<Cast_t>(PinFactory::invoke(n));
+//    }
+
+    template<class T = NodePinGui>
+    static inline T * toPinGui(core::InternalDataOwner * n) {
+        if (n == NULL) return NULL;
+
+        NodePinGui::SPtr pingui = n->internalData().get<NodePinGui>();
+        if (pingui) return dynamic_cast<T*>(pingui.get());
+
+        auto pin = PinFactory::invoke(n);
+        if (! pin) return NULL;
+
+        n->internalData().set<NodePinGui>(std::shared_ptr<NodePinGui>(pin));
+        return dynamic_cast<T*>(pin);
     }
 
     static GroupNodeGui::SPtr createGroup() {

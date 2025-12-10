@@ -477,7 +477,7 @@ public:
             for (auto it=m_task->getOutputSignals().cbegin();it!=m_task->getOutputSignals().cend();it++) {
                 core::BaseSignalOut * link = *it;
 
-                NodePinGui::SPtr data_link = NodeEditor::toGui(link);
+                NodePinGui * data_link = NodeEditor::toPinGui(link);
                 if(!data_link) continue;
                 width_out = std::max(width_out, data_link->draw(fw,size));
             }
@@ -516,7 +516,7 @@ private:
 class BlockInputPin : public virtual NodePinGui, public InputPin {
 public:
     BlockInputPin(core::BlockNode::BlockInput* b) {
-        auto pin = NodeEditor::toGui<InputPin>(b->getInput());
+        auto pin = NodeEditor::toPinGui<InputPin>(b->getInput());
         if(pin)
             m_socket = pin->getInSocket();
     }
@@ -543,7 +543,7 @@ private:
 class BlockOutputPin : public virtual NodePinGui, public OutputPin {
 public:
     BlockOutputPin(core::BlockNode::BlockOutput* b) {
-        auto pin = NodeEditor::toGui<OutputPin>(b->getOutput());
+        auto pin = NodeEditor::toPinGui<OutputPin>(b->getOutput());
         if(pin)
             m_socket = pin->getOutSocket();
     }

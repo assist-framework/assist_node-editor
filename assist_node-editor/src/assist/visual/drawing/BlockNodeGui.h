@@ -153,13 +153,13 @@ public:
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
         for(core::BlockNode::BlockInput* input : m_node->getInputs()) {
-            auto pin = NodeEditor::toGui<BlockInputPin>(input);
+            auto pin = NodeEditor::toPinGui<BlockInputPin>(input);
             if(pin)
                 sockets.push_back(pin->getInSocket());
         }
 
         for(core::BlockNode::BlockOutput* output : m_node->getOutputs()) {
-            auto pin = NodeEditor::toGui<BlockOutputPin>(output);
+            auto pin = NodeEditor::toPinGui<BlockOutputPin>(output);
             if(pin)
                 sockets.push_back(pin->getOutSocket());
         }

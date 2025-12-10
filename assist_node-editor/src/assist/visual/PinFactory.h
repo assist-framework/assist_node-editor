@@ -27,25 +27,39 @@ protected:
     virtual float do_draw(NodeView * ,unsigned sz) const = 0;
 };
 
-struct PinFactoryTag{};
+struct PinFactoryTag{
 
-struct PinFactory : public assist::core::TreeFactory<PinFactoryTag, std::shared_ptr<NodePinGui>> {
-    using Factory = assist::core::TreeFactory<PinFactoryTag, std::shared_ptr<NodePinGui>>;
-
-    template<typename Model_t, typename Pin_t>
-    inline static void add(bool is_visible = true) {
-        Factory::add<Model_t>([is_visible](Model_t* o) -> NodePinGui::SPtr {
-            NodePinGui::SPtr res = o->internalData().template get<NodePinGui>();
-            if(!res) {
-                res = NodePinGui::SPtr(new Pin_t(o));
-                o->internalData().template set<NodePinGui>(res);
-                res->visibility = is_visible;
-            }
-            
-            return res;
-        });
+    static visual::NodePinGui* defaultHandler(void * data, const std::type_info & runtime_type) {
+        return NULL;
     }
+
 };
+
+//struct PinFactory : public assist::core::TreeFactory<PinFactoryTag,
+//        std::shared_ptr<NodePinGui>
+//        bool> {
+//    using Factory = assist::core::TreeFactory<PinFactoryTag, std::shared_ptr<NodePinGui>>;
+
+//    template<typename Model_t, typename Pin_t>
+//    inline static void add(bool is_visible = true) {
+//        Factory::add<Model_t>([is_visible](Model_t* o) -> NodePinGui::SPtr {
+//            NodePinGui::SPtr res = o->internalData().template get<NodePinGui>();
+//            if(!res) {
+//                res = NodePinGui::SPtr(new Pin_t(o));
+//                o->internalData().template set<NodePinGui>(res);
+//                res->visibility = is_visible;
+//            }
+            
+//            return res;
+//        });
+//    }
+//};
+
+
+// Factory pour le SAVE de n’importe quel type T
+using PinFactory = assist::core::TreeFactory<
+    PinFactoryTag,
+    visual::NodePinGui*>;
 
 
 }

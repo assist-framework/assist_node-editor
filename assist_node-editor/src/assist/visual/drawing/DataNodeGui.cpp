@@ -275,7 +275,7 @@ void DataNodeGui::drawPins(NodeView * fw, float size) {
     auto data = m_data;
     if (!data) return;
 
-    auto pin_data_connection = NodeEditor::toGui((core::InternalDataOwner*)m_data);
+    auto pin_data_connection = NodeEditor::toPinGui((core::InternalDataOwner*)m_data);
 
     if (! pin_data_connection) return;
 
@@ -304,7 +304,7 @@ void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_data;
     if (!node) return;
 
-    auto pin_data_connection = NodeEditor::toGui((core::InternalDataOwner*)m_data);
+    auto pin_data_connection = NodeEditor::toPinGui((core::InternalDataOwner*)m_data);
     if(!pin_data_connection) return;
 
     pin_data_connection->get_links(links);

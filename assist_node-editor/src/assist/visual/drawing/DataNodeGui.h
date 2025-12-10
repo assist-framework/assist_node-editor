@@ -77,7 +77,7 @@ public:
     }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        auto pin = NodeEditor::toGui<DataNodePin>(m_data);
+        auto pin = NodeEditor::toPinGui<DataNodePin>(m_data);
         if(!pin) return; // should never occur
         
         sockets.push_back(pin->getInSocket());

@@ -300,7 +300,7 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
 
     float sz_in = 0;
     for(core::BlockNode::BlockInput * input : m_node->getInputs()) {
-        auto gui = NodeEditor::toGui<BlockInputPin>(input);
+        auto gui = NodeEditor::toPinGui<BlockInputPin>(input);
         if(!gui) continue;
 
         const char* name = gui->getInSocket()->getName();
@@ -320,7 +320,7 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
 
     float sz_out = 0;
     for(core::BlockNode::BlockOutput * output : m_node->getOutputs()) {
-        auto gui = NodeEditor::toGui<BlockOutputPin>(output);
+        auto gui = NodeEditor::toPinGui<BlockOutputPin>(output);
         if(!gui) continue;
 
         const char* name = gui->getOutSocket()->getName();
