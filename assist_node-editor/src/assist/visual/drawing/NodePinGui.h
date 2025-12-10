@@ -472,6 +472,8 @@ public:
             for(SignalInPin* pin : m_signal_pins)
                 width_in = std::max(width_in, pin->draw(fw, size));
 
+            auto pos_y_in = ImGui::GetCursorPosY();
+
             ImGui::SetCursorPosY(py);
             ImGui::Dummy(ImVec2(0,0));
             for (auto it=m_task->getOutputSignals().cbegin();it!=m_task->getOutputSignals().cend();it++) {
@@ -481,6 +483,11 @@ public:
                 if(!data_link) continue;
                 width_out = std::max(width_out, data_link->draw(fw,size));
             }
+
+            auto pos_y_out = ImGui::GetCursorPosY();
+
+            ImGui::SetCursorPosY(std::max(pos_y_in, pos_y_out));
+            ImGui::Dummy(ImVec2(0, 0));
         }
 
         return std::max((float)name_size, width_in + width_out) + 30;
