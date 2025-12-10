@@ -27,6 +27,11 @@ static NodePinGui * add_pin(Model_t * model) {
 //    });
 }
 
+static NodePinGui * add_task_node_pin(core::TaskNode * ) {
+    //return NULL but no print error for entries
+    return NULL;
+}
+
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
     PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
@@ -39,6 +44,9 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
     PinFactory::add<core::BlockNode::BlockInput>(&add_pin<core::BlockNode::BlockInput, BlockInputPin,true>);
     PinFactory::add<core::BlockNode::BlockOutput>(&add_pin<core::BlockNode::BlockOutput, BlockOutputPin,true>);
+
+
+    PinFactory::add<core::TaskNode>(&add_task_node_pin);
 }
 
 }

@@ -34,6 +34,8 @@ struct PinFactoryTag{
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 
+        core::helper::BackTrace::dump();
+
         return NULL;
     }
 
