@@ -4,8 +4,6 @@
 
 namespace assist::visual {
 
-
-
 void BlockNodeGui::drawTreeMenu(NodeView * ) {
     if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TreePop();
@@ -239,30 +237,16 @@ BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::
 }
 
 
-std::set<BaseNodeGui *> BlockNodeGui::getChilds() {
-    std::set<BaseNodeGui *> res;
+std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
+    std::vector<BaseNodeGui *> res;
 
     const auto & nodes = m_node->getNodes();
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
         auto gui = NodeEditor::toGui(it->second.get());
         if (gui==NULL) continue;
-        res.insert(gui);
+
+        res.push_back(gui);
     }
-
-    // // return res;
-    // std::vector<ed::NodeId> nodes;
-    // nodes.resize(ed::GetNodeCount());
-    // unsigned n = ed::GetOrderedNodeIds(nodes.data(),nodes.size());
-
-    // std::cout << "N nodes = " << n << std::endl;
-    // for (unsigned i=0;i<nodes.size();i++) {
-    //     auto action = nodes[i].AsPointer<NodeActionGui>();
-    //     if (auto bgui = dynamic_cast<BaseNodeGui*>(action)) {
-    //         if (bgui->p_group.getValue() == getGroupId()) {
-    //             res.insert(bgui);
-    //         }
-    //     }
-    // }
 
     return res;
 }
@@ -270,20 +254,30 @@ std::set<BaseNodeGui *> BlockNodeGui::getChilds() {
 void BlockNodeGui::show_nodes(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
     auto model_grouped_nodes = getChilds();
+    
     auto z_group = ed::GetNodeZPosition(getId());
 
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = *it;
+    std::unordered_map<std::string_view, Vec2f> node_to_offset;
+    if(!model_grouped_nodes[0]->hasParam(fw->getContextId()))
+        node_to_offset = BlockPosition::invoke(m_node);
 
+    for (BaseNodeGui* gui : model_grouped_nodes) {
         if (!gui->hasParam(fw->getContextId())) {
+            Vec2f offset(0, 0);
+
+            auto node_it = node_to_offset.find(gui->getName());
+            if(node_it != node_to_offset.end())
+                offset = node_it->second;
+            
             //Automatic created nodes !
             gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
                                                       node_param.position[1]+m_header_size[1]+20));
-
-        }
-
+            gui->translate(fw->getContextId(), offset);
+        } 
+        
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
             ed::SetNodeZPosition(gui->getId(),z_group+1);
+            
             gui->draw(fw);
         }
     }

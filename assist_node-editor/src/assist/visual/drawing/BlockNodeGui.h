@@ -12,6 +12,53 @@
 
 namespace assist::visual {
 
+struct BlockPositionTag{};
+
+struct BlockPosition : core::TreeFactory<
+    BlockPositionTag, 
+    std::unordered_map<std::string_view, Vec2f>
+> {
+private:
+    typedef std::unordered_map<std::string_view, Vec2f> OffsetMap;
+    typedef core::TreeFactory<BlockPositionTag, std::unordered_map<std::string_view, Vec2f>> Factory;
+
+public:
+    friend class BlockNodeGui;
+
+    template<typename Block_t>
+    struct BlockPositionSetter {
+    friend struct BlockPosition;
+        BlockPositionSetter& set(std::string_view node_name, Vec2f && offset) {
+            m_offset_map.try_emplace(node_name, std::forward<Vec2f&&>(offset));
+
+            return *this;
+        }
+
+        ~BlockPositionSetter() {
+            m_factory->add<Block_t>([](OffsetMap const& map) {
+                return [map](Block_t*) { // captured by copy otherwise would be destroyed
+                    return map;
+                };
+            }(m_offset_map));
+        }
+
+        operator int() { return 0; }
+
+    private:
+        BlockPositionSetter(Factory * factory
+        ) : m_factory(factory)
+        {}
+
+        Factory * m_factory;
+        OffsetMap m_offset_map;
+    };
+
+    template<typename Block_t>
+    static BlockPositionSetter<Block_t> block() {
+        return BlockPositionSetter<Block_t>(getRoot());
+    }
+};
+
 class BlockNodeGui : public BaseNodeGui {
 public:
 
@@ -102,7 +149,7 @@ public:
         fit_size_to_childs(fw);
     }
 
-    std::set<BaseNodeGui *> getChilds();
+    std::vector<BaseNodeGui *> getChilds();
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
         for(core::BlockNode::BlockInput* input : m_node->getInputs()) {
