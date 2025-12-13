@@ -21,7 +21,7 @@ int bind_ngui = AssistPython::RegisterCommand()
     return AssistPython::returnNone();
 })
 .add<assist::visual::BaseNodeGui>("open_popup", "Set position in nodeview",
-[] (PyObject * self, PyObject * args,PyObject * kwds) -> PyObject * {
+[] (PyObject * self, PyObject * /*args*/,PyObject * /*kwds*/) -> PyObject * {
     assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);
 
     gui->doubleClickAction(NULL);

@@ -39,22 +39,22 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         auto sig = *it;
         msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
 
-        const auto & requirements = sig->getInstalledRequirementsTasks();
+        const auto & requirements = sig->getInstalledRequirements();
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
-                if (req.requirement)
-                    msg << " - [R] " << req.requirement->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req.requirement->typeInfo()) << std::endl;
+                if (req)
+                    msg << " - [R] " << req->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req->typeInfo()) << std::endl;
                 else
                     msg << " - [R] ??? "<< std::endl;
             }
         }
 
-        const auto & tasks = sig->getInstalledInputsTasks();
+        const auto & tasks = sig->getInstalledInputs();
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in.input->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in.input->typeInfo()) << std::endl;
+                msg << " - [I] " << in->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in->typeInfo()) << std::endl;
             }
         }
         msg << std::endl;
