@@ -118,14 +118,15 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
         auto pos = gui->getPosition(fw->getContextId());
         auto sz = gui->getSize(fw->getContextId());
 
-        if (g_pos[0]>pos[0]-10) g_pos[0] = pos[0]-10;
+        if (g_pos[0]>pos[0]-40) g_pos[0] = pos[0]-40;
         if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
-        if (max_pos[0] < pos[0]+sz[0]+15) max_pos[0] = pos[0]+sz[0]+15;
+        if (max_pos[0] < pos[0]+sz[0]+40) max_pos[0] = pos[0]+sz[0]+40;
         if (max_pos[1] < pos[1]+sz[1]+15) max_pos[1] = pos[1]+sz[1]+15;
     }
 
     node_param.position = g_pos;
     if (isExpanded()) node_param.size = max_pos - g_pos;
+    // node_param.size[0] += 40;
 
     if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
     if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
@@ -184,7 +185,7 @@ void GroupNodeGui::draw(NodeView * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
 
 
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
+    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
     ImGui::SetCursorPos(posc);
 
     m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
@@ -202,7 +203,13 @@ void GroupNodeGui::draw(NodeView * fw) {
         // node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
     } else {
         double f = drawUnGroupedExternalPins(fw,node_param.size[0]);
-        node_param.size[0] = std::max(m_header_size[0], f);
+        // node_param.size[0] = std::max(m_header_size[0], f);
+    }
+
+    // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
+    // builder.m_IsGroup = true;
+    if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+        fit_size_to_childs(fw);
     }
 
     ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
@@ -212,11 +219,7 @@ void GroupNodeGui::draw(NodeView * fw) {
         ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
 
 
-    // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
-    // builder.m_IsGroup = true;
-    if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-        fit_size_to_childs(fw);
-    }
+
 
     ed::EndNode();
 
