@@ -680,13 +680,15 @@ public:
 
         for (auto it = external_sockets_in.begin();it!=external_sockets_in.end();it++) {
             if (m_external_pins_in.find(*it) == m_external_pins_in.cend()) {
-                m_external_pins_in[*it] = std::shared_ptr<GroupSocketIn>(new GroupSocketIn(*it,this));
+                std::shared_ptr<GroupSocketIn> pin(new GroupSocketIn(*it,this));
+                m_external_pins_in[*it] = pin;
             }
         }
 
         for (auto it = external_sockets_out.begin();it!=external_sockets_out.end();it++) {
             if (m_external_pins_out.find(*it) == m_external_pins_out.cend()) {
-                m_external_pins_out[*it] = std::shared_ptr<GroupSocketOut>(new GroupSocketOut(*it,this));
+                std::shared_ptr<GroupSocketOut> pin(new GroupSocketOut(*it,this));
+                m_external_pins_out[*it] = pin;
             }
         }
     }
@@ -769,6 +771,26 @@ public:
         float py = ImGui::GetCursorPosY();
         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
             it->second->draw(fw);
+
+            auto pin = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+            if (pin != NULL) {
+                ImRect bounds = pin->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p0((bounds.Min.x + bounds.Max.x) * 0.5f,(bounds.Min.y + bounds.Max.y) * 0.5f);
+                ImVec2 p1 = ImGui::GetCursorPos();
+
+                // Contrôle pour une courbe Bezier
+                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
+                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddBezierCubic(
+                    p0, p0_ctrl, p1_ctrl, p1,
+                    ImColor(255,0,0,255),
+                    3.0f,
+                    32 // segments
+                );
+            }
         }
 
         ImGui::SetCursorPosY(py);
@@ -776,7 +798,30 @@ public:
         for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
             ImGui::SetCursorPosX(px + sz - 40);
             it->second->draw(fw);
+
+
+            auto pin = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+            if (pin != NULL) {
+                ImRect bounds = pin->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p0((bounds.Min.x + bounds.Max.x) * 0.5f,(bounds.Min.y + bounds.Max.y) * 0.5f);
+                ImVec2 p1 = ed::CanvasToScreen(ImGui::GetCursorPos());
+
+                // Contrôle pour une courbe Bezier
+                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
+                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddBezierCubic(
+                    p0, p0_ctrl, p1_ctrl, p1,
+                    ImColor(255,0,0,255),
+                    3.0f,
+                    32 // segments
+                );
+            }
         }
+
+
 
         return 0.0;
     }
@@ -843,6 +888,7 @@ private:
     std::map<BaseSocket *, std::shared_ptr<GroupSocketOut> > m_external_pins_out;
     std::map<LinkGui *,std::shared_ptr<LinkGui>> m_redirect_links;
     std::vector<BaseSocket *> m_internal_sockets;
+    std::vector<std::shared_ptr<LinkGui>> m_pin_links;
 
     float do_draw(NodeView * fw,unsigned ) const override {
         // m_socket->draw(fw);
