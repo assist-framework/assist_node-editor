@@ -772,11 +772,13 @@ public:
         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
             it->second->draw(fw);
 
-            auto pin = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-            if (pin != NULL) {
-                ImRect bounds = pin->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p0((bounds.Min.x + bounds.Max.x) * 0.5f,(bounds.Min.y + bounds.Max.y) * 0.5f);
-                ImVec2 p1 = ImGui::GetCursorPos();
+            auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+            auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+            if (pin1 != NULL && pin2!=NULL) {
+                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+                ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
 
                 // Contrôle pour une courbe Bezier
                 float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
@@ -786,9 +788,9 @@ public:
                 ImDrawList* drawList = ImGui::GetWindowDrawList();
                 drawList->AddBezierCubic(
                     p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,0,0,255),
-                    3.0f,
-                    32 // segments
+                    ImColor(10,0,0,255),
+                    0.1f,
+                    8 // segments
                 );
             }
         }
@@ -799,12 +801,13 @@ public:
             ImGui::SetCursorPosX(px + sz - 40);
             it->second->draw(fw);
 
-
-            auto pin = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-            if (pin != NULL) {
-                ImRect bounds = pin->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p0((bounds.Min.x + bounds.Max.x) * 0.5f,(bounds.Min.y + bounds.Max.y) * 0.5f);
-                ImVec2 p1 = ed::CanvasToScreen(ImGui::GetCursorPos());
+            auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+            auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+            if (pin1 != NULL && pin2!=NULL) {
+                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p1((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+                ImVec2 p0((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
 
                 // Contrôle pour une courbe Bezier
                 float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
@@ -814,9 +817,9 @@ public:
                 ImDrawList* drawList = ImGui::GetWindowDrawList();
                 drawList->AddBezierCubic(
                     p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,0,0,255),
-                    3.0f,
-                    32 // segments
+                    ImColor(10,0,0,255),
+                    0.1f,
+                    8 // segments
                 );
             }
         }
