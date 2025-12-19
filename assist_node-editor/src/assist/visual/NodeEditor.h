@@ -3,7 +3,6 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/NodeGuiFactory.h>
-#include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/PinFactory.h>
 #include <assist/visual/NodeGuiFactory.h>
 

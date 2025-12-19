@@ -75,9 +75,9 @@ class DataNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
 
     DataNodePin(core::BaseDataNode * node)
-    : m_node(node)
-    , m_pin_in(node, this)
-    , m_pin_out(node, this) {}
+        : m_node(node)
+        , m_pin_in(node, this)
+        , m_pin_out(node, this) {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
         float posx = ImGui::GetCursorPosX();
@@ -99,6 +99,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_in);
+        sockets.push_back(&m_pin_out);
+    }
+
+
 private:
     core::BaseDataNode * m_node;
     SocketData_In m_pin_in;
@@ -111,8 +117,8 @@ public:
     typedef std::shared_ptr<DataOutPin> SPtr;
 
     DataOutPin(core::BaseDataSignal * l)
-    : m_owner(l)
-    , m_pin_out(l, this)
+        : m_owner(l)
+        , m_pin_out(l, this)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -142,6 +148,10 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_out);
+    }
+
 private:
     core::BaseDataSignal * m_owner;
     SocketData_Out m_pin_out;
@@ -153,9 +163,9 @@ public:
     typedef std::shared_ptr<DataLinkInOutPin> SPtr;
 
     DataLinkInOutPin(core::BaseDataLinkInOut * l)
-    : m_owner(l)
-    , m_pin_in(l, this)
-    , m_pin_out(l, this)
+        : m_owner(l)
+        , m_pin_in(l, this)
+        , m_pin_out(l, this)
     {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
@@ -204,8 +214,13 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_in);
+        sockets.push_back(&m_pin_out);
+    }
+
 private:
-    core::BaseDataLinkInOut * m_owner;    
+    core::BaseDataLinkInOut * m_owner;
     SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
@@ -216,8 +231,8 @@ public:
     typedef std::shared_ptr<DataLinkInPin> SPtr;
 
     DataLinkInPin(core::BaseDataLinkIn * l)
-    : m_owner(l)
-    , m_pin_in(l, this)
+        : m_owner(l)
+        , m_pin_in(l, this)
     {}
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -246,6 +261,10 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_in);
+    }
+
 private:
     core::BaseDataLinkIn * m_owner;
     SocketLink_In m_pin_in;
@@ -257,8 +276,8 @@ public:
     typedef std::shared_ptr<DataLinkOutPin> SPtr;
 
     DataLinkOutPin(core::BaseDataLinkOut *  l)
-    : m_owner(l)
-    , m_pin_out(l, this)
+        : m_owner(l)
+        , m_pin_out(l, this)
     {}
 
     virtual ~DataLinkOutPin () {}
@@ -290,6 +309,10 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_out);
+    }
+
 private:
     core::BaseDataLinkOut * m_owner;
     SocketLink_Out m_pin_out;
@@ -300,8 +323,8 @@ public:
     typedef std::shared_ptr<SignalOutPin> SPtr;
 
     SignalOutPin(core::BaseSignalOut * l)
-    : m_owner(l)
-    , m_pin_out(l, this)
+        : m_owner(l)
+        , m_pin_out(l, this)
     {}
 
     virtual ~SignalOutPin () {}
@@ -333,6 +356,10 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_out);
+    }
+
 private:
     core::BaseSignalOut * m_owner;
     SocketSignal_Out m_pin_out;
@@ -341,42 +368,46 @@ private:
 class DataListInputPin : public NodePinGui, public InputPin {
 public:
 
-   typedef std::shared_ptr<DataListInputPin> SPtr;
+    typedef std::shared_ptr<DataListInputPin> SPtr;
 
-   DataListInputPin(core::BaseDataListInput * l)
-    : m_owner(l)
-    , m_pin_in(l, this)
-   {}
+    DataListInputPin(core::BaseDataListInput * l)
+        : m_owner(l)
+        , m_pin_in(l, this)
+    {}
 
-   float do_draw(NodeView * fw,unsigned) const override {
-       auto owner = m_owner;
-       if(!owner) return 0.0;
+    float do_draw(NodeView * fw,unsigned) const override {
+        auto owner = m_owner;
+        if(!owner) return 0.0;
 
-       float calc = ImGui::CalcTextSize(owner->getName()).x;
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
 
-       m_pin_in.draw(fw);
-       ImGui::SameLine(0);
+        m_pin_in.draw(fw);
+        ImGui::SameLine(0);
 
-       float initY = ImGui::GetCursorPosY() ;
-       ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
-       ImGui::Text("%s",owner->getName());
-//		ImGui::SetCursorPosY(initY);
+        ImGui::Text("%s",owner->getName());
+        //		ImGui::SetCursorPosY(initY);
 
-       return calc;
-   }
+        return calc;
+    }
 
-   const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-   void get_links(std::vector<LinkGui*> & links) override {
-       m_pin_in.get_links(links);
-   }
+    void get_links(std::vector<LinkGui*> & links) override {
+        m_pin_in.get_links(links);
+    }
 
-   BaseSocket * getInSocket() override { return &m_pin_in; }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_in);
+    }
 
 private:
-   core::BaseDataListInput * m_owner;
-   SocketList m_pin_in;
+    core::BaseDataListInput * m_owner;
+    SocketList m_pin_in;
 };
 
 class SignalInPin : public NodePinGui, public InputPin {
@@ -384,8 +415,8 @@ public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
     SignalInPin(core::TaskInput_OnBaseSignal * l)
-    : m_owner(l->getTask())
-    , m_pin_in(l, this)
+        : m_owner(l->getTask())
+        , m_pin_in(l, this)
     {}
 
     float do_draw(NodeView * fw,unsigned /*size*/) const override {
@@ -401,15 +432,19 @@ public:
         return PIN_ICON_SIZE + name_size.x;
     }
 
-    const std::type_info & getTypeInfo() const override { 
-        return m_owner->getTypeInfo(); 
+    const std::type_info & getTypeInfo() const override {
+        return m_owner->getTypeInfo();
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-       m_pin_in.get_links(links);
+        m_pin_in.get_links(links);
     }
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(&m_pin_in);
+    }
 
 private:
     core::BaseLocalTask* m_owner;
@@ -419,7 +454,7 @@ private:
 class DataTaskPinGui : public NodePinGui {
 public:
     DataTaskPinGui(core::BaseLocalTask * t)
-    : m_task(t)
+        : m_task(t)
     {
         const auto & inputs = t->getPolicy()->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
@@ -435,9 +470,9 @@ public:
 
     float do_draw(NodeView * fw,unsigned size) const override {
         ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+                    ImGui::GetCursorScreenPos(),
+                    ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
+                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         float posX = ImGui::GetCursorPosX();
 
@@ -500,19 +535,28 @@ public:
             socket->get_links(links);
     }
 
-    std::vector<SocketSignal_In*> getInSocket() { 
-        std::vector<SocketSignal_In*> res(m_signal_pins.size());
-        std::transform(m_signal_pins.begin(), m_signal_pins.end(), res.begin(), [](SignalInPin * pin) {
-            return dynamic_cast<SocketSignal_In*>(pin->getInSocket());
-        });
-        return res;
-    }
+    // std::vector<SocketSignal_In*> & getInSocket() {
+    //     std::vector<SocketSignal_In*> res(m_signal_pins.size());
+    //     std::transform(m_signal_pins.begin(), m_signal_pins.end(), res.begin(), [](SignalInPin * pin) {
+    //         return dynamic_cast<SocketSignal_In*>(pin->getInSocket());
+    //     });
+    //     return res;
+    // }
 
-    std::vector<SignalInPin*> const& getSignalPins() {
-        return m_signal_pins;
+    // std::vector<SignalInPin*> const& getSignalPins() {
+    //     return m_signal_pins;
+    // }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        for(SignalInPin* socket : m_signal_pins)
+            socket->gather_sockets(sockets);
     }
 
     bool isHoovered() { return m_hovered; }
+
+    const std::vector<SignalInPin*> & getSignalPins() {
+        return m_signal_pins;
+    }
 
 private:
     core::BaseLocalTask * m_task;
@@ -537,6 +581,10 @@ public:
     }
 
     BaseSocket * getInSocket() override { return m_socket; }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(m_socket);
+    }
 
 private:
     BaseSocket *m_socket;
@@ -565,6 +613,10 @@ public:
 
     BaseSocket * getOutSocket() override { return m_socket; }
 
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        sockets.push_back(m_socket);
+    }
+
 private:
     BaseSocket *m_socket;
 
@@ -575,28 +627,225 @@ private:
 };
 
 
-class GroupNodePinGui : public virtual NodePinGui {
+class GroupNodePinGui : public NodePinGui {
 public:
-    GroupNodePinGui(BaseSocket * underlying_socket)
-    : m_socket(underlying_socket) {}
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        m_socket->get_links(links);
+        // m_socket->get_links(links);
     }
 
-    BaseSocket * getSocket() {
-        return m_socket;
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();) {
+            sockets.push_back(it->second.get());
+        }
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();) {
+            sockets.push_back(it->second.get());
+        }
     }
+
+    void sync_external_pins(const std::vector<LinkGui*> & links) {
+        std::set<BaseSocket*> external_sockets_in;
+        std::set<BaseSocket*> external_sockets_out;
+
+        for (unsigned i=0;i<links.size();i++) {
+            auto * link = links[i];
+
+            auto it_in = is_internal_socket(link->getInputSocket());
+            auto it_out = is_internal_socket(link->getOutputSocket());
+            const bool is_external_in = it_in == -1;
+            const bool is_external_out = it_out == -1;
+
+            if (! is_external_in && is_external_out) {
+                if (! link->getInputSocket()->type()) external_sockets_in.insert(link->getInputSocket());
+                else external_sockets_out.insert(link->getInputSocket());
+            } else if (is_external_in && ! is_external_out) {
+                if (! link->getOutputSocket()->type()) external_sockets_in.insert(link->getOutputSocket());
+                else external_sockets_out.insert(link->getOutputSocket());
+            }
+        }
+
+        for (auto it = m_external_pins_in.begin();it!=m_external_pins_in.end();) {
+            if (external_sockets_in.find(it->first) == external_sockets_in.cend()) it = m_external_pins_in.erase(it);
+            else it++;
+        }
+
+        for (auto it = m_external_pins_out.begin();it!=m_external_pins_out.end();) {
+            if (external_sockets_out.find(it->first) == external_sockets_out.cend()) it = m_external_pins_out.erase(it);
+            else it++;
+        }
+
+        for (auto it = external_sockets_in.begin();it!=external_sockets_in.end();it++) {
+            if (m_external_pins_in.find(*it) == m_external_pins_in.cend()) {
+                m_external_pins_in[*it] = std::shared_ptr<GroupSocketIn>(new GroupSocketIn(*it,this));
+            }
+        }
+
+        for (auto it = external_sockets_out.begin();it!=external_sockets_out.end();it++) {
+            if (m_external_pins_out.find(*it) == m_external_pins_out.cend()) {
+                m_external_pins_out[*it] = std::shared_ptr<GroupSocketOut>(new GroupSocketOut(*it,this));
+            }
+        }
+    }
+
+    float draw_pins(NodeView * fw, float sz) {
+        float px = ImGui::GetCursorPosX();
+        float py = ImGui::GetCursorPosY();
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
+            it->first->draw(fw);
+        }
+
+        ImGui::SetCursorPosY(py);
+        ImGui::Dummy(ImVec2(0,0));
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
+            ImGui::SetCursorPosX(px + sz - 40);
+            it->first->draw(fw);
+        }
+
+        // std::vector<BaseSocket*> sockets;
+        // m_groups_pin->gather_sockets(sockets);
+        // gather_sockets(sockets);
+
+        // std::set<BaseSocket*> external_sockets;
+        // for (unsigned i=0;i<fw->getLinks().size();i++) {
+        //     auto * link = fw->getLinks()[i];
+
+        //     if (  is_internal_socket(link->getInputSocket(),sockets) &&
+        //         ! is_internal_socket(link->getOutputSocket(),sockets)) {
+        //         external_sockets.insert(link->getInputSocket());
+        //     }
+
+        //     if (! is_internal_socket(link->getInputSocket(),sockets) &&
+        //           is_internal_socket(link->getOutputSocket(),sockets)) {
+        //         external_sockets.insert(link->getOutputSocket());
+        //     }
+        // }
+
+        // float sz_in = 0;
+        // float sz_out = 0;
+
+        // float px = ImGui::GetCursorPosX();
+        // float py = ImGui::GetCursorPosY();
+
+        // for (auto it = external_sockets.cbegin();it!=external_sockets.cend();it++) {
+        //     if ((*it)->type()) continue;
+
+        //     float name_size = ImGui::CalcTextSize((*it)->getName()).x;
+        //     (*it)->draw(fw);
+        //     ImGui::SameLine();
+        //     ImGui::Text("%s",(*it)->getName());
+        //     sz_in = std::max(sz_in,name_size+40);
+        // }
+
+        // ImGui::SetCursorPosY(py);
+        // ImGui::Dummy(ImVec2(0,0));
+        // for (auto it = external_sockets.cbegin();it!=external_sockets.cend();it++) {
+        //     if (! (*it)->type()) continue;
+
+        //     float name_size = ImGui::CalcTextSize((*it)->getName()).x;
+        //     ImGui::SetCursorPosX(px + sz - name_size - 40);
+
+        //     ImGui::Text("%s",(*it)->getName());
+        //     ImGui::SameLine();
+        //     (*it)->draw(fw);
+
+        //     sz_out = std::max(sz_out,name_size+40);
+        // }
+
+        // // node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out);
+        // // node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
+
+        // return sz_in + sz_out;
+
+        return 0.0;
+    }
+
+
+    float draw_redirect(NodeView * fw, float sz) {
+        float px = ImGui::GetCursorPosX();
+        float py = ImGui::GetCursorPosY();
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
+            it->second->draw(fw);
+        }
+
+        ImGui::SetCursorPosY(py);
+        ImGui::Dummy(ImVec2(0,0));
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
+            ImGui::SetCursorPosX(px + sz - 40);
+            it->second->draw(fw);
+        }
+
+        return 0.0;
+    }
+
+    bool is_alive_link(LinkGui* link, const std::vector<LinkGui*>& links) {
+        return std::find(links.begin(), links.end(), link) != links.end();
+    }
+
+    int is_internal_socket(BaseSocket* s) {
+        for (unsigned i=0;i<m_internal_sockets.size();i++) {
+            if (m_internal_sockets[i] == s) return i;
+        }
+        return -1;
+    }
+
+    void redirect_links(std::vector<LinkGui*> & links) {
+        for (auto it = m_redirect_links.begin(); it != m_redirect_links.end(); ) {
+            if (! is_alive_link(it->first,links)) it = m_redirect_links.erase(it);
+            else ++it;
+        }
+
+        for (unsigned i=0;i<links.size();i++) {
+            auto * link = links[i];
+
+            auto it_in = is_internal_socket(link->getInputSocket());
+            auto it_out = is_internal_socket(link->getOutputSocket());
+            const bool is_external_in = it_in == -1;
+            const bool is_external_out = it_out == -1;
+
+            if (! is_external_in && is_external_out) {
+                auto it = m_redirect_links.find(link);
+
+                if (it == m_redirect_links.end()) {
+                    BaseSocket * in = m_external_pins_in[m_internal_sockets[it_in]].get();
+                    BaseSocket * out = link->getOutputSocket();
+
+                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
+                    m_redirect_links[link] = l;
+                    links[i] = l.get();
+                } else {
+                    links[i] = it->second.get();
+                }
+            } else if (is_external_in && ! is_external_out) {
+                auto it = m_redirect_links.find(link);
+
+                if (it == m_redirect_links.end()) {
+                    BaseSocket * in = link->getInputSocket();
+                    BaseSocket * out = m_external_pins_out[m_internal_sockets[it_out]].get();
+
+                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
+                    m_redirect_links[link] = l;
+                    links[i] = l.get();
+                } else {
+                    links[i] = it->second.get();
+                }
+            }
+        }
+    }
+
+    std::vector<BaseSocket *> & getInternalSockets() { return m_internal_sockets; }
 
 private:
-    BaseSocket * m_socket;
+    std::map<BaseSocket *, std::shared_ptr<GroupSocketIn> > m_external_pins_in;
+    std::map<BaseSocket *, std::shared_ptr<GroupSocketOut> > m_external_pins_out;
+    std::map<LinkGui *,std::shared_ptr<LinkGui>> m_redirect_links;
+    std::vector<BaseSocket *> m_internal_sockets;
 
     float do_draw(NodeView * fw,unsigned ) const override {
-        m_socket->draw(fw);
+        // m_socket->draw(fw);
         return PIN_ICON_SIZE;
     }
 

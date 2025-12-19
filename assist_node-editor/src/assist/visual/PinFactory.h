@@ -19,6 +19,9 @@ public :
         return 0.0;
     }
 
+
+    virtual void gather_sockets(std::vector<BaseSocket*> & sockets) = 0;
+
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
     bool is_forced_visible = false;

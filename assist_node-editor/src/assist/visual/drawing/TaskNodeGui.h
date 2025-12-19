@@ -130,35 +130,36 @@ public:
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
         if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(m_node))
-            for(SocketSignal_In* socket : pin->getInSocket())
-                sockets.push_back(socket);
+            pin->gather_sockets(sockets);
 
         for(auto* o : m_node->getDataListInputs()) {
             if(auto pin = NodeEditor::toPinGui<DataListInputPin>(o))
-                sockets.push_back(pin->getInSocket());
+                pin->gather_sockets(sockets);
         }
         for(auto* o : m_node->getDataOuts()) {
             if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
-                sockets.push_back(pin->getOutSocket());
+                pin->gather_sockets(sockets);
         }
         for(auto* o : m_node->getInOutputLinks()) {
-            if(auto pin = NodeEditor::toPinGui<DataLinkInOutPin>(o)) {
-                sockets.push_back(pin->getInSocket());
-                sockets.push_back(pin->getOutSocket());
-            }
+            if(auto pin = NodeEditor::toPinGui<DataLinkInOutPin>(o))
+                pin->gather_sockets(sockets);
         }
         for(auto* o : m_node->getInputLinks()) {
             if(auto pin = NodeEditor::toPinGui<DataLinkInPin>(o))
-                sockets.push_back(pin->getInSocket());
+                pin->gather_sockets(sockets);
         }
+
         for(auto* o : m_node->getOutputLinks()) {
             if(auto pin = NodeEditor::toPinGui<DataLinkOutPin>(o))
-                sockets.push_back(pin->getOutSocket());
+                pin->gather_sockets(sockets);
         }
         for(auto* tasks : m_node->getTasks()) {
+            if(auto pin = NodeEditor::toPinGui(tasks))
+                pin->gather_sockets(sockets);
+
             for(auto* o :tasks->getOutputSignals()) {
                 if(auto pin = NodeEditor::toPinGui<SignalOutPin>(o))
-                    sockets.push_back(pin->getOutSocket());
+                    pin->gather_sockets(sockets);
             }
         }
     }

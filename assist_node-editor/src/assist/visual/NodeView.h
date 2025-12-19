@@ -19,8 +19,6 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/Links.h>
 
-// #define DEBUG_SIZE
-
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
     in >> mx;
@@ -36,6 +34,8 @@ inline std::ostream& operator<<(std::ostream& out ,const ImRect& cam) {
 }
 
 namespace assist::visual {
+
+class GroupNodeGui;
 
 class NodeView : public BaseCustomGUI {
     friend class MenuNodeView;
@@ -469,8 +469,6 @@ public:
     inline void showNodes() {
         m_links.clear();
 
-        std::vector<BaseNodeGui*> cached_gui;
-
         // Gather connected links
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
@@ -479,16 +477,18 @@ public:
             if (gui==NULL) continue;
             if (! gui->isInContext(getContextId())) continue;
 
-            cached_gui.push_back(gui);
             gui->reset_visibility();
             gui->get_links(m_links);
-
-#ifdef DEBUG_SIZE
-            auto p = gui->getPosition(getContextId());
-            auto s = gui->getSize(getContextId());
-            ImGui::GetWindowDrawList()->AddRect(ImVec2(p[0],p[1]),ImVec2(p[0],p[1])+ImVec2(s[0],s[1]),ImColor(255, 0, 0, 255),0,0,1);
-#endif
         }
+
+        //Then draw groups
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto gui = (*it);
+            if (gui==NULL) continue;
+            if (! gui->isInContext(getContextId())) continue;
+            gui->update_links(m_links);
+        }
+
 
         // Update visibility flags
         for(LinkGui* link : m_links) {
@@ -497,7 +497,9 @@ public:
         }
 
         // Then draw nodes
-        for(BaseNodeGui* gui : cached_gui) {
+        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
+            auto gui = NodeEditor::toGui((*it).get());
+
             if (gui->getGroup()) continue;
             gui->draw(this);
         }
@@ -510,14 +512,8 @@ public:
             if (! gui->isInContext(getContextId())) continue;
             if (gui->getGroup()) continue;
 
-            gui->update_pins(m_links);
-            gui->get_links(m_links);
+
             gui->draw(this);
-#ifdef DEBUG_SIZE
-            auto p = gui->getPosition(getContextId());
-            auto s = gui->getSize(getContextId());
-            ImGui::GetWindowDrawList()->AddRect(ImVec2(p[0],p[1]),ImVec2(p[0],p[1])+ImVec2(s[0],s[1]),ImColor(255, 0, 0, 255),0,0,1);
-#endif
         }
 
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
@@ -729,6 +725,8 @@ public:
     }
 
     MenuNodeView * getMenu() { return &m_menu; }
+
+    const std::vector<LinkGui * > & getLinks() { return m_links; }
 
 private:
     BaseSocket * m_startLinkPin;

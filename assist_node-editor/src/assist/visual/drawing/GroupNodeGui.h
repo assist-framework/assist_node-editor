@@ -21,15 +21,11 @@ public:
 
     GroupNodeGui();
 
-    virtual ~GroupNodeGui();
-
     void draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw);
 
     float drawHeader(float size) override;
-
-    void drawPins(NodeView * fw,float sz);
 
     void get_links(std::vector<LinkGui*> & links) override;
 
@@ -87,7 +83,7 @@ public:
 
     GroupNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
 
-    size_t getGroupId() { return m_group_id; }
+    size_t getGroupId() const { return m_group_id; }
 
     void fit_size_to_childs(NodeView *fw);
 
@@ -104,21 +100,26 @@ public:
         fit_size_to_childs(fw);
     }
 
-    void update_pins(std::vector<LinkGui*> const& links);
+    // void update_pins(std::vector<LinkGui*> const& links);
 
-    std::set<BaseNodeGui *> getChilds();
+    std::set<BaseNodeGui *> getChilds() const;
 
     void setId(size_t id) { m_group_id = id; }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override;
 
+    void reset_visibility();
+
+    void update_links(std::vector<LinkGui*> & links);
+
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
+    std::shared_ptr<GroupNodePinGui> m_groups_pin;
 
-    // vector of pointer to avoid include cycle
-    std::vector<GroupNodePinGui*> m_pin_in;
-    std::vector<GroupNodePinGui*> m_pin_out;
+    float drawGroupedExternalPins(NodeView * fw,float sz);
+
+    float drawUnGroupedExternalPins(NodeView * fw,float sz);
 };
 
 }

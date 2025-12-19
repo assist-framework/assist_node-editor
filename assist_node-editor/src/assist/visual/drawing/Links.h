@@ -1,13 +1,7 @@
 #pragma once
 
-#include <assist/core/model/nodes/TaskNode.h>
-#include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/widget/WidgetFactory.h>
-#include <assist/visual/window/MainWindow.h>
-#include <assist/visual/Utils.h>
-#include <assist/visual/drawing/Socket.h>
 
 #define PIN_RIGHT_SHIFT 32
 
@@ -39,7 +33,7 @@ public:
 
     BaseSocket * getOutputSocket() { return m_pinOut; }
 
-private:
+protected:
     ed::LinkId m_linkID;
     BaseSocket * m_pinIn;
     BaseSocket * m_pinOut;

@@ -15,13 +15,8 @@ GroupNodeGui::GroupNodeGui()
     , p_expanded(initParams(&p_expanded,false,"expanded",""))
     , m_group_id((size_t) this)
     , m_ID(this)
-{}
-
-GroupNodeGui::~GroupNodeGui() {
-    for(GroupNodePinGui* pin : m_pin_in)
-        delete pin;
-    for(GroupNodePinGui* pin : m_pin_out)
-        delete pin;
+{
+    m_groups_pin = std::shared_ptr<GroupNodePinGui>(new GroupNodePinGui());
 }
 
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
@@ -196,13 +191,18 @@ void GroupNodeGui::draw(NodeView * fw) {
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (! isExpanded()) {
-        ImGui::Spacing();
-        ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
-            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+        // ImGui::Spacing();
+        // ImGui::GetWindowDrawList()->AddRectFilled(
+        //     ImGui::GetCursorScreenPos(),
+        //     ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+        //     ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
-        drawPins(fw,node_param.size[0]);
+        double f = drawGroupedExternalPins(fw,node_param.size[0]);
+        node_param.size[0] = std::max(m_header_size[0], f);
+        // node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
+    } else {
+        double f = drawUnGroupedExternalPins(fw,node_param.size[0]);
+        node_param.size[0] = std::max(m_header_size[0], f);
     }
 
     ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
@@ -259,7 +259,7 @@ GroupNodeGui * GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::
 }
 
 
-std::set<BaseNodeGui *> GroupNodeGui::getChilds() {
+std::set<BaseNodeGui *> GroupNodeGui::getChilds() const {
     std::set<BaseNodeGui *> res;
 
     for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
@@ -331,107 +331,35 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
     }
 }
 
+
+void GroupNodeGui::update_links(std::vector<LinkGui*> & links) {
+    m_groups_pin->getInternalSockets().clear();
+    gather_sockets(m_groups_pin->getInternalSockets());
+    m_groups_pin->sync_external_pins(links);
+
+    if (p_expanded.getValue()) m_groups_pin->redirect_links(links);
+}
+
+
 void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto model_grouped_nodes = getChilds();
 
     if(isExpanded()) {
+        // for (BaseNodeGui* gui : model_grouped_nodes)
+            // gui->get_links(links);
+    } else {
         for (BaseNodeGui* gui : model_grouped_nodes)
             gui->get_links(links);
-    } else {
-        for(GroupNodePinGui * pin : m_pin_in)
-            pin->get_links(links);
-        for(GroupNodePinGui * pin : m_pin_out)
-            pin->get_links(links);
     }
 }
 
-void GroupNodeGui::update_pins(std::vector<LinkGui*> const& links) {
-    for(auto* pin : m_pin_in)
-        delete pin;
-    m_pin_in.clear();
-    for(auto* pin : m_pin_out)
-        delete pin;
-    m_pin_out.clear();
-
-    std::vector<BaseSocket*> children_sockets;
-
-    for(BaseNodeGui* gui : getChilds())
-        gui->gather_sockets(children_sockets);
-
-    // Gather all external links (link between a children's pin and a non-children's pin)
-    for(LinkGui* link : links) {
-        auto it_in = std::find(children_sockets.begin(), children_sockets.end(), link->getInputSocket());
-        auto it_out = std::find(children_sockets.begin(), children_sockets.end(), link->getOutputSocket());
-
-        if(it_in == children_sockets.end()) {
-            if(it_out != children_sockets.end()) {
-                // add a pin for this socket, only if no pin has already been created
-                // it happens when multiple connexion are made on an exposed socket
-                if(!std::any_of(m_pin_in.begin(), m_pin_in.end(), [&link](GroupNodePinGui* pin){
-                    if(pin->getSocket() == link->getOutputSocket())
-                        return true;
-                    return false;
-                }))
-                    m_pin_out.push_back(new GroupNodePinGui(link->getOutputSocket()));
-            }
-        } else {
-            if(it_out == children_sockets.end()) {
-                // add a pin for this socket, only if no pin has already been created
-                // it happens when multiple connexion are made on an exposed socket
-                if(!std::any_of(m_pin_in.begin(), m_pin_in.end(), [&link](GroupNodePinGui* pin){
-                    if(pin->getSocket() == link->getInputSocket())
-                        return true;
-                    return false;
-                }))
-                    m_pin_in.push_back(new GroupNodePinGui(link->getInputSocket()));
-            }
-        }
-    }
+float GroupNodeGui::drawGroupedExternalPins(NodeView * fw, float sz) {
+    return m_groups_pin->draw_pins(fw,sz);
 }
 
-void GroupNodeGui::drawPins(NodeView * fw, float sz) {    
-    ContextParam & node_param = m_params[fw->getContextId()];
 
-    float initY = ImGui::GetCursorPosY();
-    ImGui::Dummy(ImVec2(0,0));
-
-    float sz_in = 0;
-    for(GroupNodePinGui * pin : m_pin_in) {
-        const char* name = pin->getSocket()->getName();
-
-        pin->draw(fw, sz);
-        ImGui::SameLine(0);
-
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
-        ImGui::Text("%s", name);
-
-        sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30);
-    }
-
-    float py = ImGui::GetCursorPosY() - initY;
-    ImGui::SetCursorPosY(initY);
-    ImGui::Dummy(ImVec2(0,0));
-
-    float sz_out = 0;
-    for(GroupNodePinGui * pin : m_pin_out) {
-        const char* name = pin->getSocket()->getName();
-
-        float px = ImGui::GetCursorPosX();
-        float py = ImGui::GetCursorPosY();
-        float width = PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30;
-
-        ImGui::SetCursorPosX(px + node_param.size[0] - width);
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
-        ImGui::Text("%s", name);
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(py);
-        pin->draw(fw, sz);
-
-        sz_out = std::max(sz_out, width);
-    }
-
-    node_param.size[0] = std::max(m_header_size[0], (double)sz_in + sz_out);
-    node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
+float GroupNodeGui::drawUnGroupedExternalPins(NodeView * fw, float sz) {
+    return m_groups_pin->draw_redirect(fw,sz);
 }
 
 float GroupNodeGui::drawHeader(float size) {
@@ -454,11 +382,20 @@ float GroupNodeGui::drawHeader(float size) {
     return name_size;
 }
 
+void GroupNodeGui::reset_visibility() {
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->reset_visibility();
+    }
+}
+
 void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & sockets) const {
-    for(GroupNodePinGui * pin : m_pin_in)
-        sockets.push_back(pin->getSocket());
-    for(GroupNodePinGui * pin : m_pin_out)
-        sockets.push_back(pin->getSocket());
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->gather_sockets(sockets);
+    }
 }
 
 }

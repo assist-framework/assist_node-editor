@@ -1,12 +1,8 @@
 #pragma once
 
-
 #include <assist/core/model/Base.h>
-#include <assist/core/type/Vec.h>
 #include <assist/visual/node-editor.h>
-#include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
-#include <assist/core/Context.h>
 
 namespace assist::visual {
 
@@ -18,6 +14,7 @@ class NodeView;
 class LinkGui;
 class NodePinGui;
 class BaseSocket;
+
 
 class NodeActionGui {
 public:

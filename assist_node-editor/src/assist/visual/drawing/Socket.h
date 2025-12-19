@@ -582,5 +582,94 @@ private:
     core::BaseDataListInput * m_owner;
 };
 
+
+class GroupSocketIn : public BaseSocket {
+public:
+    GroupSocketIn(BaseSocket * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
+
+    const char * getName() override { return m_owner->getName(); }
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+
+    void draw(NodeView * /*fw*/) const override {
+        ed::BeginPin(m_ID, ed::PinKind::Input);
+
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+
+        const double alpha = 255;
+
+        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
+
+        ed::EndPin();
+    }
+
+    bool canConnect(BaseSocket * p) override { return false; }
+
+    void connect(BaseSocket * p) override {}
+
+    void disconnect(BaseSocket * p) override {}
+
+    void update_links() override {}
+
+    SocketType type() override { return INPUT; }
+
+    unsigned getNbEvent() override { return 0; }
+
+    void print_insight(std::stringstream &msg) override {
+        m_owner->print_insight(msg);
+    }
+
+private:
+    BaseSocket * m_owner;
+};
+
+class GroupSocketOut : public BaseSocket {
+public:
+    GroupSocketOut(BaseSocket * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
+
+    const char * getName() override { return m_owner->getName(); }
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+
+    void draw(NodeView * /*fw*/) const override {
+        ed::BeginPin(m_ID, ed::PinKind::Output);
+
+        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+
+        const double alpha = 255;
+
+        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
+
+        ed::EndPin();
+    }
+
+    bool canConnect(BaseSocket * p) override { return false; }
+
+    void connect(BaseSocket * p) override {}
+
+    void disconnect(BaseSocket * p) override {}
+
+    void update_links() override {}
+
+    SocketType type() override { return OUTPUT; }
+
+    unsigned getNbEvent() override { return 0; }
+
+    void print_insight(std::stringstream &msg) override {
+        m_owner->print_insight(msg);
+    }
+
+private:
+    BaseSocket * m_owner;
+};
+
 }
 
