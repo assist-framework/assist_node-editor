@@ -80,9 +80,17 @@ public:
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual void draw(NodeView * /*fw*/) const = 0;
+    virtual void draw(NodeView * /*fw*/) const final {
+        if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
+        else ed::BeginPin(m_ID, ed::PinKind::Input);
 
-    virtual const char * getName() = 0;
+        drawIcon();
+        ed::EndPin();
+    }
+
+    virtual const char * getPinName() = 0;
+
+    virtual void drawIcon() const = 0;
 
     virtual const std::type_info& getTypeInfo() const = 0;
 
@@ -92,7 +100,7 @@ public:
 
     virtual void disconnect(BaseSocket * p) = 0;
 
-    virtual SocketType type() = 0; // true input / false output
+    virtual SocketType type() const = 0; // true input / false output
 
     inline void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
         BaseSocket * pin = this;
@@ -145,6 +153,8 @@ public:
 
     inline NodePinGui* get_pin() { return m_pin; }
 
+
+
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;
@@ -158,12 +168,9 @@ public:
     : BaseSocket(pin)
     , m_owner(p) {}
 
-    const char * getName() override { return getOwner()->getName(); }
+    const char * getPinName() override { return getOwner()->getName(); }
 
-    const std::type_info& getTypeInfo() const override { return getOwner()->getTypeInfo(); }
-
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         int alpha = INVALID_ALPHA;
@@ -174,12 +181,19 @@ public:
         ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
-        ed::EndPin();
     }
+
+    const std::type_info& getTypeInfo() const override { return getOwner()->getTypeInfo(); }
+
+    // void draw(NodeView * /*fw*/) const override {
+    //     ed::BeginPin(m_ID, ed::PinKind::Input);
+    //     drawIcon();
+    //     ed::EndPin();
+    // }
 
     // void update_links() override;
 
-    SocketType type() override { return INPUT; }
+    SocketType type() const override { return INPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
@@ -216,12 +230,11 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Output);
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
 
         int alpha = INVALID_ALPHA;
@@ -231,8 +244,6 @@ public:
 
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
     virtual void doubleClickAction(NodeView * ) override {
@@ -274,7 +285,7 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return OUTPUT; }
+    SocketType type() const override { return OUTPUT; }
 
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
@@ -302,12 +313,11 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         bool connected = m_owner->isConnected();
@@ -320,8 +330,6 @@ public:
 
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -332,7 +340,7 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return INPUT; }
+    SocketType type() const override { return INPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
@@ -361,13 +369,11 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         bool connected = m_owner->isConnected();
@@ -377,8 +383,6 @@ public:
 
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -389,7 +393,7 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return OUTPUT; }
+    SocketType type() const override { return OUTPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
@@ -419,13 +423,11 @@ public:
     , m_owner(owner)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->typeInfo(); }
 
-    void draw(NodeView * ) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
         int alpha = VALID_ALPHA;
@@ -433,11 +435,9 @@ public:
 
         ImColor color = type_to_color(m_owner->typeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
-    SocketType type() override { return INPUT; }
+    SocketType type() const override { return INPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
@@ -479,13 +479,11 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Output);
-
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
         int alpha = 255;
@@ -493,8 +491,6 @@ public:
 
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -505,7 +501,7 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return OUTPUT; }
+    SocketType type() const override { return OUTPUT; }
 
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
@@ -536,13 +532,11 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
-
+    void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;
 
         const double alpha = 255;
@@ -550,8 +544,6 @@ public:
         ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
 
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -562,7 +554,7 @@ public:
 
     void update_links() override;
 
-    SocketType type() override { return INPUT; }
+    SocketType type() const override { return INPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
@@ -589,39 +581,25 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getPinName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Input);
+    void drawIcon() const override { m_owner->drawIcon(); }
 
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+    bool canConnect(BaseSocket * ) override { return false; }
 
-        const double alpha = 255;
+    void connect(BaseSocket * ) override {}
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
-    }
-
-    bool canConnect(BaseSocket * p) override { return false; }
-
-    void connect(BaseSocket * p) override {}
-
-    void disconnect(BaseSocket * p) override {}
+    void disconnect(BaseSocket * ) override {}
 
     void update_links() override {}
 
-    SocketType type() override { return INPUT; }
+    SocketType type() const override { return INPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        m_owner->print_insight(msg);
-    }
+    void print_insight(std::stringstream &msg) override { msg<<"\n"<<m_owner->getPinName(); }
 
 private:
     BaseSocket * m_owner;
@@ -633,39 +611,25 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getPinName() override { return m_owner->getPinName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void draw(NodeView * /*fw*/) const override {
-        ed::BeginPin(m_ID, ed::PinKind::Output);
+    void drawIcon() const override { m_owner->drawIcon(); }
 
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+    bool canConnect(BaseSocket * ) override { return false; }
 
-        const double alpha = 255;
+    void connect(BaseSocket * ) override {}
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
-
-        ed::EndPin();
-    }
-
-    bool canConnect(BaseSocket * p) override { return false; }
-
-    void connect(BaseSocket * p) override {}
-
-    void disconnect(BaseSocket * p) override {}
+    void disconnect(BaseSocket * ) override {}
 
     void update_links() override {}
 
-    SocketType type() override { return OUTPUT; }
+    SocketType type() const override { return OUTPUT; }
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        m_owner->print_insight(msg);
-    }
+    void print_insight(std::stringstream &msg) override { msg <<"\n"<< m_owner->getPinName(); }
 
 private:
     BaseSocket * m_owner;

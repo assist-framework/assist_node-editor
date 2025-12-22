@@ -184,32 +184,30 @@ void GroupNodeGui::draw(NodeView * fw) {
 
     ImVec2 posc = ImGui::GetCursorPos();
 
-
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
-    ImGui::SetCursorPos(posc);
-
     m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
-    if (! isExpanded()) {
-        // ImGui::Spacing();
-        // ImGui::GetWindowDrawList()->AddRectFilled(
-        //     ImGui::GetCursorScreenPos(),
-        //     ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
-        //     ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    if (!isExpanded()) {
+        float space = 40;
 
-        double f = drawGroupedExternalPins(fw,node_param.size[0]);
-        node_param.size[0] = std::max(m_header_size[0], f);
-        // node_param.size[1] = m_header_size[1] + std::max(ImGui::GetCursorPosY() - initY, py);
+        float sz_in = m_groups_pin->calc_input_size() + space;
+        float sz_out = m_groups_pin->calc_output_size();
+        m_header_size[0] = std::max(m_header_size[0],sz_in + sz_out + size_padding_x());
+
+        auto py = ImGui::GetCursorPosY();
+        m_groups_pin->draw_input(fw);
+
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX()+sz_in);
+        ImGui::SetCursorPosY(py);
+        m_groups_pin->draw_output(fw,sz_out);
+
+        node_param.size[0] = m_header_size[0];
+        node_param.size[1] = ed::GetNodeSize(getId()).y;
     } else {
-        double f = drawUnGroupedExternalPins(fw,node_param.size[0]);
-        // node_param.size[0] = std::max(m_header_size[0], f);
-    }
-
-    // auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
-    // builder.m_IsGroup = true;
-    if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-        fit_size_to_childs(fw);
+        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+            fit_size_to_childs(fw);
+        }
+        ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
     }
 
     ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
@@ -218,10 +216,34 @@ void GroupNodeGui::draw(NodeView * fw) {
         p0,p1,
         ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
 
-
-
-
     ed::EndNode();
+
+    if (isExpanded()) {
+        auto sz_y = node_param.size[1]-m_header_size[1] - size_padding_y();
+
+        // float sz_in = m_groups_pin->calc_input_size() + space;
+
+        ed::BeginNode(m_input.getId());
+            ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
+            auto p1 = ImGui::GetCursorPos();
+            ImGui::Dummy(ImVec2(0,sz_y));
+            ImGui::SetCursorPos(p1);
+            m_groups_pin->draw_input_redirect(fw,sz_y);
+        ed::EndNode();
+
+        auto sz_output = ed::GetNodeSize(m_output.getId());
+        ed::BeginNode(m_output.getId());
+            ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
+            auto p2 = ImGui::GetCursorPos();
+            ImGui::Dummy(ImVec2(0,sz_y));
+            ImGui::SetCursorPos(p2);
+
+            float sz_out = m_groups_pin->calc_output_size();
+            m_groups_pin->draw_output_redirect(fw,sz_out,sz_y);
+        ed::EndNode();
+
+        m_groups_pin->draw_redirect();
+    }
 
     // ImGui::PopStyleVar();
     ed::PopStyleColor();
@@ -340,29 +362,21 @@ void GroupNodeGui::update_links(std::vector<LinkGui*> & links) {
     gather_sockets(m_groups_pin->getInternalSockets());
     m_groups_pin->sync_external_pins(links);
 
-    if (p_expanded.getValue()) m_groups_pin->redirect_links(links);
+    if (isExpanded())
+        m_groups_pin->redirect_links(links);
 }
 
 
-void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
-    auto model_grouped_nodes = getChilds();
+void GroupNodeGui::get_links(std::vector<LinkGui*> & /*links*/) {
+    // auto model_grouped_nodes = getChilds();
 
-    if(isExpanded()) {
-        // for (BaseNodeGui* gui : model_grouped_nodes)
-            // gui->get_links(links);
-    } else {
-        for (BaseNodeGui* gui : model_grouped_nodes)
-            gui->get_links(links);
-    }
-}
-
-float GroupNodeGui::drawGroupedExternalPins(NodeView * fw, float sz) {
-    return m_groups_pin->draw_pins(fw,sz);
-}
-
-
-float GroupNodeGui::drawUnGroupedExternalPins(NodeView * fw, float sz) {
-    return m_groups_pin->draw_redirect(fw,sz);
+    // if(isExpanded()) {
+    //     // for (BaseNodeGui* gui : model_grouped_nodes)
+    //         // gui->get_links(links);
+    // } else {
+    //     for (BaseNodeGui* gui : model_grouped_nodes)
+    //         gui->get_links(links);
+    // }
 }
 
 float GroupNodeGui::drawHeader(float size) {

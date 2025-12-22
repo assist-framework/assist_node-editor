@@ -627,6 +627,352 @@ private:
 };
 
 
+class GroupNodePinGui : public NodePinGui {
+public:
+
+    struct OrderedGroupPin {
+        BaseSocket* pin_initial;
+        BaseSocket* pin_group;
+        float y_connection;
+    } ;
+
+    const std::type_info& getTypeInfo() const override {
+        return typeid(*this);
+    }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        // m_socket->get_links(links);
+    }
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();) {
+            sockets.push_back(it->second.get());
+        }
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();) {
+            sockets.push_back(it->second.get());
+        }
+    }
+
+
+    float compute_y_connected(BaseSocket* internal,const std::vector<LinkGui*>& links) {
+        auto* ctx =
+            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(
+                ed::GetCurrentEditor());
+
+        float sum = 0.0;
+        int count = 0;
+
+        for (LinkGui* link : links)
+        {
+            // internal -> external
+            if (link->getInputSocket() == internal &&
+                is_internal_socket(link->getOutputSocket()) == -1)
+            {
+                auto* pin = ctx->FindPin(link->getOutputSocket()->getId());
+                if (!pin) continue;
+
+                ImRect b = pin->GetBounds();
+                sum += (b.Min.y + b.Max.y) * 0.5;
+                ++count;
+            }
+
+            // external -> internal
+            if (link->getOutputSocket() == internal &&
+                is_internal_socket(link->getInputSocket()) == -1)
+            {
+                auto* pin = ctx->FindPin(link->getInputSocket()->getId());
+                if (!pin) continue;
+
+                ImRect b = pin->GetBounds();
+                sum += (b.Min.y + b.Max.y) * 0.5;
+                ++count;
+            }
+        }
+
+        // aucun lien externe → on le pousse en bas
+        return count ? (sum / count) : DBL_MAX;
+    }
+
+
+    void sync_external_pins(const std::vector<LinkGui*> & links) {
+        std::set<BaseSocket*> external_sockets_in;
+        std::set<BaseSocket*> external_sockets_out;
+
+        for (unsigned i=0;i<links.size();i++) {
+            auto * link = links[i];
+
+            auto it_in = is_internal_socket(link->getInputSocket());
+            auto it_out = is_internal_socket(link->getOutputSocket());
+            const bool is_external_in = it_in == -1;
+            const bool is_external_out = it_out == -1;
+
+            if (! is_external_in && is_external_out) {
+                if (! link->getInputSocket()->type()) external_sockets_in.insert(link->getInputSocket());
+                else external_sockets_out.insert(link->getInputSocket());
+            } else if (is_external_in && ! is_external_out) {
+                if (! link->getOutputSocket()->type()) external_sockets_in.insert(link->getOutputSocket());
+                else external_sockets_out.insert(link->getOutputSocket());
+            }
+        }
+
+        for (auto it = m_external_pins_in.begin();it!=m_external_pins_in.end();) {
+            if (external_sockets_in.find(it->first) == external_sockets_in.cend()) it = m_external_pins_in.erase(it);
+            else it++;
+        }
+
+        for (auto it = m_external_pins_out.begin();it!=m_external_pins_out.end();) {
+            if (external_sockets_out.find(it->first) == external_sockets_out.cend()) it = m_external_pins_out.erase(it);
+            else it++;
+        }
+
+        for (auto it = external_sockets_in.begin();it!=external_sockets_in.end();it++) {
+            if (m_external_pins_in.find(*it) == m_external_pins_in.cend()) {
+                std::shared_ptr<GroupSocketIn> pin(new GroupSocketIn(*it,this));
+                m_external_pins_in[*it] = pin;
+            }
+        }
+
+        for (auto it = external_sockets_out.begin();it!=external_sockets_out.end();it++) {
+            if (m_external_pins_out.find(*it) == m_external_pins_out.cend()) {
+                std::shared_ptr<GroupSocketOut> pin(new GroupSocketOut(*it,this));
+                m_external_pins_out[*it] = pin;
+            }
+        }
+
+        m_external_in_order.clear();
+        m_external_out_order.clear();
+
+        for (auto it = m_external_pins_in.begin();it!=m_external_pins_in.end();it++) {
+            m_external_in_order.push_back({it->first, it->second.get(),compute_y_connected(it->first,links)});
+        }
+
+        for (auto it = m_external_pins_out.begin();it!=m_external_pins_out.end();it++) {
+            m_external_out_order.push_back({it->first, it->second.get(),compute_y_connected(it->first,links)});
+        }
+
+        // sort inputs
+        std::sort(m_external_in_order.begin(), m_external_in_order.end(),
+          [&](const OrderedGroupPin & a, const OrderedGroupPin & b) { return a.y_connection < b.y_connection; });
+
+        // sort outputs
+        std::sort(m_external_out_order.begin(), m_external_out_order.end(),
+          [&](const OrderedGroupPin & a, const OrderedGroupPin & b) { return a.y_connection < b.y_connection; });
+    }
+
+    void draw_redirect() {
+        // float px = ImGui::GetCursorPosX();
+        // float py = ImGui::GetCursorPosY();
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
+            // it->second->draw(fw);
+
+            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+                if (pin1 == NULL || pin2==NULL) continue;
+
+                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+                ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
+
+                // Contrôle pour une courbe Bezier
+                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
+                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddBezierCubic(
+                    p0, p0_ctrl, p1_ctrl, p1,
+                    ImColor(255,0,0,255),
+                    3.0f,
+                    32 // segments
+                );
+            }
+        }
+
+        // ImGui::SetCursorPosY(py);
+        // ImGui::Dummy(ImVec2(0,0));
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
+            // ImGui::SetCursorPosX(px + sz - 40);
+            // it->second->draw(fw);
+
+            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+                if (pin1 == NULL || pin2==NULL) continue;
+
+                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+                ImVec2 p1((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+                ImVec2 p0((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
+
+                // Contrôle pour une courbe Bezier
+                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
+                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddBezierCubic(
+                    p0, p0_ctrl, p1_ctrl, p1,
+                    ImColor(255,0,0,255),
+                    3.0f,
+                    32 // segments
+                );
+            }
+        }
+    }
+
+    bool is_alive_link(LinkGui* link, const std::vector<LinkGui*>& links) {
+        return std::find(links.begin(), links.end(), link) != links.end();
+    }
+
+    int is_internal_socket(BaseSocket* s) {
+        for (unsigned i=0;i<m_internal_sockets.size();i++) {
+            if (m_internal_sockets[i] == s) return i;
+        }
+        return -1;
+    }
+
+    void redirect_links(std::vector<LinkGui*> & links) {
+        for (auto it = m_redirect_links.begin(); it != m_redirect_links.end(); ) {
+            if (! is_alive_link(it->first,links)) it = m_redirect_links.erase(it);
+            else ++it;
+        }
+
+        for (unsigned i=0;i<links.size();i++) {
+            auto * link = links[i];
+
+            auto it_in = is_internal_socket(link->getInputSocket());
+            auto it_out = is_internal_socket(link->getOutputSocket());
+            const bool is_external_in = it_in == -1;
+            const bool is_external_out = it_out == -1;
+
+            if (! is_external_in && is_external_out) {
+                auto it = m_redirect_links.find(link);
+
+                if (it == m_redirect_links.end()) {
+                    BaseSocket * in = m_external_pins_in[m_internal_sockets[it_in]].get();
+                    BaseSocket * out = link->getOutputSocket();
+
+                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
+                    m_redirect_links[link] = l;
+                    links[i] = l.get();
+                } else {
+                    if (m_external_pins_in.find(m_internal_sockets[it_in]) == m_external_pins_in.cend()) m_redirect_links.erase(it);
+                    else links[i] = it->second.get();
+                }
+            } else if (is_external_in && ! is_external_out) {
+                auto it = m_redirect_links.find(link);
+
+                if (it == m_redirect_links.end()) {
+                    BaseSocket * in = link->getInputSocket();
+                    BaseSocket * out = m_external_pins_out[m_internal_sockets[it_out]].get();
+
+                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
+                    m_redirect_links[link] = l;
+                    links[i] = l.get();
+                } else {
+                    if (m_external_pins_out.find(m_internal_sockets[it_out]) == m_external_pins_out.cend())  m_redirect_links.erase(it);
+                    else links[i] = it->second.get();
+                }
+            }
+        }
+    }
+
+    std::vector<BaseSocket *> & getInternalSockets() { return m_internal_sockets; }
+
+    float calc_input_size() {
+        float res = 0.0;
+        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
+            float sz = ImGui::CalcTextSize(it->first->getPinName()).x;
+            res = std::max(res,sz);
+        }
+        return res + 40;
+    }
+
+    float calc_output_size() {
+        float res = 0.0;
+        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
+            float sz = ImGui::CalcTextSize(it->first->getPinName()).x;
+            res = std::max(res,sz);
+        }
+        return res + 40;
+    }
+
+    void draw_input(NodeView * fw) {
+        for (auto it = m_external_in_order.cbegin();it!=m_external_in_order.cend();it++) {
+            (*it).pin_initial->draw(fw);
+            ImGui::SameLine();
+            ImGui::Text("%s",(*it).pin_initial->getPinName());
+        }
+    }
+
+    void draw_output(NodeView * fw, float sz_x) {
+        float px = ImGui::GetCursorPosX();
+        for (auto it = m_external_out_order.cbegin();it!=m_external_out_order.cend();it++) {
+            float sz = ImGui::CalcTextSize((*it).pin_initial->getPinName()).x;
+            ImGui::SetCursorPosX(px + sz_x - sz - 40);
+            ImGui::Text("%s",(*it).pin_initial->getPinName());
+            ImGui::SameLine();
+            (*it).pin_initial->draw(fw);
+        }
+    }
+
+    void draw_input_redirect(NodeView * fw,float sz_y) {
+        if (m_external_in_order.empty()) return;
+
+        auto py = ImGui::GetCursorPosY();
+        double inc = sz_y / (double) (m_external_in_order.size());
+        for (auto it = m_external_in_order.cbegin();it!=m_external_in_order.cend();it++) {
+            ImGui::SetCursorPosY(py);
+            (*it).pin_group->draw(fw);
+            // ImGui::SameLine();
+            // ImGui::Text("%s",it->first->getName());
+            py+=inc;
+
+        }
+    }
+
+
+    void draw_output_redirect(NodeView * fw, float sz_x,float sz_y) {
+        if (m_external_out_order.empty()) return;
+
+        auto py = ImGui::GetCursorPosY();
+        double inc = sz_y / (double) (m_external_out_order.size());
+
+        // float px = ImGui::GetCursorPosX();
+        for (auto it = m_external_out_order.cbegin();it!=m_external_out_order.cend();it++) {
+            ImGui::SetCursorPosY(py);
+            // float sz = ImGui::CalcTextSize(it->first->getName()).x;
+            // ImGui::SetCursorPosX(px + sz_x - sz - 40);
+            // ImGui::Text("%s",it->first->getName());
+            // ImGui::SameLine();
+            (*it).pin_group->draw(fw);
+            py+=inc;
+
+        }
+    }
+
+
+
+
+private:
+    std::map<BaseSocket *, std::shared_ptr<GroupSocketIn> > m_external_pins_in;
+    std::map<BaseSocket *, std::shared_ptr<GroupSocketOut> > m_external_pins_out;
+    std::map<LinkGui *,std::shared_ptr<LinkGui>> m_redirect_links;
+    std::vector<BaseSocket *> m_internal_sockets;
+
+    std::vector<OrderedGroupPin> m_external_in_order;
+    std::vector<OrderedGroupPin> m_external_out_order;
+
+    float do_draw(NodeView * fw,unsigned ) const override {
+        // m_socket->draw(fw);
+        return PIN_ICON_SIZE;
+    }
+
+};
+
+
 // class GroupNodePinGui : public NodePinGui {
 // public:
 
@@ -660,11 +1006,11 @@ private:
 //             const bool is_external_out = it_out == -1;
 
 //             if (! is_external_in && is_external_out) {
-//                 if (! link->getInputSocket()->type()) external_sockets_in.insert(link->getInputSocket());
-//                 else external_sockets_out.insert(link->getInputSocket());
+//                 if (link->getOutputSocket()->type()) external_sockets_out.insert(link->getOutputSocket());
+//                 else external_sockets_in.insert(link->getOutputSocket());
 //             } else if (is_external_in && ! is_external_out) {
-//                 if (! link->getOutputSocket()->type()) external_sockets_in.insert(link->getOutputSocket());
-//                 else external_sockets_out.insert(link->getOutputSocket());
+//                 if (link->getInputSocket()->type()) external_sockets_out.insert(link->getInputSocket());
+//                 else external_sockets_in.insert(link->getInputSocket());
 //             }
 //         }
 
@@ -714,63 +1060,65 @@ private:
 //     float draw_redirect(NodeView * fw, float sz) {
 //         float px = ImGui::GetCursorPosX();
 //         float py = ImGui::GetCursorPosY();
-//         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
+//         for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
 //             it->second->draw(fw);
 
-//             if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-//                 auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-//                 auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-//                 if (pin1 == NULL || pin2==NULL) continue;
+//             // // if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+//             //     auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+//             //     auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+//             //     if (pin1 == NULL || pin2==NULL) continue;
 
-//                 ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-//                 ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-//                 ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-//                 ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
+//             //     ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+//             //     ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+//             //     ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+//             //     ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
 
-//                 // Contrôle pour une courbe Bezier
-//                 float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
-//                 ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-//                 ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+//             //     // Contrôle pour une courbe Bezier
+//             //     float dx = (p1.x - p0.x) * 0.3f; // distance horizontale pour les tangentes
+//             //     if (dx<0) dx*=-1;
+//             //     ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+//             //     ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
 
-//                 ImDrawList* drawList = ImGui::GetWindowDrawList();
-//                 drawList->AddBezierCubic(
-//                     p0, p0_ctrl, p1_ctrl, p1,
-//                     ImColor(255,0,0,255),
-//                     3.0f,
-//                     32 // segments
-//                 );
-//             }
+//             //     ImDrawList* drawList = ImGui::GetWindowDrawList();
+//             //     drawList->AddBezierCubic(
+//             //         p0, p0_ctrl, p1_ctrl, p1,
+//             //         ImColor(255,255,255,50),
+//             //         1.0f,
+//             //         32 // segments
+//             //     );
+//             // // }
 //         }
 
 //         ImGui::SetCursorPosY(py);
 //         ImGui::Dummy(ImVec2(0,0));
-//         for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
+//         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
 //             ImGui::SetCursorPosX(px + sz - 40);
 //             it->second->draw(fw);
 
-//             if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-//                 auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-//                 auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-//                 if (pin1 == NULL || pin2==NULL) continue;
+//             // // if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+//             //     auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
+//             //     auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
+//             //     if (pin1 == NULL || pin2==NULL) continue;
 
-//                 ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-//                 ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-//                 ImVec2 p1((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-//                 ImVec2 p0((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
+//             //     ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+//             //     ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+//             //     ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+//             //     ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
 
-//                 // Contrôle pour une courbe Bezier
-//                 float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
-//                 ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-//                 ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+//             //     // Contrôle pour une courbe Bezier
+//             //     float dx = (p1.x - p0.x) * 0.3f; // distance horizontale pour les tangentes
+//             //     if (dx>0) dx*=-1;
+//             //     ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+//             //     ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
 
-//                 ImDrawList* drawList = ImGui::GetWindowDrawList();
-//                 drawList->AddBezierCubic(
-//                     p0, p0_ctrl, p1_ctrl, p1,
-//                     ImColor(255,0,0,255),
-//                     3.0f,
-//                     32 // segments
-//                 );
-//             }
+//             //     ImDrawList* drawList = ImGui::GetWindowDrawList();
+//             //     drawList->AddBezierCubic(
+//             //         p0, p0_ctrl, p1_ctrl, p1,
+//             //         ImColor(255,255,255,50),
+//             //         1.0f,
+//             //         32 // segments
+//             //     );
+//             // // }
 //         }
 
 
@@ -790,6 +1138,7 @@ private:
 //     }
 
 //     void redirect_links(std::vector<LinkGui*> & links) {
+
 //         for (auto it = m_redirect_links.begin(); it != m_redirect_links.end(); ) {
 //             if (! is_alive_link(it->first,links)) it = m_redirect_links.erase(it);
 //             else ++it;
@@ -807,8 +1156,8 @@ private:
 //                 auto it = m_redirect_links.find(link);
 
 //                 if (it == m_redirect_links.end()) {
-//                     BaseSocket * in = m_external_pins_in[m_internal_sockets[it_in]].get();
-//                     BaseSocket * out = link->getOutputSocket();
+//                     BaseSocket * in = link->getOutputSocket();
+//                     BaseSocket * out = m_external_pins_out[link->getOutputSocket()].get();
 
 //                     std::shared_ptr<LinkGui> l(new LinkGui(in,out));
 //                     m_redirect_links[link] = l;
@@ -820,8 +1169,8 @@ private:
 //                 auto it = m_redirect_links.find(link);
 
 //                 if (it == m_redirect_links.end()) {
-//                     BaseSocket * in = link->getInputSocket();
-//                     BaseSocket * out = m_external_pins_out[m_internal_sockets[it_out]].get();
+//                     BaseSocket * in = m_external_pins_in[link->getInputSocket()].get();
+//                     BaseSocket * out = link->getInputSocket();
 
 //                     std::shared_ptr<LinkGui> l(new LinkGui(in,out));
 //                     m_redirect_links[link] = l;
@@ -834,6 +1183,15 @@ private:
 //     }
 
 //     std::vector<BaseSocket *> & getInternalSockets() { return m_internal_sockets; }
+
+
+//     float draw_input(NodeView * fw, float sz) {
+//         return 0.0;
+//     }
+
+//     float draw_output(NodeView * fw, float sz) {
+//         return 0.0;
+//     }
 
 // private:
 //     std::map<BaseSocket *, std::shared_ptr<GroupSocketIn> > m_external_pins_in;
@@ -848,232 +1206,6 @@ private:
 //     }
 
 // };
-
-
-class GroupNodePinGui : public NodePinGui {
-public:
-
-    const std::type_info& getTypeInfo() const override {
-        return typeid(*this);
-    }
-
-    void get_links(std::vector<LinkGui*> & links) override {
-        // m_socket->get_links(links);
-    }
-
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
-        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();) {
-            sockets.push_back(it->second.get());
-        }
-        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();) {
-            sockets.push_back(it->second.get());
-        }
-    }
-
-    void sync_external_pins(const std::vector<LinkGui*> & links) {
-        std::set<BaseSocket*> external_sockets_in;
-        std::set<BaseSocket*> external_sockets_out;
-
-        for (unsigned i=0;i<links.size();i++) {
-            auto * link = links[i];
-
-            auto it_in = is_internal_socket(link->getInputSocket());
-            auto it_out = is_internal_socket(link->getOutputSocket());
-            const bool is_external_in = it_in == -1;
-            const bool is_external_out = it_out == -1;
-
-            if (! is_external_in && is_external_out) {
-                if (link->getOutputSocket()->type()) external_sockets_out.insert(link->getOutputSocket());
-                else external_sockets_in.insert(link->getOutputSocket());
-            } else if (is_external_in && ! is_external_out) {
-                if (link->getInputSocket()->type()) external_sockets_out.insert(link->getInputSocket());
-                else external_sockets_in.insert(link->getInputSocket());
-            }
-        }
-
-        for (auto it = m_external_pins_in.begin();it!=m_external_pins_in.end();) {
-            if (external_sockets_in.find(it->first) == external_sockets_in.cend()) it = m_external_pins_in.erase(it);
-            else it++;
-        }
-
-        for (auto it = m_external_pins_out.begin();it!=m_external_pins_out.end();) {
-            if (external_sockets_out.find(it->first) == external_sockets_out.cend()) it = m_external_pins_out.erase(it);
-            else it++;
-        }
-
-        for (auto it = external_sockets_in.begin();it!=external_sockets_in.end();it++) {
-            if (m_external_pins_in.find(*it) == m_external_pins_in.cend()) {
-                std::shared_ptr<GroupSocketIn> pin(new GroupSocketIn(*it,this));
-                m_external_pins_in[*it] = pin;
-            }
-        }
-
-        for (auto it = external_sockets_out.begin();it!=external_sockets_out.end();it++) {
-            if (m_external_pins_out.find(*it) == m_external_pins_out.cend()) {
-                std::shared_ptr<GroupSocketOut> pin(new GroupSocketOut(*it,this));
-                m_external_pins_out[*it] = pin;
-            }
-        }
-    }
-
-    float draw_pins(NodeView * fw, float sz) {
-        float px = ImGui::GetCursorPosX();
-        float py = ImGui::GetCursorPosY();
-        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
-            it->first->draw(fw);
-        }
-
-        ImGui::SetCursorPosY(py);
-        ImGui::Dummy(ImVec2(0,0));
-        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
-            ImGui::SetCursorPosX(px + sz - 40);
-            it->first->draw(fw);
-        }
-
-        return 0.0;
-    }
-
-
-    float draw_redirect(NodeView * fw, float sz) {
-        float px = ImGui::GetCursorPosX();
-        float py = ImGui::GetCursorPosY();
-        for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
-            it->second->draw(fw);
-
-            // if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-                if (pin1 == NULL || pin2==NULL) continue;
-
-                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-                ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
-
-                // Contrôle pour une courbe Bezier
-                float dx = (p1.x - p0.x) * 0.3f; // distance horizontale pour les tangentes
-                if (dx<0) dx*=-1;
-                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
-
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                drawList->AddBezierCubic(
-                    p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,255,255,50),
-                    1.0f,
-                    32 // segments
-                );
-            // }
-        }
-
-        ImGui::SetCursorPosY(py);
-        ImGui::Dummy(ImVec2(0,0));
-        for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
-            ImGui::SetCursorPosX(px + sz - 40);
-            it->second->draw(fw);
-
-            // if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-                if (pin1 == NULL || pin2==NULL) continue;
-
-                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-                ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
-
-                // Contrôle pour une courbe Bezier
-                float dx = (p1.x - p0.x) * 0.3f; // distance horizontale pour les tangentes
-                if (dx>0) dx*=-1;
-                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
-
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                drawList->AddBezierCubic(
-                    p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,255,255,50),
-                    1.0f,
-                    32 // segments
-                );
-            // }
-        }
-
-
-
-        return 0.0;
-    }
-
-    bool is_alive_link(LinkGui* link, const std::vector<LinkGui*>& links) {
-        return std::find(links.begin(), links.end(), link) != links.end();
-    }
-
-    int is_internal_socket(BaseSocket* s) {
-        for (unsigned i=0;i<m_internal_sockets.size();i++) {
-            if (m_internal_sockets[i] == s) return i;
-        }
-        return -1;
-    }
-
-    void redirect_links(std::vector<LinkGui*> & links) {
-
-        for (auto it = m_redirect_links.begin(); it != m_redirect_links.end(); ) {
-            if (! is_alive_link(it->first,links)) it = m_redirect_links.erase(it);
-            else ++it;
-        }
-
-        for (unsigned i=0;i<links.size();i++) {
-            auto * link = links[i];
-
-            auto it_in = is_internal_socket(link->getInputSocket());
-            auto it_out = is_internal_socket(link->getOutputSocket());
-            const bool is_external_in = it_in == -1;
-            const bool is_external_out = it_out == -1;
-
-            if (! is_external_in && is_external_out) {
-                auto it = m_redirect_links.find(link);
-
-                if (it == m_redirect_links.end()) {
-                    BaseSocket * in = link->getInputSocket();
-                    BaseSocket * out = m_external_pins_out[link->getOutputSocket()].get();
-
-                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
-                    m_redirect_links[link] = l;
-                    links[i] = l.get();
-                } else {
-                    links[i] = it->second.get();
-                }
-            } else if (is_external_in && ! is_external_out) {
-                auto it = m_redirect_links.find(link);
-
-                if (it == m_redirect_links.end()) {
-                    BaseSocket * in = m_external_pins_in[link->getInputSocket()].get();
-                    BaseSocket * out = link->getOutputSocket();
-
-                    std::shared_ptr<LinkGui> l(new LinkGui(in,out));
-                    m_redirect_links[link] = l;
-                    links[i] = l.get();
-                } else {
-                    links[i] = it->second.get();
-                }
-            }
-        }
-    }
-
-    std::vector<BaseSocket *> & getInternalSockets() { return m_internal_sockets; }
-
-private:
-    std::map<BaseSocket *, std::shared_ptr<GroupSocketIn> > m_external_pins_in;
-    std::map<BaseSocket *, std::shared_ptr<GroupSocketOut> > m_external_pins_out;
-    std::map<LinkGui *,std::shared_ptr<LinkGui>> m_redirect_links;
-    std::vector<BaseSocket *> m_internal_sockets;
-    std::vector<std::shared_ptr<LinkGui>> m_pin_links;
-
-    float do_draw(NodeView * fw,unsigned ) const override {
-        // m_socket->draw(fw);
-        return PIN_ICON_SIZE;
-    }
-
-};
 
 }
 

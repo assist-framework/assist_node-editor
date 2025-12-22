@@ -117,9 +117,32 @@ private:
     ed::NodeId m_ID;
     std::shared_ptr<GroupNodePinGui> m_groups_pin;
 
-    float drawGroupedExternalPins(NodeView * fw,float sz);
+    class PinExpandedGroup : public NodeActionGui {
+    public:
 
-    float drawUnGroupedExternalPins(NodeView * fw,float sz);
+        PinExpandedGroup()
+        : m_id(this) {}
+
+        void dragAction(NodeView * /*fw*/) override {}
+
+        void resizeAction(NodeView * /*fw*/) override {}
+
+        void menuAction(NodeView * /*fw*/) override {}
+
+        void doubleClickAction(NodeView * /*fw*/) override {}
+
+        void showInsight(std::chrono::system_clock::time_point &/*beginHooverTime*/, void *&/*hoover*/) override {}
+
+        void drawTreeMenu(NodeView * /*fw*/) override {}
+
+        ed::NodeId getId() const override { return m_id; }
+
+    private:
+        ed::NodeId m_id;
+    };
+
+    PinExpandedGroup m_input;
+    PinExpandedGroup m_output;
 };
 
 }
