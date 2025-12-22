@@ -693,6 +693,13 @@ public:
         return count ? (sum / count) : DBL_MAX;
     }
 
+    void clean_links(BaseSocket * s) {
+        for (auto it=m_redirect_links.begin();it!=m_redirect_links.end();) {
+            LinkGui * l = it->second.get();
+            if (l->getInputSocket() == s || l->getOutputSocket() == s) it = m_redirect_links.erase(it);
+            else it++;
+        }
+    }
 
     void sync_external_pins(const std::vector<LinkGui*> & links) {
         std::set<BaseSocket*> external_sockets_in;
@@ -716,26 +723,28 @@ public:
         }
 
         for (auto it = m_external_pins_in.begin();it!=m_external_pins_in.end();) {
-            if (external_sockets_in.find(it->first) == external_sockets_in.cend()) it = m_external_pins_in.erase(it);
-            else it++;
+            if (external_sockets_in.find(it->first) == external_sockets_in.cend()) {
+                clean_links(it->second.get());
+                it = m_external_pins_in.erase(it);
+            } else it++;
         }
 
         for (auto it = m_external_pins_out.begin();it!=m_external_pins_out.end();) {
-            if (external_sockets_out.find(it->first) == external_sockets_out.cend()) it = m_external_pins_out.erase(it);
-            else it++;
+            if (external_sockets_out.find(it->first) == external_sockets_out.cend()) {
+                clean_links(it->second.get());
+                it = m_external_pins_out.erase(it);
+            } else it++;
         }
 
         for (auto it = external_sockets_in.begin();it!=external_sockets_in.end();it++) {
             if (m_external_pins_in.find(*it) == m_external_pins_in.cend()) {
-                std::shared_ptr<GroupSocketIn> pin(new GroupSocketIn(*it,this));
-                m_external_pins_in[*it] = pin;
+                m_external_pins_in[*it] = std::shared_ptr<GroupSocketIn>(new GroupSocketIn(*it,this));;
             }
         }
 
         for (auto it = external_sockets_out.begin();it!=external_sockets_out.end();it++) {
             if (m_external_pins_out.find(*it) == m_external_pins_out.cend()) {
-                std::shared_ptr<GroupSocketOut> pin(new GroupSocketOut(*it,this));
-                m_external_pins_out[*it] = pin;
+                m_external_pins_out[*it] = std::shared_ptr<GroupSocketOut>(new GroupSocketOut(*it,this));
             }
         }
 
@@ -759,65 +768,40 @@ public:
           [&](const OrderedGroupPin & a, const OrderedGroupPin & b) { return a.y_connection < b.y_connection; });
     }
 
+    void draw_link_redirect(ed::PinId pid1,ed::PinId pid2,const ImColor & c) {
+        auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(pid1);
+        auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(pid2);
+        if (pin1 == NULL || pin2==NULL) return;
+
+        ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
+        ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
+        ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
+        ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
+
+        // Contrôle pour une courbe Bezier
+        float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
+        ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
+        ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
+
+        ImDrawList* drawList = ImGui::GetWindowDrawList();
+        drawList->AddBezierCubic(
+            p0, p0_ctrl, p1_ctrl, p1,
+            c,
+            3.0f,
+            32 // segments
+        );
+    }
+
     void draw_redirect() {
-        // float px = ImGui::GetCursorPosX();
-        // float py = ImGui::GetCursorPosY();
         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
-            // it->second->draw(fw);
-
             if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-                if (pin1 == NULL || pin2==NULL) continue;
-
-                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p0((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-                ImVec2 p1((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
-
-                // Contrôle pour une courbe Bezier
-                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
-                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
-
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                drawList->AddBezierCubic(
-                    p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,0,0,255),
-                    3.0f,
-                    32 // segments
-                );
+                draw_link_redirect(it->first->getId(),it->second->getId(),ImColor(255,0,0,255));
             }
         }
 
-        // ImGui::SetCursorPosY(py);
-        // ImGui::Dummy(ImVec2(0,0));
         for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
-            // ImGui::SetCursorPosX(px + sz - 40);
-            // it->second->draw(fw);
-
             if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
-                auto pin1 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->first->getId());
-                auto pin2 = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->FindPin(it->second->getId());
-                if (pin1 == NULL || pin2==NULL) continue;
-
-                ImRect bounds1 = pin1->GetBounds(); // ou pin->m_Bounds
-                ImRect bounds2 = pin2->GetBounds(); // ou pin->m_Bounds
-                ImVec2 p1((bounds1.Min.x + bounds1.Max.x) * 0.5f,(bounds1.Min.y + bounds1.Max.y) * 0.5f);
-                ImVec2 p0((bounds2.Min.x + bounds2.Max.x) * 0.5f,(bounds2.Min.y + bounds2.Max.y) * 0.5f);
-
-                // Contrôle pour une courbe Bezier
-                float dx = (p1.x - p0.x) * 0.5f; // distance horizontale pour les tangentes
-                ImVec2 p0_ctrl = ImVec2(p0.x + dx, p0.y);
-                ImVec2 p1_ctrl = ImVec2(p1.x - dx, p1.y);
-
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                drawList->AddBezierCubic(
-                    p0, p0_ctrl, p1_ctrl, p1,
-                    ImColor(255,0,0,255),
-                    3.0f,
-                    32 // segments
-                );
+                draw_link_redirect(it->second->getId(),it->first->getId(),ImColor(255,0,0,255));
             }
         }
     }
@@ -918,7 +902,7 @@ public:
         }
     }
 
-    void draw_input_redirect(NodeView * fw,float sz_y) {
+    void draw_input_redirect(NodeView * fw,float sz_y,bool draw) {
         if (m_external_in_order.empty()) return;
 
         auto py = ImGui::GetCursorPosY();
@@ -930,11 +914,16 @@ public:
             // ImGui::Text("%s",it->first->getName());
             py+=inc;
 
+            if (draw) {
+                draw_link_redirect((*it).pin_group->getId(),
+                                   (it)->pin_initial->getId(),
+                                   ImColor(255,0,0,255));
+            }
         }
     }
 
 
-    void draw_output_redirect(NodeView * fw, float sz_x,float sz_y) {
+    void draw_output_redirect(NodeView * fw, float sz_x,float sz_y,bool draw) {
         if (m_external_out_order.empty()) return;
 
         auto py = ImGui::GetCursorPosY();
@@ -950,6 +939,11 @@ public:
             (*it).pin_group->draw(fw);
             py+=inc;
 
+            if (draw) {
+                draw_link_redirect((it)->pin_initial->getId(),
+                                   (*it).pin_group->getId(),
+                                   ImColor(255,0,0,255));
+            }
         }
     }
 
