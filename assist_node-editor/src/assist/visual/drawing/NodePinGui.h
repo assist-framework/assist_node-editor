@@ -908,10 +908,10 @@ public:
         auto py = ImGui::GetCursorPosY();
         double inc = sz_y / (double) (m_external_in_order.size());
         for (auto it = m_external_in_order.cbegin();it!=m_external_in_order.cend();it++) {
-            ImGui::SetCursorPosY(py);
+            // ImGui::SetCursorPosY(py);
             (*it).pin_group->draw(fw);
-            // ImGui::SameLine();
-            // ImGui::Text("%s",it->first->getName());
+            ImGui::SameLine();
+            ImGui::Text("%s",(*it).pin_initial->getPinName());
             py+=inc;
 
             if (draw) {
@@ -929,13 +929,13 @@ public:
         auto py = ImGui::GetCursorPosY();
         double inc = sz_y / (double) (m_external_out_order.size());
 
-        // float px = ImGui::GetCursorPosX();
+        float px = ImGui::GetCursorPosX();
         for (auto it = m_external_out_order.cbegin();it!=m_external_out_order.cend();it++) {
-            ImGui::SetCursorPosY(py);
-            // float sz = ImGui::CalcTextSize(it->first->getName()).x;
-            // ImGui::SetCursorPosX(px + sz_x - sz - 40);
-            // ImGui::Text("%s",it->first->getName());
-            // ImGui::SameLine();
+            // ImGui::SetCursorPosY(py);
+            float sz = ImGui::CalcTextSize((*it).pin_initial->getPinName()).x;
+            ImGui::SetCursorPosX(px + sz_x - sz - 40);
+            ImGui::Text("%s",(*it).pin_initial->getPinName());
+            ImGui::SameLine();
             (*it).pin_group->draw(fw);
             py+=inc;
 

@@ -111,7 +111,8 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 
     // node_param.size = m_header_size;
 
-    float border = 80;
+    float border_left = ed::GetNodeSize(m_input.getId()).x;
+    float border_right = ed::GetNodeSize(m_output.getId()).x;
 
     auto model_grouped_nodes = getChilds();
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
@@ -120,9 +121,9 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
         auto pos = gui->getPosition(fw->getContextId());
         auto sz = gui->getSize(fw->getContextId());
 
-        if (g_pos[0]>pos[0]-border) g_pos[0] = pos[0]-border;
+        if (g_pos[0]>pos[0]-border_left) g_pos[0] = pos[0]-border_left;
         if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
-        if (max_pos[0] < pos[0]+sz[0]+border) max_pos[0] = pos[0]+sz[0]+border;
+        if (max_pos[0] < pos[0]+sz[0]+border_right) max_pos[0] = pos[0]+sz[0]+border_right;
         if (max_pos[1] < pos[1]+sz[1]+15) max_pos[1] = pos[1]+sz[1]+15;
     }
 
@@ -227,18 +228,18 @@ void GroupNodeGui::draw(NodeView * fw) {
 
         ed::BeginNode(m_input.getId());
             ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
-            auto p1 = ImGui::GetCursorPos();
-            ImGui::Dummy(ImVec2(0,sz_y));
-            ImGui::SetCursorPos(p1);
+            // auto p1 = ImGui::GetCursorPos();
+            // ImGui::Dummy(ImVec2(0,sz_y));
+            // ImGui::SetCursorPos(p1);
             m_groups_pin->draw_input_redirect(fw,sz_y,ed::IsNodeSelected(m_input.getId()));
         ed::EndNode();
 
         auto sz_output = ed::GetNodeSize(m_output.getId());
         ed::BeginNode(m_output.getId());
             ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
-            auto p2 = ImGui::GetCursorPos();
-            ImGui::Dummy(ImVec2(0,sz_y));
-            ImGui::SetCursorPos(p2);
+            // auto p2 = ImGui::GetCursorPos();
+            // ImGui::Dummy(ImVec2(0,sz_y));
+            // ImGui::SetCursorPos(p2);
 
             float sz_out = m_groups_pin->calc_output_size();
             m_groups_pin->draw_output_redirect(fw,sz_out,sz_y,ed::IsNodeSelected(m_output.getId()));
