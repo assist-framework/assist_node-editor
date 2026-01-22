@@ -377,18 +377,11 @@ public:
                 if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
                     core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                     if (node) {
-                        auto gui = NodeGuiFactory::invoke(node.get());
-                        if (gui) {
-                            gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                        }
                         core::Context::getRootContext()->addNode(node);
                         node->init();
 
-                        //Shouldn't we try to draw tasks as well ?
-                        BaseNodeGui * nodegui = NodeGuiFactory::invoke(node.get());
-                        if (nodegui) {
-                            nodegui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                        }
+                        auto gui = NodeEditor::toGui(node.get());
+                        if (gui) gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
                     }
                 }
             }

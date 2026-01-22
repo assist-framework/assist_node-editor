@@ -94,7 +94,7 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
                 res->setParam(param->getName(),param->getValueString());
         }
 
-        BaseNodeGui * internalData = NodeGuiFactory::invoke(res.get());
+        BaseNodeGui * internalData = NodeEditor::toGui(res.get());
         if (internalData) {
             internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
             internalData->resize(fw->getContextId(),getSize(fw->getContextId())[0],getSize(fw->getContextId())[1]);

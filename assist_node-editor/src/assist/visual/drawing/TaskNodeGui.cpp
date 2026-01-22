@@ -179,7 +179,7 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
         }
     }
 
-    BaseNodeGui * internalData = NodeGuiFactory::invoke(res.get());
+    BaseNodeGui * internalData = NodeEditor::toGui(res.get());
     if (internalData) {
         internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
     }
