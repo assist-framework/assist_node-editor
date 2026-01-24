@@ -83,13 +83,13 @@ void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
     }
 
     msg << "Requirements:" << std::endl;
-    const auto & req = task->getPolicy()->get_requirements();
+    const auto & req = task->get_requirements();
     for (unsigned i=0;i<req.size();i++) {
         msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->typeInfo()) << ": " << req[i]->toString() << std::endl;
     }
 
     msg << "Inputs:" << std::endl;
-    const auto & inputs = task->getPolicy()->get_inputs();
+    const auto & inputs = task->get_inputs();
     for (unsigned i=0;i<inputs.size();i++) {
         msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->typeInfo()) << ": " <<inputs[i]->toString() << std::endl;
     }
@@ -265,7 +265,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                     // this is not pretty, but pins and inputs are stored in the same order
                     // toGui should be applied on inputs to directly retrive the corerct pin
                     // but this requires an in depth modification of existing code (mainly factory) which is keep for later
-                    auto const& inputs = task->getPolicy()->get_inputs();
+                    auto const& inputs = task->get_inputs();
                     
                     int input_offset = 0;
                     for(size_t i = 0; i < pins.size(); ++i) {

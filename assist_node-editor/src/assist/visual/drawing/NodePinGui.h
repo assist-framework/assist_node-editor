@@ -456,7 +456,7 @@ public:
     DataTaskPinGui(core::BaseLocalTask * t)
         : m_task(t)
     {
-        const auto & inputs = t->getPolicy()->get_inputs();
+        const auto & inputs = t->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
             if(SocketSignalFactory::can_create(inputs[i]))
                 m_signal_pins.push_back(new SignalInPin(dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i])));
