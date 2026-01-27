@@ -21,7 +21,7 @@ public:
     Params<bool> p_expanded;
 
     BlockNodeGui(core::BlockNode * node)
-    : p_expanded(initParams(&p_expanded,false,"expanded",""))
+    : p_expanded(_init(false,"expanded",""))
     , m_ID(this)
     , m_group_area(this)
     , m_node(node)

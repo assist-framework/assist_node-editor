@@ -214,8 +214,8 @@ protected:
     Vec2d m_header_size;
 
     BaseNodeGui()
-    : p_tag(initParams(&p_tag,"tag",""))
-    , p_group(initParams(&p_group,(size_t)0,"group",""))
+    : p_tag(_init("tag",""))
+    , p_group(_init((size_t)0,"group",""))
     , m_ID(this) {}
 };
 

@@ -11,8 +11,8 @@
 namespace assist::visual {
 
 GroupNodeGui::GroupNodeGui()
-    : p_name(initParams(&p_name,std::string("group"),"name",""))
-    , p_expanded(initParams(&p_expanded,false,"expanded",""))
+    : p_name(_init(std::string("group"),"name",""))
+    , p_expanded(_init(false,"expanded",""))
     , m_group_id((size_t) this)
     , m_ID(this)
 {
