@@ -227,10 +227,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         ImGui::Separator();
 
         std::vector<core::BaseConnectable*> connectable;
-        connectable.insert(connectable.end(), node->getInOutputLinks().begin(), node->getInOutputLinks().end());
-        connectable.insert(connectable.end(), node->getOutputLinks().begin(), node->getOutputLinks().end());
-        connectable.insert(connectable.end(), node->getInputLinks().begin(), node->getInputLinks().end());
-        connectable.insert(connectable.end(), node->getDataListInputs().begin(), node->getDataListInputs().end());
+        connectable.insert(connectable.end(), node->getLinks().begin(), node->getLinks().end());
         connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
 
         for (unsigned i=0;i<node->getTasks().size();i++) {
@@ -354,11 +351,12 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
     double py = ImGui::GetCursorPosY();
     ImGui::Dummy(ImVec2(0,0));
-
+    
     ///INOUT
     if (fw->show_data_links()) {
-        for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-            core::BaseDataLinkInOut * link = *it;
+        for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
+            core::BaseLink * link = *it;
+            if(!dynamic_cast<core::BaseDataLinkInOut*>(link)) continue;
             if (! is_hidden(link)) continue;
 
             auto data_link = NodeEditor::toPinGui(link);
@@ -373,8 +371,9 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     ImGui::Dummy(ImVec2(0,0));
 
     if (fw->show_data_links()) {
-        for (auto it = node->getDataListInputs().cbegin(); it != node->getDataListInputs().cend(); it++) {
-            core::BaseDataListInput * link = *it;
+        for (auto it = node->getLinks().cbegin(); it != node->getLinks().cend(); it++) {
+            core::BaseLink * link = *it;
+            if(!dynamic_cast<core::BaseDataListInput*>(link) && !dynamic_cast<core::BaseDataLinkIn*>(link)) continue;
             if (! is_hidden(link)) continue;
 
             // NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link);
@@ -382,16 +381,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             if(!data_link) continue;
             
             sz_in = std::max(sz_in, data_link->draw(fw, size.x));
-        }
-
-        for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-            core::BaseDataLinkIn * link = *it;
-            if (! is_hidden(link)) continue;
-
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-
-            sz_in = std::max(sz_in,data_link->draw(fw,size.x));
         }
     }
     double pos_y_in = ImGui::GetCursorPosY();
@@ -410,14 +399,15 @@ void NodeTaskGui::drawPins(NodeView * fw) {
             sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
 
-        for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-            core::BaseDataLinkOut * link = *it;
+        for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
+            core::BaseLink * link = *it;
+            if(!dynamic_cast<core::BaseDataLinkOut*>(link)) continue;
             if (! is_hidden(link)) continue;
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
-
-            sz_out = std::max(sz_out, data_link->draw(fw,size.x));
+            
+            sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
         }
     }
 
@@ -459,32 +449,8 @@ void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
         data_link->get_links(links);
     }
 
-    for (auto it=node->getInOutputLinks().cbegin();it!=node->getInOutputLinks().cend();it++) {
-        core::BaseDataLinkInOut * link = *it;
-        auto data_link = NodeEditor::toPinGui(link);
-        if(!data_link) continue;
-        
-        data_link->get_links(links);
-    }
-
-    for (auto it=node->getInputLinks().cbegin();it!=node->getInputLinks().cend();it++) {
-        core::BaseDataLinkIn * link = *it;
-        auto data_link = NodeEditor::toPinGui(link);
-        if(!data_link) continue;
-        
-        data_link->get_links(links);
-    }
-
-    for (auto it=node->getOutputLinks().cbegin();it!=node->getOutputLinks().cend();it++) {
-        core::BaseDataLinkOut * link = *it;
-        auto data_link = NodeEditor::toPinGui(link);
-        if(!data_link) continue;
-        
-        data_link->get_links(links);
-    }
-
-    for (auto it=node->getDataListInputs().cbegin();it!=node->getDataListInputs().cend();it++) {
-        core::BaseDataListInput * link = *it;
+    for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
+        core::BaseLink * link = *it;
         auto data_link = NodeEditor::toPinGui(link);
         if(!data_link) continue;
         

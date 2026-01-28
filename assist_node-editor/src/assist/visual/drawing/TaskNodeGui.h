@@ -132,25 +132,12 @@ public:
         if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(m_node))
             pin->gather_sockets(sockets);
 
-        for(auto* o : m_node->getDataListInputs()) {
-            if(auto pin = NodeEditor::toPinGui<DataListInputPin>(o))
-                pin->gather_sockets(sockets);
-        }
         for(auto* o : m_node->getDataOuts()) {
             if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
                 pin->gather_sockets(sockets);
         }
-        for(auto* o : m_node->getInOutputLinks()) {
-            if(auto pin = NodeEditor::toPinGui<DataLinkInOutPin>(o))
-                pin->gather_sockets(sockets);
-        }
-        for(auto* o : m_node->getInputLinks()) {
-            if(auto pin = NodeEditor::toPinGui<DataLinkInPin>(o))
-                pin->gather_sockets(sockets);
-        }
-
-        for(auto* o : m_node->getOutputLinks()) {
-            if(auto pin = NodeEditor::toPinGui<DataLinkOutPin>(o))
+        for(auto* o : m_node->getLinks()) {
+            if(auto pin = NodeEditor::toPinGui(o))
                 pin->gather_sockets(sockets);
         }
         for(auto* tasks : m_node->getTasks()) {
