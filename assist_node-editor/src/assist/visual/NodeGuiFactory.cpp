@@ -11,56 +11,30 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/nodes/BlockNode.h>
 
+#include <assist/visual/BlockPositionFactory.h>
+
 namespace assist::visual {
 
     static BaseNodeGui * create_node(core::BaseNode * node) {
         return new GeneralNodeGui(node);
-//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-//        if (gui) return gui.get();
-
-//        BaseNodeGui::SPtr res(new GeneralNodeGui(node));
-//        node->internalData().set<BaseNodeGui>(res);
-//        return res.get();
     }
 
     static BaseNodeGui * create_data_node(core::BaseDataNode * node) {
         return new DataNodeGui(node);
-//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-//        if (gui) return gui.get();
-
-//        BaseNodeGui::SPtr res(new DataNodeGui(node));
-//        node->internalData().set<BaseNodeGui>(res);
-//        return res.get();
     }
 
     static BaseNodeGui * create_task_node(core::TaskNode * node) {
         return new NodeTaskGui(node);
-//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-//        if (gui) return gui.get();
-
-//        BaseNodeGui::SPtr res(new NodeTaskGui(node));
-//        node->internalData().set<BaseNodeGui>(res);
-//        return res.get();
     }
 
     static BaseNodeGui * create_simple_task_node(core::SimpleTaskNode * node) {
         return new NodeTaskGui(node);
-//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-//        if (gui) return gui.get();
-
-//        BaseNodeGui::SPtr res(new NodeTaskGui(node));
-//        node->internalData().set<BaseNodeGui>(res);
-//        return res.get();
     }
 
     static BaseNodeGui * create_block_node(core::BlockNode * node) {
-        return new BlockNodeGui(node);
-//        BaseNodeGui::SPtr gui = node->internalData().get<BaseNodeGui>();
-//        if (gui) return gui.get();
-
-//        BaseNodeGui::SPtr res(new BlockNodeGui(node));
-//        node->internalData().set<BaseNodeGui>(res);
-//        return res.get();
+        auto block = new BlockNodeGui(node);
+        BlockPosition::Factory::invoke(node);
+        return block;
     }
 
     static void initPlugin(void) __attribute__((constructor));

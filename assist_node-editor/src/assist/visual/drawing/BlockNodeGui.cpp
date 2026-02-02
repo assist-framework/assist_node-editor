@@ -254,19 +254,22 @@ std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
 
 void BlockNodeGui::show_nodes(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
-    auto model_grouped_nodes = getChilds();
     
     auto z_group = ed::GetNodeZPosition(getId());
 
-    BlockPositionFactory::Layout block_layout;
-    if(!model_grouped_nodes[0]->hasParam(fw->getContextId()))
-        block_layout = BlockPosition::invoke(m_node);
-
     float y_offset = 0;
 
-    for (BaseNodeGui* gui : model_grouped_nodes) {
+    for (auto [_, block] : m_node->getNodes()) {
+        auto gui = NodeEditor::toGui(block.get());
+        bool has_registered_position = false;
+
         if (!gui->hasParam(fw->getContextId())) {
-            Vec2f offset = block_layout.get(gui->getName(), y_offset);
+            Vec2f offset;
+            if(auto o = block->internalData().get<visual::BlockPosition::Offset>()) {
+                offset = *o.get();
+                has_registered_position = true;
+            } else
+                offset = Vec2f(0, y_offset);
             
             //Automatic created nodes !
             gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
@@ -279,7 +282,8 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
             
             gui->draw(fw);
         }
-        y_offset = gui->getContextParams()[fw->getContextId()].size[1];
+        if(!has_registered_position)
+            y_offset += gui->getContextParams()[fw->getContextId()].size[1] + 20;
     }
 }
 
