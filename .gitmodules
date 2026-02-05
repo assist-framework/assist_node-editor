@@ -1,3 +1,4 @@
 [submodule "imgui-node-editor/imgui-node-editor"]
 	path = imgui-node-editor/imgui-node-editor
 	url = https://github.com/thedmd/imgui-node-editor.git
+	branch = master
