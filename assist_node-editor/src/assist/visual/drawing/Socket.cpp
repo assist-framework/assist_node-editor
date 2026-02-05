@@ -141,29 +141,29 @@ core::BaseConnectable* get_socket_owner(BaseSocket * socket) {
 
 bool SocketSignal_In::canConnect(BaseSocket * p) {
     if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         return input->canConnect(socket->getOwner());
     } else if(auto socket = dynamic_cast<SocketData_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         return input->canConnect(socket->getOwner());
     } 
     return false;
 }
 void SocketSignal_In::connect(BaseSocket * p) {
     if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         input->connect(socket->getOwner());
     } else if(auto socket = dynamic_cast<SocketData_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         input->connect(socket->getOwner());
     }
 }
 void SocketSignal_In::disconnect(BaseSocket * p) {
     if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         input->disconnect(socket->getOwner());
     } else if(auto socket = dynamic_cast<SocketData_Out*>(p)) {
-        auto* input = dynamic_cast<core::TaskInput_OnBaseSignal*>(m_owner);
+        auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
         input->disconnect(socket->getOwner());
     }
 }
@@ -218,7 +218,7 @@ void SocketSignal_In::update_links() {
     }
 }
 
-static int socketOnSignal = RegisterSignalSocket().add_socket<core::TaskInput_OnBaseSignal,SocketSignal_In>();
+static int socketOnSignal = RegisterSignalSocket().add_socket<core::TaskInput_BaseConnectable,SocketSignal_In>();
 
 bool SocketSignal_Out::canConnect(BaseSocket * p) { return false; }
 void SocketSignal_Out::connect(BaseSocket * p) {}

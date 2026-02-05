@@ -44,7 +44,7 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (req)
-                    msg << " - [R] " << req->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req->typeInfo()) << std::endl;
+                    msg << " - [R] " << req->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req->getTypeInfo()) << std::endl;
                 else
                     msg << " - [R] ??? "<< std::endl;
             }
@@ -54,7 +54,7 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in->typeInfo()) << std::endl;
+                msg << " - [I] " << in->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in->getTypeInfo()) << std::endl;
             }
         }
         msg << std::endl;
@@ -418,14 +418,14 @@ private:
 
 class SocketSignal_In : public BaseSocket {
 public:
-    SocketSignal_In(core::TaskInput_OnBaseSignal * owner, NodePinGui * pin)
+    SocketSignal_In(core::TaskInput_BaseConnectable * owner, NodePinGui * pin)
     : BaseSocket(pin)
     , m_owner(owner)
     {}
 
     const char * getPinName() override { return m_owner->getName(); }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->typeInfo(); }
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -433,7 +433,7 @@ public:
         int alpha = VALID_ALPHA;
         // if (!m_owner->isValid()) alpha = INVALID_ALPHA;
 
-        ImColor color = type_to_color(m_owner->typeInfo(),alpha);
+        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
     }
 
@@ -467,10 +467,10 @@ public:
 
     void update_links() override;
     
-    core::TaskInput_OnBaseSignal * getOwner() const { return m_owner; }
+    core::TaskInput_BaseConnectable * getOwner() const { return m_owner; }
 
 protected:
-    core::TaskInput_OnBaseSignal * m_owner;
+    core::TaskInput_BaseConnectable * m_owner;
 };
 
 class SocketSignal_Out : public BaseSocket {

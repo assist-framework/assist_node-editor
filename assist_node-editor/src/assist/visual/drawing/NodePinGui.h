@@ -414,7 +414,7 @@ class SignalInPin : public NodePinGui, public InputPin {
 public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
-    SignalInPin(core::TaskInput_OnBaseSignal * l)
+    SignalInPin(core::TaskInput_BaseConnectable * l)
         : m_owner(l->getTask())
         , m_pin_in(l, this)
     {}
@@ -459,7 +459,7 @@ public:
         const auto & inputs = t->get_inputs();
         for(uint i = 0; i < inputs.size(); ++i) {
             if(SocketSignalFactory::can_create(inputs[i]))
-                m_signal_pins.push_back(new SignalInPin(dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i])));
+                m_signal_pins.push_back(new SignalInPin(dynamic_cast<core::TaskInput_BaseConnectable*>(inputs[i])));
         }
     }
 

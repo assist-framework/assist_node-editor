@@ -85,13 +85,13 @@ void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
     msg << "Requirements:" << std::endl;
     const auto & req = task->get_requirements();
     for (unsigned i=0;i<req.size();i++) {
-        msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->typeInfo()) << ": " << req[i]->toString() << std::endl;
+        msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()) << ": " << req[i]->toString() << std::endl;
     }
 
     msg << "Inputs:" << std::endl;
     const auto & inputs = task->get_inputs();
     for (unsigned i=0;i<inputs.size();i++) {
-        msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->typeInfo()) << ": " <<inputs[i]->toString() << std::endl;
+        msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()) << ": " <<inputs[i]->toString() << std::endl;
     }
 
     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
@@ -267,7 +267,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                     int input_offset = 0;
                     for(size_t i = 0; i < pins.size(); ++i) {
                         // inputs which does not display have to be skip to keep indexing correct
-                        while(!dynamic_cast<core::TaskInput_OnBaseSignal*>(inputs[i + input_offset]))
+                        while(!dynamic_cast<core::TaskInput_BaseConnectable*>(inputs[i + input_offset]))
                             ++input_offset;
 
                         if(pins[i]->is_forced_visible)
