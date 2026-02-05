@@ -41,6 +41,7 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseDataOut>(&add_pin<core::BaseDataOut, DataOutPin,true>);
     PinFactory::add<core::BaseSignalOut>(&add_pin<core::BaseSignalOut, SignalOutPin,true>);
     PinFactory::add<core::BaseLocalTask>(&add_pin<core::BaseLocalTask, DataTaskPinGui,true>);
+    PinFactory::add<core::TaskInput_BaseConnectable>(&add_pin<core::TaskInput_BaseConnectable, SignalInPin, true>);
     PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
     PinFactory::add<core::BlockNode::BlockInput>(&add_pin<core::BlockNode::BlockInput, BlockInputPin,true>);
     PinFactory::add<core::BlockNode::BlockOutput>(&add_pin<core::BlockNode::BlockOutput, BlockOutputPin,true>);

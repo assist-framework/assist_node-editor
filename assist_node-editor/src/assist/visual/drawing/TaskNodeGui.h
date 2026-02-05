@@ -129,9 +129,6 @@ public:
     bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(m_node))
-            pin->gather_sockets(sockets);
-
         for(auto* o : m_node->getDataOuts()) {
             if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
                 pin->gather_sockets(sockets);
@@ -140,14 +137,9 @@ public:
             if(auto pin = NodeEditor::toPinGui(o))
                 pin->gather_sockets(sockets);
         }
-        for(auto* tasks : m_node->getTasks()) {
-            if(auto pin = NodeEditor::toPinGui(tasks))
+        for(auto* o : m_node->getTasks()) {
+            if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(o))
                 pin->gather_sockets(sockets);
-
-            for(auto* o :tasks->getOutputSignals()) {
-                if(auto pin = NodeEditor::toPinGui<SignalOutPin>(o))
-                    pin->gather_sockets(sockets);
-            }
         }
     }
 

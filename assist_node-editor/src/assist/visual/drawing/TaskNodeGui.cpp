@@ -252,33 +252,20 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
             }
 
             for(core::BaseLocalTask * task : node->getTasks()) {
-                auto taskpin = NodeEditor::toPinGui<DataTaskPinGui>(task);
-                if(!taskpin) continue; // shouldn't happen
-
-                auto const& pins = taskpin->getSignalPins();
-                if(pins.size() == 0) continue;
-
                 if(ImGui::TreeNode(task->getName())) {
-                    // this is not pretty, but pins and inputs are stored in the same order
-                    // toGui should be applied on inputs to directly retrive the corerct pin
-                    // but this requires an in depth modification of existing code (mainly factory) which is keep for later
-                    auto const& inputs = task->get_inputs();
-                    
-                    int input_offset = 0;
-                    for(size_t i = 0; i < pins.size(); ++i) {
-                        // inputs which does not display have to be skip to keep indexing correct
-                        while(!dynamic_cast<core::TaskInput_BaseConnectable*>(inputs[i + input_offset]))
-                            ++input_offset;
+                    for(core::BaseTaskInput* input : task->get_inputs()) {
+                        if(core::TaskInput_BaseConnectable* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
+                            auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable);
+                            if(pin->is_forced_visible)
+                                ImGui::BeginDisabled();
 
-                        if(pins[i]->is_forced_visible)
-                            ImGui::BeginDisabled();
-
-                        ImGui::PushID(inputs[i]);
-                        ImGui::Checkbox(inputs[i]->getName(), &pins[i]->visibility); 
-                        if(pins[i]->is_forced_visible) {
-                            ImGui::EndDisabled();
+                            ImGui::PushID(connectable);
+                            ImGui::Checkbox(connectable->getName(), &pin->visibility); 
+                            if(pin->is_forced_visible) {
+                                ImGui::EndDisabled();
+                            }
+                            ImGui::PopID();
                         }
-                        ImGui::PopID();
                     }
                     ImGui::TreePop();
                 }

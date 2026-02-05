@@ -99,7 +99,7 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_in);
         sockets.push_back(&m_pin_out);
     }
@@ -148,7 +148,7 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_out);
     }
 
@@ -214,7 +214,7 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_in);
         sockets.push_back(&m_pin_out);
     }
@@ -261,7 +261,7 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_in);
     }
 
@@ -309,7 +309,7 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_out);
     }
 
@@ -356,7 +356,7 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_out);
     }
 
@@ -401,7 +401,7 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_in);
     }
 
@@ -442,7 +442,7 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(&m_pin_in);
     }
 
@@ -455,18 +455,7 @@ class DataTaskPinGui : public NodePinGui {
 public:
     DataTaskPinGui(core::BaseLocalTask * t)
         : m_task(t)
-    {
-        const auto & inputs = t->get_inputs();
-        for(uint i = 0; i < inputs.size(); ++i) {
-            if(SocketSignalFactory::can_create(inputs[i]))
-                m_signal_pins.push_back(new SignalInPin(dynamic_cast<core::TaskInput_BaseConnectable*>(inputs[i])));
-        }
-    }
-
-    ~DataTaskPinGui() {
-        for(SignalInPin* pin : m_signal_pins)
-            delete pin;
-    }
+    {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
         ImGui::GetWindowDrawList()->AddRectFilled(
@@ -504,8 +493,10 @@ public:
             auto py = ImGui::GetCursorPosY();
             ImGui::Dummy(ImVec2(0,0));
 
-            for(SignalInPin* pin : m_signal_pins)
-                width_in = std::max(width_in, pin->draw(fw, size));
+            for(auto* input : m_task->get_inputs())
+                if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                    if(auto* pin = NodeEditor::toPinGui<SignalInPin>(connectable))
+                        width_in = std::max(width_in, pin->draw(fw, size));
 
             auto pos_y_in = ImGui::GetCursorPosY();
 
@@ -531,36 +522,31 @@ public:
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        for(SignalInPin* socket : m_signal_pins)
-            socket->get_links(links);
+        for(auto* input : m_task->get_inputs()) {
+            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                if(auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable))
+                    pin->get_links(links);
+        }
+        for(auto* output : m_task->getOutputSignals())
+            if(auto * pin = NodeEditor::toPinGui<SignalOutPin>(output))
+                pin->get_links(links);
     }
 
-    // std::vector<SocketSignal_In*> & getInSocket() {
-    //     std::vector<SocketSignal_In*> res(m_signal_pins.size());
-    //     std::transform(m_signal_pins.begin(), m_signal_pins.end(), res.begin(), [](SignalInPin * pin) {
-    //         return dynamic_cast<SocketSignal_In*>(pin->getInSocket());
-    //     });
-    //     return res;
-    // }
-
-    // std::vector<SignalInPin*> const& getSignalPins() {
-    //     return m_signal_pins;
-    // }
-
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
-        for(SignalInPin* socket : m_signal_pins)
-            socket->gather_sockets(sockets);
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
+        for(auto* input : m_task->get_inputs()) {
+            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                if(auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable))
+                    pin->gather_sockets(sockets);
+        }
+        for(auto* output : m_task->getOutputSignals())
+            if(auto * pin = NodeEditor::toPinGui<SignalOutPin>(output))
+                pin->gather_sockets(sockets);
     }
 
     bool isHoovered() { return m_hovered; }
 
-    const std::vector<SignalInPin*> & getSignalPins() {
-        return m_signal_pins;
-    }
-
 private:
     core::BaseLocalTask * m_task;
-    std::vector<SignalInPin*> m_signal_pins;
     mutable bool m_hovered;
 };
 
@@ -582,7 +568,7 @@ public:
 
     BaseSocket * getInSocket() override { return m_socket; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(m_socket);
     }
 
@@ -613,7 +599,7 @@ public:
 
     BaseSocket * getOutSocket() override { return m_socket; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         sockets.push_back(m_socket);
     }
 
@@ -640,11 +626,11 @@ public:
         return typeid(*this);
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::vector<LinkGui*> & /*links*/) override {
         // m_socket->get_links(links);
     }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();) {
             sockets.push_back(it->second.get());
         }
