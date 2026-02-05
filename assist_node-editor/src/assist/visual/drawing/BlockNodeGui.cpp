@@ -2,13 +2,13 @@
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/BlockPositionFactory.h>
+#include <assist/visual/VisualFactory.h>
 
 namespace assist::visual {
 
 void BlockNodeGui::drawTreeMenu(NodeView * ) {
-    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TreePop();
-    }
+    if(!m_node) return;
+    TreeViewFactory::invoke(m_node);
 }
 
 void BlockNodeGui::showInsight(std::chrono::system_clock::time_point & , void *& ) {
