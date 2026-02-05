@@ -12,7 +12,6 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/Links.h>
-#include <assist/visual/drawing/SocketSignalFactory.h>
 #include <assist/visual/PinFactory.h>
 #include <assist/visual/NodeView.h>
 

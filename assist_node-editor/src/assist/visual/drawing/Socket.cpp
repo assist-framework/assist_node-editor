@@ -218,8 +218,6 @@ void SocketSignal_In::update_links() {
     }
 }
 
-static int socketOnSignal = RegisterSignalSocket().add_socket<core::TaskInput_BaseConnectable,SocketSignal_In>();
-
 bool SocketSignal_Out::canConnect(BaseSocket * p) { return false; }
 void SocketSignal_Out::connect(BaseSocket * p) {}
 void SocketSignal_Out::disconnect(BaseSocket * p) {}
