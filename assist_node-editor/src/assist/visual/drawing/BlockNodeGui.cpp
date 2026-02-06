@@ -307,15 +307,13 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
         auto gui = NodeEditor::toPinGui<BlockInputPin>(input);
         if(!gui) continue;
 
-        const char* name = gui->getInSocket()->getPinName();
-
         gui->draw(fw, sz);
         ImGui::SameLine(0);
 
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
-        ImGui::Text("%s", name);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(input->getName()).y)/2);
+        ImGui::Text("%s", input->getName());
 
-        sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30);
+        sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(input->getName()).x + 30);
     }
 
     float py = ImGui::GetCursorPosY() - initY;
@@ -327,15 +325,13 @@ void BlockNodeGui::drawPins(NodeView * fw, float sz) {
         auto gui = NodeEditor::toPinGui<BlockOutputPin>(output);
         if(!gui) continue;
 
-        const char* name = gui->getOutSocket()->getPinName();
-
         float px = ImGui::GetCursorPosX();
         float py = ImGui::GetCursorPosY();
-        float width = PIN_ICON_SIZE + ImGui::CalcTextSize(name).x + 30;
+        float width = PIN_ICON_SIZE + ImGui::CalcTextSize(output->getName()).x + 30;
 
         ImGui::SetCursorPosX(px + node_param.size[0] - width);
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(name).y)/2);
-        ImGui::Text("%s", name);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(output->getName()).y)/2);
+        ImGui::Text("%s", output->getName());
         ImGui::SameLine(0);
         ImGui::SetCursorPosY(py);
         gui->draw(fw, sz);
