@@ -33,7 +33,6 @@ namespace assist::visual {
 
     static BaseNodeGui * create_block_node(core::BlockNode * node) {
         auto block = new BlockNodeGui(node);
-        BlockPosition::Factory::invoke(node);
         return block;
     }
 
@@ -44,6 +43,5 @@ namespace assist::visual {
         NodeGuiFactory::add<core::TaskNode>(&create_task_node);
         NodeGuiFactory::add<core::SimpleTaskNode>(&create_simple_task_node);
         NodeGuiFactory::add<core::BlockNode>(&create_block_node);
-
     }
 }

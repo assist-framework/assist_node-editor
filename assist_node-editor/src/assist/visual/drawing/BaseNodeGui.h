@@ -120,6 +120,10 @@ public:
         m_params[cid].position[1] = y;
     }
 
+    inline void setPosition(double x,double y) {
+        setPosition("",x,y);
+    }
+
     virtual void setPosition(const std::string & cid,double x,double y) {
         m_params[cid].position = Vec2d(x,y);
     }

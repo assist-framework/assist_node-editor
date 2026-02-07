@@ -9,6 +9,7 @@
 #include <assist/core/model/nodes/BlockNode.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/NodePinGui.h>
+#include <assist/visual/BlockPositionFactory.h>
 
 namespace assist::visual {
 
@@ -25,7 +26,9 @@ public:
     , m_ID(this)
     , m_group_area(this)
     , m_node(node)
-    {}
+    {
+        visual::BlockPositionFactory::invoke(m_node);
+    }
 
     virtual ~BlockNodeGui() { }
 
@@ -115,6 +118,15 @@ public:
             auto pin = NodeEditor::toPinGui<BlockOutputPin>(output);
             if(pin)
                 sockets.push_back(pin->getOutSocket());
+        }
+    }
+
+    void setPosition(const std::string & cid,double x,double y) override {
+        BaseNodeGui::setPosition(cid,x,y);
+        auto model_grouped_nodes = getChilds();
+        for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+            auto p = (*it)->getPosition(cid);
+            (*it)->setPosition(cid,p[0] + x,p[1] + y);
         }
     }
 
