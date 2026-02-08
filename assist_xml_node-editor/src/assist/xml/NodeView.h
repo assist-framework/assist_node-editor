@@ -10,10 +10,10 @@ namespace XML_NodeView {
 
     bool load(visual::NodeView * v, TreeElement * parent) {
         for (auto it=parent->attributes().cbegin();it!=parent->attributes().cend();it++) {
-            if (auto p = v->getParam(it->first)) {
+            if (auto p = v->getParam((*it)->Value())) {
                 xml::XMLLoadFactory::invoke(p,parent);
             } else {
-                std::cerr << "NodeView has no attribute " << it->first << ". cannot load attribute in node " << v->getName() << std::endl;
+                std::cerr << "NodeView has no attribute " << (*it)->Value() << ". cannot load attribute in node " << v->getName() << std::endl;
             }
         }
 

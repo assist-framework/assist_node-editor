@@ -24,7 +24,7 @@ namespace XML_NodeEditor {
             return;
         }
 
-        auto node = assist::core::Context::getRootContext()->getNode(c->Attribute("name"));
+        auto node = assist::core::Context::getRootContext()->getNode(c->Attribute("name")->get());
         if (node == NULL) {
             std::cerr << "Cannot find node with name " << c->Attribute("name") << std::endl;
             return;

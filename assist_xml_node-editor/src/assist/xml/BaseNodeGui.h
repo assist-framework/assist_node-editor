@@ -49,14 +49,14 @@ namespace XML_BaseNodeGui {
 
     bool load(visual::BaseNodeGui * gui, TreeElement * loadedInternalData) {
         for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
-            if (it->first == "position") continue;
-            if (it->first == "size") continue;
-            if (it->first == "name") continue;
+            if ((*it)->Value() == "position") continue;
+            if ((*it)->Value() == "size") continue;
+            if ((*it)->Value() == "name") continue;
 
-            if (auto p = gui->getParam(it->first)) {
+            if (auto p = gui->getParam((*it)->Value())) {
                 xml::XMLLoadFactory::invoke(p,loadedInternalData);
             } else {
-                std::cerr << "BaseNodeGui has no attribute " << it->first << ". cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "BaseNodeGui has no attribute " << (*it)->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 
