@@ -20,9 +20,11 @@ namespace XML_GroupNodeGui {
 
     bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
         size_t id=0;
-        parent->getAttribute("id",id);
-        gui->setId(id);
-        parent->delAttribute("id");
+        if (auto attr = parent->Attribute("id")) {
+            parent->getAttribute("id",id);
+            gui->setId(id);
+            attr->bind(gui);
+        }
 
         XML_BaseNodeGui::load(gui,parent);
 

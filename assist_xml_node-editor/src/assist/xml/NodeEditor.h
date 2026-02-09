@@ -100,13 +100,13 @@ namespace XML_NodeEditor {
     ////    }
     // }
 
-    bool load(visual::NodeEditor * ed, TreeElement * c) {
+    bool load(visual::NodeEditor * ed, TreeElement * elmt) {
         ed->clear();
-        for (auto it=c->childs().cbegin();it!=c->childs().cend();it++) {
-            if ((*it)->Value() == "Tag") loadTagColor(ed,(*it));
-            else if ((*it)->Value() == "Group") loadGroup(ed,(*it));
-            else if ((*it)->Value() == "Node") loadNode(ed,(*it));
-            else std::cerr << (*it)->Value() << " not valid in loading NodeEditor" << std::endl;
+        for (auto c : elmt->childs()) {
+            if (c->Value() == "Tag") loadTagColor(ed,c);
+            else if (c->Value() == "Group") loadGroup(ed,c);
+            else if (c->Value() == "Node") loadNode(ed,c);
+            else std::cerr << c->Value() << " not valid in loading NodeEditor" << std::endl;
         }
 
         return true;
@@ -119,7 +119,7 @@ namespace XML_NodeEditor {
         }
 
         for (auto it=ed->getTagColors().cbegin();it!=ed->getTagColors().cend();it++) {
-            TreeElement * t = currXmlElem->createChild("Tag");
+            TreeElement * t = currXmlElem->addChild("Tag");
             t->setAttribute("tag",it->first);
             t->setAttribute("color",it->second);
         }
@@ -129,7 +129,7 @@ namespace XML_NodeEditor {
             auto gui = (*it)->internalData().get<visual::BaseNodeGui>();
             if (gui == NULL) continue;
 
-            TreeElement * _elem = currXmlElem->createChild("Node");
+            TreeElement * _elem = currXmlElem->addChild("Node");
             // TreeElement * _elem = TreeElement::create(gui->getClassName());
 
             _elem->setAttribute("name",(*it)->getName());
@@ -139,7 +139,7 @@ namespace XML_NodeEditor {
 
         for (auto it=visual::NodeEditor::getContext()->getGroups().cbegin();it!=visual::NodeEditor::getContext()->getGroups().cend();it++) {
             auto group = (*it);
-            TreeElement * _elem = currXmlElem->createChild("Group");
+            TreeElement * _elem = currXmlElem->addChild("Group");
             // TreeElement * _elem = TreeElement::create((*it)->getClassName());
             // _elem->setAttribute("id", (*it)->getId());
             xml::XMLSaveFactory::invoke(group,_elem);

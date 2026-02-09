@@ -27,7 +27,7 @@ namespace XML_BaseNodeGui {
         for (auto it=params.cbegin();it!=params.cend();it++) {
            if (it->first.empty()) continue;
 
-           auto view_node = baseNodeGui->createChild("Param");
+           auto view_node = baseNodeGui->addChild("Param");
            view_node->setAttribute("context",it->first);
            view_node->setAttribute("position",it->second.position);
            view_node->setAttribute("size",it->second.size);
@@ -48,15 +48,15 @@ namespace XML_BaseNodeGui {
     //virtual void save_pin_export(TreeElement * ) {}
 
     bool load(visual::BaseNodeGui * gui, TreeElement * loadedInternalData) {
-        for (auto it=loadedInternalData->attributes().cbegin();it!=loadedInternalData->attributes().cend();it++) {
-            if ((*it)->Value() == "position") continue;
-            if ((*it)->Value() == "size") continue;
-            if ((*it)->Value() == "name") continue;
+        for (auto attr : loadedInternalData->attributes()) {
+            if (attr->Value() == "position") continue;
+            if (attr->Value() == "size") continue;
+            if (attr->Value() == "name") continue;
 
-            if (auto p = gui->getParam((*it)->Value())) {
+            if (auto p = gui->getParam(attr->Value())) {
                 xml::XMLLoadFactory::invoke(p,loadedInternalData);
             } else {
-                std::cerr << "BaseNodeGui has no attribute " << (*it)->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "BaseNodeGui has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 
@@ -64,8 +64,7 @@ namespace XML_BaseNodeGui {
         loadedInternalData->getAttribute("position",p.position);
         loadedInternalData->getAttribute("size",p.size);
 
-        for (unsigned i=0;i<loadedInternalData->childs().size();i++) {
-            auto c = loadedInternalData->childs()[i];
+        for (auto c : loadedInternalData->childs()) {
             if (c->Value() == "Param") {
                 std::string cid("");
                 c->getAttribute("context",cid);
