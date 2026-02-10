@@ -3,7 +3,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/xml/XMLFactory.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/xml/core/Container.h>
+#include <assist/xml/XML_Container.h>
 
 namespace assist::xml {
 
