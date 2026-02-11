@@ -17,6 +17,7 @@ namespace XML_NodeView {
             }
         }
 
+        parent->bind(v);
         return true;
     }
 
@@ -28,6 +29,7 @@ namespace XML_NodeView {
             xml::XMLSaveFactory::invoke(*itd,c);
         }
 
+        c->bind(v);
         return true;
     }
 

@@ -109,6 +109,7 @@ namespace XML_NodeEditor {
             else std::cerr << c->Value() << " not valid in loading NodeEditor" << std::endl;
         }
 
+        elmt->bind(ed);
         return true;
     }
 
@@ -145,6 +146,7 @@ namespace XML_NodeEditor {
             xml::XMLSaveFactory::invoke(group,_elem);
         }
 
+        currXmlElem->bind(ed);
         return true;
     }
 

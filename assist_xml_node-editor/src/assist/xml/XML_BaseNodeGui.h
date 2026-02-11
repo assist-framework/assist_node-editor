@@ -41,7 +41,8 @@ namespace XML_BaseNodeGui {
     ////                baseNodeGui->insertEndChild(TreeElement::create("HideWidget"));
     ////            }
     ////        }
-    ///
+
+        baseNodeGui->bind(gui);
         return true;
     }
 
@@ -74,6 +75,7 @@ namespace XML_BaseNodeGui {
             }
         }
 
+        loadedInternalData->bind(gui);
         return true;
     }
 
