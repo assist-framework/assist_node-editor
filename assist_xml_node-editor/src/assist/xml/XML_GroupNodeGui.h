@@ -13,7 +13,7 @@ namespace XML_GroupNodeGui {
         XML_BaseNodeGui::save(gui,c);
 
         size_t id = gui->getGroupId();
-        c->setAttribute("id",id);
+        c->writeAttribute("id",id);
 
         return true;
     }
@@ -21,7 +21,7 @@ namespace XML_GroupNodeGui {
     bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
         size_t id=0;
         if (auto attr = parent->Attribute("id")) {
-            parent->getAttribute("id",id);
+            parent->readAttribute("id",id);
             gui->setId(id);
             attr->bind(gui);
         }

@@ -20,17 +20,17 @@ namespace XML_BaseNodeGui {
         XML_ParamsContainer::save(gui,baseNodeGui);
 
         const auto & default_params = gui->getContextParams()[""];
-        baseNodeGui->setAttribute("position",default_params.position);
-        baseNodeGui->setAttribute("size",default_params.size);
+        baseNodeGui->writeAttribute("position",default_params.position);
+        baseNodeGui->writeAttribute("size",default_params.size);
 
         const auto & params = gui->getContextParams();
         for (auto it=params.cbegin();it!=params.cend();it++) {
            if (it->first.empty()) continue;
 
            auto view_node = baseNodeGui->addChild("Param");
-           view_node->setAttribute("context",it->first);
-           view_node->setAttribute("position",it->second.position);
-           view_node->setAttribute("size",it->second.size);
+           view_node->writeAttribute("context",it->first);
+           view_node->writeAttribute("position",it->second.position);
+           view_node->writeAttribute("size",it->second.size);
         }
 
     //    save_pin_export(baseNodeGui);
@@ -61,16 +61,16 @@ namespace XML_BaseNodeGui {
         }
 
         auto & p = gui->getContextParams()[""];
-        loadedInternalData->getAttribute("position",p.position);
-        loadedInternalData->getAttribute("size",p.size);
+        loadedInternalData->readAttribute("position",p.position);
+        loadedInternalData->readAttribute("size",p.size);
 
         for (auto c : loadedInternalData->childs()) {
             if (c->Value() == "Param") {
                 std::string cid("");
-                c->getAttribute("context",cid);
+                c->readAttribute("context",cid);
                 auto & param = gui->getContextParams()[cid];
-                c->getAttribute("position",param.position);
-                c->getAttribute("size",param.size);
+                c->readAttribute("position",param.position);
+                c->readAttribute("size",param.size);
             }
         }
 

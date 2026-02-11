@@ -12,8 +12,8 @@ namespace XML_NodeEditor {
         std::string tag;
         Vec4f color;
 
-        c->getAttribute("tag",tag);
-        c->getAttribute("color",color);
+        c->readAttribute("tag",tag);
+        c->readAttribute("color",color);
 
         ed->setTagColors(tag,color);
     }
@@ -115,13 +115,13 @@ namespace XML_NodeEditor {
     bool save(visual::NodeEditor * ed, TreeElement * currXmlElem) {
         for (auto itd=ed->getParams().cbegin();itd!=ed->getParams().cend();itd++) {
             auto d = (*itd);
-            currXmlElem->setAttribute(d->getName(), d->getValueString());
+            currXmlElem->writeAttribute(d->getName(), d->getValueString());
         }
 
         for (auto it=ed->getTagColors().cbegin();it!=ed->getTagColors().cend();it++) {
             TreeElement * t = currXmlElem->addChild("Tag");
-            t->setAttribute("tag",it->first);
-            t->setAttribute("color",it->second);
+            t->writeAttribute("tag",it->first);
+            t->writeAttribute("color",it->second);
         }
 
         auto ctx = core::Context::getRootContext();
@@ -132,7 +132,7 @@ namespace XML_NodeEditor {
             TreeElement * _elem = currXmlElem->addChild("Node");
             // TreeElement * _elem = TreeElement::create(gui->getClassName());
 
-            _elem->setAttribute("name",(*it)->getName());
+            _elem->writeAttribute("name",(*it)->getName());
             xml::XMLSaveFactory::invoke(gui,_elem);
         }
 
