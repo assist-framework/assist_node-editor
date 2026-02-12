@@ -243,7 +243,7 @@ std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
 
     const auto & nodes = m_node->getNodes();
     for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        auto gui = NodeEditor::toGui(it->second.get());
+        auto gui = NodeEditor::toGui((*it).get());
         if (gui==NULL) continue;
 
         res.push_back(gui);
@@ -257,7 +257,7 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
 
     // float y_offset = 0;
 
-    for (auto [_, blockNode] : m_node->getNodes()) {
+    for (auto blockNode : m_node->getNodes()) {
         auto gui = NodeEditor::toGui(blockNode.get());
         // bool has_registered_position = false;
 
