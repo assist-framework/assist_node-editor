@@ -944,7 +944,7 @@ private:
     std::vector<OrderedGroupPin> m_external_in_order;
     std::vector<OrderedGroupPin> m_external_out_order;
 
-    float do_draw(NodeView * fw,unsigned ) const override {
+    float do_draw(NodeView * ,unsigned ) const override {
         // m_socket->draw(fw);
         return PIN_ICON_SIZE;
     }

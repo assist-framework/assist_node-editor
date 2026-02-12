@@ -218,9 +218,9 @@ void SocketSignal_In::update_links() {
     }
 }
 
-bool SocketSignal_Out::canConnect(BaseSocket * p) { return false; }
-void SocketSignal_Out::connect(BaseSocket * p) {}
-void SocketSignal_Out::disconnect(BaseSocket * p) {}
+bool SocketSignal_Out::canConnect(BaseSocket * ) { return false; }
+void SocketSignal_Out::connect(BaseSocket * ) {}
+void SocketSignal_Out::disconnect(BaseSocket * ) {}
 void SocketSignal_Out::update_links() {}
 
 bool SocketList::canConnect(BaseSocket * p) {
