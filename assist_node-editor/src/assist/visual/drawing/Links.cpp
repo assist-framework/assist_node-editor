@@ -29,6 +29,7 @@ void LinkGui::draw_link(NodeView * fw) {
     ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
 
     ax::NodeEditor::Detail::Link * link = fw->getNodeEditor()->FindLink(m_linkID);
+    if (! link) return;
 
     auto in = fw->getNodeEditor()->FindPin(m_pinIn->getId());
     auto out = fw->getNodeEditor()->FindPin(m_pinOut->getId());

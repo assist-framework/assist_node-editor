@@ -21,6 +21,8 @@ public:
 
     GroupNodeGui();
 
+    virtual ~GroupNodeGui();
+
     void draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw);

@@ -19,6 +19,14 @@ GroupNodeGui::GroupNodeGui()
     m_groups_pin = std::shared_ptr<GroupNodePinGui>(new GroupNodePinGui());
 }
 
+GroupNodeGui::~GroupNodeGui() {
+    auto model_grouped_nodes = getChilds();
+    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+        auto gui = *it;
+        gui->setGroup(0);
+    }
+}
+
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
     if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TreePop();
