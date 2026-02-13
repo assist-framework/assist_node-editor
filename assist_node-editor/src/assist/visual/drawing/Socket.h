@@ -81,11 +81,17 @@ public:
     inline ed::PinId getId() const { return m_ID; }
 
     virtual void draw(NodeView * /*fw*/) const final {
+        if (!isVisible()) {
+            ImGui::Dummy(ImVec2(0,0));
+            return;
+        }
+
         if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
         else ed::BeginPin(m_ID, ed::PinKind::Input);
-
         drawIcon();
         ed::EndPin();
+
+        is_forced_visible = false;
     }
 
     virtual const char * getPinName() = 0;
@@ -153,12 +159,25 @@ public:
 
     inline NodePinGui* get_pin() { return m_pin; }
 
+    bool isVisible() const {
+        return visibility || is_forced_visible;
+    }
 
+    void setVisibility(bool b) {
+        visibility = b;
+    }
+
+    virtual void force_visible(BaseSocket* ) {
+        is_forced_visible = true;
+    }
 
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;
     NodePinGui * m_pin;
+
+    bool visibility = false;
+    mutable bool is_forced_visible = false;
 };
 
 class SocketData_In : public BaseSocket {

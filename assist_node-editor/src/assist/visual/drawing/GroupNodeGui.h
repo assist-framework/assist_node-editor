@@ -110,8 +110,6 @@ public:
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override;
 
-    void reset_visibility();
-
     void update_links(std::vector<LinkGui*> & links);
 
 private:

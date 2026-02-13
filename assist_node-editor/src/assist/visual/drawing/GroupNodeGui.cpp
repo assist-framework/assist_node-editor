@@ -410,14 +410,6 @@ float GroupNodeGui::drawHeader(float size) {
     return name_size;
 }
 
-void GroupNodeGui::reset_visibility() {
-    auto model_grouped_nodes = getChilds();
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = *it;
-        gui->reset_visibility();
-    }
-}
-
 void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & sockets) const {
     auto model_grouped_nodes = getChilds();
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {

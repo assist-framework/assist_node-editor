@@ -9,10 +9,10 @@
 
 namespace assist::visual {
 
-template<typename Model_t, typename Pin_t, bool VISIBLE>
+template<typename Model_t, typename Pin_t, bool visible>
 static NodePinGui * add_pin(Model_t * model) {
     Pin_t * pin = new Pin_t(model);
-    pin->visibility = VISIBLE;
+    pin->setVisible(visible);
     return pin;
 
 //    Factory::add<Model_t>([is_visible](Model_t* o) -> NodePinGui::SPtr {

@@ -14,18 +14,20 @@ public :
     typedef std::weak_ptr<NodePinGui> WPtr;
 
     float draw(NodeView* node, unsigned sz) const {
-        if(visibility || is_forced_visible)
-            return do_draw(node, sz);
-        return 0.0;
+        if (! isVisible()) return 0.0;
+        return do_draw(node, sz);
     }
 
     virtual void gather_sockets(std::vector<BaseSocket*> & sockets) = 0;
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
-    bool is_forced_visible = false;
-    bool visibility = true;
+    virtual bool isVisible() const = 0;
+
+    virtual void setVisible(bool ) = 0;
+
 protected:
+
     virtual float do_draw(NodeView * ,unsigned sz) const = 0;
 };
 

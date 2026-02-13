@@ -78,6 +78,15 @@ public:
         , m_pin_in(node, this)
         , m_pin_out(node, this) {}
 
+    bool isVisible() const override {
+        return m_pin_in.isVisible() || m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+        m_pin_out.setVisibility(b);
+    }
+
     float do_draw(NodeView * fw,unsigned size) const override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
@@ -119,6 +128,14 @@ public:
         : m_owner(l)
         , m_pin_out(l, this)
     {}
+
+    bool isVisible() const override {
+        return m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_out.setVisibility(b);
+    }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
@@ -166,6 +183,15 @@ public:
         , m_pin_in(l, this)
         , m_pin_out(l, this)
     {}
+
+    bool isVisible() const override {
+        return m_pin_in.isVisible() || m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+        m_pin_out.setVisibility(b);
+    }
 
     float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
@@ -236,6 +262,14 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
+    bool isVisible() const override {
+        return m_pin_in.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+    }
+
     float do_draw(NodeView * fw,unsigned ) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
@@ -280,6 +314,14 @@ public:
     {}
 
     virtual ~DataLinkOutPin () {}
+
+    bool isVisible() const override {
+        return m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_out.setVisibility(b);
+    }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
@@ -328,6 +370,14 @@ public:
 
     virtual ~SignalOutPin () {}
 
+    bool isVisible() const override {
+        return m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_out.setVisibility(b);
+    }
+
     float do_draw(NodeView * fw,unsigned size) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
@@ -374,6 +424,14 @@ public:
         , m_pin_in(l, this)
     {}
 
+    bool isVisible() const override {
+        return m_pin_in.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+    }
+
     float do_draw(NodeView * fw,unsigned) const override {
         auto owner = m_owner;
         if(!owner) return 0.0;
@@ -418,6 +476,14 @@ public:
         , m_pin_in(l, this)
     {}
 
+    bool isVisible() const override {
+        return m_pin_in.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+    }
+
     float do_draw(NodeView * fw,unsigned /*size*/) const override {
         auto name_size = ImGui::CalcTextSize(m_pin_in.getOwner()->getName());
 
@@ -455,6 +521,12 @@ public:
     DataTaskPinGui(core::BaseLocalTask * t)
         : m_task(t)
     {}
+
+    bool isVisible() const override {
+        return true;
+    }
+
+    void setVisible(bool ) override {}
 
     float do_draw(NodeView * fw,unsigned size) const override {
         ImGui::GetWindowDrawList()->AddRectFilled(
@@ -557,6 +629,12 @@ public:
             m_socket = pin->getInSocket();
     }
 
+    bool isVisible() const override {
+        return true;
+    }
+
+    void setVisible(bool ) override {}
+
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
     }
@@ -587,6 +665,12 @@ public:
         if(pin)
             m_socket = pin->getOutSocket();
     }
+
+    bool isVisible() const override {
+        return true;
+    }
+
+    void setVisible(bool ) override {}
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);
@@ -620,6 +704,10 @@ public:
         BaseSocket* pin_group;
         float y_connection;
     } ;
+
+    bool isVisible() const override { return true; }
+
+    void setVisible(bool ) override {}
 
     const std::type_info& getTypeInfo() const override {
         return typeid(*this);

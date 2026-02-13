@@ -207,8 +207,6 @@ public:
 
     virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
 
-    void reset_visibility();
-
 protected:
     Params<size_t> p_group;
 

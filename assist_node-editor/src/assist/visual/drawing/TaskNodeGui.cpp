@@ -242,12 +242,17 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                 auto pin = NodeEditor::toPinGui(link);
 
                 ImGui::PushID(pin);
-                if(pin->is_forced_visible)
-                    ImGui::BeginDisabled();
-                ImGui::Checkbox(link->getName(), &pin->visibility);
-                if(pin->is_forced_visible) {
-                    ImGui::EndDisabled();
+                // if(pin->is_forced_visible)
+                    // ImGui::BeginDisabled();
+
+                bool b = pin->isVisible();
+                if (ImGui::Checkbox(link->getName(), &b)) {
+                    pin->setVisible(b);
                 }
+
+                // if(pin->is_forced_visible) {
+                    // ImGui::EndDisabled();
+                // }
                 ImGui::PopID();
             }
 
@@ -256,14 +261,18 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
                     for(core::BaseTaskInput* input : task->get_inputs()) {
                         if(core::TaskInput_BaseConnectable* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
                             auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable);
-                            if(pin->is_forced_visible)
-                                ImGui::BeginDisabled();
+                            // if(pin->is_forced_visible)
+                            //     ImGui::BeginDisabled();
 
                             ImGui::PushID(connectable);
-                            ImGui::Checkbox(connectable->getName(), &pin->visibility); 
-                            if(pin->is_forced_visible) {
-                                ImGui::EndDisabled();
+                            bool b = pin->isVisible();
+                            if (ImGui::Checkbox(connectable->getName(), &b)) {
+                                pin->setVisible(b);
                             }
+
+                            // if(pin->is_forced_visible) {
+                            //     ImGui::EndDisabled();
+                            // }
                             ImGui::PopID();
                         }
                     }

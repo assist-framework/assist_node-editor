@@ -470,7 +470,6 @@ public:
             if (gui==NULL) continue;
             if (! gui->isInContext(getContextId())) continue;
 
-            gui->reset_visibility();
             gui->get_links(m_links);
         }
 
@@ -484,9 +483,9 @@ public:
 
 
         // Update visibility flags
-        for(LinkGui* link : m_links) {
-            link->getInputSocket()->get_pin()->is_forced_visible = true;
-            link->getOutputSocket()->get_pin()->is_forced_visible = true;
+        for(LinkGui* link : m_links) {            
+            link->getInputSocket()->force_visible(link->getOutputSocket());
+            link->getOutputSocket()->force_visible(link->getInputSocket());
         }
 
         // Then draw nodes
