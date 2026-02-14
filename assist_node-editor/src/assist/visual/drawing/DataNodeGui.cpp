@@ -196,10 +196,8 @@ void DataNodeGui::draw(NodeView * fw) {
 
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
 
-
     ImVec2 posc = ImGui::GetCursorPos();
     ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
-
     ImGui::SetCursorPos(posc);
     drawPins(fw,node_param.size[0]);
 
@@ -227,10 +225,7 @@ void DataNodeGui::draw(NodeView * fw) {
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-    float RESIZE_PADDING = fw->get_resizePadding();
-    auto size_resize = getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
-    auto position = getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
-    m_resize.draw_resize(position,size_resize);
+    m_resize.draw_resize(fw->get_resizePadding());
 }
 
 float DataNodeGui::drawHeader(float size) {

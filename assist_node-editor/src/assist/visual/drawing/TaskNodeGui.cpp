@@ -540,14 +540,7 @@ void NodeTaskGui::draw(NodeView * fw) {
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-////    m_resize.resize(d_size.getValue());
-//    if (getResize()!=NULL)
-//        getResize()->draw(cid,fw);
-
-    float RESIZE_PADDING = fw->get_resizePadding();
-    auto size_resize = getSize(fw->getContextId()) + Vec2d(RESIZE_PADDING,RESIZE_PADDING)*2;
-    auto position = getPosition(fw->getContextId()) - Vec2d(RESIZE_PADDING,RESIZE_PADDING);
-    m_resize.draw_resize(position,size_resize);
+    m_resize.draw_resize(fw->get_resizePadding());
 }
 
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {

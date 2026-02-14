@@ -86,7 +86,7 @@ public:
 
 private:
     core::BaseDataNode * m_data;
-    ResizeAreaGui<DataNodeGui> m_resize;
+    ResizeAreaGui m_resize;
     bool m_show_widget;
 
     void showDataNodeInsights(core::BaseNode * node);

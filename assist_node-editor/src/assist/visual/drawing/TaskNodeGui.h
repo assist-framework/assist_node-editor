@@ -145,7 +145,7 @@ public:
 
 private:
     core::TaskNode * m_node;
-    ResizeAreaGui<NodeTaskGui> m_resize;
+    ResizeAreaGui m_resize;
     
     std::set<core::BaseConnectable*> m_export;
 

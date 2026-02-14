@@ -65,7 +65,7 @@ public:
 
 private:
     core::BaseNode * m_node;
-    ResizeAreaGui<GeneralNodeGui> m_resize;
+    ResizeAreaGui m_resize;
     
     std::set<core::BaseConnectable*> m_export;
 

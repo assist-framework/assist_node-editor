@@ -12,10 +12,9 @@
 
 namespace assist::visual {
 
-template<class T>
 class ResizeAreaGui : public NodeActionGui {
 public:
-    ResizeAreaGui(T * node)
+    ResizeAreaGui(BaseNodeGui * node)
     : m_node(node) {}
 
     void dragAction(NodeView * fw) override { m_node->dragAction(fw); }
@@ -53,36 +52,36 @@ public:
 
     void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override { m_node->showInsight(beginHooverTime,hoover); }
 
-    inline void draw_resize(const Vec2d & position, const Vec2d & size_resize) {
+    inline void draw_resize(float size_padding) {
         ed::NodeId resize_id(this);
         if (ed::IsNodeSelected(resize_id)) {
             ed::SelectNode(m_node->getId(),true);
             ed::DeselectNode(resize_id);
         }
 
+        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
+        ImVec2 padding(size_padding,size_padding);
+        auto pos = ed::GetNodePosition(m_node->getId());
+        auto size = ed::GetNodeSize(m_node->getId()) - ImVec2(ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
+                                                              ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w);
+
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
-        ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0,0));
+        ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
         ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
 
         ed::BeginNode(resize_id);
-        ed::SetNodePosition(resize_id, ImVec2(position[0],position[1]));
-
-        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
-        builder.m_IsGroup = true;
-        ImGui::Dummy(ImVec2(size_resize[0]-ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
-                            size_resize[1]-ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w));
-//        builder.m_GroupBounds = ImRect(position, position + size_resize);
-//        builder.m_GroupBounds.Floor();
-
+            ed::SetNodePosition(resize_id, pos - padding * 2);
+            builder.m_IsGroup = true;
+            ImGui::Dummy(size);
+            builder.m_GroupBounds = ImRect(pos + size*0.5, pos + size*0.5);
         ed::EndNode();
-    //	ImGui::PopStyleVar();
+
         ed::PopStyleColor();
         ed::PopStyleColor();
         ed::PopStyleVar();
     }
 
-
-    T * m_node;
+    BaseNodeGui * m_node;
     double m_click_time;
     bool m_resizing[4];
 };
