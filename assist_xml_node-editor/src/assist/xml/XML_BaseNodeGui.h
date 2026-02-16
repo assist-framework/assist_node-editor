@@ -61,9 +61,14 @@ namespace XML_BaseNodeGui {
             }
         }
 
-        auto & p = gui->getContextParams()[""];
-        loadedInternalData->readAttribute("position",p.position);
-        loadedInternalData->readAttribute("size",p.size);
+//        auto & p = gui->getContextParams()[""];
+        Vec2d position;
+        loadedInternalData->readAttribute("position",position);
+        gui->setPosition("",position);
+
+        Vec2d size;
+        loadedInternalData->readAttribute("size",size);
+        gui->resize("",size[0],size[1]);
 
         for (auto c : loadedInternalData->childs()) {
             if (c->Value() == "Param") {
