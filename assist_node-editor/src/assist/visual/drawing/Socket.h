@@ -43,10 +43,10 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
-                if (req)
-                    msg << " - [R] " << req->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(req->getTypeInfo()) << std::endl;
+                if (auto r = dynamic_cast<core::BaseTaskRequirement*>(req))
+                    msg << " - [R] " << r->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(r->getTypeInfo()) << std::endl;
                 else
-                    msg << " - [R] ??? "<< std::endl;
+                    msg << " - [R] " << core::helper::NameDecoder::decodeFullName(typeid(*req)) << std::endl;
             }
         }
 
@@ -61,10 +61,14 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
     }
 }
 
-inline void fill_allocator_message(std::stringstream & msg,const core::Allocator * allocator) {
+inline void fill_allocator_message(std::stringstream & msg,core::Allocator * allocator) {
     msg << "**********ALLOCATOR******************" << std::endl;
-    for (auto it = allocator->getAllocatorMap().cbegin();it!=allocator->getAllocatorMap().cend();it++) {
-        msg << " - " << it->first << std::endl;
+    auto & map = assist::core::Context::getRootContext()->getAllocatorMap();
+    auto it = map.find(allocator);
+    if (it != map.cend()) {
+        for (auto ita = it->second.cbegin();ita!=it->second.cend();ita++) {
+            msg << " - " << ita->first << std::endl;
+        }
     }
 }
 
@@ -225,7 +229,7 @@ public:
         }
 
         fill_signal_message(msg,getOwner());
-        fill_allocator_message(msg,getOwner()->allocator());
+        fill_allocator_message(msg,getOwner());
     }
 
     core::BaseDataSignal * getOwner() const { return m_owner; }
@@ -317,7 +321,7 @@ public:
          }
 
          fill_signal_message(msg,m_owner);
-         fill_allocator_message(msg,m_owner->allocator());
+         fill_allocator_message(msg,m_owner);
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -373,7 +377,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner->allocator());
+        fill_allocator_message(msg,m_owner);
     }
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
@@ -426,7 +430,7 @@ public:
         }
 
         fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner->allocator());
+        fill_allocator_message(msg,m_owner);
     }
 
     core::BaseDataLinkOut * getOwner() { return m_owner; }
@@ -536,7 +540,7 @@ public:
         // TODO fill_signal_message(msg,m_owner->getSignal());
 
         fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner->allocator());
+        fill_allocator_message(msg,m_owner);
     }
 
     core::BaseSignalOut * getOwner() { return m_owner; }

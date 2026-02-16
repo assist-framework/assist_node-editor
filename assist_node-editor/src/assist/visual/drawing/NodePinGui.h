@@ -549,6 +549,29 @@ public:
         // ImGui::SetCursorPosX(posc.x);
         ImGui::SetCursorPosX(posX + (size - name_size) * 0.5);
         ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
+
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            ImGui::BeginTooltip();
+
+            // for (auto req : m_task->get_requirements()) {
+            //     for (auto i : req->getInstalledSignal()) {
+            //         ImGui::Text("%s : 0x%p %s",core::helper::NameDecoder::decodeClassName(req->getTypeInfo()).c_str(),(void*) i,i->getOwner()->getName());
+            //         // ImGui::Text("%d", std::cout << i << std::endl;
+            //     }
+            // }
+
+            // for (auto in : m_task->get_inputs()) {
+            //     for (auto i : in->getInstalledSignal()) {
+            //         ImGui::Text("%s : 0x%p %s",core::helper::NameDecoder::decodeClassName(in->getTypeInfo()).c_str(),(void*) i,i->getOwner()->getName());
+            //         // ImGui::Text("%d", std::cout << i << std::endl;
+            //     }
+            // }
+
+            ImGui::Separator();
+            ImGui::EndTooltip();
+        }
+
         ImGui::SameLine();
         m_hovered = ImGui::IsItemHovered();
 

@@ -418,7 +418,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
 
         for(unsigned t=0;t<node->getTasks().size();t++) {
             core::BaseLocalTask* task = node->getTasks()[t];
-            
             auto task_link = NodeEditor::toPinGui(task);
             if(!task_link) continue;
 
