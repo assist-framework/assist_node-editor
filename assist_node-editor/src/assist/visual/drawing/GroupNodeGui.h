@@ -112,6 +112,8 @@ public:
 
     void update_links(std::vector<LinkGui*> & links);
 
+    const std::type_info & getOwnerType() { return typeid(*this); }
+
 private:
     size_t m_group_id;
     ed::NodeId m_ID;

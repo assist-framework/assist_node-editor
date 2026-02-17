@@ -63,6 +63,8 @@ public:
 
     void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) const override {}
 
+    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
+
 private:
     core::BaseNode * m_node;
     ResizeAreaGui m_resize;

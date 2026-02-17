@@ -84,6 +84,8 @@ public:
         sockets.push_back(pin->getOutSocket());
     }
 
+    const std::type_info & getOwnerType() { return m_data->getTypeInfo(); }
+
 private:
     core::BaseDataNode * m_data;
     ResizeAreaGui m_resize;

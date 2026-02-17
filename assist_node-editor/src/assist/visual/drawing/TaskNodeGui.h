@@ -143,6 +143,8 @@ public:
         }
     }
 
+    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
+
 private:
     core::TaskNode * m_node;
     ResizeAreaGui m_resize;

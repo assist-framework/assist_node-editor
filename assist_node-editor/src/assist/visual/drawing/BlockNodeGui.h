@@ -130,6 +130,8 @@ public:
         }
     }
 
+    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
+
 private:
     ed::NodeId m_ID;
     GoupAreaGui<BlockNodeGui> m_group_area;

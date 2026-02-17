@@ -54,7 +54,6 @@ public:
 
     Params<std::string> p_tag;
 
-
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
     }
@@ -66,6 +65,8 @@ public:
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
     virtual const char * getName() = 0;
+
+    virtual const std::type_info & getOwnerType() = 0;
 
     virtual void deleteNode() = 0;
 
