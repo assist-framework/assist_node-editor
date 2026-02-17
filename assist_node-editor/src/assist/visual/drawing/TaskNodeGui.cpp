@@ -2,7 +2,6 @@
 #include "assist/core/model/BaseData.h"
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/NodeView.h>
-#include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
@@ -53,97 +52,8 @@ void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
 
 }
 
-void NodeTaskGui::showTaskNodeInsights(core::TaskNode * task) {
-    std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
-    msg << task->getDescription() << std::endl;
-
-
-    auto help = task->internalData().get<visual::InternalDataHelp>();
-    if (help) {
-        msg << "-----------NOTE-----------" << std::endl;
-        msg << help->d_help.getValue() << std::endl;
-    }
-
-    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-    float padding = ImGui::GetTextLineHeight() ;
-
-    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                              ImColor(122, 86, 153), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-}
-
-void NodeTaskGui::showLocalTaskInsights(core::BaseLocalTask* task) {
-    std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << " n_exec=" << task->getNbExec() <<  std::endl;
-    msg << task->getHelp() << std::endl;
-
-    if (auto c = dynamic_cast<core::SignalContainer*>(task)) {
-        fill_signal_message(msg,c);
-    }
-
-    msg << "Requirements:" << std::endl;
-    const auto & req = task->get_requirements();
-    for (unsigned i=0;i<req.size();i++) {
-        msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()) << ": " << req[i]->toString() << std::endl;
-    }
-
-    msg << "Inputs:" << std::endl;
-    const auto & inputs = task->get_inputs();
-    for (unsigned i=0;i<inputs.size();i++) {
-        msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()) << ": " <<inputs[i]->toString() << std::endl;
-    }
-
-    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-    float padding = ImGui::GetTextLineHeight() ;
-
-    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                              ImColor(122, 86, 153), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-}
-
-void NodeTaskGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-    core::TaskNode * node = m_node;
-    if (node == NULL) return;
-
-    for(unsigned t=0;t<node->getTasks().size();t++) {
-        core::BaseLocalTask* task = node->getTasks()[t];
-        
-        auto task_link = NodeEditor::toPinGui<DataTaskPinGui>(task);
-        if(!task_link) continue;
-
-        if (task_link->isHoovered()) {
-            if (task != hoover) {
-                beginHooverTime = std::chrono::system_clock::now();
-                hoover = task;
-                return;
-            }
-
-            if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME) {
-                showLocalTaskInsights(task);
-            }
-
-            return;
-        }
-    }
-
-    if (node != hoover) {
-        beginHooverTime = std::chrono::system_clock::now();
-        hoover = node;
-        return;
-    }
-
-    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-    {
-        showTaskNodeInsights(node);
-    }
-}
-
 const char * NodeTaskGui::getName() {
-    core::BaseNode * delNode = getNode();
-    auto n = delNode;
-    if (!n) return "???";
-    return n->getName();
+    return m_node->getName();
 }
 
 void NodeTaskGui::deleteNode() {
@@ -538,6 +448,15 @@ void NodeTaskGui::draw(NodeView * fw) {
 
     ImGui::PopStyleVar();
     ed::PopStyleColor();
+
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        ImGui::BeginTooltip();
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
+        ImGui::EndTooltip();
+    }
 
     m_resize.draw_resize(fw->get_resizePadding());
 }

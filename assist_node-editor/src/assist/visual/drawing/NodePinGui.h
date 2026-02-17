@@ -554,19 +554,32 @@ public:
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             ImGui::BeginTooltip();
 
-            // for (auto req : m_task->get_requirements()) {
-            //     for (auto i : req->getInstalledSignal()) {
-            //         ImGui::Text("%s : 0x%p %s",core::helper::NameDecoder::decodeClassName(req->getTypeInfo()).c_str(),(void*) i,i->getOwner()->getName());
-            //         // ImGui::Text("%d", std::cout << i << std::endl;
-            //     }
-            // }
+            ImGui::Text("%s n_exec=%d",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
+            ImGui::Text("%s",m_task->getHelp());
 
-            // for (auto in : m_task->get_inputs()) {
-            //     for (auto i : in->getInstalledSignal()) {
-            //         ImGui::Text("%s : 0x%p %s",core::helper::NameDecoder::decodeClassName(in->getTypeInfo()).c_str(),(void*) i,i->getOwner()->getName());
-            //         // ImGui::Text("%d", std::cout << i << std::endl;
-            //     }
-            // }
+            if (auto c = dynamic_cast<core::SignalContainer*>(task)) {
+                fill_signal_message(msg,c);
+            }
+
+            msg << "Requirements:" << std::endl;
+            const auto & req = task->get_requirements();
+            for (unsigned i=0;i<req.size();i++) {
+                msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()) << ": " << req[i]->toString() << std::endl;
+            }
+
+            msg << "Inputs:" << std::endl;
+            const auto & inputs = task->get_inputs();
+            for (unsigned i=0;i<inputs.size();i++) {
+                msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()) << ": " <<inputs[i]->toString() << std::endl;
+            }
+
+            ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
+            float padding = ImGui::GetTextLineHeight() ;
+
+            ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
+                                                      ImColor(122, 86, 153), padding*0.2);
+            ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
+
 
             ImGui::Separator();
             ImGui::EndTooltip();

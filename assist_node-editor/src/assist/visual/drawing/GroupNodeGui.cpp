@@ -33,15 +33,9 @@ void GroupNodeGui::drawTreeMenu(NodeView * ) {
     }
 }
 
-void GroupNodeGui::showInsight(std::chrono::system_clock::time_point & , void *& ) {
-
-}
-
-
 void GroupNodeGui::deleteNode() {
     NodeEditor::getContext()->deleteGroup(this);
 }
-
 
 void GroupNodeGui::menuAction(NodeView * /*fw*/) {
     // if (ImGui::BeginPopup("Node Menu")) {
@@ -53,8 +47,6 @@ void GroupNodeGui::menuAction(NodeView * /*fw*/) {
     //     ImGui::EndPopup();
     // }
 }
-
-
 
 void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
 // //    if (isExpanded()) group();

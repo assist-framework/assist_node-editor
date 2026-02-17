@@ -566,13 +566,11 @@ public:
             m_menu.drawInNodeED(this);
         ed::End();
 
-        draw_insight();
         m_menu.postDraw(this);
 
         processActions();
 
         ImGui::EndChild();
-
         ImGui::EndChild();
     }
 
@@ -706,16 +704,6 @@ public:
 
     inline BaseNodeGui * getGroupingGroup() { return m_grouping_group;}
 
-    void draw_insight() {
-        if (ed::GetHoveredPin()) {
-            BaseSocket * pin = ed::GetHoveredPin().AsPointer<BaseSocket>();
-            if (pin) pin->showInsight(m_beginHooverTime,m_hoover);
-        } else {
-            NodeActionGui * actiongui = ed::GetHoveredNode().AsPointer<NodeActionGui>();
-            if (actiongui) actiongui->showInsight(m_beginHooverTime,m_hoover);
-        }
-    }
-
     MenuNodeView * getMenu() { return &m_menu; }
 
     const std::vector<LinkGui * > & getLinks() { return m_links; }
@@ -754,10 +742,6 @@ private:
     GroupNodeGui * m_grouping_group;
 
     std::vector<LinkGui * > m_links;
-
-    std::chrono::system_clock::time_point m_beginHooverTime;
-    void * m_hoover;
-
 };
 
 

@@ -2,7 +2,6 @@
 #include "assist/core/model/BaseData.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/NodeView.h>
-#include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
@@ -15,47 +14,8 @@ void GeneralNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     TreeViewFactory::invoke(node);
 }
 
-void GeneralNodeGui::showNodeInsights(core::BaseNode * task) {
-    std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
-    msg << task->getDescription() << std::endl;
-
-
-    auto help = task->internalData().get<visual::InternalDataHelp>();
-    if (help) {
-        msg << "-----------NOTE-----------" << std::endl;
-        msg << help->d_help.getValue() << std::endl;
-    }
-
-    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-    float padding = ImGui::GetTextLineHeight() ;
-
-    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                              ImColor(122, 86, 153), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-}
-
-void GeneralNodeGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-    core::BaseNode * node = m_node;
-    if (node == NULL) return;
-
-    if (node != hoover) {
-        beginHooverTime = std::chrono::system_clock::now();
-        hoover = node;
-        return;
-    }
-
-    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-    {
-        showNodeInsights(node);
-    }
-}
-
 const char * GeneralNodeGui::getName() {
-    core::BaseNode * delNode = getNode();
-    auto n = delNode;
-    if (!n) return "???";
-    return n->getName();
+    return m_node->getName();
 }
 
 void GeneralNodeGui::deleteNode() {
@@ -241,6 +201,15 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     ImGui::PopStyleVar();
     ed::PopStyleColor();
+
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        ImGui::BeginTooltip();
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
+        ImGui::EndTooltip();
+    }
 
     m_resize.draw_resize(fw->get_resizePadding());
 }

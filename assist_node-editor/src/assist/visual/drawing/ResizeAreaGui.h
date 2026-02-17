@@ -50,8 +50,6 @@ public:
 
     ed::NodeId getId() const override { return m_node->getId(); }
 
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override { m_node->showInsight(beginHooverTime,hoover); }
-
     inline void draw_resize(float size_padding) {
         ed::NodeId resize_id(this);
         if (ed::IsNodeSelected(resize_id)) {
@@ -84,36 +82,6 @@ public:
     BaseNodeGui * m_node;
     double m_click_time;
     bool m_resizing[4];
-};
-
-
-
-
-template<class T>
-class GoupAreaGui : public NodeActionGui {
-public:
-    GoupAreaGui(T * node)
-    : m_node(node)
-    , m_ID(this) {}
-
-    void dragAction(NodeView * fw) override { m_node->dragAction(fw); }
-
-    void resizeAction(NodeView * fw) override { m_node->dragAction(fw); }
-
-    void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
-
-    void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
-
-    void drawTreeMenu(NodeView * fw)  override { m_node->drawTreeMenu(fw); }
-
-    ed::NodeId getId() const override { return m_ID; }
-
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override { m_node->showInsight(beginHooverTime,hoover); }
-
-    void draw_area() { return m_node->draw_area(); }
-
-    T * m_node;
-    ed::NodeId m_ID;
 };
 
 }

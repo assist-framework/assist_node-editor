@@ -39,8 +39,6 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
-
     const char * getName() override;
 
     void deleteNode() override;

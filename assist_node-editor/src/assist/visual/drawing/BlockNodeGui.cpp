@@ -11,13 +11,8 @@ void BlockNodeGui::drawTreeMenu(NodeView * ) {
     TreeViewFactory::invoke(m_node);
 }
 
-void BlockNodeGui::showInsight(std::chrono::system_clock::time_point & , void *& ) {
-
-}
-
-
 void BlockNodeGui::deleteNode() {
-
+    core::Context::getRootContext()->delNode(m_node);
 }
 
 

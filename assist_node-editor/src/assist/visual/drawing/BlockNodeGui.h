@@ -24,7 +24,6 @@ public:
     BlockNodeGui(core::BlockNode * node)
     : p_expanded(_init(false,"expanded",""))
     , m_ID(this)
-    , m_group_area(this)
     , m_node(node)
     {
         visual::BlockPositionFactory::invoke(m_node);
@@ -55,8 +54,6 @@ public:
     bool isExpanded() const { return p_expanded.getValue(); }
 
     void drawTreeMenu(NodeView * fw) override;
-
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
 
     const char * getName() override { return m_node->getName(); }
 
@@ -134,7 +131,6 @@ public:
 
 private:
     ed::NodeId m_ID;
-    GoupAreaGui<BlockNodeGui> m_group_area;
     core::BlockNode * m_node;
 };
 

@@ -33,20 +33,20 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
 }
 
 
-inline void fill_signal_message(std::stringstream & msg, core::SignalContainer * sig_container) {
-    msg << "**********SIGNALS******************" << std::endl;
+inline void fill_signal_message(core::SignalContainer * sig_container) {
+    ImGui::Text("**********SIGNALS******************");
     for (auto it = sig_container->getSignals().cbegin();it!=sig_container->getSignals().cend();it++) {
         auto sig = *it;
-        msg << core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()) << std::endl;
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()).c_str());
 
         const auto & requirements = sig->getInstalledRequirements();
         if (requirements.size()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (auto r = dynamic_cast<core::BaseTaskRequirement*>(req))
-                    msg << " - [R] " << r->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(r->getTypeInfo()) << std::endl;
+                    ImGui::Text(" - [R] %s : %s",r->getTask()->getName(),core::helper::NameDecoder::decodeFullName(r->getTypeInfo()).c_str());
                 else
-                    msg << " - [R] " << core::helper::NameDecoder::decodeFullName(typeid(*req)) << std::endl;
+                    ImGui::Text(" - [R] %s",core::helper::NameDecoder::decodeFullName(typeid(*req)).c_str());
             }
         }
 
@@ -54,10 +54,9 @@ inline void fill_signal_message(std::stringstream & msg, core::SignalContainer *
         if (tasks.size()) {
     //        msg << "\t-Exec :" << std::endl;
             for (auto & in: tasks) {
-                msg << " - [I] " << in->getTask()->getName() << ":" << core::helper::NameDecoder::decodeFullName(in->getTypeInfo()) << std::endl;
+                ImGui::Text(" - [I] %s : %s",in->getTask()->getName(),core::helper::NameDecoder::decodeFullName(in->getTypeInfo()).c_str());
             }
         }
-        msg << std::endl;
     }
 }
 
@@ -95,6 +94,13 @@ public:
         drawIcon();
         ed::EndPin();
 
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            ImGui::BeginTooltip();
+            print_insight();
+            ImGui::EndTooltip();
+        }
+
         is_forced_visible = false;
     }
 
@@ -111,34 +117,6 @@ public:
     virtual void disconnect(BaseSocket * p) = 0;
 
     virtual SocketType type() const = 0; // true input / false output
-
-    inline void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) {
-        BaseSocket * pin = this;
-
-        if(pin != hoover) {
-            beginHooverTime = std::chrono::system_clock::now();
-            hoover = pin;
-            return;
-        }
-
-        if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-        {
-            // ConnectablePin * c = getOwner();
-            std::stringstream msg;
-
-            msg << core::helper::NameDecoder::decodeFullClassName(getTypeInfo());
-            print_insight(msg);
-
-
-            ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-            float padding = ImGui::GetTextLineHeight() ;
-
-            ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding),
-                                                      ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                                      ImColor(80, 106, 133), padding*0.2);
-            ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-        }
-    }
 
     virtual void menuAction(NodeView * ) {}
 
@@ -159,7 +137,7 @@ public:
         return m_links;
     }
 
-    virtual void print_insight(std::stringstream & msg) = 0;
+    virtual void print_insight() const = 0;
 
     inline NodePinGui* get_pin() { return m_pin; }
 
@@ -220,7 +198,7 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
+    void print_insight() const override {
         msg << "(" << getOwner() << ") : v=" << getOwner()->isValid() << std::endl;
 
         if (! std::string(getOwner()->getHelp()).empty()) {

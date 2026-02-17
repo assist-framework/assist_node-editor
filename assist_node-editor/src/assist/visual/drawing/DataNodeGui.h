@@ -49,8 +49,6 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    void showInsight(std::chrono::system_clock::time_point &beginHooverTime, void *&hoover) override;
-
     const char * getName() override;
 
     void deleteNode() override;
@@ -90,8 +88,6 @@ private:
     core::BaseDataNode * m_data;
     ResizeAreaGui m_resize;
     bool m_show_widget;
-
-    void showDataNodeInsights(core::BaseNode * node);
 
     Vec4f getColor(NodeView * fw);
 };

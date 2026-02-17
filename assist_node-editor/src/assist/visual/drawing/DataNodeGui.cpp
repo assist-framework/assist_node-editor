@@ -3,7 +3,6 @@
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/NodeView.h>
-#include <assist/visual/internaldata/InternalDataHelp.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/VisualFactory.h>
 #include <memory>
@@ -17,43 +16,6 @@ void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     if (!data) return;
 
     TreeViewFactory::invoke(data);
-}
-
-
-void DataNodeGui::showDataNodeInsights(core::BaseNode * node) {
-    std::stringstream msg;
-    msg << core::helper::NameDecoder::decodeFullClassName(node->getTypeInfo()) << std::endl;
-
-    auto help = node->internalData().get<visual::InternalDataHelp>();
-    if (help) {
-        msg << "-----------NOTE-----------" << std::endl;
-        msg << help->d_help.getValue() << std::endl;
-    }
-
-    // msg << "****************************" << std::endl;
-
-    ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-    float padding = ImGui::GetTextLineHeight() ;
-
-    ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                              ImColor(122, 86, 153), padding*0.2);
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-}
-
-void DataNodeGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-    auto n = getNode();
-    if (n == NULL) return;
-
-    if (n != hoover) {
-        beginHooverTime = std::chrono::system_clock::now();
-        hoover = n;
-        return;
-    }
-
-    if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-    {
-        showDataNodeInsights(n);
-    }
 }
 
 const char * DataNodeGui::getName() {
@@ -221,6 +183,17 @@ void DataNodeGui::draw(NodeView * fw) {
 
 
     ed::EndNode();
+
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        ImGui::BeginTooltip();
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Valid: %d",m_data->isValid());
+            ImGui::Text("NModifs: %d",m_data->getNbModification());
+        ImGui::EndTooltip();
+    }
 
     ImGui::PopStyleVar();
     ed::PopStyleColor();
