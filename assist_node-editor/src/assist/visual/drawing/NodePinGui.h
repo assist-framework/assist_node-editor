@@ -890,13 +890,13 @@ public:
 
     void draw_redirect() {
         for (auto it = m_external_pins_in.cbegin();it!=m_external_pins_in.cend();it++) {
-            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId() || it->second->isSelected()) {
                 draw_link_redirect(it->first->getId(),it->second->getId(),ImColor(255,0,0,255));
             }
         }
 
         for (auto it = m_external_pins_out.cbegin();it!=m_external_pins_out.cend();it++) {
-            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId()) {
+            if (ed::GetHoveredPin() == it->first->getId() || ed::GetHoveredPin() == it->second->getId() || it->second->isSelected()) {
                 draw_link_redirect(it->second->getId(),it->first->getId(),ImColor(255,0,0,255));
             }
         }
@@ -980,14 +980,25 @@ public:
     }
 
     void draw_input(NodeView * fw) {
+        if (m_external_in_order.empty()) {
+            ImGui::Dummy(ImVec2(0,0));
+            return;
+        }
+
         for (auto it = m_external_in_order.cbegin();it!=m_external_in_order.cend();it++) {
             (*it).pin_initial->draw(fw);
             ImGui::SameLine();
             ImGui::Text("%s",(*it).pin_initial->getPinName());
         }
+
     }
 
     void draw_output(NodeView * fw, float sz_x) {
+        if (m_external_out_order.empty()) {
+            ImGui::Dummy(ImVec2(0,0));
+            return;
+        }
+
         float px = ImGui::GetCursorPosX();
         for (auto it = m_external_out_order.cbegin();it!=m_external_out_order.cend();it++) {
             float sz = ImGui::CalcTextSize((*it).pin_initial->getPinName()).x;
