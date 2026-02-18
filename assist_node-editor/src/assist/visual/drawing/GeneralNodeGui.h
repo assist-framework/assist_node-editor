@@ -31,7 +31,7 @@ public:
     : m_resize(this)
     , m_node(node) {}
 
-    virtual core::BaseNode * getNode() { return m_node; };
+    virtual core::BaseNode * getNode() { return m_node; }
 
     float drawHeader(float size) override;
 
