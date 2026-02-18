@@ -445,11 +445,14 @@ void NodeTaskGui::draw(NodeView * fw) {
     }
 
     ed::EndNode();
-
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-    if (ImGui::IsItemHovered()) {
+    m_resize.draw_resize(fw->get_resizePadding());
+}
+
+void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
+    if (ed::GetHoveredNode() == getId()) {
         ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
         ImGui::BeginTooltip();
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
@@ -458,10 +461,6 @@ void NodeTaskGui::draw(NodeView * fw) {
         ImGui::EndTooltip();
     }
 
-    m_resize.draw_resize(fw->get_resizePadding());
-}
-
-void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
     auto n = m_node;
     if (n == NULL) return;
     // if (n->internalData().has<HideWidget>()) return;

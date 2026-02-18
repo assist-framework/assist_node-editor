@@ -154,7 +154,7 @@ core::BaseConnectable* get_socket_owner(BaseSocket * socket) {
     return res;
 }
 
-bool SocketSignal_In::canConnect(BaseSocket * p) {
+bool SocketSignal_In::canConnect(BaseSocket * ) {
     // if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
     //     return input->canConnect(socket->getOwner());
@@ -164,7 +164,7 @@ bool SocketSignal_In::canConnect(BaseSocket * p) {
     // }
     return false;
 }
-void SocketSignal_In::connect(BaseSocket * p) {
+void SocketSignal_In::connect(BaseSocket * ) {
     // if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
     //     input->connect(socket->getOwner());
@@ -173,7 +173,7 @@ void SocketSignal_In::connect(BaseSocket * p) {
     //     input->connect(socket->getOwner());
     // }
 }
-void SocketSignal_In::disconnect(BaseSocket * p) {
+void SocketSignal_In::disconnect(BaseSocket * ) {
     // if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
     //     input->disconnect(socket->getOwner());

@@ -181,19 +181,8 @@ void DataNodeGui::draw(NodeView * fw) {
         }
     }
 
-
     ed::EndNode();
 
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
-        ImGui::BeginTooltip();
-            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Valid: %d",m_data->isValid());
-            ImGui::Text("NModifs: %d",m_data->getNbModification());
-        ImGui::EndTooltip();
-    }
 
     ImGui::PopStyleVar();
     ed::PopStyleColor();
@@ -280,6 +269,17 @@ void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
 }
 
 void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
+    if (ed::GetHoveredNode() == getId()) {
+        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        ImGui::BeginTooltip();
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_data->getTypeInfo()).c_str());
+            ImGui::Text("Valid: %d",m_data->isValid());
+            ImGui::Text("NModifs: %ld",m_data->getNbModification());
+        ImGui::EndTooltip();
+    }
+
     auto n = m_data;
     if (n == NULL) return;
     if (! m_show_widget) return;

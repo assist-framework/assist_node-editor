@@ -111,14 +111,6 @@ public:
         return it->second.position;
     }
 
-    inline void setPositionX(const std::string & cid,double x) {
-        m_params[cid].position[0] = x;
-    }
-
-    inline void setPositionY(const std::string & cid,double y) {
-        m_params[cid].position[1] = y;
-    }
-
     inline void setPosition(double x,double y) {
         setPosition("",x,y);
     }

@@ -60,13 +60,13 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
     }
 }
 
-inline void fill_allocator_message(std::stringstream & msg,core::Allocator * allocator) {
-    msg << "**********ALLOCATOR******************" << std::endl;
+inline void fill_allocator_message(core::Allocator * allocator) {
+    ImGui::Text("**********ALLOCATOR******************");
     auto & map = assist::core::Context::getRootContext()->getAllocatorMap();
     auto it = map.find(allocator);
     if (it != map.cend()) {
         for (auto ita = it->second.cbegin();ita!=it->second.cend();ita++) {
-            msg << " - " << ita->first << std::endl;
+            ImGui::Text(" - %s ",core::helper::NameDecoder::decodeFullName(typeid(*ita->first)).c_str());
         }
     }
 }
@@ -83,7 +83,7 @@ public:
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual void draw(NodeView * /*fw*/) const final {
+    virtual void draw(NodeView * /*fw*/) final {
         if (!isVisible()) {
             ImGui::Dummy(ImVec2(0,0));
             return;
@@ -137,7 +137,7 @@ public:
         return m_links;
     }
 
-    virtual void print_insight() const = 0;
+    virtual void print_insight() = 0;
 
     inline NodePinGui* get_pin() { return m_pin; }
 
@@ -198,16 +198,19 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight() const override {
-        msg << "(" << getOwner() << ") : v=" << getOwner()->isValid() << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("valid = %d",getOwner()->isValid());
 
+        ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
-            msg << getOwner()->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
+            ImGui::Text("%s",getOwner()->getHelp());
         }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-        fill_signal_message(msg,getOwner());
-        fill_allocator_message(msg,getOwner());
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseDataSignal * getOwner() const { return m_owner; }
@@ -290,16 +293,18 @@ public:
 
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") v=" << m_owner->isValid() << " m=" << m_owner->getNbModification() << std::endl;
-
-         if (! std::string(m_owner->getHelp()).empty()) {
-             msg << m_owner->getHelp() << std::endl;
-             msg << "****************************" << std::endl;
+    void print_insight() override {
+         ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+         ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
+         ImGui::Separator();
+         if (! std::string(getOwner()->getHelp()).empty()) {
+             ImGui::Text("%s",getOwner()->getHelp());
          }
+         ImGui::Separator();
+         fill_signal_message(getOwner());
 
-         fill_signal_message(msg,m_owner);
-         fill_allocator_message(msg,m_owner);
+         ImGui::Separator();
+         fill_allocator_message(getOwner());
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -345,17 +350,18 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ") " << std::endl;
-        msg << "****************************" << std::endl;
-        
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
         }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-        fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner);
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
@@ -398,17 +404,18 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner<< ") " << std::endl;
-        msg << "****************************" << std::endl;
-        
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
         }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-        fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner);
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseDataLinkOut * getOwner() { return m_owner; }
@@ -442,22 +449,20 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ")" << std::endl;
-//        msg << "****************************" << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
+        }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-//        msg << m_owner->getName() << std::endl;
-//        msg << "Nb exec : " << m_owner->getNumberOfExecution() << std::endl;
-//        msg << "****************************" << std::endl;
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
 
-
-        // for (auto it = task->getOutputSignals().cbegin();it!=task->getOutputSignals().cend();it++) {
-        //     fill_signal_message(msg,&task->signal_task_validation);
-        //     fill_signal_message(msg,&task->signal_task_invalidation);
-        // }
-
-        msg << "****************************" << std::endl;
-        msg << m_owner->toString() << std::endl;
+        ImGui::Separator();
+        ImGui::Text("%s",m_owner->toString().c_str());
     }
 
     bool canConnect(BaseSocket * p) override;
@@ -506,19 +511,17 @@ public:
 
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner->getNbEvent() << ")" << std::endl;
-        msg << "****************************" << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
+        }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-        // if (! std::string(m_owner->getHelp()).empty()) {
-        //     msg << m_owner->getHelp() << std::endl;
-        //     msg << "****************************" << std::endl;
-        // }
-
-        // TODO fill_signal_message(msg,m_owner->getSignal());
-
-        fill_signal_message(msg,m_owner);
-        fill_allocator_message(msg,m_owner);
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseSignalOut * getOwner() { return m_owner; }
@@ -559,14 +562,17 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override {
-        msg << "(" << m_owner << ")" << std::endl;
-        msg << "****************************" << std::endl;
-        
-        if (! std::string(m_owner->getHelp()).empty()) {
-            msg << m_owner->getHelp() << std::endl;
-            msg << "****************************" << std::endl;
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
         }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
+
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseDataListInput * getOwner() { return m_owner; }
@@ -607,7 +613,11 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override { msg<<"\n"<<m_owner->getPinName(); }
+    void print_insight() override {
+        ImGui::Text("Link to : ~%s",m_owner->getPinName());
+        ImGui::Separator();
+        m_owner->print_insight();
+    }
 
     bool isSelected() { return m_selected; }
 
@@ -647,7 +657,11 @@ public:
 
     unsigned getNbEvent() override { return 0; }
 
-    void print_insight(std::stringstream &msg) override { msg <<"\n"<< m_owner->getPinName(); }
+    void print_insight() override {
+        ImGui::Text("Link to : ~%s",m_owner->getPinName());
+        ImGui::Separator();
+        m_owner->print_insight();
+    }
 
     bool isSelected() { return m_selected; }
 

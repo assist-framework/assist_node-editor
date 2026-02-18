@@ -87,7 +87,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
         ImGui::SameLine(0);
@@ -139,7 +139,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -193,7 +193,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -270,7 +270,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned ) const override {
+    float do_draw(NodeView * fw,unsigned ) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -325,7 +325,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -378,7 +378,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -432,7 +432,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned) const override {
+    float do_draw(NodeView * fw,unsigned) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -484,7 +484,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned /*size*/) const override {
+    float do_draw(NodeView * fw,unsigned /*size*/) override {
         auto name_size = ImGui::CalcTextSize(m_pin_in.getOwner()->getName());
 
         m_pin_in.draw(fw);
@@ -528,7 +528,7 @@ public:
 
     void setVisible(bool ) override {}
 
-    float do_draw(NodeView * fw,unsigned size) const override {
+    float do_draw(NodeView * fw,unsigned size) override {
         ImGui::GetWindowDrawList()->AddRectFilled(
                     ImGui::GetCursorScreenPos(),
                     ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
@@ -554,32 +554,24 @@ public:
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             ImGui::BeginTooltip();
 
-            ImGui::Text("%s n_exec=%d",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
+            ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
             ImGui::Text("%s",m_task->getHelp());
 
-            if (auto c = dynamic_cast<core::SignalContainer*>(task)) {
-                fill_signal_message(msg,c);
+            if (auto c = dynamic_cast<core::SignalContainer*>(m_task)) {
+                fill_signal_message(c);
             }
 
-            msg << "Requirements:" << std::endl;
-            const auto & req = task->get_requirements();
+            ImGui::Text("Requirements:");
+            const auto & req = m_task->get_requirements();
             for (unsigned i=0;i<req.size();i++) {
-                msg << " -" << core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()) << ": " << req[i]->toString() << std::endl;
+                ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()).c_str(),req[i]->toString().c_str());
             }
 
-            msg << "Inputs:" << std::endl;
-            const auto & inputs = task->get_inputs();
+            ImGui::Text("Inputs:");
+            const auto & inputs = m_task->get_inputs();
             for (unsigned i=0;i<inputs.size();i++) {
-                msg << " -" << core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()) << ": " <<inputs[i]->toString() << std::endl;
+                ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()).c_str(),inputs[i]->toString().c_str());
             }
-
-            ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-            float padding = ImGui::GetTextLineHeight() ;
-
-            ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-                                                      ImColor(122, 86, 153), padding*0.2);
-            ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-
 
             ImGui::Separator();
             ImGui::EndTooltip();
@@ -688,7 +680,7 @@ public:
 private:
     BaseSocket *m_socket;
 
-    float do_draw(NodeView * fw, unsigned ) const override {
+    float do_draw(NodeView * fw, unsigned ) override {
         m_socket->draw(fw);
         return 0.0;
     }
@@ -725,7 +717,7 @@ public:
 private:
     BaseSocket *m_socket;
 
-    float do_draw(NodeView * fw, unsigned ) const override {
+    float do_draw(NodeView * fw, unsigned ) override {
         m_socket->draw(fw);
         return 0.0;
     }
@@ -1079,7 +1071,7 @@ private:
     std::vector<OrderedGroupPin> m_external_in_order;
     std::vector<OrderedGroupPin> m_external_out_order;
 
-    float do_draw(NodeView * ,unsigned ) const override {
+    float do_draw(NodeView * ,unsigned ) override {
         // m_socket->draw(fw);
         return PIN_ICON_SIZE;
     }

@@ -13,7 +13,7 @@ public :
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
 
-    float draw(NodeView* node, unsigned sz) const {
+    float draw(NodeView* node, unsigned sz) {
         if (! isVisible()) return 0.0;
         return do_draw(node, sz);
     }
@@ -28,7 +28,7 @@ public :
 
 protected:
 
-    virtual float do_draw(NodeView * ,unsigned sz) const = 0;
+    virtual float do_draw(NodeView * ,unsigned sz) = 0;
 };
 
 struct PinFactoryTag{
