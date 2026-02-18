@@ -91,9 +91,9 @@ public:
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
         ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posx + size - 40);
+        ImGui::SetCursorPosX(posx + size - 20);
         m_pin_out.draw(fw);
-        return size;
+        return PIN_ICON_SIZE;
     }
 
     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }

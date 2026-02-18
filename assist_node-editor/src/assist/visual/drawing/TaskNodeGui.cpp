@@ -217,7 +217,7 @@ void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
         },m_node->getName());
     }
 }
-
+/*
 float NodeTaskGui::drawHeader(float size) {
     auto node = m_node;
     if (!node) return 0.0;
@@ -263,7 +263,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
             core::BaseLink * link = *it;
             if(!dynamic_cast<core::BaseDataLinkInOut*>(link)) continue;
-            if (! is_hidden(link)) continue;
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
@@ -280,7 +279,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         for (auto it = node->getLinks().cbegin(); it != node->getLinks().cend(); it++) {
             core::BaseLink * link = *it;
             if(!dynamic_cast<core::BaseDataListInput*>(link) && !dynamic_cast<core::BaseDataLinkIn*>(link)) continue;
-            if (! is_hidden(link)) continue;
 
             // NodePinGui::SPtr data_link = link->internalData().get_or_create<NodePinGui, DataListInputPin>(link);
             auto data_link = NodeEditor::toPinGui(link);
@@ -297,7 +295,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     if (fw->show_data_links()) {
         for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
             core::BaseDataOut * link = *it;
-            if (! is_hidden(link)) continue;
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
@@ -308,7 +305,6 @@ void NodeTaskGui::drawPins(NodeView * fw) {
         for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
             core::BaseLink * link = *it;
             if(!dynamic_cast<core::BaseDataLinkOut*>(link)) continue;
-            if (! is_hidden(link)) continue;
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
@@ -341,6 +337,7 @@ void NodeTaskGui::drawPins(NodeView * fw) {
     m_header_size[0] = std::max(m_header_size[0],sizeX);
     m_header_size[1] += sizeY + size_padding_y();
 }
+*/
 
 void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_node;
@@ -401,7 +398,7 @@ Vec4f NodeTaskGui::getColor(NodeView * fw) {
 
     // return Vec4f(0,0,0,255);
 }
-
+/*
 void NodeTaskGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
 
@@ -450,6 +447,7 @@ void NodeTaskGui::draw(NodeView * fw) {
 
     m_resize.draw_resize(fw->get_resizePadding());
 }
+*/
 
 void NodeTaskGui::renderWidget(int tabs_y, NodeView * fw) {
     if (ed::GetHoveredNode() == getId()) {

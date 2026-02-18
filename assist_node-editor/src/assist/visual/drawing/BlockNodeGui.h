@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/visual/drawing/ResizeAreaGui.h>
-#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
@@ -13,7 +13,7 @@
 
 namespace assist::visual {
 
-class BlockNodeGui : public BaseNodeGui {
+class BlockNodeGui : public GeneralNodeGui {//, public virtual ExpandableNodeGui {
 public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
@@ -22,7 +22,8 @@ public:
     Params<bool> p_expanded;
 
     BlockNodeGui(core::BlockNode * node)
-    : p_expanded(_init(false,"expanded",""))
+    : GeneralNodeGui(node)
+    , p_expanded(_init(false,"expanded",""))
     , m_ID(this)
     , m_node(node)
     {
@@ -33,11 +34,9 @@ public:
 
     void draw(NodeView * fw) override;
 
-    Vec4f getColor(NodeView * fw);
+    Vec4f getColor(NodeView * fw) override;
 
     float drawHeader(float size) override;
-
-    void drawPins(NodeView * fw,float sz);
 
     void get_links(std::vector<LinkGui*> & links) override;
 
@@ -127,7 +126,9 @@ public:
         }
     }
 
-    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
+
+    core::BaseNode* getNode() override { return m_node; }
 
 private:
     ed::NodeId m_ID;

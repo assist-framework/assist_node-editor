@@ -142,54 +142,6 @@ Vec4f DataNodeGui::getColor(NodeView * fw) {
     return fw->get_data_color();
 }
 
-void DataNodeGui::draw(NodeView * fw) {
-    const std::string & cid = fw->getContextId();
-
-    ContextParam & node_param = m_params[cid];
-
-//    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = getColor(fw);
-
-//    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
-
-    ed::BeginNode(m_ID);
-
-    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
-
-    ImVec2 posc = ImGui::GetCursorPos();
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-size_padding_y()));
-    ImGui::SetCursorPos(posc);
-    drawPins(fw,node_param.size[0]);
-
-    ImGui::SetCursorPos(posc);
-    m_header_size[0] = drawHeader(node_param.size[0]);
-    m_header_size[1] = ImGui::GetCursorPos().y - posc.y + size_padding_y();
-
-
-    if (node_param.size[0]<m_header_size[0]) node_param.size[0] = m_header_size[0];
-    if (node_param.size[1]<m_header_size[1]) node_param.size[1] = m_header_size[1];
-
-    double widget_height = node_param.size[1] - m_header_size[1];
-    if (widget_height) {
-        if (widget_height>=MINIMUM_WIDGET) {
-            ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-        }
-    }
-
-    ed::EndNode();
-
-
-    ImGui::PopStyleVar();
-    ed::PopStyleColor();
-
-    m_resize.draw_resize(fw->get_resizePadding());
-}
-
 float DataNodeGui::drawHeader(float size) {
     auto data = m_data;
     if (!data) return 0.0;
@@ -225,30 +177,6 @@ float DataNodeGui::drawHeader(float size) {
     }
 
     return name_size + 80;
-}
-
-
-void DataNodeGui::drawPins(NodeView * fw, float size) {
-    auto data = m_data;
-    if (!data) return;
-
-    auto pin_data_connection = NodeEditor::toPinGui((core::InternalDataOwner*)m_data);
-
-    if (! pin_data_connection) return;
-
-    pin_data_connection->draw(fw,size);
-
-    // float px = ImGui::GetCursorPosX();
-
-    // bool valid = isLocalValid();
-    // if (valid) pin_data_connection->draw_in(fw,data->hasInput(),INVALID_ALPHA);
-    // else pin_data_connection->draw_in(fw,data->hasInput(),VALID_ALPHA);
-
-    // ImGui::SameLine();
-
-    // ImGui::SetCursorPosX(px + size - 24 - size_padding_x());
-    // if (valid) pin_data_connection->draw_out(fw,true,VALID_ALPHA);
-    // else pin_data_connection->draw_out(fw,true,INVALID_ALPHA);
 }
 
 void DataNodeGui::dragAction(NodeView * fw) {

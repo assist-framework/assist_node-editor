@@ -1,7 +1,6 @@
 #pragma once
 
 #include <assist/core/model/nodes/TaskNode.h>
-#include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/ResizeAreaGui.h>
@@ -9,15 +8,30 @@
 
 namespace assist::visual {
 
+// Tiny class allowing to open and close node
+// class ExpandableNodeGui : public virtual core::ParamsContainer {
+// public:
+//     Params<bool> is_expanded;
+
+//     ExpandableNodeGui() 
+//         : is_expanded(_init(false,"expanded",""))
+//     {}
+
+//     bool isExpanded() const { return is_expanded.getValue(); }
+// };
+
+
 class GeneralNodeGui : public BaseNodeGui {
 public:
 
     typedef std::shared_ptr<GeneralNodeGui> SPtr;
     typedef std::weak_ptr<GeneralNodeGui> WPtr;
 
-    GeneralNodeGui(core::BaseNode * node)
-    : m_node(node)
-    , m_resize(this) {}
+    GeneralNodeGui(core::BaseNode* node)
+    : m_resize(this)
+    , m_node(node) {}
+
+    virtual core::BaseNode * getNode() { return m_node; };
 
     float drawHeader(float size) override;
 
@@ -45,34 +59,23 @@ public:
 
     void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode * > & /*parentMap*/) override {}
 
-    core::BaseNode * getNode() { return m_node; }
-
-    std::string getInternalDataName() { return std::string("GeneralNodeGui"); }
-
     void draw_resize(NodeView * fw);
 
     void renderWidget(int , NodeView * ) override;
 
-    void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
-
-    void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
-
-    bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
-
     void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) const override {}
 
-    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
 private:
-    core::BaseNode * m_node;
     ResizeAreaGui m_resize;
-    
-    std::set<core::BaseConnectable*> m_export;
 
 protected:
+    core::BaseNode* m_node;
+
     void showNodeInsights(core::BaseNode * task);
 
-    Vec4f getColor(NodeView * fw);
+    virtual Vec4f getColor(NodeView * fw);
 };
 
 }

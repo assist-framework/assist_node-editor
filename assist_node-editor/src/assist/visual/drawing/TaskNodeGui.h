@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/core/model/nodes/TaskNode.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
@@ -9,23 +10,16 @@
 
 namespace assist::visual {
 
-class NodeTaskGui : public BaseNodeGui {
+class NodeTaskGui : public GeneralNodeGui {
 public:
 
     typedef std::shared_ptr<NodeTaskGui> SPtr;
     typedef std::weak_ptr<NodeTaskGui> WPtr;
 
     NodeTaskGui(core::TaskNode * node)
-    : m_node(node)
+    : GeneralNodeGui(node)
+    , m_node(node)
     , m_resize(this) {}
-
-    // virtual ~NodeTaskGui() { }
-
-    float drawHeader(float size) override;
-
-    void drawPins(NodeView * fw);
-
-    void draw(NodeView * fw) override;
 
     void get_links(std::vector<LinkGui*> & links) override;
 
@@ -110,7 +104,7 @@ public:
         //              });
     }
 
-    core::BaseNode * getNode() { return m_node; }
+    core::BaseNode * getNode() override { return m_node; }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
@@ -119,12 +113,6 @@ public:
     void renderWidget(int , NodeView * ) override;
 
     core::TaskNode * getTask() { return m_node; }
-
-    void export_pin(core::BaseConnectable* c) { m_export.erase(c); }
-
-    void hide_pin(core::BaseConnectable* c) { m_export.insert(c); }
-
-    bool is_hidden(core::BaseConnectable* c) { return m_export.find(c) == m_export.cend(); }
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
         for(auto* o : m_node->getDataOuts()) {
@@ -141,13 +129,9 @@ public:
         }
     }
 
-    const std::type_info & getOwnerType() { return m_node->getTypeInfo(); }
-
 private:
     core::TaskNode * m_node;
     ResizeAreaGui m_resize;
-    
-    std::set<core::BaseConnectable*> m_export;
 
 protected:
 
@@ -155,7 +139,7 @@ protected:
 
     void showLocalTaskInsights(core::BaseLocalTask* task);
 
-    Vec4f getColor(NodeView * fw);
+    Vec4f getColor(NodeView * fw) override;
 };
 
 }

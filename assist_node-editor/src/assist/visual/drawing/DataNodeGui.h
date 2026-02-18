@@ -4,7 +4,7 @@
 #include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/links/DataLinks.h>
 
-#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/node-editor.h>
@@ -16,24 +16,19 @@ namespace assist::visual {
 
 class NodeView;
 
-class DataNodeGui : public BaseNodeGui {
+class DataNodeGui : public GeneralNodeGui {
 public:
 
     typedef std::shared_ptr<DataNodeGui> SPtr;
 
     DataNodeGui(core::BaseDataNode * node)
-    : m_data(node)
+    : GeneralNodeGui(node)
+    , m_data(node)
     , m_resize(this)
     , m_show_widget(true)
     {}
 
     virtual ~DataNodeGui() { }
-
-    void draw(NodeView * fw) override;
-
-    float drawHeader(float size) override;
-
-    void drawPins(NodeView * fw, float size);
 
     void get_links(std::vector<LinkGui*> & links) override;
 
@@ -45,7 +40,9 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    core::BaseNode * getNode() { return m_data; }
+    core::BaseNode * getNode() override { return m_data; }
+
+    float drawHeader(float size) override;
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -82,14 +79,16 @@ public:
         sockets.push_back(pin->getOutSocket());
     }
 
-    const std::type_info & getOwnerType() { return m_data->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_data->getTypeInfo(); }
 
 private:
     core::BaseDataNode * m_data;
     ResizeAreaGui m_resize;
     bool m_show_widget;
 
-    Vec4f getColor(NodeView * fw);
+    void showDataNodeInsights(core::BaseNode * node);
+
+    Vec4f getColor(NodeView * fw) override;
 };
 
 }
