@@ -34,7 +34,7 @@ public:
 
     void dragAction(NodeView * fw) override;
 
-    void resizeAction(NodeView * fw) override;
+    // void resizeAction(NodeView * fw) override;
 
     void menuAction(NodeView * fw) override;
 

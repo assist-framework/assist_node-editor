@@ -37,7 +37,7 @@ void BlockNodeGui::doubleClickAction(NodeView * /*fw*/) {
 //     backend->getActiveWindow()->addPopupWidget(widget,getNode().lock()->getName());
 }
 
-void BlockNodeGui::resizeAction(NodeView * /*fw*/) {
+// void BlockNodeGui::resizeAction(NodeView * /*fw*/) {
 //    ImGuiIO& io = ImGui::GetIO();
 
 //    auto it=m_params.find(fw->getContextId());
@@ -83,7 +83,7 @@ void BlockNodeGui::resizeAction(NodeView * /*fw*/) {
 
 //    if (size[0] < m_minimum_size[0]) size[0] = m_minimum_size[0];
 //    if (size[1] < m_minimum_size[1]) size[1] = m_minimum_size[1];
-}
+// }
 
 void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];

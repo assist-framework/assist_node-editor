@@ -54,10 +54,8 @@ public:
 
     const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
-private:
-    ResizeAreaGui m_resize;
-
 protected:
+    ResizeAreaGui m_resize;
     core::BaseNode* m_node;
 
     void showNodeInsights(core::BaseNode * task);

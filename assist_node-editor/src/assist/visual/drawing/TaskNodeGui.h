@@ -19,13 +19,14 @@ public:
     NodeTaskGui(core::TaskNode * node)
     : GeneralNodeGui(node)
     , m_node(node)
-    , m_resize(this) {}
+    // , m_resize(this) 
+    {}
 
     void get_links(std::vector<LinkGui*> & links) override;
 
     void dragAction(NodeView * /*fw*/) override;
 
-    void resizeAction(NodeView * /*fw*/) override;
+    // void resizeAction(NodeView * /*fw*/) override;
 
     void menuAction(NodeView * fw) override;
 
@@ -131,7 +132,7 @@ public:
 
 private:
     core::TaskNode * m_node;
-    ResizeAreaGui m_resize;
+    // ResizeAreaGui m_resize;
 
 protected:
 

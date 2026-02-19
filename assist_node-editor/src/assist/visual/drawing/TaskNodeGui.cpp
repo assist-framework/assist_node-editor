@@ -97,36 +97,36 @@ core::BaseNode::SPtr NodeTaskGui::duplicate(NodeView * fw) {
     return res;
 }
 
-void NodeTaskGui::resizeAction(NodeView * fw) {
-    auto it=m_params.find(fw->getContextId());
-    if (it == m_params.cend()) return;
-    ContextParam & params = it->second;
+// void NodeTaskGui::resizeAction(NodeView * fw) {
+//     auto it=m_params.find(fw->getContextId());
+//     if (it == m_params.cend()) return;
+//     ContextParam & params = it->second;
 
-    Vec2d & pos = params.position;
-    Vec2d & size = params.size;
-    ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+//     Vec2d & pos = params.position;
+//     Vec2d & size = params.size;
+//     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
-    if (m_resize.m_resizing[0]) {
-        size[0] = pos[0] - mouse_pos[0]  + size[0];
-        pos = Vec2d(mouse_pos[0],pos[1]);
-    }
+//     if (m_resize.m_resizing[0]) {
+//         size[0] = pos[0] - mouse_pos[0]  + size[0];
+//         pos = Vec2d(mouse_pos[0],pos[1]);
+//     }
 
-    if (m_resize.m_resizing[1]) {
-        size[1] = pos[1] - mouse_pos[1] + size[1];
-        pos = Vec2d(pos[0],mouse_pos[1]);
-    }
+//     if (m_resize.m_resizing[1]) {
+//         size[1] = pos[1] - mouse_pos[1] + size[1];
+//         pos = Vec2d(pos[0],mouse_pos[1]);
+//     }
 
-    if (m_resize.m_resizing[2]) {
-        size[0] = mouse_pos[0] - pos[0];
-    }
+//     if (m_resize.m_resizing[2]) {
+//         size[0] = mouse_pos[0] - pos[0];
+//     }
 
-    if (m_resize.m_resizing[3]) {
-        size[1] = mouse_pos[1] - pos[1];
-    }
+//     if (m_resize.m_resizing[3]) {
+//         size[1] = mouse_pos[1] - pos[1];
+//     }
 
-    if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
-    if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
-}
+//     if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
+//     if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
+// }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {
     auto node = m_node;
