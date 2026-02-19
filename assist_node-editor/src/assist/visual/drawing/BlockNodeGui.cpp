@@ -124,13 +124,6 @@ void BlockNodeGui::translate(const std::string & cid,const Vec2d & t) {
 
 }
 
-void BlockNodeGui::dragAction(NodeView * fw) {
-    auto prev_pos = getPosition(fw->getContextId());
-    auto pos = ed::GetNodePosition(getId());
-
-    translate(fw->getContextId(), Vec2d(pos.x,pos.y) - prev_pos);
-}
-
 Vec4f BlockNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();

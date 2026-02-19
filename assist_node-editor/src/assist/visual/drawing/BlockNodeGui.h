@@ -40,8 +40,6 @@ public:
 
     void get_links(std::vector<LinkGui*> & links) override;
 
-    void dragAction(NodeView * /*fw*/) override;
-
     // void resizeAction(NodeView * /*fw*/) override;
 
     void menuAction(NodeView * fw) override;

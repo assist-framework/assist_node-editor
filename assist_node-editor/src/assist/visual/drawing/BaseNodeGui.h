@@ -34,7 +34,7 @@ public:
 
     typedef std::shared_ptr<NodeActionGui> SPtr;
 
-    virtual void dragAction(NodeView * /*fw*/) = 0;
+    virtual void dragAction(NodeView * fw) = 0;
 
     virtual void resizeAction(NodeView * /*fw*/) = 0;
 
@@ -88,6 +88,8 @@ public:
     virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *>  & parentMap) = 0;
 
     ed::NodeId getId() const override { return m_ID; }
+
+    void dragAction(NodeView * fw) override final;
 
     void resize(const std::string & cid,double w,double h) {
         if (w<m_header_size[0]) w = m_header_size[0];

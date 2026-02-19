@@ -179,12 +179,6 @@ float DataNodeGui::drawHeader(float size) {
     return name_size + 80;
 }
 
-void DataNodeGui::dragAction(NodeView * fw) {
-    auto pos = ed::GetNodePosition(getId());
-    setPosition(fw->getContextId(),pos.x,pos.y);
-}
-
-
 void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
     auto node = m_data;
     if (!node) return;

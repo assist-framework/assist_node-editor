@@ -404,10 +404,4 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     ImGui::EndChild();
 }
 
-
-void GeneralNodeGui::dragAction(NodeView * fw) {
-    auto pos = ed::GetNodePosition(getId());
-    setPosition(fw->getContextId(),pos.x,pos.y);
-}
-
 }
