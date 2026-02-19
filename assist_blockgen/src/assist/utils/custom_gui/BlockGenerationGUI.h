@@ -386,7 +386,12 @@ private:
             std::string varName = child->getName();
             const std::type_info& typeInfo = child->getNode()->getTypeInfo();
             std::string fullClassName = assist::core::helper::NameDecoder::decodeFullClassName(typeInfo);
-            ss << "    " << fullClassName << " & " << varName << ";\n";
+
+            if (dynamic_cast<core::BaseDataNode*>(child->getNode())) {
+                ss << "    DataNode<" << fullClassName << "> & " << varName << ";\n";
+            } else {
+                ss << "    " << fullClassName << " & " << varName << ";\n";
+            }
         }
 
         ss << "\n    " << m_blockName << "()";
