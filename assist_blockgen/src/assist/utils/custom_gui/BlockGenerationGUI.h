@@ -235,41 +235,112 @@ private:
         }
     }
 
+
+    const char * findCppMemberForSocket(visual::BaseSocket* socket,const std::string& nodeVarName,CppParser::ClassInfo* classInfo) {
+        if (!socket || !classInfo) return NULL;
+
+        std::string pinName = socket->getPinName();
+
+        // std::cout << "// Searching match for pin: " << pinName << "\n";
+
+        for (auto& [memberName, memberInfo] : classInfo->members)
+        {
+            // std::cout << "//   Checking member: " << memberName << "\n";
+
+            for (auto& init : memberInfo.initializers)
+            {
+                // std::cout << "//     initializer: " << init << "\n";
+
+                if (init.find("_init") == std::string::npos)
+                    continue;
+
+                auto start = init.find("(");
+                auto end   = init.rfind(")");
+                if (start == std::string::npos || end == std::string::npos)
+                    continue;
+
+                std::string args = init.substr(start + 1, end - start - 1);
+
+                // Extraire toutes les strings entre guillemets
+                std::vector<std::string> extractedStrings;
+                size_t pos = 0;
+                while ((pos = args.find('"', pos)) != std::string::npos)
+                {
+                    size_t endQuote = args.find('"', pos + 1);
+                    if (endQuote == std::string::npos)
+                        break;
+
+                    extractedStrings.push_back(
+                        args.substr(pos + 1, endQuote - pos - 1)
+                    );
+
+                    pos = endQuote + 1;
+                }
+
+                // std::cout << "//       extracted strings: ";
+                // for (auto& s : extractedStrings)
+                //     std::cout << "[" << s << "] ";
+                // std::cout << "\n";
+
+                if (extractedStrings.empty())
+                    continue;
+
+                std::string candidateName;
+
+                if (extractedStrings.size() == 1)
+                {
+                    candidateName = extractedStrings[0];
+                }
+                else
+                {
+                    // cas 2 ou 3 paramètres → le nom est toujours la PREMIERE string
+                    candidateName = extractedStrings[0];
+                }
+
+                // std::cout << "//       candidateName: " << candidateName << "\n";
+
+                if (candidateName == pinName)
+                {
+                    // std::cout << "//       >>> MATCH FOUND\n";
+                    // return nodeVarName + "." + memberName;
+                    return memberName.c_str();
+                }
+            }
+        }
+
+        // std::cout << "//   >>> NO MATCH\n";
+        return NULL;
+    }
+
+
     // =============================
     // CODE GENERATION
     // =============================
     void generateCodePreview() {
         if (!m_selected_group) return;
+        if (! need_recompute()) return;
 
-        std::vector<GeneralNodeGui*> general_nodes;
         std::vector<CppParser::ClassInfo*> parsed_classes;
-
-        for (auto* child : m_selected_group->getChilds()) {
-            if (!child) continue;
-            auto node = dynamic_cast<GeneralNodeGui*>(child);
-            if (!node) continue;
-
-            general_nodes.push_back(node);
-
+        for (auto* node : m_cached_nodes) {
             const std::type_info& typeInfo = node->getNode()->getTypeInfo();
             std::string class_name = assist::core::helper::NameDecoder::decodeClassName(typeInfo);
             std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(typeInfo);
-
 
             CppParser::ClassInfo* classPtr = CppParser::findClassInNamespace(getMap(), namespace_name, class_name);
             parsed_classes.push_back(classPtr);
         }
 
-        std::stringstream ss;
-        ss << "#pragma once\n\n";
-
         std::set<std::string> includes;
-        for (size_t i = 0; i < general_nodes.size(); ++i) {
+        for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
             auto* classPtr = parsed_classes[i];
             if (!classPtr) continue;
             const std::string& filePath = classPtr->includePath;
             if (!filePath.empty()) includes.insert(filePath);
         }
+
+
+        std::stringstream ss;
+        ss << "#pragma once\n\n";
 
         for (auto& p : includes) ss << "#include \"" << p << "\"\n";
         ss << m_includeEditor.GetText();
@@ -278,7 +349,7 @@ private:
         ss << "class " << m_blockName << " : public core::BlockNode {\n";
         ss << "public:\n\n";
 
-        for (auto* child : general_nodes) {
+        for (auto* child : m_cached_nodes) {
             std::string varName = child->getName();
             const std::type_info& typeInfo = child->getNode()->getTypeInfo();
             std::string fullClassName = assist::core::helper::NameDecoder::decodeFullClassName(typeInfo);
@@ -288,7 +359,7 @@ private:
         ss << "\n    " << m_blockName << "()\n        : ";
 
         bool first = true;
-        for (auto* child : general_nodes) {
+        for (auto* child : m_cached_nodes) {
             if (!child) continue;
             std::string varName = child->getName();
             if (!first) ss << ",\n          ";
@@ -303,9 +374,156 @@ private:
         ss << "    }\n\n};\n\n";
         ss << "} // namespace " << m_namespace << "\n";
 
+        // =======================================================
+        // Build socket -> C++ variable mapping
+        // =======================================================
+
+        std::map<visual::BaseSocket*, const char *> socket_to_cpp_var;
+        for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
+            auto* nodeGui = m_cached_nodes[i];
+            auto* classInfo = parsed_classes[i];
+            if (!nodeGui || !classInfo) continue;
+
+            std::string nodeVarName = nodeGui->getName();
+            std::vector<visual::BaseSocket*> nodeSockets;
+            nodeGui->gather_sockets(nodeSockets);
+
+            for (auto* socket : nodeSockets) {
+                socket_to_cpp_var[socket] = findCppMemberForSocket(socket, nodeVarName, classInfo);
+            }
+        }
+
+        // Résultats
+        std::vector<std::pair<visual::BaseSocket*, visual::BaseSocket*>> internal_socket_pairs;
+        std::vector<visual::BaseSocket*> external_connected_sockets;
+
+        for (auto* s : m_cached_sockets) {
+            std::vector<visual::LinkGui*> links;
+            s->get_links(links);
+
+            for (auto* link : links) {
+                auto* in_socket  = link->getInputSocket();
+                auto* out_socket = link->getOutputSocket();
+
+                bool in_is_internal  = socket_to_cpp_var.count(in_socket);
+                bool out_is_internal = socket_to_cpp_var.count(out_socket);
+
+                if (in_is_internal && out_is_internal) {
+                    // lien entièrement interne
+                    internal_socket_pairs.emplace_back(in_socket, out_socket);
+                } else if (in_is_internal ^ out_is_internal) {
+                    // une seule socket est interne → connexion externe
+                    visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
+
+                    external_connected_sockets.push_back(internal_socket);
+                }
+                // sinon : les deux sockets sont externes → on ignore
+            }
+        }
+
+
+       // =======================================================
+       // DEBUG : Affichage mapping sockets
+       // =======================================================
+
+       ss << "\n\n// =====================================================\n";
+       ss << "// DEBUG - Socket to C++ variable mapping\n";
+       ss << "// =====================================================\n\n";
+
+       for (auto& [socket, cppName] : socket_to_cpp_var)
+       {
+           if (cppName) {
+               ss << "// "
+                  << socket->getPinName()
+                  << "  -->  "
+                  << cppName
+                  << "\n";
+           } else {
+               ss << "// "
+                  << socket->getPinName()
+                  << "  -->  NULL \n";
+           }
+       }
+
+       ss << "\n// =====================================================\n";
+       ss << "// DEBUG - Internal connections\n";
+       ss << "// =====================================================\n\n";
+
+       for (auto& pair : internal_socket_pairs)
+       {
+           ss << "// "
+              << socket_to_cpp_var[pair.first]
+              << "  -->  "
+              << socket_to_cpp_var[pair.second]
+              << "\n";
+       }
+
+       ss << "\n// =====================================================\n";
+       ss << "// DEBUG - External sockets\n";
+       ss << "// =====================================================\n\n";
+
+       for (auto* socket : external_connected_sockets)
+       {
+           ss << "// "
+              << socket_to_cpp_var[socket]
+              << "\n";
+       }
+
+
         m_editor.SetText(ss.str());
     }
 
+private:
+
+    std::vector<visual::GeneralNodeGui*> m_cached_nodes;
+    std::vector<visual::BaseSocket*>     m_cached_sockets;
+    std::vector<visual::LinkGui*>        m_cached_links;
+
+
+    template<typename T>
+    bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b) {
+        if (a.size() != b.size())
+            return false;
+
+        std::set<T*> sa(a.begin(), a.end());
+        std::set<T*> sb(b.begin(), b.end());
+
+        return sa == sb;
+    }
+
+    bool need_recompute() {
+        std::vector<GeneralNodeGui*> general_nodes;
+        std::vector<visual::BaseSocket*> sockets;
+        std::vector<visual::LinkGui*> links;
+
+        for (auto* child : m_selected_group->getChilds()) {
+            if (!child) continue;
+            auto node = dynamic_cast<GeneralNodeGui*>(child);
+            if (!node) continue;
+
+            general_nodes.push_back(node);
+        }
+
+        for (unsigned i = 0; i < general_nodes.size(); i++) {
+            general_nodes[i]->gather_sockets(sockets);
+        }
+
+        for (auto* s : sockets) {
+            s->get_links(links);
+        }
+
+        bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&
+                    isSamePointerSet(sockets,m_cached_sockets) &&
+                    isSamePointerSet(links,m_cached_links);
+
+        if (same) return false;
+
+        m_cached_nodes = general_nodes;
+        m_cached_sockets = sockets;
+        m_cached_links = links;
+
+        return true;
+    }
 
 };
 
