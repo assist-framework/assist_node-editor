@@ -15,6 +15,19 @@ class LinkGui;
 class NodePinGui;
 class BaseSocket;
 
+// Tiny class allowing to open and close node
+class ExpandableNodeGui : public virtual core::ParamsContainer {
+    Params<bool> is_expanded;
+public:
+
+    ExpandableNodeGui() 
+        : is_expanded(_init(false,"expanded",""))
+    {}
+
+    bool isExpanded() const { return is_expanded.getValue(); }
+    void expand() { is_expanded.setValue(true); }
+    void shrink() { is_expanded.setValue(false); }
+};
 
 class NodeActionGui {
 public:
@@ -55,6 +68,8 @@ public:
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
     }
+
+    float doDrawHeader(float size, const char * name, const char * subname = "");
 
     virtual float drawHeader(float size) = 0;
 

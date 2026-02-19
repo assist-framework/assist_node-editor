@@ -1,4 +1,3 @@
-#define IMGUI_DEFINE_MATH_OPERATORS
 #include "imgui.h"
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
@@ -14,7 +13,7 @@ namespace assist::visual {
 
 GroupNodeGui::GroupNodeGui()
     : p_name(_init(std::string("group"),"name",""))
-    , p_expanded(_init(false,"expanded",""))
+    // , p_expanded(_init(false,"expanded",""))
     , m_group_id((size_t) this)
     , m_ID(this)
 {
@@ -386,23 +385,24 @@ void GroupNodeGui::get_links(std::vector<LinkGui*> & /*links*/) {
 }
 
 float GroupNodeGui::drawHeader(float size) {
-    double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
+    return doDrawHeader(size, p_name.getValue().c_str());
+    // double name_size = ImGui::CalcTextSize(p_name.getValue().c_str()).x;
 
-    double posx = ImGui::GetCursorPosX();
-    ImGui::PushID(&p_expanded);
-    if (isExpanded()) {
-        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
-    } else {
-        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
-    }
-    ImGui::PopID();
+    // double posx = ImGui::GetCursorPosX();
+    // ImGui::PushID(&p_expanded);
+    // if (isExpanded()) {
+    //     if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
+    // } else {
+    //     if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
+    // }
+    // ImGui::PopID();
 
-    ImGui::SameLine();
+    // ImGui::SameLine();
 
-    ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
-    ImGui::TextUnformatted(p_name.getValue().c_str());
+    // ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
+    // ImGui::TextUnformatted(p_name.getValue().c_str());
 
-    return name_size;
+    // return name_size;
 }
 
 void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & sockets) const {

@@ -10,14 +10,14 @@ namespace assist::visual {
 
 class GroupNodePinGui;
 
-class GroupNodeGui : public BaseNodeGui {
+class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     Params<std::string> p_name;
-    Params<bool> p_expanded;
+    // Params<bool> p_expanded;
 
     GroupNodeGui();
 
@@ -41,7 +41,7 @@ public:
 
     void show_nodes(NodeView * fw);
 
-    bool isExpanded() const { return p_expanded.getValue(); }
+    // bool isExpanded() const { return p_expanded.getValue(); }
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -60,9 +60,9 @@ public:
         return it!=m_params.cend();
     }
 
-    void group() { p_expanded.setValue(false); }
+    // void group() { p_expanded.setValue(false); }
 
-    void expand() { p_expanded.setValue(true); }
+    // void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const override{ return m_ID; }
 
@@ -110,7 +110,7 @@ public:
 
     void update_links(std::vector<LinkGui*> & links);
 
-    const std::type_info & getOwnerType() { return typeid(*this); }
+    const std::type_info & getOwnerType() override { return typeid(*this); }
 
 private:
     size_t m_group_id;

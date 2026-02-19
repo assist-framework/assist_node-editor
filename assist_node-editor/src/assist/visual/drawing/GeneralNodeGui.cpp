@@ -1,5 +1,6 @@
 #include "assist/core/model/Base.h"
 #include "assist/core/model/BaseData.h"
+#include "imgui.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/VisualFactory.h>
@@ -13,42 +14,6 @@ void GeneralNodeGui::drawTreeMenu(NodeView * /*fw*/) {
 
     TreeViewFactory::invoke(node);
 }
-
-// void GeneralNodeGui::showNodeInsights(core::BaseNode * task) {
-//     std::stringstream msg;
-//     msg << core::helper::NameDecoder::decodeFullClassName(task->getTypeInfo()) << std::endl;
-//     msg << task->getDescription() << std::endl;
-
-
-//     // auto help = task->internalData().get<visual::InternalDataHelp>();
-//     // if (help) {
-//     //     msg << "-----------NOTE-----------" << std::endl;
-//     //     msg << help->d_help.getValue() << std::endl;
-//     // }
-
-//     ImVec2 testSize = ImGui::CalcTextSize(msg.str().c_str());
-//     float padding = ImGui::GetTextLineHeight() ;
-
-//     ImGui::GetWindowDrawList()->AddRectFilled(ImGui::GetMousePos() + ImVec2(5, -5) + ImVec2(0, -testSize.y - padding), ImGui::GetMousePos() + ImVec2(testSize.x+padding,0) + ImVec2(5, -5) ,
-//                                               ImColor(122, 86, 153), padding*0.2);
-//     ImGui::GetWindowDrawList()->AddText(ImGui::GetMousePos()+ ImVec2(5, -5) + ImVec2(padding*0.5 , -testSize.y-padding*0.5),ImColor(255,255,255),msg.str().c_str() );
-// }
-
-// void GeneralNodeGui::showInsight(std::chrono::system_clock::time_point & beginHooverTime,void * & hoover) {
-//     core::BaseNode * node = m_node;
-//     if (node == NULL) return;
-
-//     if (node != hoover) {
-//         beginHooverTime = std::chrono::system_clock::now();
-//         hoover = node;
-//         return;
-//     }
-
-//     if(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - beginHooverTime).count() > HOVER_TIME)
-//     {
-//         showNodeInsights(node);
-//     }
-// }
 
 const char * GeneralNodeGui::getName() {
     return m_node->getName();
@@ -153,32 +118,38 @@ void GeneralNodeGui::doubleClickAction(NodeView * /*fw*/) {
 
 float GeneralNodeGui::drawHeader(float size) {
     auto node = getNode();
-    if (!node) return 0.0;
+    if(!node) return 0.0;
+    return doDrawHeader(size, node->getName(), node->getClassName().c_str());
+//     auto node = getNode();
+//     if (!node) return 0.0;
 
-    std::string taskType = node->getClassName();
+//     std::string taskType = node->getClassName();
 
-    double name_size = ImGui::CalcTextSize(node->getName()).x;
-    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
+//     double name_size = ImGui::CalcTextSize(node->getName()).x;
+//     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
-    float px = ImGui::GetCursorPosX();
-    // if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(m_node)) {
-    //     ImGui::PushID(&expandable->is_expanded);
-    //     if (expandable->isExpanded()) {
-    //         if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->is_expanded.setValue(false);
-    //     } else {
-    //         if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->is_expanded.setValue(true);
-    //     }
-    //     ImGui::PopID();
-    // }
+//     float px = ImGui::GetCursorPosX();
 
-    ImGui::SetCursorPosX(px + (size - name_size) * 0.5);
+//     if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(this)) {
+//         ImGui::PushID(expandable->getParam("expanded"));
+//         if (expandable->isExpanded()) {
+//             if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->shrink();
+//         } else {
+//             if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->expand();
+//         }
+//         ImGui::PopID();
 
-    ImGui::TextUnformatted(node->getName());
+//         ImGui::SameLine();
+//     }
 
-    ImGui::SetCursorPosX(px + (size - class_template_size) * 0.5);
-    ImGui::TextUnformatted(taskType.c_str());
+//     ImGui::SetCursorPosX(px + (size - name_size) * 0.5);
 
-    return std::max(name_size,class_template_size);
+//     ImGui::TextUnformatted(node->getName());
+
+//     ImGui::SetCursorPosX(px + (size - class_template_size) * 0.5);
+//     ImGui::TextUnformatted(taskType.c_str());
+
+//     return std::max(name_size,class_template_size);
 }
 
 void GeneralNodeGui::drawPins(NodeView * fw) {

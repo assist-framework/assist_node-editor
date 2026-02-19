@@ -316,28 +316,29 @@ void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
 // }
 
 float BlockNodeGui::drawHeader(float size) {
-    double name_size = ImGui::CalcTextSize(m_node->getName()).x;
-    std::string taskType = m_node->getClassName();
-    double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
+    return doDrawHeader(size, getName(), m_node->getClassName().c_str());
+//     double name_size = ImGui::CalcTextSize(m_node->getName()).x;
+//     std::string taskType = m_node->getClassName();
+//     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
 
-    double posx = ImGui::GetCursorPosX();
-    ImGui::PushID(&p_expanded);
-    if (isExpanded()) {
-        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
-    } else {
-        if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
-    }
-    ImGui::PopID();
+//     double posx = ImGui::GetCursorPosX();
+//     ImGui::PushID(&is_expanded);
+//     if (isExpanded()) {
+//         if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) group();
+//     } else {
+//         if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expand();
+//     }
+//     ImGui::PopID();
 
-    ImGui::SameLine();
+//     ImGui::SameLine();
 
-    ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
-    ImGui::TextUnformatted(m_node->getName());
+//     ImGui::SetCursorPosX(posx + (size - name_size) * 0.5);
+//     ImGui::TextUnformatted(m_node->getName());
 
-    ImGui::SetCursorPosX(posx + (size - class_template_size) * 0.5);
-    ImGui::TextUnformatted(taskType.c_str());
+//     ImGui::SetCursorPosX(posx + (size - class_template_size) * 0.5);
+//     ImGui::TextUnformatted(taskType.c_str());
 
-    return std::max(name_size,class_template_size);
+//     return std::max(name_size,class_template_size);
 }
 
 }

@@ -13,17 +13,17 @@
 
 namespace assist::visual {
 
-class BlockNodeGui : public GeneralNodeGui {//, public virtual ExpandableNodeGui {
+class BlockNodeGui : public GeneralNodeGui , public ExpandableNodeGui {
 public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
     typedef std::weak_ptr<BlockNodeGui> WPtr;
 
-    Params<bool> p_expanded;
+    // Params<bool> p_expanded;
 
     BlockNodeGui(core::BlockNode * node)
     : GeneralNodeGui(node)
-    , p_expanded(_init(false,"expanded",""))
+    // , is_expanded(_init(false,"expanded",""))
     , m_ID(this)
     , m_node(node)
     {
@@ -50,7 +50,7 @@ public:
 
     void show_nodes(NodeView * fw);
 
-    bool isExpanded() const { return p_expanded.getValue(); }
+    // bool isExpanded() const { return p_expanded.getValue(); }
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -69,9 +69,9 @@ public:
         return it!=m_params.cend();
     }
 
-    void group() { p_expanded.setValue(false); }
+    // void group() { p_expanded.setValue(false); }
 
-    void expand() { p_expanded.setValue(true); }
+    // void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const override{ return m_ID; }
 

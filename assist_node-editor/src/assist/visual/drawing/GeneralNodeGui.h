@@ -8,19 +8,6 @@
 
 namespace assist::visual {
 
-// Tiny class allowing to open and close node
-// class ExpandableNodeGui : public virtual core::ParamsContainer {
-// public:
-//     Params<bool> is_expanded;
-
-//     ExpandableNodeGui() 
-//         : is_expanded(_init(false,"expanded",""))
-//     {}
-
-//     bool isExpanded() const { return is_expanded.getValue(); }
-// };
-
-
 class GeneralNodeGui : public BaseNodeGui {
 public:
 
