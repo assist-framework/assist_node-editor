@@ -986,7 +986,7 @@ public:
 
     void draw_input(NodeView * fw) {
         if (m_external_in_order.empty()) {
-            ImGui::Dummy(ImVec2(0,0));
+            ImGui::Dummy(ImVec2(40,0));
             return;
         }
 
@@ -1000,7 +1000,7 @@ public:
 
     void draw_output(NodeView * fw, float sz_x) {
         if (m_external_out_order.empty()) {
-            ImGui::Dummy(ImVec2(0,0));
+            ImGui::Dummy(ImVec2(40,0));
             return;
         }
 
@@ -1058,6 +1058,9 @@ public:
             }
         }
     }
+
+    inline bool has_input() { return m_external_pins_in.size(); }
+    inline bool has_output() { return m_external_pins_out.size(); }
 
 
 

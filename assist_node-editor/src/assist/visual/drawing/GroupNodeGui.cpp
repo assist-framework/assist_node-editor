@@ -1,3 +1,5 @@
+#define IMGUI_DEFINE_MATH_OPERATORS
+#include "imgui.h"
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/NodeView.h>
@@ -191,21 +193,18 @@ void GroupNodeGui::draw(NodeView * fw) {
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
-        float space = 40;
-
-        float sz_in = m_groups_pin->calc_input_size() + space;
+        float sz_in = m_groups_pin->calc_input_size();
         float sz_out = m_groups_pin->calc_output_size();
-        m_header_size[0] = std::max(m_header_size[0],sz_in + sz_out + size_padding_x());
 
         auto py = ImGui::GetCursorPosY();
         m_groups_pin->draw_input(fw);
 
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX()+sz_in);
+        ImGui::SetCursorPosX(posc.x + sz_in);
         ImGui::SetCursorPosY(py);
         m_groups_pin->draw_output(fw,sz_out);
 
-        node_param.size[0] = m_header_size[0];
-        node_param.size[1] = ed::GetNodeSize(getId()).y;
+        // node_param.size[0] = std::max(m_header_size[0], sz_in + 40 + sz_out + size_padding_x());
+        node_param.size = {ed::GetNodeSize(getId()).x, ed::GetNodeSize(getId()).y};
     } else {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
@@ -226,24 +225,28 @@ void GroupNodeGui::draw(NodeView * fw) {
 
         // float sz_in = m_groups_pin->calc_input_size() + space;
 
-        ed::BeginNode(m_input.getId());
-            ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
-            // auto p1 = ImGui::GetCursorPos();
-            // ImGui::Dummy(ImVec2(0,sz_y));
-            // ImGui::SetCursorPos(p1);
-            m_groups_pin->draw_input_redirect(fw,sz_y,ed::IsNodeSelected(m_input.getId()));
-        ed::EndNode();
+        if(m_groups_pin->has_input()) {
+            ed::BeginNode(m_input.getId());
+                ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
+                // auto p1 = ImGui::GetCursorPos();
+                // ImGui::Dummy(ImVec2(0,sz_y));
+                // ImGui::SetCursorPos(p1);
+                m_groups_pin->draw_input_redirect(fw,sz_y,ed::IsNodeSelected(m_input.getId()));
+            ed::EndNode();
+        }
 
-        auto sz_output = ed::GetNodeSize(m_output.getId());
-        ed::BeginNode(m_output.getId());
-            ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
-            // auto p2 = ImGui::GetCursorPos();
-            // ImGui::Dummy(ImVec2(0,sz_y));
-            // ImGui::SetCursorPos(p2);
+        if(m_groups_pin->has_output()) {
+            auto sz_output = ed::GetNodeSize(m_output.getId());
+            ed::BeginNode(m_output.getId());
+                ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
+                // auto p2 = ImGui::GetCursorPos();
+                // ImGui::Dummy(ImVec2(0,sz_y));
+                // ImGui::SetCursorPos(p2);
 
-            float sz_out = m_groups_pin->calc_output_size();
-            m_groups_pin->draw_output_redirect(fw,sz_out,sz_y,ed::IsNodeSelected(m_output.getId()));
-        ed::EndNode();
+                float sz_out = m_groups_pin->calc_output_size();
+                m_groups_pin->draw_output_redirect(fw,sz_out,sz_y,ed::IsNodeSelected(m_output.getId()));
+            ed::EndNode();
+        }
 
         m_groups_pin->draw_redirect();
     }
