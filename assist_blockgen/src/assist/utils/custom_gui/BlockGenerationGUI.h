@@ -236,8 +236,8 @@ private:
     }
 
 
-    const char * findCppMemberForSocket(visual::BaseSocket* socket,const std::string& nodeVarName,CppParser::ClassInfo* classInfo) {
-        if (!socket || !classInfo) return NULL;
+    std::string findCppMemberForSocket(visual::BaseSocket* socket,CppParser::ClassInfo* classInfo) {
+        if (!socket || !classInfo) return "";
 
         std::string pinName = socket->getPinName();
 
@@ -303,15 +303,48 @@ private:
                 {
                     // std::cout << "//       >>> MATCH FOUND\n";
                     // return nodeVarName + "." + memberName;
-                    return memberName.c_str();
+                    return memberName;
                 }
             }
         }
 
         // std::cout << "//   >>> NO MATCH\n";
-        return NULL;
+        return "";
     }
 
+    struct SocketBinding
+    {
+        std::string memberName; // cpp variable accessor
+        std::string generatedName; // nom exposé
+    };
+
+    std::string makeUniqueName(const std::string& base, std::set<std::string>& used) {
+        if (!used.count(base))
+        {
+            used.insert(base);
+            return base;
+        }
+
+        int i = 1;
+        while (true)
+        {
+            std::string candidate = base + "_" + std::to_string(i);
+            if (!used.count(candidate))
+            {
+                used.insert(candidate);
+                return candidate;
+            }
+            ++i;
+        }
+    }
+
+    bool isConnected(BaseSocket * socket) {
+        for (unsigned i=0;i<m_cached_links.size();i++) {
+            if (m_cached_links[i]->getInputSocket() == socket) return true;
+            if (m_cached_links[i]->getOutputSocket() == socket) return true;
+        }
+        return false;
+    }
 
     // =============================
     // CODE GENERATION
@@ -356,40 +389,69 @@ private:
             ss << "    " << fullClassName << " & " << varName << ";\n";
         }
 
-        ss << "\n    " << m_blockName << "()\n        : ";
+        ss << "\n    " << m_blockName << "()";
 
         bool first = true;
         for (auto* child : m_cached_nodes) {
             if (!child) continue;
             std::string varName = child->getName();
-            if (!first) ss << ",\n          ";
+            if (first) ss << "\n    : ";
+            else ss << "\n    , ";
             first = false;
+
             ss << varName << "(add_node(\"" << varName << "\"))";
         }
-
-        ss << "\n    {\n";
-        ss << "        // =============================\n";
-        ss << "        // Expose DATA (input/output)\n";
-        ss << "        // =============================\n";
-        ss << "    }\n\n};\n\n";
-        ss << "} // namespace " << m_namespace << "\n";
+        ss << "\n    {\n\n";
 
         // =======================================================
         // Build socket -> C++ variable mapping
         // =======================================================
+        std::map<visual::BaseSocket*, SocketBinding> bindings;
+        std::set<visual::NodePinGui*> parsed_pins;
+        std::set<std::string> used_names;
+        bool tmp_var_generated = true;
 
-        std::map<visual::BaseSocket*, const char *> socket_to_cpp_var;
         for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
             auto* nodeGui = m_cached_nodes[i];
             auto* classInfo = parsed_classes[i];
-            if (!nodeGui || !classInfo) continue;
+            if (!nodeGui) continue;
 
             std::string nodeVarName = nodeGui->getName();
+
             std::vector<visual::BaseSocket*> nodeSockets;
             nodeGui->gather_sockets(nodeSockets);
 
             for (auto* socket : nodeSockets) {
-                socket_to_cpp_var[socket] = findCppMemberForSocket(socket, nodeVarName, classInfo);
+                // if (bindings.count(socket->get_pin())) continue;
+
+                std::string cppMember = findCppMemberForSocket(socket, classInfo);
+                std::string base = socket->getPinName();
+
+                SocketBinding binding;
+                binding.generatedName = makeUniqueName(base, used_names);
+
+                if (cppMember.empty()) {
+                    if (tmp_var_generated) {
+                        ss << "        // =====================================================\n";
+                        ss << "        // Generated variable (cpp member not fount) \n";
+                        ss << "        // =====================================================\n\n";
+
+                        tmp_var_generated = false;
+                    }
+
+                    std::vector<visual::LinkGui*> connected_links;
+                    socket->get_links(connected_links);
+
+                    if (isConnected(socket) && !parsed_pins.count(socket->get_pin())) {
+                        binding.memberName = nodeVarName + "_" + base;
+                        ss << "        auto * " << binding.memberName << " = " << nodeVarName << ".getConnectable(\"" << base << "\")\n";
+                    }
+                } else {
+                    binding.memberName = "&" + nodeVarName + "." + cppMember;
+                }
+
+                bindings[socket] = binding;
+                parsed_pins.insert(socket->get_pin());
             }
         }
 
@@ -397,78 +459,59 @@ private:
         std::vector<std::pair<visual::BaseSocket*, visual::BaseSocket*>> internal_socket_pairs;
         std::vector<visual::BaseSocket*> external_connected_sockets;
 
-        for (auto* s : m_cached_sockets) {
-            std::vector<visual::LinkGui*> links;
-            s->get_links(links);
+        for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
+            auto* in_socket  = link->getInputSocket();
+            auto* out_socket = link->getOutputSocket();
 
-            for (auto* link : links) {
-                auto* in_socket  = link->getInputSocket();
-                auto* out_socket = link->getOutputSocket();
+            bool in_is_internal  = bindings.count(in_socket);
+            bool out_is_internal = bindings.count(out_socket);
 
-                bool in_is_internal  = socket_to_cpp_var.count(in_socket);
-                bool out_is_internal = socket_to_cpp_var.count(out_socket);
+            if (in_is_internal && out_is_internal) {
+                // lien entièrement interne
+                internal_socket_pairs.emplace_back(in_socket, out_socket);
+            } else if (in_is_internal ^ out_is_internal) {
+                // une seule socket est interne → connexion externe
+                visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
 
-                if (in_is_internal && out_is_internal) {
-                    // lien entièrement interne
-                    internal_socket_pairs.emplace_back(in_socket, out_socket);
-                } else if (in_is_internal ^ out_is_internal) {
-                    // une seule socket est interne → connexion externe
-                    visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
+                external_connected_sockets.push_back(internal_socket);
+            }
+            // sinon : les deux sockets sont externes → on ignore
+        }
 
-                    external_connected_sockets.push_back(internal_socket);
-                }
-                // sinon : les deux sockets sont externes → on ignore
+        if (!external_connected_sockets.empty()) {
+            ss << "\n\n";
+            ss << "        // =====================================================\n";
+            ss << "        // External links \n";
+            ss << "        // =====================================================\n\n";
+
+            for (auto* socket : external_connected_sockets)
+            {
+               auto& binding = bindings[socket];
+
+               if (! socket->type()) {
+                   ss << "        expose_input(" << binding.memberName << ", \"" << binding.generatedName << "\");\n";
+               } else {
+                   ss << "        expose_output(" << binding.memberName << ", \"" << binding.generatedName << "\");\n";
+               }
             }
         }
 
+        if (! internal_socket_pairs.empty()) {
+           ss << "\n";
+           ss << "        // =====================================================\n";
+           ss << "        // Internal connections\n";
+           ss << "        // =====================================================\n\n";
 
-       // =======================================================
-       // DEBUG : Affichage mapping sockets
-       // =======================================================
+           for (auto& pair : internal_socket_pairs) {
+               auto& A = bindings[pair.first];
+               auto& B = bindings[pair.second];
 
-       ss << "\n\n// =====================================================\n";
-       ss << "// DEBUG - Socket to C++ variable mapping\n";
-       ss << "// =====================================================\n\n";
-
-       for (auto& [socket, cppName] : socket_to_cpp_var)
-       {
-           if (cppName) {
-               ss << "// "
-                  << socket->getPinName()
-                  << "  -->  "
-                  << cppName
-                  << "\n";
-           } else {
-               ss << "// "
-                  << socket->getPinName()
-                  << "  -->  NULL \n";
+               ss << "        connect(" << A.memberName << ",\n                " << B.memberName << ");\n\n";
            }
-       }
+        }
 
-       ss << "\n// =====================================================\n";
-       ss << "// DEBUG - Internal connections\n";
-       ss << "// =====================================================\n\n";
-
-       for (auto& pair : internal_socket_pairs)
-       {
-           ss << "// "
-              << socket_to_cpp_var[pair.first]
-              << "  -->  "
-              << socket_to_cpp_var[pair.second]
-              << "\n";
-       }
-
-       ss << "\n// =====================================================\n";
-       ss << "// DEBUG - External sockets\n";
-       ss << "// =====================================================\n\n";
-
-       for (auto* socket : external_connected_sockets)
-       {
-           ss << "// "
-              << socket_to_cpp_var[socket]
-              << "\n";
-       }
-
+        ss << "    }\n};\n\n";
+        ss << "} // namespace " << m_namespace << "\n";
 
         m_editor.SetText(ss.str());
     }

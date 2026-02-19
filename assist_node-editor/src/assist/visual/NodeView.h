@@ -460,6 +460,7 @@ public:
     }
 
     inline void showNodes() {
+        auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
 
         // Gather connected links
@@ -706,7 +707,7 @@ public:
 
     MenuNodeView * getMenu() { return &m_menu; }
 
-    const std::vector<LinkGui * > & getLinks() { return m_links; }
+    const std::vector<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
 private:
     BaseSocket * m_startLinkPin;
@@ -741,7 +742,7 @@ private:
 
     GroupNodeGui * m_grouping_group;
 
-    std::vector<LinkGui * > m_links;
+
 };
 
 

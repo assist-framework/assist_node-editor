@@ -9,6 +9,7 @@
 namespace assist::visual {
 
 class NodeEditor : public core::InternalData {
+    friend class NodeView;
 public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;
@@ -87,10 +88,12 @@ public:
         m_tag_color.clear();
     }
 
+    const std::vector<LinkGui * > & getLinks() { return m_links; }
+
 private:
     std::set<GroupNodeGui::SPtr> m_groups;
     std::map<std::string,Vec4f> m_tag_color;
-
+    std::vector<LinkGui * > m_links;
 };
 
 }
