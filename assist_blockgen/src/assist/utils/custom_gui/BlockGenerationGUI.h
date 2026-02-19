@@ -287,14 +287,12 @@ private:
 
                 std::string candidateName;
 
-                if (extractedStrings.size() == 1)
-                {
+                if (extractedStrings.size() == 1) {
                     candidateName = extractedStrings[0];
-                }
-                else
-                {
-                    // cas 2 ou 3 paramètres → le nom est toujours la PREMIERE string
+                } else if (extractedStrings.size() == 2) {
                     candidateName = extractedStrings[0];
+                } else if (extractedStrings.size() == 3) {
+                    candidateName = extractedStrings[1];
                 }
 
                 // std::cout << "//       candidateName: " << candidateName << "\n";
