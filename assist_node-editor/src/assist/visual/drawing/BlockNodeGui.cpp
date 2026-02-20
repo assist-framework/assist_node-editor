@@ -128,10 +128,14 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());
-        if (it!=node_editor->getTagColors().cend()) return it->second;
+        if (it!=node_editor->getTagColors().cend()) {
+            if (getGroup()) it->second + Vec4f(0,0.03,0,0);
+            else return it->second;
+        }
     }
 
-    return fw->get_block_color();
+    if (getGroup()) return fw->get_block_color() + Vec4f(0,0.03,0,0);
+    else return fw->get_block_color();
 }
 
 void BlockNodeGui::draw(NodeView * fw) {

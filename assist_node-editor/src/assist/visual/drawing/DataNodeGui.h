@@ -40,7 +40,7 @@ public:
 
     core::BaseNode * getNode() override { return m_data; }
 
-    float drawHeader(float size) override;
+//    float drawHeader(float size) override;
 
     void drawTreeMenu(NodeView * fw) override;
 

@@ -156,24 +156,17 @@ void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
 }
 
 Vec4f NodeTaskGui::getColor(NodeView * fw) {
-    //     NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
-    //     if (!actiongui) return Vec4f(0,0,0,255);
-
-    //     BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-    //     if (!nodegui) return Vec4f(0,0,0,255);
-
-        if (!getTag().empty()) {
-            auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
-            auto it = node_editor->getTagColors().find(getTag());
-            if (it!=node_editor->getTagColors().cend()) return it->second;
+    if (!getTag().empty()) {
+        auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto it = node_editor->getTagColors().find(getTag());
+        if (it!=node_editor->getTagColors().cend()) {
+            if (getGroup()) return it->second + Vec4f(0,0.1,0,0);
+            else return it->second;
         }
+    }
 
-    //     if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
-    //     else if (dynamic_cast<NodeTaskGui*>(nodegui))
+    if (getGroup()) return fw->get_task_color() + Vec4f(0,0.1,0,0);
     return fw->get_task_color();
-    //     else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
-
-    // return Vec4f(0,0,0,255);
 }
 
 }
