@@ -540,7 +540,6 @@ private:
     bool need_recompute() {
         std::vector<GeneralNodeGui*> general_nodes;
         std::vector<visual::BaseSocket*> sockets;
-        std::vector<visual::LinkGui*> links;
 
         for (auto* child : m_selected_group->getChilds()) {
             if (!child) continue;
@@ -554,19 +553,15 @@ private:
             general_nodes[i]->gather_sockets(sockets);
         }
 
-        for (auto* s : sockets) {
-            s->get_links(links);
-        }
-
         bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&
                     isSamePointerSet(sockets,m_cached_sockets) &&
-                    isSamePointerSet(links,m_cached_links);
+                    isSamePointerSet(NodeEditor::getContext()->getLinks(),m_cached_links);
 
         if (same) return false;
 
         m_cached_nodes = general_nodes;
         m_cached_sockets = sockets;
-        m_cached_links = links;
+        m_cached_links = NodeEditor::getContext()->getLinks();
 
         return true;
     }
