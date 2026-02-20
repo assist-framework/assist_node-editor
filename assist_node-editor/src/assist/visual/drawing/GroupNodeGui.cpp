@@ -698,7 +698,7 @@ GroupNodeGui::GroupNodeGui()
     , m_group_id((size_t) this)
     , m_ID(this)
 {
-    m_groups_pin = std::shared_ptr<GroupNodePinGui>(new GroupNodePinGui());
+//    m_groups_pin = std::shared_ptr<GroupNodePinGui>(new GroupNodePinGui());
 }
 
 GroupNodeGui::~GroupNodeGui() {
@@ -840,6 +840,69 @@ Vec4f GroupNodeGui::getColor(NodeView * fw) {
     return fw->get_group_color();
 }
 
+void GroupNodeGui::draw_external_pins(NodeView * fw) {
+    std::vector<BaseSocket*> sockets;
+    gather_sockets(sockets);
+    std::unordered_set<BaseSocket*> socket_set(sockets.begin(), sockets.end());
+
+    std::unordered_set<BaseSocket*> external_socket_in;
+    std::unordered_set<BaseSocket*> external_socket_out;
+
+
+    for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
+        auto* in_socket  = link->getInputSocket();
+        auto* out_socket = link->getOutputSocket();
+
+        bool in_is_internal  = socket_set.count(in_socket);
+        bool out_is_internal = socket_set.count(out_socket);
+
+        if (in_is_internal ^ out_is_internal) {
+            // une seule socket est interne → connexion externe
+            visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
+
+            if (! internal_socket->type()) external_socket_in.insert(internal_socket);
+            else external_socket_out.insert(internal_socket);
+        }
+    }
+
+
+    double sz_in = 0;
+    for (auto s : external_socket_in) {
+        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        sz_in = std::max(sz_in,name_size + 40);
+    }
+
+    double sz_out = 0;
+    for (auto s : external_socket_out) {
+        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        sz_out = std::max(sz_out,name_size + 40);
+    }
+
+    if (external_socket_in.size() || external_socket_out.size()) {
+        ImGui::Spacing();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(sz_in+sz_out-size_padding_x(), 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+    }
+
+    auto p = ImGui::GetCursorPos();
+    for (auto s : external_socket_in) {
+        s->draw(fw);
+        ImGui::SameLine();
+        ImGui::Text("%s",s->getPinName());
+    }
+    ImGui::SetCursorPosY(p.y);
+    for (auto s : external_socket_out) {
+        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        ImGui::SetCursorPosX(p.x + sz_in + sz_out - 40 - name_size);
+        ImGui::Text("%s",s->getPinName());
+        ImGui::SameLine();
+        s->draw(fw);
+    }
+
+}
+
 void GroupNodeGui::draw(NodeView * fw) {
 //    m_childs.clear();
 //    const auto & nodes = core::Context::getRootContext()->getNodes();
@@ -852,7 +915,7 @@ void GroupNodeGui::draw(NodeView * fw) {
 //    }
 
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],0));
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     // ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
 
     ContextParam & node_param = m_params[fw->getContextId()];
@@ -867,18 +930,20 @@ void GroupNodeGui::draw(NodeView * fw) {
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
-        float sz_in = m_groups_pin->calc_input_size();
-        float sz_out = m_groups_pin->calc_output_size();
+        draw_external_pins(fw);
+//        float sz_in = m_groups_pin->calc_input_size();
+//        float sz_out = m_groups_pin->calc_output_size();
 
-        auto py = ImGui::GetCursorPosY();
-        m_groups_pin->draw_input(fw);
+//        auto py = ImGui::GetCursorPosY();
+//        m_groups_pin->draw_input(fw);
 
-        ImGui::SetCursorPosX(posc.x + sz_in);
-        ImGui::SetCursorPosY(py);
-        m_groups_pin->draw_output(fw,sz_out);
+//        ImGui::SetCursorPosX(posc.x + sz_in);
+//        ImGui::SetCursorPosY(py);
+//        m_groups_pin->draw_output(fw,sz_out);
 
         // node_param.size[0] = std::max(m_header_size[0], sz_in + 40 + sz_out + size_padding_x());
-        node_param.size = {ed::GetNodeSize(getId()).x, ed::GetNodeSize(getId()).y};
+        node_param.size = { m_header_size[0], m_header_size[1]};
+//        node_param.size = {ed::GetNodeSize(getId()).x, ed::GetNodeSize(getId()).y};
     } else {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
@@ -894,36 +959,36 @@ void GroupNodeGui::draw(NodeView * fw) {
 
     ed::EndNode();
 
-    if (isExpanded()) {
-        auto sz_y = node_param.size[1]-m_header_size[1] - size_padding_y();
+//    if (isExpanded()) {
+//        auto sz_y = node_param.size[1]-m_header_size[1] - size_padding_y();
 
-        // float sz_in = m_groups_pin->calc_input_size() + space;
+//        // float sz_in = m_groups_pin->calc_input_size() + space;
 
-        if(m_groups_pin->has_input()) {
-            ed::BeginNode(m_input.getId());
-                ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
-                // auto p1 = ImGui::GetCursorPos();
-                // ImGui::Dummy(ImVec2(0,sz_y));
-                // ImGui::SetCursorPos(p1);
-                m_groups_pin->draw_input_redirect(fw,sz_y,ed::IsNodeSelected(m_input.getId()));
-            ed::EndNode();
-        }
+//        if(m_groups_pin->has_input()) {
+//            ed::BeginNode(m_input.getId());
+//                ed::SetNodePosition(m_input.getId(), ImVec2(node_param.position[0],node_param.position[1]+m_header_size[1]));
+//                // auto p1 = ImGui::GetCursorPos();
+//                // ImGui::Dummy(ImVec2(0,sz_y));
+//                // ImGui::SetCursorPos(p1);
+//                m_groups_pin->draw_input_redirect(fw,sz_y,ed::IsNodeSelected(m_input.getId()));
+//            ed::EndNode();
+//        }
 
-        if(m_groups_pin->has_output()) {
-            auto sz_output = ed::GetNodeSize(m_output.getId());
-            ed::BeginNode(m_output.getId());
-                ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
-                // auto p2 = ImGui::GetCursorPos();
-                // ImGui::Dummy(ImVec2(0,sz_y));
-                // ImGui::SetCursorPos(p2);
+//        if(m_groups_pin->has_output()) {
+//            auto sz_output = ed::GetNodeSize(m_output.getId());
+//            ed::BeginNode(m_output.getId());
+//                ed::SetNodePosition(m_output.getId(), ImVec2(node_param.position[0]+node_param.size[0]-sz_output.x,node_param.position[1]+m_header_size[1]));
+//                // auto p2 = ImGui::GetCursorPos();
+//                // ImGui::Dummy(ImVec2(0,sz_y));
+//                // ImGui::SetCursorPos(p2);
 
-                float sz_out = m_groups_pin->calc_output_size();
-                m_groups_pin->draw_output_redirect(fw,sz_out,sz_y,ed::IsNodeSelected(m_output.getId()));
-            ed::EndNode();
-        }
+//                float sz_out = m_groups_pin->calc_output_size();
+//                m_groups_pin->draw_output_redirect(fw,sz_out,sz_y,ed::IsNodeSelected(m_output.getId()));
+//            ed::EndNode();
+//        }
 
-        m_groups_pin->draw_redirect();
-    }
+//        m_groups_pin->draw_redirect();
+//    }
 
     // ImGui::PopStyleVar();
     ed::PopStyleColor();
@@ -1031,19 +1096,25 @@ void GroupNodeGui::show_nodes(NodeView * fw) {
 
         if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
             ed::SetNodeZPosition(gui->getId(),z_group+1);
+
+            auto c = this->getColor(fw);
+            ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(c[0],c[1],c[2],c[3]));
+            ed::PushStyleVar(ed::StyleVar_NodeBorderWidth,5);
             gui->draw(fw);
+            ed::PopStyleColor();
+            ed::PopStyleVar();
         }
     }
 }
 
 
 void GroupNodeGui::update_links(std::vector<LinkGui*> & links) {
-    m_groups_pin->getInternalSockets().clear();
-    gather_sockets(m_groups_pin->getInternalSockets());
-    m_groups_pin->sync_external_pins(links);
+//    m_groups_pin->getInternalSockets().clear();
+//    gather_sockets(m_groups_pin->getInternalSockets());
+//    m_groups_pin->sync_external_pins(links);
 
-    if (isExpanded())
-        m_groups_pin->redirect_links(links);
+//    if (isExpanded())
+//        m_groups_pin->redirect_links(links);
 }
 
 

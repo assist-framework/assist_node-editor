@@ -97,12 +97,10 @@ Vec4f DataNodeGui::getColor(NodeView * fw) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());
         if (it!=node_editor->getTagColors().cend()) {
-            if (getGroup()) return it->second + Vec4f(0,0.1,0,0);
-            else return it->second;
+            return it->second;
         }
     }
 
-    if (getGroup()) return fw->get_data_color() + Vec4f(0,0.1,0,0);
     return fw->get_data_color();
 }
 

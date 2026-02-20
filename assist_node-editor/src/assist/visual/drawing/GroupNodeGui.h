@@ -113,7 +113,9 @@ public:
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
-    std::shared_ptr<GroupNodePinGui> m_groups_pin;
+//    std::shared_ptr<GroupNodePinGui> m_groups_pin;
+
+    void draw_external_pins(NodeView * );
 
     class PinExpandedGroup : public NodeActionGui {
     public:
