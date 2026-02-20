@@ -387,27 +387,25 @@ private:
             nodeGui->gather_sockets(nodeSockets);
 
             for (auto* socket : nodeSockets) {
-                std::string cppMember = findCppMemberForSocket(socket, classInfo);
                 std::string base = socket->getPinName();
-
                 SocketBinding binding;
                 binding.nodeVarName = nodeVarName;
                 binding.generatedName = makeUniqueName(base, used_names);
 
-                if (cppMember.empty()) {
-                    std::vector<visual::LinkGui*> connected_links;
-                    socket->get_links(connected_links);
 
-                    if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) {
-                        binding.memberName = nodeVarName;
-                    } else {
-                        binding.memberName = nodeVarName + "_" + base;
-                    }
-
-                    binding.generated = true;
+                if (dynamic_cast<core::TaskInput_BaseConnectable*>(socket->getConnectable())) {
+                    binding.generatedName = nodeVarName + "->get_signal_policy()";
+                    binding.generated = false;
                 } else {
-                    binding.memberName = "&" + nodeVarName + "." + cppMember;
-                    binding.generated= false;
+                    std::string cppMember = findCppMemberForSocket(socket, classInfo);
+                    if (cppMember.empty()) {
+                        if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) binding.memberName = nodeVarName;
+                        else binding.memberName = nodeVarName + "_" + base;
+                        binding.generated = true;
+                    } else {
+                        binding.memberName = "&" + nodeVarName + "." + cppMember;
+                        binding.generated= false;
+                    }
                 }
 
                 bindings[socket] = binding;
