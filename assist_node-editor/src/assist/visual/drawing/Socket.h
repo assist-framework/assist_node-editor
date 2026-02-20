@@ -134,6 +134,8 @@ public:
         is_forced_visible = true;
     }
 
+    virtual core::BaseConnectable * getConnectable() = 0;
+
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;
@@ -203,6 +205,8 @@ public:
     void disconnect(BaseSocket * p) override;
 
     void update_links() override;
+
+    core::BaseConnectable * getConnectable() override { return m_owner; }
 
 private:
     core::BaseDataSignal * m_owner;
@@ -290,6 +294,8 @@ public:
 
     core::BaseDataSignal * getOwner() { return m_owner; }
 
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
 private:
     core::BaseDataSignal * m_owner;
 };
@@ -347,6 +353,8 @@ public:
 
     core::BaseDataLinkIn * getOwner() { return m_owner; }
 
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
 private:
     core::BaseDataLinkIn * m_owner;
 };
@@ -400,6 +408,8 @@ public:
     }
 
     core::BaseDataLinkOut * getOwner() { return m_owner; }
+
+    core::BaseConnectable * getConnectable() override { return m_owner; }
 
 private:
     core::BaseDataLinkOut * m_owner;
@@ -456,6 +466,8 @@ public:
     
     core::TaskInput_BaseConnectable * getOwner() const { return m_owner; }
 
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
 protected:
     core::TaskInput_BaseConnectable * m_owner;
 };
@@ -507,6 +519,8 @@ public:
 
     core::BaseSignalOut * getOwner() { return m_owner; }
 
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
 private:
     core::BaseSignalOut * m_owner;
 };
@@ -557,6 +571,8 @@ public:
     }
 
     core::BaseDataListInput * getOwner() { return m_owner; }
+
+    core::BaseConnectable * getConnectable() override { return m_owner; }
 
 private:
     core::BaseDataListInput * m_owner;

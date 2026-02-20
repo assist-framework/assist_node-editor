@@ -117,30 +117,30 @@ private:
 
     void draw_external_pins(NodeView * );
 
-    class PinExpandedGroup : public NodeActionGui {
-    public:
+//    class PinExpandedGroup : public NodeActionGui {
+//    public:
 
-        PinExpandedGroup()
-        : m_id(this) {}
+//        PinExpandedGroup()
+//        : m_id(this) {}
 
-        void dragAction(NodeView * /*fw*/) override {}
+//        void dragAction(NodeView * /*fw*/) override {}
 
-        void resizeAction(NodeView * /*fw*/) override {}
+//        void resizeAction(NodeView * /*fw*/) override {}
 
-        void menuAction(NodeView * /*fw*/) override {}
+//        void menuAction(NodeView * /*fw*/) override {}
 
-        void doubleClickAction(NodeView * /*fw*/) override {}
+//        void doubleClickAction(NodeView * /*fw*/) override {}
 
-        void drawTreeMenu(NodeView * /*fw*/) override {}
+//        void drawTreeMenu(NodeView * /*fw*/) override {}
 
-        ed::NodeId getId() const override { return m_id; }
+//        ed::NodeId getId() const override { return m_id; }
 
-    private:
-        ed::NodeId m_id;
-    };
+//    private:
+//        ed::NodeId m_id;
+//    };
 
-    PinExpandedGroup m_input;
-    PinExpandedGroup m_output;
+//    PinExpandedGroup m_input;
+//    PinExpandedGroup m_output;
 };
 
 }

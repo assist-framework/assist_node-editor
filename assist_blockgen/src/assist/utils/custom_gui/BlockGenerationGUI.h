@@ -312,8 +312,10 @@ private:
 
     struct SocketBinding
     {
+        std::string nodeVarName;
         std::string memberName; // cpp variable accessor
         std::string generatedName; // nom exposé
+        bool generated;
     };
 
     std::string makeUniqueName(const std::string& base, std::set<std::string>& used) {
@@ -337,9 +339,10 @@ private:
     }
 
     bool isConnected(BaseSocket * socket) {
-        for (unsigned i=0;i<m_cached_links.size();i++) {
-            if (m_cached_links[i]->getInputSocket() == socket) return true;
-            if (m_cached_links[i]->getOutputSocket() == socket) return true;
+        for (unsigned i=0;i<NodeEditor::getContext()->getLinks().size();i++) {
+            auto link = NodeEditor::getContext()->getLinks()[i];
+            if (link->getInputSocket() == socket) return true;
+            if (link->getOutputSocket() == socket) return true;
         }
         return false;
     }
@@ -368,6 +371,72 @@ private:
             const std::string& filePath = classPtr->includePath;
             if (!filePath.empty()) includes.insert(filePath);
         }
+
+        // =======================================================
+        // Build socket -> C++ variable mapping
+        // =======================================================
+        std::map<visual::BaseSocket*, SocketBinding> bindings;
+        std::set<std::string> used_names;
+        for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
+            auto* nodeGui = m_cached_nodes[i];
+            auto* classInfo = parsed_classes[i];
+
+            std::string nodeVarName = nodeGui->getName();
+
+            std::vector<visual::BaseSocket*> nodeSockets;
+            nodeGui->gather_sockets(nodeSockets);
+
+            for (auto* socket : nodeSockets) {
+                std::string cppMember = findCppMemberForSocket(socket, classInfo);
+                std::string base = socket->getPinName();
+
+                SocketBinding binding;
+                binding.nodeVarName = nodeVarName;
+                binding.generatedName = makeUniqueName(base, used_names);
+
+                if (cppMember.empty()) {
+                    std::vector<visual::LinkGui*> connected_links;
+                    socket->get_links(connected_links);
+
+                    if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) {
+                        binding.memberName = nodeVarName;
+                    } else {
+                        binding.memberName = nodeVarName + "_" + base;
+                    }
+
+                    binding.generated = true;
+                } else {
+                    binding.memberName = "&" + nodeVarName + "." + cppMember;
+                    binding.generated= false;
+                }
+
+                bindings[socket] = binding;
+            }
+        }
+
+        // Résultats
+        std::vector<std::pair<visual::BaseSocket*, visual::BaseSocket*>> internal_socket_pairs;
+        std::vector<visual::BaseSocket*> external_connected_sockets;
+
+        for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
+            auto* in_socket  = link->getInputSocket();
+            auto* out_socket = link->getOutputSocket();
+
+            bool in_is_internal  = bindings.count(in_socket);
+            bool out_is_internal = bindings.count(out_socket);
+
+            if (in_is_internal && out_is_internal) {
+                // lien entièrement interne
+                internal_socket_pairs.emplace_back(in_socket, out_socket);
+            } else if (in_is_internal ^ out_is_internal) {
+                // une seule socket est interne → connexion externe
+                visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
+
+                external_connected_sockets.push_back(internal_socket);
+            }
+            // sinon : les deux sockets sont externes → on ignore
+        }
+
 
 
         std::stringstream ss;
@@ -406,79 +475,19 @@ private:
         }
         ss << "\n    {\n\n";
 
-        // =======================================================
-        // Build socket -> C++ variable mapping
-        // =======================================================
-        std::map<visual::BaseSocket*, SocketBinding> bindings;
         std::set<visual::NodePinGui*> parsed_pins;
-        std::set<std::string> used_names;
-        bool tmp_var_generated = true;
+        for (auto& [socket, binding] : bindings) {
+            if (! binding.generated) continue;
+            if (! isConnected(socket)) continue;
+            if (parsed_pins.count(socket->get_pin())) continue;
 
-        for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
-            auto* nodeGui = m_cached_nodes[i];
-            auto* classInfo = parsed_classes[i];
-            if (!nodeGui) continue;
-
-            std::string nodeVarName = nodeGui->getName();
-
-            std::vector<visual::BaseSocket*> nodeSockets;
-            nodeGui->gather_sockets(nodeSockets);
-
-            for (auto* socket : nodeSockets) {
-                // if (bindings.count(socket->get_pin())) continue;
-
-                std::string cppMember = findCppMemberForSocket(socket, classInfo);
-                std::string base = socket->getPinName();
-
-                SocketBinding binding;
-                binding.generatedName = makeUniqueName(base, used_names);
-
-                if (cppMember.empty()) {
-                    if (tmp_var_generated) {
-                        ss << "        // =====================================================\n";
-                        ss << "        // Generated variable (cpp member not fount) \n";
-                        ss << "        // =====================================================\n\n";
-
-                        tmp_var_generated = false;
-                    }
-
-                    std::vector<visual::LinkGui*> connected_links;
-                    socket->get_links(connected_links);
-
-                    if (isConnected(socket) && !parsed_pins.count(socket->get_pin())) {
-                        binding.memberName = nodeVarName + "_" + base;
-                        ss << "        auto * " << binding.memberName << " = " << nodeVarName << ".getConnectable(\"" << base << "\")\n";
-                    }
-                } else {
-                    binding.memberName = "&" + nodeVarName + "." + cppMember;
-                }
-
-                bindings[socket] = binding;
-                parsed_pins.insert(socket->get_pin());
+            if (parsed_pins.empty()) {
+                ss << "        // =====================================================\n";
+                ss << "        // Generated variable (cpp member not fount) \n";
+                ss << "        // =====================================================\n\n";
             }
-        }
-
-        // Résultats
-        std::vector<std::pair<visual::BaseSocket*, visual::BaseSocket*>> internal_socket_pairs;
-        std::vector<visual::BaseSocket*> external_connected_sockets;
-
-        for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
-            auto* in_socket  = link->getInputSocket();
-            auto* out_socket = link->getOutputSocket();
-
-            bool in_is_internal  = bindings.count(in_socket);
-            bool out_is_internal = bindings.count(out_socket);
-
-            if (in_is_internal && out_is_internal) {
-                // lien entièrement interne
-                internal_socket_pairs.emplace_back(in_socket, out_socket);
-            } else if (in_is_internal ^ out_is_internal) {
-                // une seule socket est interne → connexion externe
-                visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
-
-                external_connected_sockets.push_back(internal_socket);
-            }
-            // sinon : les deux sockets sont externes → on ignore
+            parsed_pins.insert(socket->get_pin());
+            ss << "        auto * " << binding.memberName << " = " << binding.nodeVarName << ".getConnectable(\"" << socket->getPinName() << "\")\n";
         }
 
         if (!external_connected_sockets.empty()) {
@@ -516,15 +525,14 @@ private:
         ss << "    }\n};\n\n";
         ss << "} // namespace " << m_namespace << "\n";
 
-        m_editor.SetText(ss.str());
+        if (ss.str() != m_editor.GetText())
+            m_editor.SetText(ss.str());
     }
 
 private:
 
     std::vector<visual::GeneralNodeGui*> m_cached_nodes;
     std::vector<visual::BaseSocket*>     m_cached_sockets;
-    std::vector<visual::LinkGui*>        m_cached_links;
-
 
     template<typename T>
     bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b) {
@@ -553,15 +561,15 @@ private:
             general_nodes[i]->gather_sockets(sockets);
         }
 
-        bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&
-                    isSamePointerSet(sockets,m_cached_sockets) &&
-                    isSamePointerSet(NodeEditor::getContext()->getLinks(),m_cached_links);
+//        bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&
+//                    isSamePointerSet(sockets,m_cached_sockets) &&
+//                    isSamePointerSet(NodeEditor::getContext()->getLinks(),m_cached_links);
 
-        if (same) return false;
+//        if (same) return false;
 
         m_cached_nodes = general_nodes;
         m_cached_sockets = sockets;
-        m_cached_links = NodeEditor::getContext()->getLinks();
+//        m_cached_links = NodeEditor::getContext()->getLinks();
 
         return true;
     }
