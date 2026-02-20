@@ -518,6 +518,8 @@ public:
     }
 
     void draw(MainWindow * mw) override {
+        m_tooltip = NULL;
+
         ImGui::BeginChild("NodeView");
 
         ed::SetCurrentEditor(m_Editor);
@@ -573,6 +575,13 @@ public:
 
         ImGui::EndChild();
         ImGui::EndChild();
+
+        if (m_tooltip) {
+            ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+            ImGui::BeginTooltip();
+                m_draw_tool_tip();
+            ImGui::EndTooltip();
+        }
     }
 
     void handleViewResetPosition() {
@@ -709,6 +718,11 @@ public:
 
     const std::vector<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
+    void draw_tool_tip(void * t,std::function<void()> d) {
+        m_tooltip = t;
+        m_draw_tool_tip = d;
+    }
+
 private:
     BaseSocket * m_startLinkPin;
     BaseSocket * m_endLinkPin;
@@ -742,7 +756,8 @@ private:
 
     GroupNodeGui * m_grouping_group;
 
-
+    void * m_tooltip;
+    std::function<void()> m_draw_tool_tip;
 };
 
 

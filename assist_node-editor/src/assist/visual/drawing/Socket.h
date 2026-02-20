@@ -83,26 +83,7 @@ public:
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual void draw(NodeView * /*fw*/) final {
-        if (!isVisible()) {
-            ImGui::Dummy(ImVec2(0,0));
-            return;
-        }
-
-        if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
-        else ed::BeginPin(m_ID, ed::PinKind::Input);
-        drawIcon();
-        ed::EndPin();
-
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            ImGui::BeginTooltip();
-            print_insight();
-            ImGui::EndTooltip();
-        }
-
-        is_forced_visible = false;
-    }
+    virtual void draw(NodeView * fw) final;
 
     virtual const char * getPinName() = 0;
 
@@ -580,96 +561,6 @@ public:
 private:
     core::BaseDataListInput * m_owner;
 };
-
-
-class GroupSocketIn : public BaseSocket {
-public:
-    GroupSocketIn(BaseSocket * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner)
-    , m_selected(false)
-    {}
-
-    const char * getPinName() override { return m_owner->getPinName(); }
-
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-
-    void drawIcon() const override {
-        m_owner->drawIcon();
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            m_selected = ImGui::IsItemHovered();
-        }
-    }
-
-    bool canConnect(BaseSocket * ) override { return false; }
-
-    void connect(BaseSocket * ) override {}
-
-    void disconnect(BaseSocket * ) override {}
-
-    void update_links() override {}
-
-    SocketType type() const override { return INPUT; }
-
-    unsigned getNbEvent() override { return 0; }
-
-    void print_insight() override {
-        ImGui::Text("Link to : ~%s",m_owner->getPinName());
-        ImGui::Separator();
-        m_owner->print_insight();
-    }
-
-    bool isSelected() { return m_selected; }
-
-private:
-    BaseSocket * m_owner;
-    mutable bool m_selected;
-};
-
-class GroupSocketOut : public BaseSocket {
-public:
-    GroupSocketOut(BaseSocket * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner)
-    , m_selected(false)
-    {}
-
-    const char * getPinName() override { return m_owner->getPinName(); }
-
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-
-    void drawIcon() const override {
-        m_owner->drawIcon();
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            m_selected = ImGui::IsItemHovered() ;
-        }
-    }
-
-    bool canConnect(BaseSocket * ) override { return false; }
-
-    void connect(BaseSocket * ) override {}
-
-    void disconnect(BaseSocket * ) override {}
-
-    void update_links() override {}
-
-    SocketType type() const override { return OUTPUT; }
-
-    unsigned getNbEvent() override { return 0; }
-
-    void print_insight() override {
-        ImGui::Text("Link to : ~%s",m_owner->getPinName());
-        ImGui::Separator();
-        m_owner->print_insight();
-    }
-
-    bool isSelected() { return m_selected; }
-
-private:
-    BaseSocket * m_owner;
-    mutable bool m_selected;
-};
-
 
 }
 

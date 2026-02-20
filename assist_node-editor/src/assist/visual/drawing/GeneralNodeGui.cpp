@@ -307,6 +307,14 @@ Vec4f GeneralNodeGui::getColor(NodeView * fw) {
 void GeneralNodeGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
 
+    if (ed::GetHoveredNode() == getId()) {
+        fw->draw_tool_tip(this,[this](){
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
+        });
+    }
+
 //    auto alpha = fw->p_alpha.getValue();
     Vec4f c = getColor(fw);
 
@@ -351,23 +359,11 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
-        ImGui::BeginTooltip();
-            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
-            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
-            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
-        ImGui::EndTooltip();
-    }
-
     m_resize.draw_resize(fw->get_resizePadding());
+
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    auto n = m_node;
-    if (n == NULL) return;
-    // if (n->internalData().has<HideWidget>()) return;
-
     ContextParam & node_param = m_params[fw->getContextId()];
 
     Vec2d widget_size = Vec2d(node_param.size[0] - 12,
@@ -385,7 +381,7 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
-    auto widget = visual::get_widget(n);
+    auto widget = visual::get_widget(m_node);
     if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();

@@ -92,7 +92,12 @@ public:
 
     void fit_size_to_childs(NodeView *fw);
 
-    inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
+    inline void renderWidget(int tabs_y, NodeView * fw) override {
+        const auto & model_grouped_nodes = getChilds();
+        for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
+            (*it)->renderWidget(tabs_y,fw);
+        }
+    }
 
     void ungroup(NodeView * fw, BaseNodeGui * gui) {
         gui->clearGroup();
@@ -117,7 +122,7 @@ public:
 
     void setPosition(const std::string & cid,double x,double y) override {
         BaseNodeGui::setPosition(cid,x,y);
-        auto model_grouped_nodes = getChilds();
+        const auto & model_grouped_nodes = getChilds();
         for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
             auto p = (*it)->getPosition(cid);
             (*it)->setPosition(cid,p[0] + x,p[1] + y);

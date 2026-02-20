@@ -58,8 +58,6 @@ public:
 
     core::BaseDataNode * getDataNode() { return m_data; }
 
-    void renderWidget(int tabs_y,NodeView * fw) override;
-
     core::BaseDataNode * getData() { return m_data; }
 
     bool isLocalValid() {

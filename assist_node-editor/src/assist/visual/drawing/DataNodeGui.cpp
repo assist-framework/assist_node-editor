@@ -31,13 +31,6 @@ void DataNodeGui::deleteNode() {
     if (!n) return;
 
     core::Context::getRootContext()->delNode(n);
-
-    // core::helper::Scheduler::executeLater([delNode](){
-    //     auto n = delNode.lock();
-    //     if (!n) return;
-
-    //     core::Context::getRootContext()->delNode(n);
-    // });
 }
 
 core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
@@ -65,39 +58,6 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
 
     return res;
 }
-
-// void DataNodeGui::resizeAction(NodeView * fw) {
-//     auto it=m_params.find(fw->getContextId());
-//     if (it == m_params.cend()) return;
-//     ContextParam & params = it->second;
-
-//     Vec2d & pos = params.position;
-//     Vec2d & size = params.size;
-
-//     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-
-//     if (m_resize.m_resizing[0]) {
-//         size[0] = pos[0] - mouse_pos[0]  + size[0];
-//         pos = Vec2d(mouse_pos[0],pos[1]);
-//     }
-
-//     if (m_resize.m_resizing[1]) {
-//         size[1] = pos[1] - mouse_pos[1] + size[1];
-//         pos = Vec2d(pos[0],mouse_pos[1]);
-//     }
-
-//     if (m_resize.m_resizing[2]) {
-//         size[0] = mouse_pos[0] - pos[0];
-//     }
-
-//     if (m_resize.m_resizing[3]) {
-//         size[1] = mouse_pos[1] - pos[1];
-//     }
-
-//     if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
-//     if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
-// }
-
 
 void DataNodeGui::menuAction(NodeView * /*fw*/) {
     if (ImGui::BeginPopup("Node Menu")) {
@@ -188,60 +148,6 @@ void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
 
     pin_data_connection->get_links(links);
 
-}
-
-void DataNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    if (ed::GetHoveredNode() == getId()) {
-        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
-        ImGui::BeginTooltip();
-            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_data->getTypeInfo()).c_str());
-            ImGui::Text("Valid: %d",m_data->isValid());
-            ImGui::Text("NModifs: %ld",m_data->getNbModification());
-        ImGui::EndTooltip();
-    }
-
-    auto n = m_data;
-    if (n == NULL) return;
-    if (! m_show_widget) return;
-
-    ContextParam & node_param = m_params[fw->getContextId()];
-
-    //these infos should not depend on the view since they may be shared byu other node editors
-    Vec2d widget_pos;
-    widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + m_header_size[1] + 6;
-
-    Vec2d widget_size;
-    widget_size[0] = node_param.size[0] - 12;
-    widget_size[1] = node_param.size[1] - m_header_size[1] - 12;
-
-    if (widget_size[1]<MINIMUM_WIDGET) return;
-
-    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-    if (! view_rect.Overlaps(ImRect(widget_pos[0],
-                                    widget_pos[1],
-                                    widget_pos[0]+widget_size[0],
-                                    widget_pos[1]+widget_size[1]))) return;
-
-    auto widget = visual::get_widget(n);
-    if (widget==NULL) return;
-
-    double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
-//    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
-    double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
-    double width = widget_size[0]/ed::GetCurrentZoom();
-    double height = widget_size[1]/ed::GetCurrentZoom();
-
-    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
-
-    ImGuiID id((long) widget.get());
-    ImGui::BeginChild(id, ImVec2(width,height));
-        ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
-        widget->draw();
-        ImGui::SetWindowFontScale(1);
-    ImGui::EndChild();
 }
 
 }
