@@ -24,7 +24,7 @@ public:
 
     void drawPins(NodeView * fw);
 
-    void draw(NodeView * fw) override;
+    void do_draw(NodeView * fw) override;
 
     void get_links(std::vector<LinkGui*> & links) override;
 
@@ -41,71 +41,6 @@ public:
     void deleteNode() override;
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
-
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode * > & /*parentMap*/) override {
-        //			//link creation
-        //            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
-        //			{
-        //				for(auto & link : currPC.first->getInputLinks())
-        //				{
-        //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-        //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-        //                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-
-        //					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-        //					if(! linkedInout) continue;
-        //					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
-        //					if (! tn) continue;
-
-        //					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
-        //                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-
-        //				}
-        //				for(auto & link : currPC.first->getOutputLinks())
-        //				{
-        //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-        //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-        //                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-        //				}
-
-        //				for(auto & link : currPC.first->getInOutputLinks())
-        //				{
-        //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
-        //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
-        //					{
-        //                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
-        //						continue;
-        //					}
-
-        //					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
-        //					if(! linkedInout) continue;
-        //					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
-        //					if (! tn) continue;
-
-        //					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
-        //                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
-        //					}
-        //				}
-        //			}
-
-        //			nodesDuplicated(taskParentChildMap,dataParentChildMap);
-
-        //			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
-        //              {
-        //                  auto & selectedNodes = m_selectionPane.getSelectedNodes();
-        //                  //Select newly created nodes
-        //                  for(auto node : taskParentChildMap)
-        //                  {
-        //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-        //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-        //                  }
-        //                  for(auto node : dataParentChildMap)
-        //                  {
-        //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
-        //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
-        //                  }
-        //              });
-    }
 
     void draw_resize(NodeView * fw);
 

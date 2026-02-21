@@ -8,8 +8,6 @@
 
 namespace assist::visual {
 
-class GroupNodePinGui;
-
 class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
 public:
 
@@ -17,29 +15,26 @@ public:
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     Params<std::string> p_name;
-    // Params<bool> p_expanded;
 
     GroupNodeGui();
 
     virtual ~GroupNodeGui();
 
-    void draw(NodeView * fw) override;
+    void do_draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw);
 
     float drawHeader(float size) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void get_links(std::vector<LinkGui*> & ) override {}
 
-    void resizeAction(NodeView * /*fw*/) override;
+    void resizeAction(NodeView * /*fw*/) override {}
 
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
     void show_nodes(NodeView * fw);
-
-    // bool isExpanded() const { return p_expanded.getValue(); }
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -49,18 +44,12 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *> & /*parentMap*/) override {}
-
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;
 
         auto it=m_params.find(cid);
         return it!=m_params.cend();
     }
-
-    // void group() { p_expanded.setValue(false); }
-
-    // void expand() { p_expanded.setValue(true); }
 
     inline ed::NodeId getId() const override{ return m_ID; }
 
@@ -98,49 +87,25 @@ public:
         fit_size_to_childs(fw);
     }
 
-    // void update_pins(std::vector<LinkGui*> const& links);
-
-    std::set<BaseNodeGui *> getChilds() const;
+    const std::set<BaseNodeGui *> & getChilds() const;
 
     void setId(size_t id) { m_group_id = id; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) const override;
-
-    void update_links(std::vector<LinkGui*> & links);
+    void gather_sockets(std::vector<BaseSocket*> & ) const override {}
 
     const std::type_info & getOwnerType() override { return typeid(*this); }
+
+    void addChild(BaseNodeGui * gui) { m_childs.insert(gui); }
+
+    void clear_childs() { m_childs.clear(); }
 
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
-//    std::shared_ptr<GroupNodePinGui> m_groups_pin;
+    std::set<BaseNodeGui*> m_childs;
 
     void draw_external_pins(NodeView * );
 
-//    class PinExpandedGroup : public NodeActionGui {
-//    public:
-
-//        PinExpandedGroup()
-//        : m_id(this) {}
-
-//        void dragAction(NodeView * /*fw*/) override {}
-
-//        void resizeAction(NodeView * /*fw*/) override {}
-
-//        void menuAction(NodeView * /*fw*/) override {}
-
-//        void doubleClickAction(NodeView * /*fw*/) override {}
-
-//        void drawTreeMenu(NodeView * /*fw*/) override {}
-
-//        ed::NodeId getId() const override { return m_id; }
-
-//    private:
-//        ed::NodeId m_id;
-//    };
-
-//    PinExpandedGroup m_input;
-//    PinExpandedGroup m_output;
 };
 
 }

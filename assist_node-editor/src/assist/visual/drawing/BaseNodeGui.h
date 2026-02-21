@@ -17,8 +17,8 @@ class BaseSocket;
 
 // Tiny class allowing to open and close node
 class ExpandableNodeGui : public virtual core::ParamsContainer {
-    Params<bool> is_expanded;
 public:
+    Params<bool> is_expanded;
 
     ExpandableNodeGui() 
         : is_expanded(_init(false,"expanded",""))
@@ -58,6 +58,7 @@ struct ContextParam {
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
+    friend class GroupNodeGui;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
@@ -73,8 +74,6 @@ public:
 
     virtual float drawHeader(float size) = 0;
 
-    virtual void draw(NodeView * fw) = 0;
-
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
     virtual const char * getName() = 0;
@@ -85,11 +84,13 @@ public:
 
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
 
-    virtual void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *>  & parentMap) = 0;
+    virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
-    ed::NodeId getId() const override { return m_ID; }
+    virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
 
     void dragAction(NodeView * fw) override final;
+
+    ed::NodeId getId() const override { return m_ID; }
 
     void resize(const std::string & cid,double w,double h) {
         if (w<m_header_size[0]) w = m_header_size[0];
@@ -193,8 +194,6 @@ public:
         return p_tag.getValue();
     }
 
-    virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
-
     inline bool hasParam(const std::string & cid) const {
         auto it=m_params.find(cid);
         return it!=m_params.cend();
@@ -208,12 +207,7 @@ public:
 
     void clearGroup() { p_group.setValue(0); }
 
-    virtual void fillGrouped(size_t g, std::set<BaseNodeGui *> & res) {
-        if (getGroup() == g)
-            res.insert(this);
-    }
-
-    virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
+    void draw(NodeView * fw);
 
 protected:
     Params<size_t> p_group;
@@ -227,6 +221,9 @@ protected:
     : p_tag(_init("tag",""))
     , p_group(_init((size_t)0,"group",""))
     , m_ID(this) {}
+
+
+    virtual void do_draw(NodeView * fw) = 0;
 };
 
 }

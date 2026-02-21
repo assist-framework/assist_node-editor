@@ -32,7 +32,7 @@ public:
 
     virtual ~BlockNodeGui() { }
 
-    void draw(NodeView * fw) override;
+    void do_draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw) override;
 
@@ -57,8 +57,6 @@ public:
     void deleteNode() override;
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
-
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode *> & /*parentMap*/) override {}
 
     inline bool isInContext(const std::string & cid) const {
         if (cid.empty()) return true;

@@ -19,7 +19,6 @@ public:
     NodeTaskGui(core::TaskNode * node)
     : GeneralNodeGui(node)
     , m_node(node)
-    // , m_resize(this) 
     {}
 
     void get_links(std::vector<LinkGui*> & links) override;

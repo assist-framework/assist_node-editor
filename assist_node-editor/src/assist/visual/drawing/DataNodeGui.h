@@ -50,8 +50,6 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
 
-    void connect_duplicate(std::map<BaseNodeGui*,core::BaseNode*> & /*parentMap*/) override {}
-
     const std::type_info & getTypeInfo() const override {
         return m_data->getTypeInfo();
     }

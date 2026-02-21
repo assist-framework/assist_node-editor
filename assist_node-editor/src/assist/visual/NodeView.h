@@ -136,10 +136,74 @@ public:
                 }
             }
 
-            for(auto it=parentChildMap.cbegin();it!=parentChildMap.cend();it++) {
-                BaseNodeGui* gui = it->first;
-                gui->connect_duplicate(parentChildMap);
-            }
+            //should seach connection from sockets
+            // for(auto it=parentChildMap.cbegin();it!=parentChildMap.cend();it++) {
+            //     BaseNodeGui* gui = it->first;
+            //     gui->connect_duplicate(parentChildMap);
+            // }
+
+            //			//link creation
+            //            for(std::pair<const core::TaskNode*,core::TaskNode::SPtr> currPC : taskParentChildMap)
+            //			{
+            //				for(auto & link : currPC.first->getInputLinks())
+            //				{
+            //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+            //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+            //                        currPC.second->getInputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+
+            //					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+            //					if(! linkedInout) continue;
+            //					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(linkedInout->getOwner());
+            //					if (! tn) continue;
+
+            //					if (taskParentChildMap.find(tn) != taskParentChildMap.end())
+            //                        currPC.second->getInputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
+
+            //				}
+            //				for(auto & link : currPC.first->getOutputLinks())
+            //				{
+            //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+            //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+            //                        currPC.second->getOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+            //				}
+
+            //				for(auto & link : currPC.first->getInOutputLinks())
+            //				{
+            //					core::BaseDataNode* linkedData = dynamic_cast<core::BaseDataNode*>(link->getLinked());
+            //					if(linkedData && (dataParentChildMap.find(linkedData) != dataParentChildMap.end()))
+            //					{
+            //                        currPC.second->getInOutputLink(link->getName()).lock()->connect(dataParentChildMap[linkedData].get());
+            //						continue;
+            //					}
+
+            //					core::BaseDataLinkInOut* linkedInout = dynamic_cast<core::BaseDataLinkInOut*>(link->getLinked());
+            //					if(! linkedInout) continue;
+            //					core::TaskNode* tn = dynamic_cast<core::TaskNode*>(link->getOwner());
+            //					if (! tn) continue;
+
+            //					if(taskParentChildMap.find(tn) != taskParentChildMap.end()) {
+            //                        currPC.second->getInOutputLink(link->getName()).lock()->connect(taskParentChildMap[tn]->getInOutputLink(linkedInout->getName()).lock().get());
+            //					}
+            //				}
+            //			}
+
+            //			nodesDuplicated(taskParentChildMap,dataParentChildMap);
+
+            //			core::helper::Scheduler::executeLater([this,taskParentChildMap,dataParentChildMap]() //Let Node editor draw them once before selecting them
+            //              {
+            //                  auto & selectedNodes = m_selectionPane.getSelectedNodes();
+            //                  //Select newly created nodes
+            //                  for(auto node : taskParentChildMap)
+            //                  {
+            //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+            //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+            //                  }
+            //                  for(auto node : dataParentChildMap)
+            //                  {
+            //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.first)] = false;
+            //                      selectedNodes[dynamic_cast<core::BaseNode*>(node.second)] = true;
+            //                  }
+            //              });
         }
 
         if(testCtrl_plus_Key(ImGuiKey_KeypadAdd)) {
@@ -463,6 +527,12 @@ public:
         auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
 
+        //First clear nodes in groups (in case of delete)
+        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
+            auto gui = (*it);
+            gui->clear_childs();
+        }
+
         // Gather connected links
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
@@ -474,15 +544,6 @@ public:
             gui->get_links(m_links);
         }
 
-        //Then draw groups
-        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-            auto gui = (*it);
-            if (gui==NULL) continue;
-            if (! gui->isInContext(getContextId())) continue;
-            gui->update_links(m_links);
-        }
-
-
         // Update visibility flags
         for(LinkGui* link : m_links) {            
             link->getInputSocket()->force_visible(link->getOutputSocket());
@@ -492,20 +553,14 @@ public:
         // Then draw nodes
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui((*it).get());
-
-            if (gui->getGroup()) continue;
-            gui->draw(this);
+            if (! gui->isInContext(getContextId())) continue;
+            gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
         }
 
         //Then draw groups
         for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
             auto gui = (*it);
-            if (gui==NULL) continue;
-
-            if (! gui->isInContext(getContextId())) continue;
-            if (gui->getGroup()) continue;
-
-
+            if (! gui->isInContext(getContextId())) continue;            
             gui->draw(this);
         }
 
