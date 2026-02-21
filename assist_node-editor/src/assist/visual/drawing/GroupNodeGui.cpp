@@ -42,8 +42,7 @@ bool inline GroupNodeGui::canBeMultiplex(BaseSocket * s) {
            dynamic_cast<SocketSignal_Out*>(s);
 }
 
-GroupNodeGui::MuxKind GroupNodeGui::getMuxKind(BaseSocket* s)
-{
+GroupNodeGui::MuxKind GroupNodeGui::getMuxKind(BaseSocket* s) {
     if (dynamic_cast<SocketLink_In*>(s))    return MuxKind::LINK_IN;
     if (dynamic_cast<SocketLink_Out*>(s))   return MuxKind::LINK_OUT;
     if (dynamic_cast<SocketSignal_In*>(s))  return MuxKind::SIGNAL_IN;
@@ -52,10 +51,8 @@ GroupNodeGui::MuxKind GroupNodeGui::getMuxKind(BaseSocket* s)
     throw std::runtime_error("Socket not multiplexable");
 }
 
-GroupNodeGui::Multiplexer* GroupNodeGui::findMultiplexer(BaseSocket* s)
-{
-    for (auto& mux : m_multiplexers)
-    {
+GroupNodeGui::Multiplexer* GroupNodeGui::findMultiplexer(BaseSocket* s) {
+    for (auto& mux : m_multiplexers) {
         if (mux.sockets.count(s))
             return &mux;
     }
@@ -131,6 +128,42 @@ std::string GroupNodeGui::makeUniqueName(const std::string& base) const
     }
 }
 
+std::string GroupNodeGui::getExportedName(BaseSocket* s) const
+{
+    if (m_exported_inputs.count(s))
+        return m_exported_inputs.at(s);
+    if (m_exported_outputs.count(s))
+        return m_exported_outputs.at(s);
+    return s->getName(); // pas externalisé
+}
+
+std::vector<BaseSocket*> GroupNodeGui::getSocketsOfType(MuxKind kind) {
+    std::vector<BaseSocket*> result;
+
+    auto test = [&](BaseSocket* s)
+    {
+        if (!canBeMultiplex(s))
+            return;
+
+        if (getMuxKind(s) != kind)
+            return;
+
+        // Exclure les sockets déjà dans un multiplexeur
+        if (findMultiplexer(s))
+            return;
+
+        result.push_back(s);
+    };
+
+    for (auto& [s, _] : m_exported_inputs)
+        test(s);
+
+    for (auto& [s, _] : m_exported_outputs)
+        test(s);
+
+    return result;
+}
+
 void GroupNodeGui::menuAction(NodeView* /*fw*/)
 {
     if (!ImGui::BeginPopup("Node Menu"))
@@ -141,109 +174,90 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
     // =====================================================
     if (ImGui::BeginMenu("Export Pins"))
     {
+        const float arrowWidth  = ImGui::GetFrameHeight();
+
         for (auto* child : getChilds())
         {
-            if (!ImGui::BeginMenu(child->getName()))
-                continue;
+            if (!ImGui::BeginMenu(child->getName())) continue;
 
             std::vector<BaseSocket*> sockets;
             child->gather_sockets(sockets);
 
-            std::map<NodePinGui*, std::pair<BaseSocket*, BaseSocket*>> pins;
-            for (auto* s : sockets)
-            {
-                if (!s->type())
-                    pins[s->get_pin()].first = s;
-                else
-                    pins[s->get_pin()].second = s;
+            float maxNameWidth = 0.0f;
+            for (auto s : sockets) {
+                float w = ImGui::CalcTextSize(s->getName()).x + 10;
+                if (w > maxNameWidth) maxNameWidth = w;
             }
 
-            for (auto& [pin, pair] : pins)
-            {
-                ImGui::PushID(pin);
+            for (auto s : sockets) {
+                ImGui::PushID(s);
+                std::string originalName = s->getName();
 
-                const char* originalName = pin->getName();
+                if (! s->type()) {
+                    bool exported = m_exported_inputs.count(s);
 
-                BaseSocket* inSock  = pair.first;
-                BaseSocket* outSock = pair.second;
-
-                float width = ImGui::GetContentRegionAvail().x;
-                float textWidth = ImGui::CalcTextSize(originalName).x;
-
-                // -------- IN checkbox left
-                if (inSock)
-                {
-                    ImGui::PushID(inSock);
-                    bool exported = m_exported_inputs.count(inSock);
-
-                    if (ImGui::Checkbox("##in", &exported))
-                    {
-                        if (exported)
-                        {
-                            std::string unique = makeUniqueName(originalName);
-                            m_exported_inputs[inSock] = unique;
-                        }
-                        else
-                            m_exported_inputs.erase(inSock);
+                    ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
+                    if (ImGui::ArrowButton("##in", dir)) {
+                        if (exported) m_exported_inputs.erase(s);
+                        else m_exported_inputs[s] = makeUniqueName(originalName);
                     }
-                    ImGui::PopID();
+                } else {
+                    ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
                 }
 
-                // -------- Centered name
                 ImGui::SameLine();
-                ImGui::SetCursorPosX((width - textWidth) * 0.5f);
-                ImGui::Text("%s", originalName);
-
-                // -------- OUT checkbox right
-                if (outSock)
-                {
-                    ImGui::PushID(outSock);
-                    ImGui::SameLine();
-                    ImGui::SetCursorPosX(width - 25.f);
-
-                    bool exported = m_exported_outputs.count(outSock);
-
-                    if (ImGui::Checkbox("##out", &exported))
-                    {
-                        if (exported)
-                        {
-                            std::string unique = makeUniqueName(originalName);
-                            m_exported_outputs[outSock] = unique;
+                ImGui::PushItemWidth(maxNameWidth);
+                std::string edited_name;
+                if (m_exported_inputs.count(s)) {
+                    std::string user_input = m_exported_inputs[s];
+                    if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
+                        if (! nameExists(user_input)) {
+                            m_exported_inputs[s] = user_input;
                         }
-                        else
-                            m_exported_outputs.erase(outSock);
+                    }
+                    edited_name = m_exported_inputs[s];
+                } else if (m_exported_outputs.count(s)) {
+                    std::string user_input = m_exported_outputs[s];
+                    if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
+                        if (! nameExists(user_input)) {
+                            m_exported_outputs[s] = user_input;
+                        }
+                    }
+                    edited_name = m_exported_outputs[s];
+                } else {
+                    // ImGui::PushTextWrapPos(maxNameWidth);
+                    // ImGui::TextUnformatted(originalName);
+                    // ImGui::PopTextWrapPos();
+                    ImGui::BeginDisabled();
+                    ImGui::InputText("##readonly", &originalName,ImGuiInputTextFlags_ReadOnly);
+                    ImGui::EndDisabled();
+                    // ImGui::TextUnformatted(originalName);
+                    // ImGui::SameLine();
+                    // ImGui::Dummy(ImVec2(maxNameWidth, 0));
+                }
+                ImGui::PopItemWidth();
+                ImGui::SameLine();
+
+                if (s->type()) {
+                    ImGui::PushID(s);
+                    bool exported = m_exported_outputs.count(s);
+
+                    ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
+                    if (ImGui::ArrowButton("##out", dir)) {
+                        if (exported) m_exported_outputs.erase(s);
+                        else m_exported_outputs[s] = makeUniqueName(originalName);
                     }
                     ImGui::PopID();
+                } else {
+                    ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
                 }
 
-                // -------- Rename area (below line if exported)
-                if (inSock && m_exported_inputs.count(inSock))
-                {
-                    ImGui::PushID(inSock);
-                    auto& name = m_exported_inputs[inSock];
+                if (edited_name.size() && edited_name != originalName) {
+                    ImGui::SameLine();
 
-                    ImGui::InputText("Name", &name);
-
-                    if (nameExists(name))
-                        ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
-
-                    ImGui::PopID();
+                    ImGui::TextDisabled("%s", originalName.c_str());
                 }
 
-                if (outSock && m_exported_outputs.count(outSock))
-                {
-                    ImGui::PushID(outSock);
-                    auto& name = m_exported_outputs[outSock];
-
-                    ImGui::InputText("Name", &name);
-
-                    if (nameExists(name))
-                        ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
-
-                    ImGui::PopID();
-                }
-
-                ImGui::Separator();
                 ImGui::PopID();
             }
 
@@ -256,69 +270,82 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
     // =====================================================
     // CREATE MULTIPLEXER (NEW DESIGN)
     // =====================================================
-    auto groupedFree = groupFreeSockets();
+    auto groupedFree = groupFreeSockets(); // map<MuxKind, vector<BaseSocket*>>
 
-    if (!groupedFree.empty())
-    {
-        if (ImGui::BeginMenu("Create Multiplexer"))
-        {
-            static std::string newName;
-            static std::set<BaseSocket*> selection;
-            static MuxKind selectedKind = MuxKind::LINK_IN;
+    if (!groupedFree.empty()) {
+        if (ImGui::BeginMenu("Create Multiplexer")) {
 
-            ImGui::InputText("Name", &newName);
+            for (auto kind : { MuxKind::LINK_IN, MuxKind::LINK_OUT,MuxKind::SIGNAL_IN, MuxKind::SIGNAL_OUT }) {
+                if (groupedFree.count(kind) == 0 || groupedFree[kind].empty())
+                    continue;
 
-            if (nameExists(newName))
-                ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
+                // Sous-menu pour ce type
+                const char* menuName = nullptr;
+                switch(kind) {
+                    case MuxKind::LINK_IN:    menuName = "Link In"; break;
+                    case MuxKind::LINK_OUT:   menuName = "Link Out"; break;
+                    case MuxKind::SIGNAL_IN:  menuName = "Signal In"; break;
+                    case MuxKind::SIGNAL_OUT: menuName = "Signal Out"; break;
+                }
 
-            ImGui::Separator();
-            ImGui::Text("Available Pins");
-
-            for (auto& [kind, sockets] : groupedFree)
-            {
-                for (auto* s : sockets)
+                if (ImGui::BeginMenu(menuName))
                 {
-                    ImGui::PushID(s);
-
-                    bool checked = selection.count(s);
-                    if (ImGui::Checkbox(s->getName(), &checked))
+                    // Nom par défaut auto-incrémenté
+                    std::string newName = makeUniqueName("multiplexer");
+                    std::string user_input = newName;
+                    if (ImGui::InputText("Name", &user_input,
+                            ImGuiInputTextFlags_EnterReturnsTrue))
                     {
-                        if (checked)
-                        {
-                            selection.insert(s);
-                            selectedKind = kind;
-                        }
-                        else
-                            selection.erase(s);
+                        if (!nameExists(user_input))
+                            newName = user_input;
                     }
 
-                    ImGui::PopID();
+                    ImGui::Separator();
+                    ImGui::Text("Available Pins");
+
+                    // --- Affiche les sockets libres de ce type ---
+                    for (auto* s : groupedFree[kind])
+                    {
+                        ImGui::PushID(s);
+
+                        std::string displayName = getExportedName(s);
+
+                        bool checked = m_selection_multiplexer.count(s);
+                        if (ImGui::Checkbox(displayName.c_str(), &checked))
+                        {
+                            if (checked)
+                                m_selection_multiplexer.insert(s);
+                            else
+                                m_selection_multiplexer.erase(s);
+                        }
+
+                        ImGui::PopID();
+                    }
+
+                    ImGui::Separator();
+
+                    bool valid = !newName.empty() && !nameExists(newName) &&
+                                 !m_selection_multiplexer.empty();
+                    ImGui::BeginDisabled(!valid);
+
+                    if (ImGui::Button("Create"))
+                    {
+                        m_multiplexers.emplace_back();
+                        auto& mux = m_multiplexers.back();
+
+                        mux.id = m_next_mux_id++;
+                        mux.kind = kind;                     // <-- affecte le type
+                        mux.name = newName;
+                        mux.sockets = m_selection_multiplexer;
+
+                        // reset pour le prochain multiplexeur
+                        m_selection_multiplexer.clear();
+                    }
+
+                    ImGui::EndDisabled();
+                    ImGui::EndMenu();
                 }
             }
-
-            ImGui::Separator();
-
-            bool valid = !newName.empty()
-                         && !nameExists(newName)
-                         && !selection.empty();
-
-            ImGui::BeginDisabled(!valid);
-
-            if (ImGui::Button("Create"))
-            {
-                m_multiplexers.emplace_back();
-                auto& mux = m_multiplexers.back();
-
-                mux.id = m_next_mux_id++;
-                mux.kind = selectedKind;
-                mux.name = newName;
-                mux.sockets = selection;
-
-                selection.clear();
-                newName.clear();
-            }
-
-            ImGui::EndDisabled();
 
             ImGui::EndMenu();
         }
@@ -333,14 +360,47 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
 
         if (ImGui::BeginMenu(mux.name.c_str()))
         {
-            ImGui::InputText("Name", &mux.name);
+            ImGui::InputText("Name", &mux.name,ImGuiInputTextFlags_EnterReturnsTrue);
 
             ImGui::Separator();
-            ImGui::Text("Sockets");
+            ImGui::Text("Sockets in Multiplexer");
 
+            // --- Sockets déjà dans le mux (checkbox cochée) ---
             for (auto* s : mux.sockets)
             {
-                ImGui::Text("%s", s->getName());
+                ImGui::PushID(s);
+
+                std::string displayName = getExportedName(s);
+                bool checked = true;
+                if (ImGui::Checkbox(displayName.c_str(), &checked))
+                {
+                    if (!checked)
+                        mux.sockets.erase(s); // supprime du multiplexeur
+                }
+
+                ImGui::PopID();
+            }
+
+            ImGui::Separator();
+            ImGui::Text("Available Sockets (same type)");
+
+            // --- Sockets disponibles du même type, non inclus ---
+            for (auto* s : getSocketsOfType(mux.kind))
+            {
+                if (mux.sockets.count(s))
+                    continue;
+
+                ImGui::PushID(s);
+
+                std::string displayName = getExportedName(s);
+                bool checked = false;
+                if (ImGui::Checkbox(displayName.c_str(), &checked))
+                {
+                    if (checked)
+                        mux.sockets.insert(s); // ajoute au multiplexeur
+                }
+
+                ImGui::PopID();
             }
 
             ImGui::EndMenu();
@@ -352,8 +412,7 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
     // remove empty mux
     m_multiplexers.erase(
         std::remove_if(m_multiplexers.begin(), m_multiplexers.end(),
-            [](const Multiplexer& m)
-            { return m.sockets.empty(); }),
+                       [](const Multiplexer& m){ return m.sockets.empty(); }),
         m_multiplexers.end()
     );
 

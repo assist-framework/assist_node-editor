@@ -136,12 +136,17 @@ private:
 
     // Helpers
     Multiplexer* findMultiplexer(BaseSocket* s);
-    bool canBeMultiplex(BaseSocket* s); // si pas déjà membre
+    bool canBeMultiplex(BaseSocket* s);
     MuxKind getMuxKind(BaseSocket* s);
     std::vector<BaseSocket*> getFreeMultiplexableSockets();
     std::map<GroupNodeGui::MuxKind, std::vector<BaseSocket*>> groupFreeSockets();
     bool nameExists(const std::string& name) const;
     std::string makeUniqueName(const std::string& base) const;
+    std::string getExportedName(BaseSocket* s) const;
+    std::vector<BaseSocket*> getSocketsOfType(MuxKind kind);
+
+    std::set<BaseSocket*> m_selection_multiplexer;
+
 };
 
 }
