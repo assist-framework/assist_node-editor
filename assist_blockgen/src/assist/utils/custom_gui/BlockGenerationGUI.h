@@ -236,34 +236,119 @@ private:
     }
 
 
-    std::string findCppMemberForSocket(visual::BaseSocket* socket,CppParser::ClassInfo* classInfo) {
-        if (!socket || !classInfo) return "";
+    // std::string findCppMemberForSocket(visual::BaseSocket* socket,CppParser::ClassInfo* classInfo) {
+    //     if (!socket || !classInfo) return "";
+
+    //     std::string pinName = socket->getPinName();
+
+    //     // std::cout << "// Searching match for pin: " << pinName << "\n";
+
+    //     for (auto& [memberName, memberInfo] : classInfo->members)
+    //     {
+    //         // std::cout << "//   Checking member: " << memberName << "\n";
+
+    //         for (auto& init : memberInfo.initializers)
+    //         {
+    //             // std::cout << "//     initializer: " << init << "\n";
+
+    //             if (init.find("_init") == std::string::npos)
+    //                 continue;
+
+    //             auto start = init.find("(");
+    //             auto end   = init.rfind(")");
+    //             if (start == std::string::npos || end == std::string::npos)
+    //                 continue;
+
+    //             std::string args = init.substr(start + 1, end - start - 1);
+
+    //             // Extraire toutes les strings entre guillemets
+    //             std::vector<std::string> extractedStrings;
+    //             size_t pos = 0;
+    //             while ((pos = args.find('"', pos)) != std::string::npos)
+    //             {
+    //                 size_t endQuote = args.find('"', pos + 1);
+    //                 if (endQuote == std::string::npos)
+    //                     break;
+
+    //                 extractedStrings.push_back(
+    //                     args.substr(pos + 1, endQuote - pos - 1)
+    //                 );
+
+    //                 pos = endQuote + 1;
+    //             }
+
+    //             // std::cout << "//       extracted strings: ";
+    //             // for (auto& s : extractedStrings)
+    //             //     std::cout << "[" << s << "] ";
+    //             // std::cout << "\n";
+
+    //             if (extractedStrings.empty())
+    //                 continue;
+
+    //             std::string candidateName;
+
+    //             if (extractedStrings.size() == 1) {
+    //                 candidateName = extractedStrings[0];
+    //             } else if (extractedStrings.size() == 2) {
+    //                 candidateName = extractedStrings[0];
+    //             } else if (extractedStrings.size() == 3) {
+    //                 candidateName = extractedStrings[1];
+    //             }
+
+    //             // std::cout << "//       candidateName: " << candidateName << "\n";
+
+    //             if (candidateName == pinName)
+    //             {
+    //                 // std::cout << "//       >>> MATCH FOUND\n";
+    //                 // return nodeVarName + "." + memberName;
+    //                 return memberName;
+    //             }
+    //         }
+    //     }
+
+    //     // std::cout << "//   >>> NO MATCH\n";
+    //     return "";
+    // }
+
+    std::string findCppMemberForSocket(visual::BaseSocket* socket,
+                                       CppParser::ClassInfo* classInfo)
+    {
+        if (!socket || !classInfo)
+            return "";
 
         std::string pinName = socket->getPinName();
 
-        // std::cout << "// Searching match for pin: " << pinName << "\n";
-
-        for (auto& [memberName, memberInfo] : classInfo->members)
+        // Parcours des constructeurs
+        for (const auto& ctor : classInfo->constructors)
         {
-            // std::cout << "//   Checking member: " << memberName << "\n";
-
-            for (auto& init : memberInfo.initializers)
+            for (const auto& init : ctor.initializers)
             {
-                // std::cout << "//     initializer: " << init << "\n";
+                // Exemple :
+                // d_targetPos(_init("targetPos", "Desired target end-effector pose"))
 
+                auto memberEnd = init.find('(');
+                if (memberEnd == std::string::npos)
+                    continue;
+
+                // 🔹 1️⃣ Récupération du nom du membre (avant la parenthèse)
+                std::string memberName = CppParser::trim(init.substr(0, memberEnd));
+
+                // 🔹 2️⃣ Vérifier qu'il s'agit bien d'un _init
                 if (init.find("_init") == std::string::npos)
                     continue;
 
-                auto start = init.find("(");
-                auto end   = init.rfind(")");
-                if (start == std::string::npos || end == std::string::npos)
+                // 🔹 3️⃣ Extraire les arguments de _init(...)
+                auto start = init.find('(', memberEnd);
+                auto end   = init.rfind(')');
+                if (start == std::string::npos || end == std::string::npos || end <= start)
                     continue;
 
                 std::string args = init.substr(start + 1, end - start - 1);
 
-                // Extraire toutes les strings entre guillemets
+                // 🔹 4️⃣ Extraire les strings entre guillemets
                 std::vector<std::string> extractedStrings;
                 size_t pos = 0;
+
                 while ((pos = args.find('"', pos)) != std::string::npos)
                 {
                     size_t endQuote = args.find('"', pos + 1);
@@ -277,36 +362,35 @@ private:
                     pos = endQuote + 1;
                 }
 
-                // std::cout << "//       extracted strings: ";
-                // for (auto& s : extractedStrings)
-                //     std::cout << "[" << s << "] ";
-                // std::cout << "\n";
-
                 if (extractedStrings.empty())
                     continue;
 
+                // 🔹 5️⃣ Déterminer le candidateName
                 std::string candidateName;
 
-                if (extractedStrings.size() == 1) {
+                if (extractedStrings.size() == 1)
+                {
                     candidateName = extractedStrings[0];
-                } else if (extractedStrings.size() == 2) {
+                }
+                else if (extractedStrings.size() == 2)
+                {
+                    // _init("name", "description")
                     candidateName = extractedStrings[0];
-                } else if (extractedStrings.size() == 3) {
+                }
+                else if (extractedStrings.size() == 3)
+                {
+                    // _init(value, "name", "description")
                     candidateName = extractedStrings[1];
                 }
 
-                // std::cout << "//       candidateName: " << candidateName << "\n";
-
+                // 🔹 6️⃣ Comparaison avec le pin
                 if (candidateName == pinName)
                 {
-                    // std::cout << "//       >>> MATCH FOUND\n";
-                    // return nodeVarName + "." + memberName;
-                    return memberName;
+                    return memberName;  // ex: d_targetPos
                 }
             }
         }
 
-        // std::cout << "//   >>> NO MATCH\n";
         return "";
     }
 
