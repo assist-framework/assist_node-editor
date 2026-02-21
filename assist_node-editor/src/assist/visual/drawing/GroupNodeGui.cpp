@@ -1,4 +1,4 @@
-#include "imgui.h"
+#include <assist/visual/imgui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/NodeView.h>
@@ -35,12 +35,342 @@ void GroupNodeGui::deleteNode() {
     NodeEditor::getContext()->deleteGroup(this);
 }
 
-void GroupNodeGui::menuAction(NodeView * /*fw*/) {
-     if (ImGui::BeginPopup("Node Menu")) {
-         ImGui::MenuItem("Add extern Input");
-         ImGui::EndPopup();
-     }
+bool inline GroupNodeGui::canBeMultiplex(BaseSocket * s) {
+    return dynamic_cast<SocketLink_In*>(s) ||
+           dynamic_cast<SocketLink_Out*>(s) ||
+           dynamic_cast<SocketSignal_In*>(s) ||
+           dynamic_cast<SocketSignal_Out*>(s);
 }
+
+GroupNodeGui::MuxKind GroupNodeGui::getMuxKind(BaseSocket* s)
+{
+    if (dynamic_cast<SocketLink_In*>(s))    return MuxKind::LINK_IN;
+    if (dynamic_cast<SocketLink_Out*>(s))   return MuxKind::LINK_OUT;
+    if (dynamic_cast<SocketSignal_In*>(s))  return MuxKind::SIGNAL_IN;
+    if (dynamic_cast<SocketSignal_Out*>(s)) return MuxKind::SIGNAL_OUT;
+
+    throw std::runtime_error("Socket not multiplexable");
+}
+
+GroupNodeGui::Multiplexer* GroupNodeGui::findMultiplexer(BaseSocket* s)
+{
+    for (auto& mux : m_multiplexers)
+    {
+        if (mux.sockets.count(s))
+            return &mux;
+    }
+    return nullptr;
+}
+
+std::vector<BaseSocket*> GroupNodeGui::getFreeMultiplexableSockets() {
+    std::vector<BaseSocket*> result;
+
+    auto test = [&](BaseSocket* s)
+    {
+        if (!canBeMultiplex(s))
+            return;
+
+        if (findMultiplexer(s))
+            return;
+
+        result.push_back(s);
+    };
+
+    for (auto& [s, name] : m_exported_inputs)
+        test(s);
+
+    for (auto& [s, name] : m_exported_outputs)
+        test(s);
+
+    return result;
+}
+
+std::map<GroupNodeGui::MuxKind, std::vector<BaseSocket*>> GroupNodeGui::groupFreeSockets() {
+    std::map<MuxKind, std::vector<BaseSocket*>> grouped;
+
+    for (auto* s : getFreeMultiplexableSockets())
+    {
+        grouped[getMuxKind(s)].push_back(s);
+    }
+
+    return grouped;
+}
+
+// ------------------------------------------------------------
+// Check if a name already exists among exported pins + mux
+// ------------------------------------------------------------
+bool GroupNodeGui::nameExists(const std::string& name) const
+{
+    for (auto& [_, n] : m_exported_inputs)
+        if (n == name) return true;
+
+    for (auto& [_, n] : m_exported_outputs)
+        if (n == name) return true;
+
+    for (auto& m : m_multiplexers)
+        if (m.name == name) return true;
+
+    return false;
+}
+
+// ------------------------------------------------------------
+// Generate unique name automatically
+// ------------------------------------------------------------
+std::string GroupNodeGui::makeUniqueName(const std::string& base) const
+{
+    if (!nameExists(base))
+        return base;
+
+    int i = 1;
+    while (true)
+    {
+        std::string candidate = base + "_" + std::to_string(i);
+        if (!nameExists(candidate))
+            return candidate;
+        ++i;
+    }
+}
+
+void GroupNodeGui::menuAction(NodeView* /*fw*/)
+{
+    if (!ImGui::BeginPopup("Node Menu"))
+        return;
+
+    // =====================================================
+    // EXPORT PINS
+    // =====================================================
+    if (ImGui::BeginMenu("Export Pins"))
+    {
+        for (auto* child : getChilds())
+        {
+            if (!ImGui::BeginMenu(child->getName()))
+                continue;
+
+            std::vector<BaseSocket*> sockets;
+            child->gather_sockets(sockets);
+
+            std::map<NodePinGui*, std::pair<BaseSocket*, BaseSocket*>> pins;
+            for (auto* s : sockets)
+            {
+                if (!s->type())
+                    pins[s->get_pin()].first = s;
+                else
+                    pins[s->get_pin()].second = s;
+            }
+
+            for (auto& [pin, pair] : pins)
+            {
+                ImGui::PushID(pin);
+
+                const char* originalName = pin->getName();
+
+                BaseSocket* inSock  = pair.first;
+                BaseSocket* outSock = pair.second;
+
+                float width = ImGui::GetContentRegionAvail().x;
+                float textWidth = ImGui::CalcTextSize(originalName).x;
+
+                // -------- IN checkbox left
+                if (inSock)
+                {
+                    ImGui::PushID(inSock);
+                    bool exported = m_exported_inputs.count(inSock);
+
+                    if (ImGui::Checkbox("##in", &exported))
+                    {
+                        if (exported)
+                        {
+                            std::string unique = makeUniqueName(originalName);
+                            m_exported_inputs[inSock] = unique;
+                        }
+                        else
+                            m_exported_inputs.erase(inSock);
+                    }
+                    ImGui::PopID();
+                }
+
+                // -------- Centered name
+                ImGui::SameLine();
+                ImGui::SetCursorPosX((width - textWidth) * 0.5f);
+                ImGui::Text("%s", originalName);
+
+                // -------- OUT checkbox right
+                if (outSock)
+                {
+                    ImGui::PushID(outSock);
+                    ImGui::SameLine();
+                    ImGui::SetCursorPosX(width - 25.f);
+
+                    bool exported = m_exported_outputs.count(outSock);
+
+                    if (ImGui::Checkbox("##out", &exported))
+                    {
+                        if (exported)
+                        {
+                            std::string unique = makeUniqueName(originalName);
+                            m_exported_outputs[outSock] = unique;
+                        }
+                        else
+                            m_exported_outputs.erase(outSock);
+                    }
+                    ImGui::PopID();
+                }
+
+                // -------- Rename area (below line if exported)
+                if (inSock && m_exported_inputs.count(inSock))
+                {
+                    ImGui::PushID(inSock);
+                    auto& name = m_exported_inputs[inSock];
+
+                    ImGui::InputText("Name", &name);
+
+                    if (nameExists(name))
+                        ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
+
+                    ImGui::PopID();
+                }
+
+                if (outSock && m_exported_outputs.count(outSock))
+                {
+                    ImGui::PushID(outSock);
+                    auto& name = m_exported_outputs[outSock];
+
+                    ImGui::InputText("Name", &name);
+
+                    if (nameExists(name))
+                        ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
+
+                    ImGui::PopID();
+                }
+
+                ImGui::Separator();
+                ImGui::PopID();
+            }
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMenu();
+    }
+
+    // =====================================================
+    // CREATE MULTIPLEXER (NEW DESIGN)
+    // =====================================================
+    auto groupedFree = groupFreeSockets();
+
+    if (!groupedFree.empty())
+    {
+        if (ImGui::BeginMenu("Create Multiplexer"))
+        {
+            static std::string newName;
+            static std::set<BaseSocket*> selection;
+            static MuxKind selectedKind = MuxKind::LINK_IN;
+
+            ImGui::InputText("Name", &newName);
+
+            if (nameExists(newName))
+                ImGui::TextColored(ImVec4(1,0,0,1), "Name already exists");
+
+            ImGui::Separator();
+            ImGui::Text("Available Pins");
+
+            for (auto& [kind, sockets] : groupedFree)
+            {
+                for (auto* s : sockets)
+                {
+                    ImGui::PushID(s);
+
+                    bool checked = selection.count(s);
+                    if (ImGui::Checkbox(s->getName(), &checked))
+                    {
+                        if (checked)
+                        {
+                            selection.insert(s);
+                            selectedKind = kind;
+                        }
+                        else
+                            selection.erase(s);
+                    }
+
+                    ImGui::PopID();
+                }
+            }
+
+            ImGui::Separator();
+
+            bool valid = !newName.empty()
+                         && !nameExists(newName)
+                         && !selection.empty();
+
+            ImGui::BeginDisabled(!valid);
+
+            if (ImGui::Button("Create"))
+            {
+                m_multiplexers.emplace_back();
+                auto& mux = m_multiplexers.back();
+
+                mux.id = m_next_mux_id++;
+                mux.kind = selectedKind;
+                mux.name = newName;
+                mux.sockets = selection;
+
+                selection.clear();
+                newName.clear();
+            }
+
+            ImGui::EndDisabled();
+
+            ImGui::EndMenu();
+        }
+    }
+
+    // =====================================================
+    // EXISTING MULTIPLEXERS
+    // =====================================================
+    for (auto& mux : m_multiplexers)
+    {
+        ImGui::PushID(mux.id);
+
+        if (ImGui::BeginMenu(mux.name.c_str()))
+        {
+            ImGui::InputText("Name", &mux.name);
+
+            ImGui::Separator();
+            ImGui::Text("Sockets");
+
+            for (auto* s : mux.sockets)
+            {
+                ImGui::Text("%s", s->getName());
+            }
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::PopID();
+    }
+
+    // remove empty mux
+    m_multiplexers.erase(
+        std::remove_if(m_multiplexers.begin(), m_multiplexers.end(),
+            [](const Multiplexer& m)
+            { return m.sockets.empty(); }),
+        m_multiplexers.end()
+    );
+
+    ImGui::EndPopup();
+}
+
+// void GroupNodeGui::exposePin(BaseSocket* s) {
+//     s->setExternalized(true); // marque que ce pin est exposé
+//     m_exposed_sockets.insert(s); // m_exposed_sockets = std::set<BaseSocket*>
+//     fit_size_to_childs(nullptr); // recalculer la taille pour afficher le pin
+// }
+
+// void GroupNodeGui::createMultiplexer(const std::vector<BaseSocket*>& sockets) {
+//     MultiplexerSocket* mux = new MultiplexerSocket(sockets);
+//     m_exposed_sockets.insert(mux);
+//     fit_size_to_childs(nullptr);
+// }
 
 void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
     is_expanded.setValue(! isExpanded());
@@ -127,13 +457,13 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
 
     double sz_in = 0;
     for (auto s : external_socket_in) {
-        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        double name_size = ImGui::CalcTextSize(s->getName()).x;
         sz_in = std::max(sz_in,name_size + 40);
     }
 
     double sz_out = 0;
     for (auto s : external_socket_out) {
-        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        double name_size = ImGui::CalcTextSize(s->getName()).x;
         sz_out = std::max(sz_out,name_size + 40);
     }
 
@@ -149,14 +479,14 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
     for (auto s : external_socket_in) {
         s->draw(fw);
         ImGui::SameLine();
-        ImGui::Text("%s",s->getPinName());
+        ImGui::Text("%s",s->getName());
     }
     ImGui::SetCursorPosY(p.y);
 
     for (auto s : external_socket_out) {
-        double name_size = ImGui::CalcTextSize(s->getPinName()).x;
+        double name_size = ImGui::CalcTextSize(s->getName()).x;
         ImGui::SetCursorPosX(p.x + sz_in + sz_out - 40 - name_size);
-        ImGui::Text("%s",s->getPinName());
+        ImGui::Text("%s",s->getName());
         ImGui::SameLine();
         s->draw(fw);
     }

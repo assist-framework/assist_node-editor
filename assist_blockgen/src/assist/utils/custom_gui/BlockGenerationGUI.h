@@ -345,7 +345,7 @@ private:
         if (!socket || !classInfo)
             return "";
 
-        std::string pinName = socket->getPinName();
+        std::string pinName = socket->getName();
 
         // Parcours des constructeurs
         for (const auto& ctor : classInfo->constructors)
@@ -494,7 +494,7 @@ private:
             nodeGui->gather_sockets(nodeSockets);
 
             for (auto* socket : nodeSockets) {
-                std::string base = socket->getPinName();
+                std::string base = socket->getName();
                 SocketBinding binding;
                 binding.nodeVarName = nodeVarName;
                 binding.generatedName = makeUniqueName(base, used_names);
@@ -596,7 +596,7 @@ private:
                 ss << "        // =====================================================\n\n";
             }
             parsed_pins.insert(socket->get_pin());
-            ss << "        auto * " << binding.memberName << " = " << binding.nodeVarName << ".getConnectable(\"" << socket->getPinName() << "\")\n";
+            ss << "        auto * " << binding.memberName << " = " << binding.nodeVarName << ".getConnectable(\"" << socket->getName() << "\")\n";
         }
 
         if (!external_connected_sockets.empty()) {

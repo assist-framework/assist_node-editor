@@ -26,6 +26,8 @@ public :
 
     virtual void setVisible(bool ) = 0;
 
+    virtual const char * getName() = 0;
+
 protected:
 
     virtual float do_draw(NodeView * ,unsigned sz) = 0;

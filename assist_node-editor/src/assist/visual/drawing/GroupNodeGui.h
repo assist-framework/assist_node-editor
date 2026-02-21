@@ -106,6 +106,42 @@ private:
 
     void draw_external_pins(NodeView * );
 
+    // ==========================================
+    // Multiplexer system
+    // ==========================================
+
+    enum class MuxKind
+    {
+       LINK_IN,
+       LINK_OUT,
+       SIGNAL_IN,
+       SIGNAL_OUT
+    };
+
+    struct Multiplexer
+    {
+       size_t id;
+       MuxKind kind;
+       std::string name;
+       std::set<BaseSocket*> sockets;
+    };
+
+    // Exported pins
+    std::unordered_map<BaseSocket*, std::string> m_exported_inputs;
+    std::unordered_map<BaseSocket*, std::string> m_exported_outputs;
+
+    // Multiplexers
+    std::vector<Multiplexer> m_multiplexers;
+    size_t m_next_mux_id = 1;
+
+    // Helpers
+    Multiplexer* findMultiplexer(BaseSocket* s);
+    bool canBeMultiplex(BaseSocket* s); // si pas déjà membre
+    MuxKind getMuxKind(BaseSocket* s);
+    std::vector<BaseSocket*> getFreeMultiplexableSockets();
+    std::map<GroupNodeGui::MuxKind, std::vector<BaseSocket*>> groupFreeSockets();
+    bool nameExists(const std::string& name) const;
+    std::string makeUniqueName(const std::string& base) const;
 };
 
 }

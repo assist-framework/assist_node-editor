@@ -85,7 +85,7 @@ public:
 
     virtual void draw(NodeView * fw) final;
 
-    virtual const char * getPinName() = 0;
+    const char * getName();
 
     virtual void drawIcon() const = 0;
 
@@ -152,7 +152,7 @@ public:
     : BaseSocket(pin)
     , m_owner(p) {}
 
-    const char * getPinName() override { return getOwner()->getName(); }
+
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -218,8 +218,6 @@ public:
     SocketData_Out(core::BaseDataSignal * owner, NodePinGui * pin)
     : BaseSocket(pin)
     , m_owner(owner) {}
-
-    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
@@ -306,8 +304,6 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getPinName() override { return m_owner->getName(); }
-
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void drawIcon() const override {
@@ -365,8 +361,6 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getPinName() override { return m_owner->getName(); }
-
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void drawIcon() const override {
@@ -422,8 +416,6 @@ public:
     , m_owner(owner)
     {}
 
-    const char * getPinName() override { return m_owner->getName(); }
-
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void drawIcon() const override {
@@ -478,8 +470,6 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const char * getPinName() override { return m_owner->getName(); }
-
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void drawIcon() const override {
@@ -530,8 +520,6 @@ public:
     SocketList(core::BaseDataListInput * owner, NodePinGui * pin)
     : BaseSocket(pin)
     , m_owner(owner) {}
-
-    const char * getPinName() override { return m_owner->getName(); }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 

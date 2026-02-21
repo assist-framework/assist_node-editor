@@ -5,9 +5,9 @@
 namespace assist::visual {
 
 void BaseNodeGui::draw(NodeView * fw) {
-    if (ed::NodeId g = getGroup()) {
-        GroupNodeGui* group = g.AsPointer<GroupNodeGui>();
-        group->addChild(this); // draw later from group
+    if (getGroup()) {
+        GroupNodeGui* group = NodeEditor::getContext()->getGroup(getGroup());
+        if (group) group->addChild(this); // draw later from group
     } else {
         do_draw(fw);
     }

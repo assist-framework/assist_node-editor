@@ -67,6 +67,13 @@ public:
 
     const std::set<GroupNodeGui::SPtr> & getGroups() { return m_groups; }
 
+    GroupNodeGui * getGroup(size_t id) {
+        for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
+            if ((*it)->getGroupId() == id) return (*it).get();
+        }
+        return NULL;
+    }
+
     GroupNodeGui * getGroup(BaseNodeGui * gui) {
         for (auto it=m_groups.cbegin();it!=m_groups.cend();it++) {
             if ((*it)->hasChild(gui)) return (*it).get();

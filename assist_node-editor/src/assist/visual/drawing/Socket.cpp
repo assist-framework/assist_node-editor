@@ -17,6 +17,10 @@
 
 namespace assist::visual {
 
+const char * BaseSocket::getName() {
+    return get_pin()->getName();
+}
+
 void BaseSocket::draw(NodeView * fw) {
     if (!isVisible()) {
         ImGui::Dummy(ImVec2(0,0));
