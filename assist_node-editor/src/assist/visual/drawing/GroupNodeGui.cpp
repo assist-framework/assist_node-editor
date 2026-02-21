@@ -11,6 +11,37 @@
 
 namespace assist::visual {
 
+class GroupExportedPin : public NodeActionGui {
+public:
+
+    GroupExportedPin(BaseSocket * s)
+    : m_socket(s)
+    , m_id(this)
+    {
+        m_exported_name = m_socket->getName();
+    }
+
+    typedef std::shared_ptr<NodeActionGui> SPtr;
+
+    void dragAction(NodeView * ) {}
+
+    void resizeAction(NodeView * /*fw*/) {}
+
+    void menuAction(NodeView * /*fw*/) {}
+
+    void doubleClickAction(NodeView * /*fw*/) {}
+
+    void drawTreeMenu(NodeView * ) {}
+
+    ed::NodeId getId() const { return m_id;}
+
+    std::string & getName() { return m_exported_name; }
+private:
+    std::string m_exported_name;
+    BaseSocket * m_socket;
+    ed::NodeId m_id;
+};
+
 GroupNodeGui::GroupNodeGui()
 : p_name(_init(std::string("group"),"name",""))
 , m_group_id((size_t) this)
@@ -99,10 +130,10 @@ std::map<GroupNodeGui::MuxKind, std::vector<BaseSocket*>> GroupNodeGui::groupFre
 bool GroupNodeGui::nameExists(const std::string& name) const
 {
     for (auto& [_, n] : m_exported_inputs)
-        if (n == name) return true;
+        if (n->getName() == name) return true;
 
     for (auto& [_, n] : m_exported_outputs)
-        if (n == name) return true;
+        if (n->getName() == name) return true;
 
     for (auto& m : m_multiplexers)
         if (m.name == name) return true;
@@ -131,9 +162,9 @@ std::string GroupNodeGui::makeUniqueName(const std::string& base) const
 std::string GroupNodeGui::getExportedName(BaseSocket* s) const
 {
     if (m_exported_inputs.count(s))
-        return m_exported_inputs.at(s);
+        return m_exported_inputs.at(s)->getName();
     if (m_exported_outputs.count(s))
-        return m_exported_outputs.at(s);
+        return m_exported_outputs.at(s)->getName();
     return s->getName(); // pas externalisé
 }
 
@@ -199,7 +230,11 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
                         if (exported) m_exported_inputs.erase(s);
-                        else m_exported_inputs[s] = makeUniqueName(originalName);
+                        else {
+                            std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s));
+                            pin->getName() = makeUniqueName(originalName);
+                            m_exported_inputs[s] = pin;
+                        }
                     }
                 } else {
                     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
@@ -209,21 +244,21 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                 ImGui::PushItemWidth(maxNameWidth);
                 std::string edited_name;
                 if (m_exported_inputs.count(s)) {
-                    std::string user_input = m_exported_inputs[s];
+                    std::string user_input = m_exported_inputs[s]->getName();
                     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
                         if (! nameExists(user_input)) {
-                            m_exported_inputs[s] = user_input;
+                            m_exported_inputs[s]->getName() = user_input;
                         }
                     }
-                    edited_name = m_exported_inputs[s];
+                    edited_name = m_exported_inputs[s]->getName();
                 } else if (m_exported_outputs.count(s)) {
-                    std::string user_input = m_exported_outputs[s];
+                    std::string user_input = m_exported_outputs[s]->getName();
                     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
                         if (! nameExists(user_input)) {
-                            m_exported_outputs[s] = user_input;
+                            m_exported_outputs[s]->getName() = user_input;
                         }
                     }
-                    edited_name = m_exported_outputs[s];
+                    edited_name = m_exported_outputs[s]->getName();
                 } else {
                     // ImGui::PushTextWrapPos(maxNameWidth);
                     // ImGui::TextUnformatted(originalName);
@@ -245,7 +280,11 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
                         if (exported) m_exported_outputs.erase(s);
-                        else m_exported_outputs[s] = makeUniqueName(originalName);
+                        else {
+                            std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s));
+                            pin->getName() = makeUniqueName(originalName);
+                            m_exported_outputs[s] = pin;
+                        }
                     }
                     ImGui::PopID();
                 } else {
@@ -553,6 +592,50 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
     ImGui::Dummy(ImVec2(0,0));
 }
 
+void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
+    if (!isExpanded()) return;
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+    float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
+    float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header
+    float x1 = node_param.position[0] + node_param.size[0] - size_padding_x(); // bord droit
+
+    float spacing_y = 25.0f; // espace vertical entre les nœuds
+    float y = y0;
+
+    // --- Inputs exportés (à gauche) ---
+    for (auto& [socket, exported] : m_exported_inputs) {
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0.8f,0.9f,1.0f,0.8f));
+
+        ed::BeginNode(exported->getId());
+        ed::SetNodePosition(exported->getId(), ImVec2(x0, y));
+
+        ImGui::SetCursorScreenPos(ImVec2(x0 + 10, y + 5));
+        ImGui::Text("%s", exported->getName().c_str());
+
+        ed::EndNode();
+        ed::PopStyleColor();
+
+        y += spacing_y;
+    }
+
+    // --- Outputs exportés (à droite) ---
+    y = y0;
+    for (auto& [socket, exported] : m_exported_outputs) {
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
+        ed::BeginNode(exported->getId()); // ID décalé pour éviter collision
+        ed::SetNodePosition(exported->getId(), ImVec2(x1 - 100, y));
+
+        ImGui::SetCursorScreenPos(ImVec2(x1 - 90, y + 5));
+        ImGui::Text("%s", exported->getName().c_str());
+
+        ed::EndNode();
+        ed::PopStyleColor();
+
+        y += spacing_y;
+    }
+}
+
 void GroupNodeGui::do_draw(NodeView * fw) {
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
@@ -590,6 +673,7 @@ void GroupNodeGui::do_draw(NodeView * fw) {
 
     if (isExpanded()) {
         show_nodes(fw);
+        drawExportedFakeNodes(fw);
     }
 }
 

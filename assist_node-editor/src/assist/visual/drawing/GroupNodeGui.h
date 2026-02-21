@@ -8,6 +8,8 @@
 
 namespace assist::visual {
 
+class GroupExportedPin;
+
 class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
 public:
 
@@ -127,12 +129,13 @@ private:
     };
 
     // Exported pins
-    std::unordered_map<BaseSocket*, std::string> m_exported_inputs;
-    std::unordered_map<BaseSocket*, std::string> m_exported_outputs;
+    std::unordered_map<BaseSocket*, std::shared_ptr<GroupExportedPin> > m_exported_inputs;
+    std::unordered_map<BaseSocket*, std::shared_ptr<GroupExportedPin> > m_exported_outputs;
 
     // Multiplexers
     std::vector<Multiplexer> m_multiplexers;
     size_t m_next_mux_id = 1;
+    std::set<BaseSocket*> m_selection_multiplexer;
 
     // Helpers
     Multiplexer* findMultiplexer(BaseSocket* s);
@@ -144,8 +147,8 @@ private:
     std::string makeUniqueName(const std::string& base) const;
     std::string getExportedName(BaseSocket* s) const;
     std::vector<BaseSocket*> getSocketsOfType(MuxKind kind);
+    void drawExportedFakeNodes(NodeView* fw);
 
-    std::set<BaseSocket*> m_selection_multiplexer;
 
 };
 
