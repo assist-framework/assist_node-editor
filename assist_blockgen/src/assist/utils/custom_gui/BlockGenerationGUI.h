@@ -205,6 +205,35 @@ private:
                         for (auto& b : clsInfo.bases) ImGui::BulletText("%s", b.c_str());
                         ImGui::TreePop();
                     }
+                    if (!clsInfo.constructors.empty() && ImGui::TreeNode("Constructors")) {
+                        int ctorIndex = 0;
+
+                        for (auto& ctor : clsInfo.constructors) {
+                            std::string ctorLabel = "Constructor " + std::to_string(ctorIndex++);
+
+                            if (ImGui::TreeNode(ctorLabel.c_str())) {
+                                // --- Base calls ---
+                                if (!ctor.base_calls.empty() && ImGui::TreeNode("Base Calls")) {
+                                    for (auto& base : ctor.base_calls)
+                                        ImGui::BulletText("%s", base.c_str());
+
+                                    ImGui::TreePop();
+                                }
+
+                                // --- Initializers ---
+                                if (!ctor.initializers.empty() && ImGui::TreeNode("Initializers")) {
+                                    for (auto& init : ctor.initializers)
+                                        ImGui::BulletText("%s", init.c_str());
+
+                                    ImGui::TreePop();
+                                }
+
+                                ImGui::TreePop();
+                            }
+                        }
+
+                        ImGui::TreePop();
+                    }
                     if (!clsInfo.members.empty() && ImGui::TreeNode("Members")) {
                         for (auto& [mName, mInfo] : clsInfo.members) {
                             if (ImGui::TreeNode(mName.c_str())) {
@@ -330,14 +359,11 @@ private:
                 if (memberEnd == std::string::npos)
                     continue;
 
-                // 🔹 1️⃣ Récupération du nom du membre (avant la parenthèse)
                 std::string memberName = CppParser::trim(init.substr(0, memberEnd));
 
-                // 🔹 2️⃣ Vérifier qu'il s'agit bien d'un _init
                 if (init.find("_init") == std::string::npos)
                     continue;
 
-                // 🔹 3️⃣ Extraire les arguments de _init(...)
                 auto start = init.find('(', memberEnd);
                 auto end   = init.rfind(')');
                 if (start == std::string::npos || end == std::string::npos || end <= start)
@@ -345,7 +371,6 @@ private:
 
                 std::string args = init.substr(start + 1, end - start - 1);
 
-                // 🔹 4️⃣ Extraire les strings entre guillemets
                 std::vector<std::string> extractedStrings;
                 size_t pos = 0;
 
