@@ -893,6 +893,7 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
         ImGui::Text("%s",s->getPinName());
     }
     ImGui::SetCursorPosY(p.y);
+
     for (auto s : external_socket_out) {
         double name_size = ImGui::CalcTextSize(s->getPinName()).x;
         ImGui::SetCursorPosX(p.x + sz_in + sz_out - 40 - name_size);
@@ -901,6 +902,7 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
         s->draw(fw);
     }
 
+    ImGui::Dummy(ImVec2(0,0));
 }
 
 void GroupNodeGui::draw(NodeView * fw) {

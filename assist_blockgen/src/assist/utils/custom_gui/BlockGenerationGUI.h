@@ -390,7 +390,6 @@ private:
                 if (extractedStrings.empty())
                     continue;
 
-                // 🔹 5️⃣ Déterminer le candidateName
                 std::string candidateName;
 
                 if (extractedStrings.size() == 1)
@@ -408,7 +407,6 @@ private:
                     candidateName = extractedStrings[1];
                 }
 
-                // 🔹 6️⃣ Comparaison avec le pin
                 if (candidateName == pinName)
                 {
                     return memberName;  // ex: d_targetPos
@@ -503,14 +501,18 @@ private:
 
 
                 if (dynamic_cast<core::TaskInput_BaseConnectable*>(socket->getConnectable())) {
-                    binding.generatedName = nodeVarName + "->get_signal_policy()";
+                    binding.memberName = nodeVarName + "->signal<>()";
                     binding.generated = false;
                 } else {
                     std::string cppMember = findCppMemberForSocket(socket, classInfo);
                     if (cppMember.empty()) {
-                        if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) binding.memberName = nodeVarName;
-                        else binding.memberName = nodeVarName + "_" + base;
-                        binding.generated = true;
+                        if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) {
+                            binding.memberName = nodeVarName;
+                            binding.generated = false;
+                        } else {
+                            binding.memberName = nodeVarName + "_" + base;
+                            binding.generated = true;
+                        }
                     } else {
                         binding.memberName = "&" + nodeVarName + "." + cppMember;
                         binding.generated= false;
