@@ -25,7 +25,215 @@ public:
             , m_socket(s)
             , m_owner(pin) {}
 
-            void drawIcon() const override { m_socket->drawIcon(); }
+            enum class FlowDirection
+            {
+                LeftToRight,
+                RightToLeft
+            };
+
+            static void DrawMuxLinkIcon(ImDrawList* drawList,
+                                        const ImRect& rect,
+                                        ImU32 color,
+                                        FlowDirection direction,
+                                        int pinCount)
+            {
+                pinCount = ImClamp(pinCount, 2, 3);
+
+                const float w = rect.GetWidth();
+                const float scale = w / 24.0f;
+                const float thickness = 2.0f * scale;
+
+                ImRect canvas(
+                    rect.Min.x + 3.0f * scale,
+                    rect.Min.y + 3.0f * scale,
+                    rect.Max.x - 3.0f * scale,
+                    rect.Max.y - 3.0f * scale);
+
+                const bool leftToRight = (direction == FlowDirection::LeftToRight);
+
+                const float left  = canvas.Min.x;
+                const float right = canvas.Max.x;
+                const float centerY = canvas.GetCenter().y;
+
+                // jonction proche du côté input
+                const float junctionX =
+                    leftToRight
+                        ? canvas.Min.x + canvas.GetWidth() * 0.40f
+                        : canvas.Min.x + canvas.GetWidth() * 0.60f;
+
+                float spacing = canvas.GetHeight() / (pinCount + 1);
+
+                float y[3];
+                for (int i = 0; i < pinCount; ++i)
+                    y[i] = canvas.Min.y + spacing * (i + 1);
+
+                ImVec2 junction(junctionX, centerY);
+
+                // === CÔTÉ INPUT ===
+                float inputX  = leftToRight ? left : right;
+                float outputX = leftToRight ? right : left;
+
+                // branches vers jonction
+                for (int i = 0; i < pinCount; ++i)
+                {
+                    drawList->AddLine(
+                        ImVec2(inputX, y[i]),
+                        junction,
+                        color,
+                        thickness);
+                }
+
+                // ligne principale vers sortie
+                float lineEndX = leftToRight
+                    ? outputX - 4.0f * scale
+                    : outputX + 4.0f * scale;
+
+                drawList->AddLine(
+                    junction,
+                    ImVec2(lineEndX, centerY),
+                    color,
+                    thickness);
+
+                // === mini roue côté sortie ===
+                float r = 3.0f * scale;
+
+                ImVec2 wheelCenter = leftToRight
+                    ? ImVec2(outputX - r - 1.0f * scale, centerY+1)
+                    : ImVec2(outputX + r + 1.0f * scale, centerY+0.5);
+
+                drawList->AddCircleFilled(wheelCenter, r, color, 16);
+            }
+
+            static void DrawMuxSignalIcon(ImDrawList* drawList,
+                                          const ImRect& rect,
+                                          ImU32 color,
+                                          FlowDirection direction,
+                                          int pinCount)
+            {
+                pinCount = ImClamp(pinCount, 2, 3);
+
+                const float w = rect.GetWidth();
+                const float scale = w / 24.0f;
+                const float thickness = 2.0f * scale;
+
+                ImRect canvas(
+                    rect.Min.x + 3.0f * scale,
+                    rect.Min.y + 3.0f * scale,
+                    rect.Max.x - 3.0f * scale,
+                    rect.Max.y - 3.0f * scale);
+
+                const bool leftToRight = (direction == FlowDirection::LeftToRight);
+
+                const float left  = canvas.Min.x;
+                const float right = canvas.Max.x;
+                const float centerY = canvas.GetCenter().y;
+
+                const float junctionX =
+                    leftToRight
+                        ? canvas.Min.x + canvas.GetWidth() * 0.40f
+                        : canvas.Min.x + canvas.GetWidth() * 0.60f;
+
+                float spacing = canvas.GetHeight() / (pinCount + 1);
+
+                float y[3];
+                for (int i = 0; i < pinCount; ++i)
+                    y[i] = canvas.Min.y + spacing * (i + 1);
+
+                ImVec2 junction(junctionX, centerY);
+
+                float inputX  = leftToRight ? left : right;
+                float outputX = leftToRight ? right : left;
+
+                // branches vers jonction
+                for (int i = 0; i < pinCount; ++i)
+                {
+                    drawList->AddLine(
+                        ImVec2(inputX, y[i]),
+                        junction,
+                        color,
+                        thickness);
+                }
+
+                // ligne principale
+                float lineEndX = leftToRight
+                    ? outputX - 5.0f * scale
+                    : outputX + 5.0f * scale;
+
+                drawList->AddLine(
+                    junction,
+                    ImVec2(lineEndX, centerY),
+                    color,
+                    thickness);
+
+                // === flèche côté sortie ===
+                float arrow = 6.0f * scale;
+
+                if (leftToRight)
+                {
+                    drawList->AddTriangleFilled(
+                        ImVec2(outputX, centerY),
+                        ImVec2(outputX - arrow, centerY - arrow * 0.6f + 0.5),
+                        ImVec2(outputX - arrow, centerY + arrow * 0.6f + 0.5),
+                        color);
+                }
+                else
+                {
+                    drawList->AddTriangleFilled(
+                        ImVec2(outputX, centerY),
+                        ImVec2(outputX + arrow, centerY - arrow * 0.6f + 0.5),
+                        ImVec2(outputX + arrow, centerY + arrow * 0.6f + 0.5),
+                        color);
+                }
+            }
+
+            void drawIcon() const override {
+                // m_socket->drawIcon();
+
+                ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+
+                if (ImGui::IsRectVisible(size))
+                {
+                    ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+                    ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+                    ImRect rect(cursorPos, cursorPos + size);
+
+                    int alpha = VALID_ALPHA;
+                    ImColor color = type_to_color(typeid(*this), alpha);
+
+                    // === ICI tu choisis ton icône ===
+
+                    DrawMuxSignalIcon(
+                        drawList,
+                        rect,
+                        color,
+                        FlowDirection::RightToLeft,       // ou RightToLeft
+                        3                                  // 2 ou 3 pins
+                    );
+                }
+
+                ImGui::Dummy(size);
+
+                // DrawFlowIcon(drawList, rect, color,
+                //              FlowIconMode::Split,
+                //              FlowDirection::LeftToRight,
+                //              3);
+
+                // DrawFlowIcon(drawList, rect, color,
+                //              FlowIconMode::Merge,
+                //              FlowDirection::LeftToRight,
+                //              3);
+
+                // DrawFlowIcon(drawList, rect, color,
+                //              FlowIconMode::Split,
+                //              FlowDirection::RightToLeft,
+                //              3);
+
+                // DrawFlowIcon(drawList, rect, color,
+                //              FlowIconMode::Merge,
+                //              FlowDirection::RightToLeft,
+                //              3);
+            }
 
             const std::type_info& getTypeInfo() const override { return m_socket->getTypeInfo(); }
 
