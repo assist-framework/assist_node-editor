@@ -112,7 +112,7 @@ public:
         sockets.push_back(&m_pin_out);
     }
 
-    const char * getName() override { return m_node->getName(); }
+    const char * getName() const override { return m_node->getName(); }
 
 private:
     core::BaseDataNode * m_node;
@@ -130,7 +130,7 @@ public:
         , m_pin_out(l, this)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_out.isVisible();
@@ -187,7 +187,7 @@ public:
         , m_pin_out(l, this)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_in.isVisible() || m_pin_out.isVisible();
@@ -265,7 +265,7 @@ public:
         , m_pin_in(l, this)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
@@ -322,7 +322,7 @@ public:
 
     virtual ~DataLinkOutPin () {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_out.isVisible();
@@ -379,7 +379,7 @@ public:
 
     virtual ~SignalOutPin () {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_out.isVisible();
@@ -435,7 +435,7 @@ public:
         , m_pin_in(l, this)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_in.isVisible();
@@ -489,7 +489,7 @@ public:
         , m_pin_in(l, this)
     {}
 
-    const char * getName() override { return m_owner->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
         return m_pin_in.isVisible();
@@ -537,7 +537,7 @@ public:
         : m_task(t)
     {}
 
-    const char * getName() override { return m_task->getName(); }
+    const char * getName() const override { return m_task->getName(); }
 
     bool isVisible() const override {
         return true;
@@ -666,7 +666,7 @@ public:
             m_socket = pin->getInSocket();
     }
 
-    const char * getName() override { return m_socket->getName(); }
+    const char * getName() const override { return m_socket->getName(); }
 
     bool isVisible() const override {
         return true;
@@ -705,7 +705,7 @@ public:
             m_socket = pin->getOutSocket();
     }
 
-    const char * getName() override { return m_socket->getName(); }
+    const char * getName() const override { return m_socket->getName(); }
 
     bool isVisible() const override {
         return true;
