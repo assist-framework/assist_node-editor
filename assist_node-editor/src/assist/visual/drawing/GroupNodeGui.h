@@ -8,6 +8,7 @@
 
 namespace assist::visual {
 
+class BaseExportedPin;
 class GroupExportedNode;
 
 class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
@@ -101,6 +102,10 @@ public:
 
     void clear_childs() { m_childs.clear(); }
 
+    // Helpers
+    std::string makeUniqueName(const std::string& base) const;
+    bool nameExists(const std::string& name) const;
+
 private:
     size_t m_group_id;
     ed::NodeId m_ID;
@@ -108,45 +113,14 @@ private:
 
     void draw_external_pins(NodeView * );
 
-    // ==========================================
-    // Multiplexer system
-    // ==========================================
-
-    enum class MuxKind
-    {
-       LINK_IN,
-       LINK_OUT,
-       SIGNAL_IN,
-       SIGNAL_OUT
-    };
-
-    struct Multiplexer
-    {
-       size_t id;
-       MuxKind kind;
-       std::string name;
-       std::set<BaseSocket*> sockets;
-    };
-
     // Exported pins
-    std::unordered_map<BaseSocket*, std::shared_ptr<GroupExportedNode> > m_exported_inputs;
-    std::unordered_map<BaseSocket*, std::shared_ptr<GroupExportedNode> > m_exported_outputs;
+    std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_inputs;
+    std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_outputs;
+    std::unordered_set<std::shared_ptr<BaseExportedPin>> m_multiplexors;
 
-    // Multiplexers
-    std::vector<Multiplexer> m_multiplexers;
-    size_t m_next_mux_id = 1;
-    std::set<BaseSocket*> m_selection_multiplexer;
+    std::vector<std::shared_ptr<GroupExportedNode>> m_node_ordered_input;
+    std::vector<std::shared_ptr<GroupExportedNode>> m_node_ordered_output;
 
-    // Helpers
-    Multiplexer* findMultiplexer(BaseSocket* s);
-    bool canBeMultiplex(BaseSocket* s);
-    MuxKind getMuxKind(BaseSocket* s);
-    std::vector<BaseSocket*> getFreeMultiplexableSockets();
-    std::map<GroupNodeGui::MuxKind, std::vector<BaseSocket*>> groupFreeSockets();
-    bool nameExists(const std::string& name) const;
-    std::string makeUniqueName(const std::string& base) const;
-    std::string getExportedName(BaseSocket* s) const;
-    std::vector<BaseSocket*> getSocketsOfType(MuxKind kind);
     void drawExportedFakeNodes(NodeView* fw);
 
 
