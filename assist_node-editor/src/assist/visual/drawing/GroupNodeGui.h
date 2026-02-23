@@ -8,10 +8,7 @@
 
 namespace assist::visual {
 
-class BaseExportedPin;
-class GroupExportedNode;
-
-class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
+class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui, public ExportedPinOwner {
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
@@ -103,8 +100,7 @@ public:
     void clear_childs() { m_childs.clear(); }
 
     // Helpers
-    std::string makeUniqueName(const std::string& base) const;
-    bool nameExists(const std::string& name) const;
+    bool nameExists(const std::string& name) const override;
 
 private:
     size_t m_group_id;

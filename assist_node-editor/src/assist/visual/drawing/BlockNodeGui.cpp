@@ -3,6 +3,7 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/BlockPositionFactory.h>
 #include <assist/visual/VisualFactory.h>
+#include <assist/visual/drawing/ExportedPins.h>
 
 namespace assist::visual {
 
@@ -181,8 +182,58 @@ void BlockNodeGui::do_draw(NodeView * fw) {
         ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
 
     show_nodes(fw);
+    drawExportedFakeNodes(fw);
 }
 
+
+void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
+    ContextParam & node_param = m_params[fw->getContextId()];
+    float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
+    float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header
+
+    float spacing_y = 25.0f; // espace vertical entre les nœuds
+
+    // --- Inputs exportés (à gauche) ---
+    float y = y0;
+    for (auto& in : m_node->getInputs()) {
+        auto real_pin = NodeEditor::toPinGui(in);
+        auto data = in->internalData().get_or_create<ExportedInputPinData>(real_pin,this);
+
+        for (auto n : data->m_nodes) {
+            n->draw(fw,x0,y);
+        }
+        y += spacing_y;
+    }
+
+    // --- Outputs exportés (à droite) ---
+    y = y0;
+    for (auto& out : m_node->getOutputs()) {
+        auto real_pin = NodeEditor::toPinGui(out);
+        auto data = out->internalData().get_or_create<ExportedOutputPinData>(real_pin,this);
+
+        for (auto n : data->m_nodes) {
+            n->draw(fw,x0+node_param.size[0]-55,y);
+        }
+        y += spacing_y;
+    }
+}
+
+// ------------------------------------------------------------
+// Check if a name already exists among exported pins + mux
+// ------------------------------------------------------------
+bool BlockNodeGui::nameExists(const std::string& name) const
+{
+    for (auto& n : m_node->getInputs())
+        if (n->getName() == name) return true;
+
+    for (auto& n : m_node->getOutputs())
+        if (n->getName() == name) return true;
+
+    // for (auto& m : m_multiplexors)
+    //     if (m->getName() == name) return true;
+
+    return false;
+}
 
 BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (! isInContext(cid)) return NULL;
