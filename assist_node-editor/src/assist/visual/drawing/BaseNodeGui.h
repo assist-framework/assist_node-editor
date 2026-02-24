@@ -229,31 +229,31 @@ protected:
 };
 
 
-class ExportedPinOwner {
-public:
+// class ExportedPinOwner {
+// public:
 
 
-    // ------------------------------------------------------------
-    // Generate unique name automatically
-    // ------------------------------------------------------------
-    inline std::string makeUniqueName(const std::string& base) const
-    {
-        if (!nameExists(base))
-            return base;
+//     // ------------------------------------------------------------
+//     // Generate unique name automatically
+//     // ------------------------------------------------------------
+//     inline std::string makeUniqueName(const std::string& base) const
+//     {
+//         if (!nameExists(base))
+//             return base;
 
-        int i = 1;
-        while (true)
-        {
-            std::string candidate = base + "_" + std::to_string(i);
-            if (!nameExists(candidate))
-                return candidate;
-            ++i;
-        }
-    }
+//         int i = 1;
+//         while (true)
+//         {
+//             std::string candidate = base + "_" + std::to_string(i);
+//             if (!nameExists(candidate))
+//                 return candidate;
+//             ++i;
+//         }
+//     }
 
-    virtual bool nameExists(const std::string & n) const = 0;
+//     virtual bool nameExists(const std::string & n) const = 0;
 
-};
+// };
 
 }
 

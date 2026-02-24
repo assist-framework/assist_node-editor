@@ -13,7 +13,7 @@
 
 namespace assist::visual {
 
-class BlockNodeGui : public GeneralNodeGui , public ExpandableNodeGui, public ExportedPinOwner {
+class BlockNodeGui : public GeneralNodeGui , public ExpandableNodeGui {
 public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
@@ -130,9 +130,6 @@ public:
     const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
 
     core::BaseNode* getNode() override { return m_node; }
-
-    // Helpers
-    bool nameExists(const std::string& name) const override;
 
 private:
     ed::NodeId m_ID;

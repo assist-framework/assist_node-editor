@@ -22,19 +22,33 @@ namespace assist::visual {
 class BaseExportedPin : public NodePinGui {
 public:
 
-    virtual void setName(const std::string & n) = 0;
+    // virtual void setName(const std::string & n) = 0;
 
     virtual void draw_expanded(NodeView * fw, float x,float y) = 0;
+
+    void gather_sockets(std::vector<BaseSocket*> & sockets) {}
+
+    void get_links(std::vector<LinkGui*> & links) {}
+
+    bool isVisible() const { return true; }
+
+    void setVisible(bool ) override {}
+
+    const char * getName() const override {
+        return getAccessor()->getName();
+    }
+
+    virtual core::BlockNode::BaseBlockAccessor * getAccessor() const = 0;
 
 };
 
 
 //SOCKETS
 
-class GroupExportedSocket : public BaseSocket {
+class ExportedSocket : public BaseSocket {
 public:
 
-    GroupExportedSocket(BaseSocket * s,BaseExportedPin * pin)
+    ExportedSocket(BaseSocket * s,BaseExportedPin * pin)
     : BaseSocket(pin)
     , m_socket(s)
     , m_pin(pin)
@@ -80,9 +94,9 @@ public:
 
         if (ImGui::BeginPopup("Pin Menu")) {
             std::string user_input = m_pin->getName();
-            if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-                m_pin->setName(user_input);
-            }
+            // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            //     m_pin->setName(user_input);
+            // }
             ImGui::TextDisabled("(name= %s)", getName());
             ImGui::TextDisabled("(origin= %s)", m_socket->getName());
 
@@ -174,9 +188,9 @@ private:
 
 };
 
-class BaseGroupMultiplexSocket : public BaseSocket {
+class BaseMultiplexSocket : public BaseSocket {
 public:
-    BaseGroupMultiplexSocket(BaseExportedPin * pin)
+    BaseMultiplexSocket(BaseExportedPin * pin)
     : BaseSocket(pin)
     , m_pin(pin) {}
 
@@ -630,11 +644,11 @@ protected:
 
 };
 
-class GroupMultiplexLinkInSocket : public BaseGroupMultiplexSocket {
+class MultiplexLinkInSocket : public BaseMultiplexSocket {
 public:
 
-    GroupMultiplexLinkInSocket(BaseExportedPin * pin)
-    : BaseGroupMultiplexSocket(pin)
+    MultiplexLinkInSocket(core::BlockNode::BaseMultiplexorLinkInputAccessor * , BaseExportedPin * pin)
+    : BaseMultiplexSocket(pin)
     {}
 
     SocketType type() const override { return INPUT; }
@@ -660,11 +674,11 @@ private:
 
 };
 
-class GroupMultiplexLinkOutSocket : public BaseGroupMultiplexSocket {
+class MultiplexLinkOutSocket : public BaseMultiplexSocket {
 public:
 
-    GroupMultiplexLinkOutSocket(BaseExportedPin * pin)
-    : BaseGroupMultiplexSocket(pin)
+    MultiplexLinkOutSocket(core::BlockNode::BaseMultiplexorLinkOutputAccessor * , BaseExportedPin * pin)
+    : BaseMultiplexSocket(pin)
     {}
 
     SocketType type() const override { return OUTPUT; }
@@ -689,11 +703,11 @@ private:
 
 };
 
-class GroupMultiplexSignalInSocket : public BaseGroupMultiplexSocket {
+class MultiplexSignalInSocket : public BaseMultiplexSocket {
 public:
 
-    GroupMultiplexSignalInSocket(BaseExportedPin * pin)
-    : BaseGroupMultiplexSocket(pin)
+    MultiplexSignalInSocket(core::BlockNode::BaseMultiplexorSignalInputAccessor * , BaseExportedPin * pin)
+    : BaseMultiplexSocket(pin)
     {}
 
     SocketType type() const override { return INPUT; }
@@ -719,11 +733,11 @@ private:
 
 };
 
-class GroupMultiplexSignalOutSocket : public BaseGroupMultiplexSocket {
+class MultiplexSignalOutSocket : public BaseMultiplexSocket {
 public:
 
-    GroupMultiplexSignalOutSocket(BaseExportedPin * pin)
-    : BaseGroupMultiplexSocket(pin)
+    MultiplexSignalOutSocket(core::BlockNode::BaseMultiplexorSignalOutputAccessor * , BaseExportedPin * pin)
+    : BaseMultiplexSocket(pin)
     {}
 
     SocketType type() const override { return OUTPUT; }
@@ -806,41 +820,90 @@ private:
 
 //PINS
 
-class GroupExportedPin : public BaseExportedPin {
+class ExportedPinInput : public BaseExportedPin {
 public:
 
-    GroupExportedPin(BaseSocket * s, ExportedPinOwner * group)
-    : m_socket(s,this)
-    , m_owner(group)
-    {
-        m_exported_name = group->makeUniqueName(s->getName());
-    }
+    ExportedPinInput(core::BlockNode::BlockInput * s)
+    : m_owner(s)
+    , m_socket(NULL) {
+        auto pin = NodeEditor::toPinGui(s->getInput());
+        std::vector<BaseSocket*> sockets;
+        pin->gather_sockets(sockets);
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {}
-
-    void get_links(std::vector<LinkGui*> & links) {}
-
-    bool isVisible() const { return true; }
-
-    void setVisible(bool ) override {}
-
-    const char * getName() const override { return m_exported_name.c_str(); }
-
-    void setName(const std::string & s) {
-        if (! m_owner->nameExists(s)) {
-            m_exported_name = s;
+        for (auto s : sockets) {
+            if (s->type()) {
+                m_socket = std::shared_ptr<ExportedSocket>(new ExportedSocket(s,this));
+            }
         }
-        m_exported_name = s;
     }
+
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    GroupExportedSocket m_socket;
-    ExportedPinOwner * m_owner;
-    std::string m_exported_name;
+    core::BlockNode::BlockInput * m_owner;
+    std::shared_ptr<ExportedSocket> m_socket;
+    GroupExportedNode m_node;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        if (m_socket) return m_socket->externalDraw(fw);
+        return 0.0;
+    }
+};
+
+class ExportedPinOutput : public BaseExportedPin {
+public:
+
+    ExportedPinOutput(core::BlockNode::BlockOutput * s)
+    : m_owner(s)
+    , m_socket(NULL) {
+        auto pin = NodeEditor::toPinGui(s->getOutput());
+        std::vector<BaseSocket*> sockets;
+        pin->gather_sockets(sockets);
+
+        for (auto s : sockets) {
+            if (! s->type()) {
+                m_socket = std::shared_ptr<ExportedSocket>(new ExportedSocket(s,this));
+            }
+        }
+    }
+
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+
+    void draw_expanded(NodeView * fw, float x,float y) override {
+        m_node.draw_expanded(fw,this,x,y);
+    }
+
+protected:
+    core::BlockNode::BlockOutput * m_owner;
+    std::shared_ptr<ExportedSocket> m_socket;
+    GroupExportedNode m_node;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        if (m_socket) return m_socket->externalDraw(fw);
+        return 0.0;
+    }
+};
+
+class TMultiplexPinLinkInput : public BaseExportedPin {
+public:
+
+    TMultiplexPinLinkInput(core::BlockNode::BaseMultiplexorLinkInputAccessor * in)
+    : m_owner(in)
+    , m_socket(in,this){}
+
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+
+    void draw_expanded(NodeView * fw, float x,float y) override {
+        m_node.draw_expanded(fw,this,x,y);
+    }
+
+protected:
+    MultiplexLinkInSocket m_socket;
+    core::BlockNode::BaseMultiplexorLinkInputAccessor * m_owner;
     GroupExportedNode m_node;
 
     float do_draw(NodeView * fw,unsigned ) {
@@ -848,42 +911,83 @@ protected:
     }
 };
 
-template<class T>
-class TGroupMultiplexPin : public BaseExportedPin {
+class TMultiplexPinSignalInput : public BaseExportedPin {
 public:
 
-    TGroupMultiplexPin(GroupNodeGui * group)
-    : m_group(group) {
-        m_socket = std::shared_ptr<BaseGroupMultiplexSocket>(new T(this));
-        m_exported_name = group->makeUniqueName("Multiplexor");
-    }
+    TMultiplexPinSignalInput(core::BlockNode::BaseMultiplexorSignalInputAccessor * in)
+    : m_owner(in)
+    , m_socket(in,this){}
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {}
-
-    void get_links(std::vector<LinkGui*> & links) {}
-
-    bool isVisible() const { return true; }
-
-    void setVisible(bool ) override {}
-
-    const char * getName() const override { return m_exported_name.c_str(); }
-
-    void setName(const std::string & s) { m_exported_name = s; }
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    std::shared_ptr<BaseGroupMultiplexSocket> m_socket;
-    std::string m_exported_name;
-    GroupNodeGui * m_group;
+    MultiplexSignalInSocket m_socket;
+    core::BlockNode::BaseMultiplexorSignalInputAccessor * m_owner;
     GroupExportedNode m_node;
 
     float do_draw(NodeView * fw,unsigned ) {
-        return m_socket->externalDraw(fw);
+        return m_socket.externalDraw(fw);
     }
 };
+
+// template<class T>
+class TMultiplexPinLinkOutput : public BaseExportedPin {
+public:
+
+    TMultiplexPinLinkOutput(core::BlockNode::BaseMultiplexorLinkOutputAccessor * out)
+    : m_owner(out) {
+        // m_socket = std::shared_ptr<BaseGroupMultiplexSocket>(new T(this));
+        // m_exported_name = group->makeUniqueName("Multiplexor");
+    }
+
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+
+    void draw_expanded(NodeView * fw, float x,float y) override {
+        m_node.draw_expanded(fw,this,x,y);
+    }
+
+protected:
+    // std::shared_ptr<BaseGroupMultiplexSocket> m_socket;
+    // std::string m_exported_name;
+    core::BlockNode::BaseMultiplexorLinkOutputAccessor * m_owner;
+    GroupExportedNode m_node;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        return 0.0;//m_socket->externalDraw(fw);
+    }
+};
+
+// template<class T>
+class TMultiplexPinSignalOutput : public BaseExportedPin {
+public:
+
+    TMultiplexPinSignalOutput(core::BlockNode::BaseMultiplexorSignalOutputAccessor * out)
+    : m_owner(out) {
+        // m_socket = std::shared_ptr<BaseGroupMultiplexSocket>(new T(this));
+        // m_exported_name = group->makeUniqueName("Multiplexor");
+    }
+
+    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+
+    void draw_expanded(NodeView * fw, float x,float y) override {
+        m_node.draw_expanded(fw,this,x,y);
+    }
+
+protected:
+    // std::shared_ptr<BaseGroupMultiplexSocket> m_socket;
+    // std::string m_exported_name;
+    core::BlockNode::BaseMultiplexorSignalOutputAccessor * m_owner;
+    GroupExportedNode m_node;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        return 0.0;//m_socket->externalDraw(fw);
+    }
+};
+
 
 }
 

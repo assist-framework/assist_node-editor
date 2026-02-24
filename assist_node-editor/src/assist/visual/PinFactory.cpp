@@ -35,26 +35,30 @@ static NodePinGui * add_pin(Model_t * model) {
 
 
 static NodePinGui * external_input_pin(core::BlockNode::BlockInput * in) {
-    //return NULL but no print error for entries
-    return NULL;
+    return new ExportedPinInput(in);
 }
 
 static NodePinGui * external_output_pin(core::BlockNode::BlockOutput * out) {
-    //return NULL but no print error for entries
-    return NULL;
+    return new ExportedPinOutput(out);
 }
 
 
-static NodePinGui * external_input_multiplexor(core::BlockNode::BaseMultiplexorInputAccessor * in) {
-    //return NULL but no print error for entries
-    return NULL;
+static NodePinGui * external_link_input_multiplexor(core::BlockNode::BaseMultiplexorLinkInputAccessor * in) {
+    return new TMultiplexPinLinkInput(in);
 }
 
-static NodePinGui * external_output_multiplexor(core::BlockNode::BaseMultiplexorOutputAccessor * out) {
-    //return NULL but no print error for entries
-    return NULL;
+static NodePinGui * external_signal_input_multiplexor(core::BlockNode::BaseMultiplexorSignalInputAccessor * in) {
+    return new TMultiplexPinSignalInput(in);
 }
 
+
+static NodePinGui * external_link_output_multiplexor(core::BlockNode::BaseMultiplexorLinkOutputAccessor * out) {
+    return new TMultiplexPinLinkOutput(out);
+}
+
+static NodePinGui * external_signal_output_multiplexor(core::BlockNode::BaseMultiplexorSignalOutputAccessor * out) {
+    return new TMultiplexPinSignalOutput(out);
+}
 
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
@@ -69,8 +73,10 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
     PinFactory::add<core::BlockNode::BlockInput>(&external_input_pin);
     PinFactory::add<core::BlockNode::BlockOutput>(&external_output_pin);
-    PinFactory::add<core::BlockNode::BaseMultiplexorInputAccessor>(&external_input_multiplexor);
-    PinFactory::add<core::BlockNode::BaseMultiplexorOutputAccessor>(&external_output_multiplexor);
+    PinFactory::add<core::BlockNode::BaseMultiplexorLinkInputAccessor>(&external_link_input_multiplexor);
+    PinFactory::add<core::BlockNode::BaseMultiplexorLinkOutputAccessor>(&external_link_output_multiplexor);
+    PinFactory::add<core::BlockNode::BaseMultiplexorSignalInputAccessor>(&external_signal_input_multiplexor);
+    PinFactory::add<core::BlockNode::BaseMultiplexorSignalOutputAccessor>(&external_signal_output_multiplexor);
 
     // PinFactory::add<core::TaskNode>(&add_task_node_pin);
 }

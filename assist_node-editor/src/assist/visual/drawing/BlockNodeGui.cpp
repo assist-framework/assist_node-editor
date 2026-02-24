@@ -210,23 +210,6 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
     }
 }
 
-// ------------------------------------------------------------
-// Check if a name already exists among exported pins + mux
-// ------------------------------------------------------------
-bool BlockNodeGui::nameExists(const std::string& name) const
-{
-    for (auto& n : m_node->getInputs())
-        if (n->getName() == name) return true;
-
-    for (auto& n : m_node->getOutputs())
-        if (n->getName() == name) return true;
-
-    // for (auto& m : m_multiplexors)
-    //     if (m->getName() == name) return true;
-
-    return false;
-}
-
 BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (! isInContext(cid)) return NULL;
     if (getId() == id) return NULL;
