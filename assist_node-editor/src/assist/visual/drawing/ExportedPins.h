@@ -26,9 +26,9 @@ public:
 
     virtual void draw_expanded(NodeView * fw, float x,float y) = 0;
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) {}
+    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) {}
 
-    void get_links(std::vector<LinkGui*> & links) {}
+    void get_links(std::vector<LinkGui*> & /*links*/) {}
 
     bool isVisible() const { return true; }
 
@@ -74,7 +74,7 @@ public:
 
     core::BaseConnectable * getConnectable() override { return m_socket->getConnectable(); }
 
-    float externalDraw(NodeView * fw) {
+    void externalDraw(NodeView * fw) {
         if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
         else ed::BeginPin(m_ID, ed::PinKind::Input);
         drawIcon();
@@ -84,8 +84,6 @@ public:
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(this,[this](){ print_insight(); });
         }
-
-        return 0.0;
     }
 
     void menuAction(NodeView * /*fw*/) {
@@ -478,7 +476,7 @@ public:
 
     core::BaseConnectable * getConnectable() override { return NULL; }
 
-    float externalDraw(NodeView * fw) {
+    void externalDraw(NodeView * fw) {
         if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
         else ed::BeginPin(m_ID, ed::PinKind::Input);
         drawIcon();
@@ -488,8 +486,6 @@ public:
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(this,[this](){ print_insight(); });
         }
-
-        return 0.0;
     }
 
 private:
@@ -799,7 +795,7 @@ public:
 
         ed::BeginNode(getId()); // ID décalé pour éviter collision
         ed::SetNodePosition(getId(), ImVec2(x, y));
-        pin->draw(fw,y);
+        pin->draw(fw,0);
         ed::EndNode();
         // ed::PopStyleColor();
 
@@ -831,7 +827,7 @@ public:
         pin->gather_sockets(sockets);
 
         for (auto s : sockets) {
-            if (s->type()) {
+            if (! s->type()) {
                 m_socket = std::shared_ptr<ExportedSocket>(new ExportedSocket(s,this));
             }
         }
@@ -849,7 +845,9 @@ protected:
     GroupExportedNode m_node;
 
     float do_draw(NodeView * fw,unsigned ) {
-        if (m_socket) return m_socket->externalDraw(fw);
+        if (m_socket) {
+            m_socket->externalDraw(fw);
+        }
         return 0.0;
     }
 };
@@ -865,7 +863,7 @@ public:
         pin->gather_sockets(sockets);
 
         for (auto s : sockets) {
-            if (! s->type()) {
+            if (s->type()) {
                 m_socket = std::shared_ptr<ExportedSocket>(new ExportedSocket(s,this));
             }
         }
@@ -882,8 +880,11 @@ protected:
     std::shared_ptr<ExportedSocket> m_socket;
     GroupExportedNode m_node;
 
-    float do_draw(NodeView * fw,unsigned ) {
-        if (m_socket) return m_socket->externalDraw(fw);
+    float do_draw(NodeView * fw,unsigned x) {
+        if (m_socket) {
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
+            m_socket->externalDraw(fw);
+        }
         return 0.0;
     }
 };
@@ -902,12 +903,13 @@ public:
     }
 
 protected:
-    MultiplexLinkInSocket m_socket;
     core::BlockNode::BaseMultiplexorLinkInputAccessor * m_owner;
+    MultiplexLinkInSocket m_socket;
     GroupExportedNode m_node;
 
     float do_draw(NodeView * fw,unsigned ) {
-        return m_socket.externalDraw(fw);
+        m_socket.externalDraw(fw);
+        return 0.0;
     }
 };
 
@@ -925,12 +927,13 @@ public:
     }
 
 protected:
-    MultiplexSignalInSocket m_socket;
     core::BlockNode::BaseMultiplexorSignalInputAccessor * m_owner;
+    MultiplexSignalInSocket m_socket;
     GroupExportedNode m_node;
 
     float do_draw(NodeView * fw,unsigned ) {
-        return m_socket.externalDraw(fw);
+        m_socket.externalDraw(fw);
+        return 0.0;
     }
 };
 
@@ -939,10 +942,8 @@ class TMultiplexPinLinkOutput : public BaseExportedPin {
 public:
 
     TMultiplexPinLinkOutput(core::BlockNode::BaseMultiplexorLinkOutputAccessor * out)
-    : m_owner(out) {
-        // m_socket = std::shared_ptr<BaseGroupMultiplexSocket>(new T(this));
-        // m_exported_name = group->makeUniqueName("Multiplexor");
-    }
+    : m_owner(out)
+    , m_socket(out,this){}
 
     core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
@@ -951,13 +952,14 @@ public:
     }
 
 protected:
-    // std::shared_ptr<BaseGroupMultiplexSocket> m_socket;
-    // std::string m_exported_name;
     core::BlockNode::BaseMultiplexorLinkOutputAccessor * m_owner;
+    MultiplexLinkOutSocket m_socket;
     GroupExportedNode m_node;
 
-    float do_draw(NodeView * fw,unsigned ) {
-        return 0.0;//m_socket->externalDraw(fw);
+    float do_draw(NodeView * fw,unsigned x) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
+        m_socket.externalDraw(fw);
+        return 0.0;
     }
 };
 
@@ -966,10 +968,8 @@ class TMultiplexPinSignalOutput : public BaseExportedPin {
 public:
 
     TMultiplexPinSignalOutput(core::BlockNode::BaseMultiplexorSignalOutputAccessor * out)
-    : m_owner(out) {
-        // m_socket = std::shared_ptr<BaseGroupMultiplexSocket>(new T(this));
-        // m_exported_name = group->makeUniqueName("Multiplexor");
-    }
+    : m_owner(out)
+    , m_socket(out,this){}
 
     core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
@@ -978,13 +978,14 @@ public:
     }
 
 protected:
-    // std::shared_ptr<BaseGroupMultiplexSocket> m_socket;
-    // std::string m_exported_name;
     core::BlockNode::BaseMultiplexorSignalOutputAccessor * m_owner;
+    MultiplexSignalOutSocket m_socket;
     GroupExportedNode m_node;
 
-    float do_draw(NodeView * fw,unsigned ) {
-        return 0.0;//m_socket->externalDraw(fw);
+    float do_draw(NodeView * fw,unsigned x) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
+        m_socket.externalDraw(fw);
+        return 0.0;
     }
 };
 

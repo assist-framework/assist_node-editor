@@ -138,10 +138,10 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
 }
 
 void BlockNodeGui::do_draw(NodeView * fw) {
-    if(!isExpanded()) {
-        GeneralNodeGui::do_draw(fw);
-        return;
-    }
+    // if(!isExpanded()) {
+    //     GeneralNodeGui::do_draw(fw);
+    //     return;
+    // }
 
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 0, 1.0, 0.9) : getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
@@ -154,14 +154,40 @@ void BlockNodeGui::do_draw(NodeView * fw) {
     ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
 
     ImVec2 posc = ImGui::GetCursorPos();
-
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
-    ImGui::SetCursorPos(posc);
+    // ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
+    // ImGui::SetCursorPos(posc);
 
     m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
-    fit_size_to_childs(fw);
+    if(!isExpanded()) {
+        node_param.size[0] = m_header_size[0];
+        node_param.size[1] = m_header_size[1];
+
+        ImGui::Spacing();
+        ImGui::GetWindowDrawList()->AddRectFilled(
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+
+        float y = ImGui::GetCursorPosY();
+        for (auto & in : m_node->getInputs()) {
+            auto pin = NodeEditor::toPinGui(in.get());
+            pin->draw(fw,0);
+        }
+
+        ImGui::SetCursorPosY(y);
+        for (auto & out : m_node->getOutputs()) {
+            auto pin = NodeEditor::toPinGui(out.get());
+            pin->draw(fw,m_header_size[0]-40);
+        }
+
+        ImGui::Dummy(ImVec2(0,0));
+    } else {
+        fit_size_to_childs(fw);
+        ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
+    }
+
     ed::EndNode();
 
     // ImGui::PopStyleVar();
@@ -175,14 +201,18 @@ void BlockNodeGui::do_draw(NodeView * fw) {
 
     // ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),node_param.size[1]-m_header_size[1]));
 
-    ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
-    ImVec2 p1 = p0 + ImVec2(node_param.size[0],node_param.size[1]);
-    ImGui::GetWindowDrawList()->AddRectFilled(
-        p0,p1,
-        ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
+    if(isExpanded()) {
 
-    show_nodes(fw);
-    drawExportedFakeNodes(fw);
+
+        ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
+        ImVec2 p1 = p0 + ImVec2(node_param.size[0],node_param.size[1]);
+        ImGui::GetWindowDrawList()->AddRectFilled(
+            p0,p1,
+            ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
+
+        show_nodes(fw);
+        drawExportedFakeNodes(fw);
+    }
 }
 
 
