@@ -205,7 +205,7 @@ public:
             ImRect rect(cursorPos, cursorPos + size);
 
             int alpha = VALID_ALPHA;
-            ImColor color = type_to_color(typeid(*this), alpha);
+            ImColor color = type_to_color(m_pin->getAccessor()->getOwnerTypeInfo(), alpha);
 
             // === ICI tu choisis ton icône ===
 
@@ -643,31 +643,35 @@ protected:
 class MultiplexLinkInSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexLinkInSocket(core::BlockNode::BaseMultiplexorLinkInputAccessor * , BaseExportedPin * pin)
+    MultiplexLinkInSocket(core::BlockNode::BaseMultiplexorLinkInputAccessor * acc, BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
+    , m_multiplex(acc)
     {}
 
     SocketType type() const override { return INPUT; }
 
     bool canConnect(BaseSocket * p) override {
-        return false;
+        return dynamic_cast<SocketData_Out*>(p);
     }
 
     void connect(BaseSocket * p) override {
-        // m_socket->connect(p);
+        auto d = dynamic_cast<SocketData_Out*>(p);
+        if (! d) return;
+        m_multiplex->connect(d->getOwner());
     }
 
     void disconnect(BaseSocket * p) override {
-        // m_socket->disconnect(p);
+        auto d = dynamic_cast<SocketData_Out*>(p);
+        if (! d) return;
+        m_multiplex->disconnect(d->getOwner());
     }
 
     void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
         DrawMuxLinkIcon(drawList,rect,color,INPUT);
     }
 
-
 private:
-
+    core::BlockNode::BaseMultiplexorLinkInputAccessor * m_multiplex;
 };
 
 class MultiplexLinkOutSocket : public BaseMultiplexSocket {
