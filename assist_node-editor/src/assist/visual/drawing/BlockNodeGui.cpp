@@ -196,7 +196,7 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
     // --- Inputs exportés (à gauche) ---
     float y = y0;
     for (auto& in : m_node->getInputs()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedInputPinData>(in.get());
+        auto real_pin = NodeEditor::toPinGui<BaseExportedPin>(in.get());
         if (real_pin) real_pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
@@ -204,7 +204,7 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
     // --- Outputs exportés (à droite) ---
     y = y0;
     for (auto& out : m_node->getOutputs()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedOutputPinData>(out.get());
+        auto real_pin = NodeEditor::toPinGui<BaseExportedPin>(out.get());
         if (real_pin) real_pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }
