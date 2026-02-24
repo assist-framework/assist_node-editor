@@ -64,11 +64,19 @@ public:
 
     void print_insight() override { m_socket->print_insight();}
 
-    bool canConnect(BaseSocket * p) override { return m_socket->canConnect(p); }
+    bool canConnect(BaseSocket * p) override {
+        return m_socket->canConnect(p) || p->canConnect(m_socket);
+    }
 
-    void connect(BaseSocket * p) override { m_socket->connect(p); }
+    void connect(BaseSocket * p) override {
+        m_socket->connect(p); // this socket is not know from other socket they should always reject connections
+        p->connect(m_socket); // here we try both sides
+    }
 
-    void disconnect(BaseSocket * p) override { m_socket->disconnect(p); }
+    void disconnect(BaseSocket * p) override {
+        m_socket->disconnect(p);
+        p->disconnect(m_socket);
+    }
 
     void update_links() override {}
 
