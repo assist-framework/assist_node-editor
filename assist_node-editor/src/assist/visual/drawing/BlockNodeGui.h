@@ -52,7 +52,7 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() override { return m_node->getName(); }
+    const char * getName() const override { return m_node->getName(); }
 
     void deleteNode() override;
 
@@ -129,7 +129,7 @@ public:
 
     const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
 
-    core::BaseNode* getNode() override { return m_node; }
+    core::BaseNode* getNode() const override { return m_node; }
 
 private:
     ed::NodeId m_ID;

@@ -29,11 +29,11 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() override;
+    const char * getName() const override;
 
     void deleteNode() override;
 
-    core::BaseNode * getNode() override { return m_node; }
+    core::BaseNode * getNode() const override { return m_node; }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 

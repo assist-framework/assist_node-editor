@@ -41,16 +41,31 @@ void GroupNodeGui::deleteNode() {
 // ------------------------------------------------------------
 bool GroupNodeGui::nameExists(const std::string& name) const
 {
-    for (auto& [_, n] : m_exported_inputs)
+    for (auto& n : m_exported_inputs)
         if (n->getName() == name) return true;
 
-    for (auto& [_, n] : m_exported_outputs)
+    for (auto& n : m_exported_outputs)
         if (n->getName() == name) return true;
-
-    for (auto& m : m_multiplexors)
-        if (m->getName() == name) return true;
 
     return false;
+}
+
+inline std::vector<std::shared_ptr<core::BlockNode::BlockInput>>::iterator findInputExported(BaseSocket * s,std::vector<std::shared_ptr<core::BlockNode::BlockInput>> & vec) {
+    for (auto it = vec.begin();it!=vec.end();it++) {
+        if (s->getConnectable() == (*it)->getInput()) {
+            return it;
+        }
+    }
+    return vec.end();
+}
+
+inline std::vector<std::shared_ptr<core::BlockNode::BlockOutput>>::iterator findOutputExported(BaseSocket * s,std::vector<std::shared_ptr<core::BlockNode::BlockOutput>> & vec) {
+    for (auto it = vec.begin();it!=vec.end();it++) {
+        if (s->getConnectable() == (*it)->getOutput()) {
+            return it;
+        }
+    }
+    return vec.end();
 }
 
 void GroupNodeGui::menuAction(NodeView* /*fw*/)
@@ -90,15 +105,17 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
 
                 if (pair.first) {
                     auto s = pair.first;
-                    bool exported = m_exported_inputs.count(s);
+                    auto it = findInputExported(s,m_exported_inputs);
+                    bool exported = it != m_exported_inputs.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) m_exported_inputs.erase(s);
+                        if (exported) m_exported_inputs.erase(it);
                         else {
-                            // std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
-                            // m_exported_inputs[s] = pin;
-                            // m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+                            core::BaseConnectable & c = *s->getConnectable();
+                            std::string name = makeUniqueName(c.getName());
+                            std::shared_ptr<core::BlockNode::BlockInput> wrapper(new core::BlockNode::BlockInput(c,this,name));
+                            m_exported_inputs.push_back(wrapper);
                         }
                     }
                 } else {
@@ -120,15 +137,17 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                 if (pair.second) {
                     auto s = pair.second;
                     ImGui::PushID(s);
-                    bool exported = m_exported_outputs.count(s);
+                    auto it = findOutputExported(s,m_exported_outputs);
+                    bool exported = it != m_exported_outputs.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) m_exported_outputs.erase(s);
+                        if (exported) m_exported_outputs.erase(it);
                         else {
-                            // std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
-                            // m_exported_outputs[s] = pin;
-                            // m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+                            core::BaseConnectable & c = *s->getConnectable();
+                            std::string name = makeUniqueName(c.getName());
+                            std::shared_ptr<core::BlockNode::BlockOutput> wrapper(new core::BlockNode::BlockOutput(c,this,name));
+                            m_exported_outputs.push_back(wrapper);
                         }
                     }
                     ImGui::PopID();
@@ -314,18 +333,20 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     // --- Inputs exportés (à gauche) ---
-    // float y = y0;
-    // for (auto& node : m_node_ordered_input) {
-    //     node->draw_expanded(fw,x0,y);
-    //     y += spacing_y;
-    // }
+    float y = y0;
+    for (auto& node : m_exported_inputs) {
+        auto pin = NodeEditor::toPinGui<ExportedPinInput>(node.get());
+        if (pin) pin->draw_expanded(fw,x0,y);
+        y += spacing_y;
+    }
 
-    // // --- Outputs exportés (à droite) ---
-    // y = y0;
-    // for (auto& node : m_node_ordered_output) {
-    //     node->draw_expanded(fw,x0+node_param.size[0]-55,y);
-    //     y += spacing_y;
-    // }
+    // --- Outputs exportés (à droite) ---
+    y = y0;
+    for (auto& node : m_exported_outputs) {
+        auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node.get());
+        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
+        y += spacing_y;
+    }
 }
 
 void GroupNodeGui::do_draw(NodeView * fw) {

@@ -15,7 +15,7 @@ void GeneralNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     TreeViewFactory::invoke(node);
 }
 
-const char * GeneralNodeGui::getName() {
+const char * GeneralNodeGui::getName() const {
     return m_node->getName();
 }
 

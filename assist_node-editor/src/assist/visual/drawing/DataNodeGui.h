@@ -38,13 +38,13 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    core::BaseNode * getNode() override { return m_data; }
+    core::BaseNode * getNode() const override { return m_data; }
 
 //    float drawHeader(float size) override;
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() override;
+    const char * getName() const override;
 
     void deleteNode() override;
 

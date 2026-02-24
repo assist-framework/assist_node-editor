@@ -18,7 +18,7 @@ public:
     : m_resize(this)
     , m_node(node) {}
 
-    virtual core::BaseNode * getNode() { return m_node; }
+    virtual core::BaseNode * getNode() const { return m_node; }
 
     float drawHeader(float size) override;
 
@@ -36,7 +36,7 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() override;
+    const char * getName() const override;
 
     void deleteNode() override;
 

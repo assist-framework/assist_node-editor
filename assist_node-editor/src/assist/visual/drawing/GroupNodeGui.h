@@ -8,7 +8,7 @@
 
 namespace assist::visual {
 
-class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui{
+class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui, public core::ExternalPinContainer {
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
@@ -38,7 +38,7 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() override { return p_name.getValue().c_str(); }
+    const char * getName() const override { return p_name.getValue().c_str(); }
 
     void deleteNode() override;
 
@@ -100,7 +100,7 @@ public:
     void clear_childs() { m_childs.clear(); }
 
     // Helpers
-    bool nameExists(const std::string& name) const;
+    bool nameExists(const std::string& name) const override;
 
 private:
     size_t m_group_id;
@@ -109,16 +109,16 @@ private:
 
     void draw_external_pins(NodeView * );
 
-    // Exported pins
-    std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_inputs;
-    std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_outputs;
-    std::unordered_set<std::shared_ptr<BaseExportedPin>> m_multiplexors;
+    // // Exported pins
+    // std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_inputs;
+    // std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_outputs;
+    // std::unordered_set<std::shared_ptr<BaseExportedPin>> m_multiplexors;
 
-    std::vector<std::shared_ptr<GroupExportedNode>> m_node_ordered_input;
-    std::vector<std::shared_ptr<GroupExportedNode>> m_node_ordered_output;
+
+    std::vector<std::shared_ptr<core::BlockNode::BlockInput>> m_exported_inputs;
+    std::vector<std::shared_ptr<core::BlockNode::BlockOutput>> m_exported_outputs;
 
     void drawExportedFakeNodes(NodeView* fw);
-
 
 };
 

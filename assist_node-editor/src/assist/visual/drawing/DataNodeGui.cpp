@@ -18,7 +18,7 @@ void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
     TreeViewFactory::invoke(data);
 }
 
-const char * DataNodeGui::getName() {
+const char * DataNodeGui::getName() const {
     core::BaseNode * delNode = getNode();
     auto n = delNode;
     if (!n) return "???";

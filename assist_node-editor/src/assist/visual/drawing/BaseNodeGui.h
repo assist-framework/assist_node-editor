@@ -78,7 +78,7 @@ public:
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 
-    virtual const char * getName() = 0;
+    virtual const char * getName() const = 0;
 
     virtual const std::type_info & getOwnerType() = 0;
 
