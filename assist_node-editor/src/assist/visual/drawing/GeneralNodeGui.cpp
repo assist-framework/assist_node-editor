@@ -170,7 +170,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     auto * link_container = dynamic_cast<core::BaseLinkContainer*>(m_node);
     auto * task_container = dynamic_cast<core::TaskContainer*>(m_node);
     auto * data_node = dynamic_cast<core::BaseDataNode*>(m_node);
-    auto * block_node = dynamic_cast<core::BlockNode*>(m_node);
+    // auto * block_node = dynamic_cast<core::BlockNode*>(m_node);
 
     ///INOUT
     if(link_container && fw->show_data_links()) {
@@ -204,20 +204,20 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
             sz_in = std::max(sz_in, data_link->draw(fw, size.x));
         }
     }
-    if(block_node) {
-        for(core::BlockNode::BlockInput * input : block_node->getInputs()) {
-            auto gui = NodeEditor::toPinGui<BlockInputPin>(input);
-            if(!gui) continue;
+    // if(block_node) {
+    //     for(core::BlockNode::BaseBlockAccessor * input : block_node->getInputs()) {
+    //         auto gui = NodeEditor::toPinGui<BlockInputPin>(input);
+    //         if(!gui) continue;
 
-            gui->draw(fw, size.x);
-            ImGui::SameLine(0);
+    //         gui->draw(fw, size.x);
+    //         ImGui::SameLine(0);
 
-            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(input->getName()).y)/2);
-            ImGui::Text("%s", input->getName());
+    //         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(input->getName()).y)/2);
+    //         ImGui::Text("%s", input->getName());
 
-            sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(input->getName()).x + 30);
-        }
-    }
+    //         sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(input->getName()).x + 30);
+    //     }
+    // }
 
     double pos_y_in = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(pos_y);
@@ -244,25 +244,25 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
             sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
     }
-    if(block_node) {
-        for(core::BlockNode::BlockOutput * output : block_node->getOutputs()) {
-            auto gui = NodeEditor::toPinGui<BlockOutputPin>(output);
-            if(!gui) continue;
+    // if(block_node) {
+    //     for(core::BlockNode::BaseBlockAccessor * output : block_node->getOutputs()) {
+    //         auto gui = NodeEditor::toPinGui<BlockOutputPin>(output);
+    //         if(!gui) continue;
 
-            float px = ImGui::GetCursorPosX();
-            float py = ImGui::GetCursorPosY();
-            float width = PIN_ICON_SIZE + ImGui::CalcTextSize(output->getName()).x + 30;
+    //         float px = ImGui::GetCursorPosX();
+    //         float py = ImGui::GetCursorPosY();
+    //         float width = PIN_ICON_SIZE + ImGui::CalcTextSize(output->getName()).x + 30;
 
-            ImGui::SetCursorPosX(px + node_param.size[0] - width);
-            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(output->getName()).y)/2);
-            ImGui::Text("%s", output->getName());
-            ImGui::SameLine(0);
-            ImGui::SetCursorPosY(py);
-            gui->draw(fw, size.x);
+    //         ImGui::SetCursorPosX(px + node_param.size[0] - width);
+    //         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(output->getName()).y)/2);
+    //         ImGui::Text("%s", output->getName());
+    //         ImGui::SameLine(0);
+    //         ImGui::SetCursorPosY(py);
+    //         gui->draw(fw, size.x);
 
-            sz_out = std::max(sz_out, width);
-        }
-    }
+    //         sz_out = std::max(sz_out, width);
+    //     }
+    // }
 
     double pos_y_out = ImGui::GetCursorPosY();
 

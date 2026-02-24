@@ -105,14 +105,14 @@ public:
     std::vector<BaseNodeGui *> getChilds();
 
     void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        for(core::BlockNode::BlockInput* input : m_node->getInputs()) {
-            auto pin = NodeEditor::toPinGui<BlockInputPin>(input);
+        for(auto input : m_node->getInputs()) {
+            auto pin = NodeEditor::toPinGui<BlockInputPin>(input.get());
             if(pin)
                 sockets.push_back(pin->getInSocket());
         }
 
-        for(core::BlockNode::BlockOutput* output : m_node->getOutputs()) {
-            auto pin = NodeEditor::toPinGui<BlockOutputPin>(output);
+        for(auto output : m_node->getOutputs()) {
+            auto pin = NodeEditor::toPinGui<BlockOutputPin>(output.get());
             if(pin)
                 sockets.push_back(pin->getOutSocket());
         }

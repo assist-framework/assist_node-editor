@@ -6,6 +6,7 @@
 #include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/PinFactory.h>
+#include <assist/visual/drawing/ExportedPins.h>
 
 namespace assist::visual {
 
@@ -32,6 +33,29 @@ static NodePinGui * add_pin(Model_t * model) {
 //     return NULL;
 // }
 
+
+static NodePinGui * external_input_pin(core::BlockNode::BlockInput * in) {
+    //return NULL but no print error for entries
+    return NULL;
+}
+
+static NodePinGui * external_output_pin(core::BlockNode::BlockOutput * out) {
+    //return NULL but no print error for entries
+    return NULL;
+}
+
+
+static NodePinGui * external_input_multiplexor(core::BlockNode::BaseMultiplexorInputAccessor * in) {
+    //return NULL but no print error for entries
+    return NULL;
+}
+
+static NodePinGui * external_output_multiplexor(core::BlockNode::BaseMultiplexorOutputAccessor * out) {
+    //return NULL but no print error for entries
+    return NULL;
+}
+
+
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
     PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
@@ -43,9 +67,10 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseLocalTask>(&add_pin<core::BaseLocalTask, DataTaskPinGui,true>);
     PinFactory::add<core::TaskInput_BaseConnectable>(&add_pin<core::TaskInput_BaseConnectable, SignalInPin, true>);
     PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
-    PinFactory::add<core::BlockNode::BlockInput>(&add_pin<core::BlockNode::BlockInput, BlockInputPin,true>);
-    PinFactory::add<core::BlockNode::BlockOutput>(&add_pin<core::BlockNode::BlockOutput, BlockOutputPin,true>);
-
+    PinFactory::add<core::BlockNode::BlockInput>(&external_input_pin);
+    PinFactory::add<core::BlockNode::BlockOutput>(&external_output_pin);
+    PinFactory::add<core::BlockNode::BaseMultiplexorInputAccessor>(&external_input_multiplexor);
+    PinFactory::add<core::BlockNode::BaseMultiplexorOutputAccessor>(&external_output_multiplexor);
 
     // PinFactory::add<core::TaskNode>(&add_task_node_pin);
 }

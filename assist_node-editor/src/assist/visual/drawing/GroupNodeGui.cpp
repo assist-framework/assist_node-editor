@@ -96,9 +96,9 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                     if (ImGui::ArrowButton("##in", dir)) {
                         if (exported) m_exported_inputs.erase(s);
                         else {
-                            std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
-                            m_exported_inputs[s] = pin;
-                            m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+                            // std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
+                            // m_exported_inputs[s] = pin;
+                            // m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
                         }
                     }
                 } else {
@@ -126,9 +126,9 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
                     if (ImGui::ArrowButton("##out", dir)) {
                         if (exported) m_exported_outputs.erase(s);
                         else {
-                            std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
-                            m_exported_outputs[s] = pin;
-                            m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+                            // std::shared_ptr<GroupExportedPin> pin(new GroupExportedPin(s,this));
+                            // m_exported_outputs[s] = pin;
+                            // m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
                         }
                     }
                     ImGui::PopID();
@@ -145,26 +145,26 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Create Multiplexer")) {
-        if (ImGui::MenuItem("Multiplexor Link Input")) {
-            std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexLinkInSocket>(this));
-            m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
-        }
-        if (ImGui::MenuItem("Multiplexor Link Output")) {
-            std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexLinkOutSocket>(this));
-            m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
-        }
-        if (ImGui::MenuItem("Multiplexor Signal Input")) {
-            std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexSignalInSocket>(this));
-            m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
-        }
-        if (ImGui::MenuItem("Multiplexor Signal Output")) {
-            std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexSignalOutSocket>(this));
-            m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
-        }
+    // if (ImGui::BeginMenu("Create Multiplexer")) {
+    //     if (ImGui::MenuItem("Multiplexor Link Input")) {
+    //         std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexLinkInSocket>(this));
+    //         m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+    //     }
+    //     if (ImGui::MenuItem("Multiplexor Link Output")) {
+    //         std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexLinkOutSocket>(this));
+    //         m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+    //     }
+    //     if (ImGui::MenuItem("Multiplexor Signal Input")) {
+    //         std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexSignalInSocket>(this));
+    //         m_node_ordered_input.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+    //     }
+    //     if (ImGui::MenuItem("Multiplexor Signal Output")) {
+    //         std::shared_ptr<BaseExportedPin> pin(new TGroupMultiplexPin<GroupMultiplexSignalOutSocket>(this));
+    //         m_node_ordered_output.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(pin)));
+    //     }
 
-        ImGui::EndMenu();
-    }
+    //     ImGui::EndMenu();
+    // }
 
 
     ImGui::EndPopup();
@@ -314,18 +314,18 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     // --- Inputs exportés (à gauche) ---
-    float y = y0;
-    for (auto& node : m_node_ordered_input) {
-        node->draw(fw,x0,y);
-        y += spacing_y;
-    }
+    // float y = y0;
+    // for (auto& node : m_node_ordered_input) {
+    //     node->draw_expanded(fw,x0,y);
+    //     y += spacing_y;
+    // }
 
-    // --- Outputs exportés (à droite) ---
-    y = y0;
-    for (auto& node : m_node_ordered_output) {
-        node->draw(fw,x0+node_param.size[0]-55,y);
-        y += spacing_y;
-    }
+    // // --- Outputs exportés (à droite) ---
+    // y = y0;
+    // for (auto& node : m_node_ordered_output) {
+    //     node->draw_expanded(fw,x0+node_param.size[0]-55,y);
+    //     y += spacing_y;
+    // }
 }
 
 void GroupNodeGui::do_draw(NodeView * fw) {

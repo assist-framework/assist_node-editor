@@ -817,9 +817,8 @@ protected:
 class GroupExportedNode : public NodeActionGui {
 public:
 
-    GroupExportedNode(std::shared_ptr<BaseExportedPin> pin)
-    : m_pin(pin)
-    , m_id(this)
+    GroupExportedNode()
+    : m_id(this)
     {}
 
     typedef std::shared_ptr<NodeActionGui> SPtr;
@@ -836,11 +835,7 @@ public:
 
     ed::NodeId getId() const { return m_id;}
 
-    const char * getName() const { return m_pin->getName(); }
-
-    void setName(const std::string & n) { m_pin->setName(n); }
-
-    void draw(NodeView * fw, float x,float y) {
+    void draw_expanded(NodeView * fw, BaseExportedPin * pin, float x,float y) {
         // ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
@@ -852,7 +847,7 @@ public:
 
         ed::BeginNode(getId()); // ID décalé pour éviter collision
         ed::SetNodePosition(getId(), ImVec2(x, y));
-        m_pin->draw(fw,y);
+        pin->draw(fw,y);
         ed::EndNode();
         // ed::PopStyleColor();
 
@@ -865,48 +860,58 @@ public:
         ed::PopStyleVar();
     }
 
-private:
-    std::shared_ptr<BaseExportedPin> m_pin;
+private:    
     ed::NodeId m_id;
 };
 
 
 
-class ExportedInputPinData : public core::InternalData {
+class ExportedInputPinData : public NodePinGui {
 public:
 
     ExportedInputPinData(NodePinGui * pin,ExportedPinOwner * owner) {
-        std::vector<BaseSocket*> sockets;
-        pin->gather_sockets(sockets);
+        // std::vector<BaseSocket*> sockets;
+        // pin->gather_sockets(sockets);
 
-        for (auto s : sockets) {
-           if (! s->type()) {
-               std::shared_ptr<BaseExportedPin> exp_pin(new GroupExportedPin(s,owner));
-               m_nodes.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(exp_pin)));
-           }
-        }
+        // for (auto s : sockets) {
+        //    if (! s->type()) {
+        //        std::shared_ptr<BaseExportedPin> exp_pin(new GroupExportedPin(s,owner));
+        //        m_nodes.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(exp_pin)));
+        //    }
+        // }
     }
 
-    std::vector<std::shared_ptr<GroupExportedNode> > m_nodes;
+    void draw_expanded(NodeView * fw, float x,float y) {
+        m_node.draw_expanded(fw,m_pin.get(),x,y);
+    }
 
+private:
+    std::shared_ptr<BaseExportedPin> m_pin;
+    GroupExportedNode m_node;
 };
 
-class ExportedOutputPinData : public core::InternalData {
+class ExportedOutputPinData : public NodePinGui {
 public:
 
     ExportedOutputPinData(NodePinGui * pin,ExportedPinOwner * owner) {
-        std::vector<BaseSocket*> sockets;
-        pin->gather_sockets(sockets);
+        // std::vector<BaseSocket*> sockets;
+        // pin->gather_sockets(sockets);
 
-        for (auto s : sockets) {
-           if (s->type()) {
-               std::shared_ptr<BaseExportedPin> exp_pin(new GroupExportedPin(s,owner));
-               m_nodes.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(exp_pin)));
-           }
-        }
+        // for (auto s : sockets) {
+        //    if (s->type()) {
+        //        std::shared_ptr<BaseExportedPin> exp_pin(new GroupExportedPin(s,owner));
+        //        m_nodes.push_back(std::shared_ptr<GroupExportedNode>(new GroupExportedNode(exp_pin)));
+        //    }
+        // }
     }
 
-    std::vector<std::shared_ptr<GroupExportedNode> > m_nodes;
+    void draw_expanded(NodeView * fw, float x,float y) {
+        m_node.draw_expanded(fw,m_pin.get(),x,y);
+    }
+
+private:
+    std::shared_ptr<BaseExportedPin> m_pin;
+    GroupExportedNode m_node;
 
 };
 
