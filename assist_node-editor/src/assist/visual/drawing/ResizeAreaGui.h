@@ -6,7 +6,7 @@
 #include <assist/visual/node-editor.h>
 #include <assist/core/model/Base.h>
 #include <assist/visual/widget/WidgetData.h>
-#include <assist/core/Context.h>
+#include <assist/core/model/Context.h>
 //#include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 

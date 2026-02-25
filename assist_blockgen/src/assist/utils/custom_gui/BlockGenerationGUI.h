@@ -64,7 +64,7 @@ private:
     // =============================
     // DATA
     // =============================
-    visual::GroupNodeGui::SPtr m_selected_group;
+    core::GroupNode * m_selected_group;
     int m_selectedGroupIndex = 0;
 
     std::string m_blockName;
@@ -87,18 +87,13 @@ private:
     {
         using namespace assist::visual;
 
-        std::vector<visual::GroupNodeGui::SPtr> groups;
+        std::vector<core::GroupNode*> groups;
         std::vector<std::string> group_entries;
         group_entries.push_back("");
 
-        for (auto it = NodeEditor::getContext()->getGroups().cbegin();
-             it != NodeEditor::getContext()->getGroups().cend();
-             ++it)
-        {
-            auto gui = (*it);
-            if (!gui) continue;
-            groups.push_back(gui);
-            group_entries.push_back(gui->getName());
+        for (auto g : core::Context::getRootContext()->getGroups()) {
+            groups.push_back(g);
+            group_entries.push_back(g->getName());
         }
 
         ImGui::PushItemWidth(250);
@@ -463,7 +458,7 @@ private:
 
         std::vector<CppParser::ClassInfo*> parsed_classes;
         for (auto* node : m_cached_nodes) {
-            const std::type_info& typeInfo = node->getNode()->getTypeInfo();
+            const std::type_info& typeInfo = node->getTypeInfo();
             std::string class_name = assist::core::helper::NameDecoder::decodeClassName(typeInfo);
             std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(typeInfo);
 
@@ -485,13 +480,14 @@ private:
         std::map<visual::BaseSocket*, SocketBinding> bindings;
         std::set<std::string> used_names;
         for (size_t i = 0; i < m_cached_nodes.size(); ++i) {
-            auto* nodeGui = m_cached_nodes[i];
+            auto* node = m_cached_nodes[i];
             auto* classInfo = parsed_classes[i];
 
-            std::string nodeVarName = nodeGui->getName();
+            std::string nodeVarName = node->getName();
 
             std::vector<visual::BaseSocket*> nodeSockets;
-            nodeGui->gather_sockets(nodeSockets);
+            auto gui = NodeEditor::toGui(node);
+            if (gui) gui->gather_sockets(nodeSockets);
 
             for (auto* socket : nodeSockets) {
                 std::string base = socket->getName();
@@ -506,7 +502,7 @@ private:
                 } else {
                     std::string cppMember = findCppMemberForSocket(socket, classInfo);
                     if (cppMember.empty()) {
-                        if (dynamic_cast<core::BaseDataNode*>(nodeGui->getNode())) {
+                        if (dynamic_cast<core::BaseDataNode*>(node)) {
                             binding.memberName = nodeVarName;
                             binding.generated = false;
                         } else {
@@ -560,10 +556,10 @@ private:
 
         for (auto* child : m_cached_nodes) {
             std::string varName = child->getName();
-            const std::type_info& typeInfo = child->getNode()->getTypeInfo();
+            const std::type_info& typeInfo = child->getTypeInfo();
             std::string fullClassName = assist::core::helper::NameDecoder::decodeFullClassName(typeInfo);
 
-            if (dynamic_cast<core::BaseDataNode*>(child->getNode())) {
+            if (dynamic_cast<core::BaseDataNode*>(child)) {
                 ss << "    DataNode<" << fullClassName << "> & " << varName << ";\n";
             } else {
                 ss << "    " << fullClassName << " & " << varName << ";\n";
@@ -640,7 +636,7 @@ private:
 
 private:
 
-    std::vector<visual::GeneralNodeGui*> m_cached_nodes;
+    std::vector<core::BaseNode*> m_cached_nodes;
     std::vector<visual::BaseSocket*>     m_cached_sockets;
 
     template<typename T>
@@ -655,19 +651,16 @@ private:
     }
 
     bool need_recompute() {
-        std::vector<GeneralNodeGui*> general_nodes;
+        std::vector<core::BaseNode*> general_nodes;
         std::vector<visual::BaseSocket*> sockets;
 
-        for (auto* child : m_selected_group->getChilds()) {
-            if (!child) continue;
-            auto node = dynamic_cast<GeneralNodeGui*>(child);
-            if (!node) continue;
-
-            general_nodes.push_back(node);
+        for (auto child : m_selected_group->getNodes()) {
+            general_nodes.push_back(child.get());
         }
 
         for (unsigned i = 0; i < general_nodes.size(); i++) {
-            general_nodes[i]->gather_sockets(sockets);
+            auto gui = NodeEditor::toGui(general_nodes[i]);
+            if (gui) gui->gather_sockets(sockets);
         }
 
 //        bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&

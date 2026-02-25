@@ -660,7 +660,7 @@ private:
 
 class BlockInputPin : public virtual NodePinGui, public InputPin {
 public:
-    BlockInputPin(core::BlockNode::BlockInput* b) {
+    BlockInputPin(core::BlockInput* b) {
         auto pin = NodeEditor::toPinGui<InputPin>(b->getInput());
         if(pin)
             m_socket = pin->getInSocket();
@@ -699,7 +699,7 @@ private:
 
 class BlockOutputPin : public virtual NodePinGui, public OutputPin {
 public:
-    BlockOutputPin(core::BlockNode::BlockOutput* b) {
+    BlockOutputPin(core::BlockOutput* b) {
         auto pin = NodeEditor::toPinGui<OutputPin>(b->getOutput());
         if(pin)
             m_socket = pin->getOutSocket();

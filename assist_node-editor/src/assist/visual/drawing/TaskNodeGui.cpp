@@ -19,11 +19,7 @@ const char * NodeTaskGui::getName() const {
 }
 
 void NodeTaskGui::deleteNode() {
-    core::BaseNode * delNode = getNode();
-    auto n = delNode;
-    if (!n) return;
-
-    core::Context::getRootContext()->delNode(n);
+    m_node->setOwner(NULL);
 }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {
@@ -107,10 +103,13 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
+    auto n_wptr = m_node->getWptr();
+
     if (mw) {
-        mw->addPopupWidget([this]() {
-            if (!core::Context::getRootContext()->getNode(m_node)) return false;
-            else visual::TabViewFactory::invoke(m_node);
+        mw->addPopupWidget([n_wptr]() {
+            auto node = n_wptr.lock();
+            if (!node) return false;
+            visual::TabViewFactory::invoke(node.get());
             return true;
         },m_node->getName());
     }

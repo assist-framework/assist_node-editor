@@ -38,7 +38,7 @@ public:
         return getAccessor()->getName();
     }
 
-    virtual core::BlockNode::BaseBlockAccessor * getAccessor() const = 0;
+    virtual core::BaseBlockAccessor * getAccessor() const = 0;
 
 };
 
@@ -651,7 +651,7 @@ protected:
 class MultiplexLinkInSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexLinkInSocket(core::BlockNode::BaseMultiplexorLinkInputAccessor * acc, BaseExportedPin * pin)
+    MultiplexLinkInSocket(core::BaseMultiplexorLinkInputAccessor * acc, BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
     , m_multiplex(acc)
     {}
@@ -679,13 +679,13 @@ public:
     }
 
 private:
-    core::BlockNode::BaseMultiplexorLinkInputAccessor * m_multiplex;
+    core::BaseMultiplexorLinkInputAccessor * m_multiplex;
 };
 
 class MultiplexLinkOutSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexLinkOutSocket(core::BlockNode::BaseMultiplexorLinkOutputAccessor * , BaseExportedPin * pin)
+    MultiplexLinkOutSocket(core::BaseMultiplexorLinkOutputAccessor * , BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
     {}
 
@@ -714,7 +714,7 @@ private:
 class MultiplexSignalInSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexSignalInSocket(core::BlockNode::BaseMultiplexorSignalInputAccessor * , BaseExportedPin * pin)
+    MultiplexSignalInSocket(core::BaseMultiplexorSignalInputAccessor * , BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
     {}
 
@@ -744,7 +744,7 @@ private:
 class MultiplexSignalOutSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexSignalOutSocket(core::BlockNode::BaseMultiplexorSignalOutputAccessor * , BaseExportedPin * pin)
+    MultiplexSignalOutSocket(core::BaseMultiplexorSignalOutputAccessor * , BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
     {}
 
@@ -831,7 +831,7 @@ private:
 class ExportedPinInput : public BaseExportedPin {
 public:
 
-    ExportedPinInput(core::BlockNode::BlockInput * s)
+    ExportedPinInput(core::BlockInput * s)
     : m_owner(s)
     , m_socket(NULL) {
         auto pin = NodeEditor::toPinGui(s->getInput());
@@ -845,14 +845,14 @@ public:
         }
     }
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BlockInput * m_owner;
+    core::BlockInput * m_owner;
     std::shared_ptr<ExportedSocket> m_socket;
     GroupExportedNode m_node;
 
@@ -867,7 +867,7 @@ protected:
 class ExportedPinOutput : public BaseExportedPin {
 public:
 
-    ExportedPinOutput(core::BlockNode::BlockOutput * s)
+    ExportedPinOutput(core::BlockOutput * s)
     : m_owner(s)
     , m_socket(NULL) {
         auto pin = NodeEditor::toPinGui(s->getOutput());
@@ -881,14 +881,14 @@ public:
         }
     }
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BlockOutput * m_owner;
+    core::BlockOutput * m_owner;
     std::shared_ptr<ExportedSocket> m_socket;
     GroupExportedNode m_node;
 
@@ -904,18 +904,18 @@ protected:
 class TMultiplexPinLinkInput : public BaseExportedPin {
 public:
 
-    TMultiplexPinLinkInput(core::BlockNode::BaseMultiplexorLinkInputAccessor * in)
+    TMultiplexPinLinkInput(core::BaseMultiplexorLinkInputAccessor * in)
     : m_owner(in)
     , m_socket(in,this){}
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BaseMultiplexorLinkInputAccessor * m_owner;
+    core::BaseMultiplexorLinkInputAccessor * m_owner;
     MultiplexLinkInSocket m_socket;
     GroupExportedNode m_node;
 
@@ -928,18 +928,18 @@ protected:
 class TMultiplexPinSignalInput : public BaseExportedPin {
 public:
 
-    TMultiplexPinSignalInput(core::BlockNode::BaseMultiplexorSignalInputAccessor * in)
+    TMultiplexPinSignalInput(core::BaseMultiplexorSignalInputAccessor * in)
     : m_owner(in)
     , m_socket(in,this){}
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BaseMultiplexorSignalInputAccessor * m_owner;
+    core::BaseMultiplexorSignalInputAccessor * m_owner;
     MultiplexSignalInSocket m_socket;
     GroupExportedNode m_node;
 
@@ -953,18 +953,18 @@ protected:
 class TMultiplexPinLinkOutput : public BaseExportedPin {
 public:
 
-    TMultiplexPinLinkOutput(core::BlockNode::BaseMultiplexorLinkOutputAccessor * out)
+    TMultiplexPinLinkOutput(core::BaseMultiplexorLinkOutputAccessor * out)
     : m_owner(out)
     , m_socket(out,this){}
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BaseMultiplexorLinkOutputAccessor * m_owner;
+    core::BaseMultiplexorLinkOutputAccessor * m_owner;
     MultiplexLinkOutSocket m_socket;
     GroupExportedNode m_node;
 
@@ -979,18 +979,18 @@ protected:
 class TMultiplexPinSignalOutput : public BaseExportedPin {
 public:
 
-    TMultiplexPinSignalOutput(core::BlockNode::BaseMultiplexorSignalOutputAccessor * out)
+    TMultiplexPinSignalOutput(core::BaseMultiplexorSignalOutputAccessor * out)
     : m_owner(out)
     , m_socket(out,this){}
 
-    core::BlockNode::BaseBlockAccessor * getAccessor() const override { return m_owner; }
+    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) override {
         m_node.draw_expanded(fw,this,x,y);
     }
 
 protected:
-    core::BlockNode::BaseMultiplexorSignalOutputAccessor * m_owner;
+    core::BaseMultiplexorSignalOutputAccessor * m_owner;
     MultiplexSignalOutSocket m_socket;
     GroupExportedNode m_node;
 

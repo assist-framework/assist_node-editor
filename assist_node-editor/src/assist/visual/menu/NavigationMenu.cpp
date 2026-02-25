@@ -64,15 +64,15 @@ void NavigationMenu::draw(NodeView * view) {
 
     bool fit_to_new_selection = false;
 
-    for (auto it = NodeEditor::getContext()->getGroups().cbegin(); it != NodeEditor::getContext()->getGroups().cend(); ++it) {
-        if (! match_filter((*it).get(),filter)) continue;
-        if (! (*it)->isInContext(view->getContextId())) continue;
+    // for (auto it = NodeEditor::getContext()->getGroups().cbegin(); it != NodeEditor::getContext()->getGroups().cend(); ++it) {
+    //     if (! match_filter((*it).get(),filter)) continue;
+    //     if (! (*it)->isInContext(view->getContextId())) continue;
 
-        if (ImGui::Selectable((*it)->getName())) {
-            ed::SelectNode((*it)->getId());
-            ed::NavigateToSelection();
-        }
-    }
+    //     if (ImGui::Selectable((*it)->getName())) {
+    //         ed::SelectNode((*it)->getId());
+    //         ed::NavigateToSelection();
+    //     }
+    // }
 
     const auto & nodes = core::Context::getRootContext()->getNodes();
     for (auto it = nodes.cbegin(); it != nodes.cend(); ++it) {

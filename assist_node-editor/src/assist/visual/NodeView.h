@@ -9,6 +9,7 @@
 #include <assist/core/ObjectFactory.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
+
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/Utils.h>
@@ -18,6 +19,8 @@
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/Links.h>
+#include <assist/core/model/nodes/GroupNode.h>
+
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -426,13 +429,6 @@ public:
             ImGui::InputText("##edit", m_buffer, 256);
             auto filter = to_lower(m_buffer);
 
-            if (filter.empty()) {
-                if (ImGui::MenuItem("Group")) {
-                    auto group = NodeEditor::createGroup();
-                    group->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
-                }
-            }
-
             for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
                 const core::ObjectFactory * factory = it->second;
 
@@ -516,8 +512,6 @@ public:
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
-            auto* group = NodeEditor::getContext()->getGroup(gui);
-            if(group && ! group->isExpanded()) continue;
 
             gui->renderWidget(tabs_y,this);
         }
@@ -526,12 +520,6 @@ public:
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
-
-        //First clear nodes in groups (in case of delete)
-        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-            auto gui = (*it);
-            gui->clear_childs();
-        }
 
         // Gather connected links
         const auto & nodes = core::Context::getRootContext()->getNodes();
@@ -555,13 +543,6 @@ public:
             auto gui = NodeEditor::toGui((*it).get());
             if (! gui->isInContext(getContextId())) continue;
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
-        }
-
-        //Then draw groups
-        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-            auto gui = (*it);
-            if (! gui->isInContext(getContextId())) continue;            
-            gui->draw(this);
         }
 
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
@@ -709,51 +690,15 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
-        for (auto it=NodeEditor::getContext()->getGroups().cbegin();it!=NodeEditor::getContext()->getGroups().cend();it++) {
-            GroupNodeGui::SPtr group_gui = *it;
+        for (auto & g : core::Context::getRootContext()->getGroups()) {
+            auto group_gui = NodeEditor::toGui<GroupNodeGui>(g);
 
             m_grouping_group = group_gui->can_group(getContextId(), id, this);
             if (m_grouping_group) return; //already find in childs of the group
         }
     }
 
-    void do_group_or_ungroup() {
-        std::vector<ed::NodeId> selectedNodesId;
-        selectedNodesId.resize(ed::GetSelectedObjectCount());
-        int nodeCount = ed::GetSelectedNodes(selectedNodesId.data(), static_cast<int>(selectedNodesId.size()));
-        selectedNodesId.resize(nodeCount);
-
-        auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
-        if (action != NULL) {
-            if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
-                for (unsigned i=0;i<a->m_Objects.size();i++) {
-                    auto node = a->m_Objects[i]->AsNode();
-                    if (node) selectedNodesId.push_back(node->m_ID);
-                }
-            }
-        }
-
-        std::set<BaseNodeGui*> selectedNodes;
-        for (unsigned i=0;i<selectedNodesId.size();i++) {
-            NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
-            if (BaseNodeGui* nodegui = dynamic_cast<BaseNodeGui*>(act)) {
-                if (nodegui == m_grouping_group) continue;
-                selectedNodes.insert(nodegui);
-            }
-        }
-
-        if (m_grouping_group) {
-            m_grouping_group->setGroup(this,selectedNodes);
-        } else {
-            for (auto it = selectedNodes.cbegin();it!=selectedNodes.cend();it++) {
-                auto g = NodeEditor::getContext()->getGroup(*it);
-                if (g) g->ungroup(this,*it);
-            }
-        }
-
-        m_grouping_group=NULL;
-    }
-
+    void do_group_or_ungroup();
     bool & get_show_flow() { return m_show_flow; }
     bool & get_save_view() { return m_save_view; }
     bool & get_show_data_links() { return m_show_data_links; }

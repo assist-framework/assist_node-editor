@@ -17,7 +17,6 @@ class BlockNodeGui : public GeneralNodeGui , public ExpandableNodeGui {
 public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
-    typedef std::weak_ptr<BlockNodeGui> WPtr;
 
     // Params<bool> p_expanded;
 
@@ -32,7 +31,7 @@ public:
 
     virtual ~BlockNodeGui() { }
 
-    void do_draw(NodeView * fw) override;
+    void draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw) override;
 
@@ -95,11 +94,6 @@ public:
         for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
             (*it)->renderWidget(tabs_y,fw);
         }
-    }
-
-    void ungroup(NodeView * fw, BaseNodeGui * gui) {
-        gui->clearGroup();
-        fit_size_to_childs(fw);
     }
 
     std::vector<BaseNodeGui *> getChilds();

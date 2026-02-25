@@ -13,7 +13,7 @@ void BlockNodeGui::drawTreeMenu(NodeView * ) {
 }
 
 void BlockNodeGui::deleteNode() {
-    core::Context::getRootContext()->delNode(m_node);
+    m_node->setOwner(NULL);
 }
 
 
@@ -137,7 +137,7 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
     return fw->get_block_color();
 }
 
-void BlockNodeGui::do_draw(NodeView * fw) {
+void BlockNodeGui::draw(NodeView * fw) {
     // if(!isExpanded()) {
     //     GeneralNodeGui::do_draw(fw);
     //     return;
@@ -293,7 +293,13 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
         // if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
             ed::SetNodeZPosition(gui->getId(),z_group+1);
             
+            auto c = this->getColor(fw);
+            ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(c[0],c[1],c[2],255));
+            ed::PushStyleVar(ed::StyleVar_NodeBorderWidth,3);
             gui->draw(fw);
+            ed::PopStyleColor();
+            ed::PopStyleVar();
+
         // }
         // if(!has_registered_position)
             // y_offset += gui->getContextParams()[fw->getContextId()].size[1] + 20;

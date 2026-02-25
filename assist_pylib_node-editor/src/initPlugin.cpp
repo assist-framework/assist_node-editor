@@ -10,7 +10,7 @@ namespace assist::pylib::imgui {
 
 PyObject * get_gui(PyObject */*self*/, PyObject * args) {
 
-    core::BaseNode::SPtr node = NULL;
+    core::BaseNode * node = NULL;
 
     auto pargs_name = AssistPython::parseArguments<std::string>(args);
     if (pargs_name->isValid()) {
@@ -21,16 +21,14 @@ PyObject * get_gui(PyObject */*self*/, PyObject * args) {
         auto pargs_ptr = AssistPython::parseArguments<core::BaseNode>(args);
         if (!pargs_ptr->isValid()) return AssistPython::returnError(pargs_ptr->error());
 
-        core::BaseNode * node_ptr = pargs_ptr->get<0>();
-
-        node = core::Context::getRootContext()->getNode(node_ptr);
+        node = pargs_ptr->get<0>();
     }
 
     if (node == NULL) {
         return AssistPython::returnError("Cannot find the node provided as argument");
     }
 
-    auto gui = visual::NodeEditor::toGui((node).get());
+    auto gui = visual::NodeEditor::toGui(node);
 
     if (gui == NULL) {
         return AssistPython::returnError("Node gui is not yet created ! cannot return object");

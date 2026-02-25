@@ -4,15 +4,6 @@
 
 namespace assist::visual {
 
-void BaseNodeGui::draw(NodeView * fw) {
-    if (getGroup()) {
-        GroupNodeGui* group = NodeEditor::getContext()->getGroup(getGroup());
-        if (group) group->addChild(this); // draw later from group
-    } else {
-        do_draw(fw);
-    }
-}
-
 float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subname) {
     double name_size = ImGui::CalcTextSize(name).x;
     double subname_size = ImGui::CalcTextSize(subname).x;

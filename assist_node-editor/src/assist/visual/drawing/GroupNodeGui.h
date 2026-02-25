@@ -5,29 +5,30 @@
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
+#include <assist/core/model/links/BlockLink.h>
+#include <assist/core/model/nodes/GroupNode.h>
 
 namespace assist::visual {
 
-class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui, public core::ExternalPinContainer {
+class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
     friend class GroupMultiplexorCreator;
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
-    Params<std::string> p_name;
+    GroupNodeGui(core::GroupNode * node)
+    : m_ID(this)
+    , m_group(node)
+    {}
 
-    GroupNodeGui();
+    // virtual ~GroupNodeGui();
 
-    virtual ~GroupNodeGui();
-
-    void do_draw(NodeView * fw) override;
+    void draw(NodeView * fw) override;
 
     Vec4f getColor(NodeView * fw);
 
     float drawHeader(float size) override;
-
-    void get_links(std::vector<LinkGui*> & ) override {}
 
     void resizeAction(NodeView * /*fw*/) override {}
 
@@ -39,7 +40,7 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() const override { return p_name.getValue().c_str(); }
+    const char * getName() const override { return m_group->getName(); }
 
     void deleteNode() override;
 
@@ -71,54 +72,23 @@ public:
 
     GroupNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
 
-    size_t getGroupId() const { return m_group_id; }
-
     void fit_size_to_childs(NodeView *fw);
 
-    inline void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override {}
+    void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
-    void setGroup(NodeView * fw, const std::set<BaseNodeGui*> & selectedNodes);
+    void gather_sockets(std::vector<BaseSocket*> & ) const override;
 
-    bool hasChild(BaseNodeGui * gui) {
-        return gui->getGroup() == getGroupId();
-    }
-
-    void ungroup(NodeView * fw, BaseNodeGui * gui) {
-        gui->clearGroup();
-        fit_size_to_childs(fw);
-    }
-
-    const std::set<BaseNodeGui *> & getChilds() const;
-
-    void setId(size_t id) { m_group_id = id; }
-
-    void gather_sockets(std::vector<BaseSocket*> & ) const override {}
+    void get_links(std::vector<LinkGui*> & ) override;
 
     const std::type_info & getOwnerType() override { return typeid(*this); }
 
-    void addChild(BaseNodeGui * gui) { m_childs.insert(gui); }
-
-    void clear_childs() { m_childs.clear(); }
-
-    // Helpers
-    bool nameExists(const std::string& name) const override;
+    core::GroupNode * getGroup() { return m_group; }
 
 private:
-    size_t m_group_id;
     ed::NodeId m_ID;
-    std::set<BaseNodeGui*> m_childs;
+    core::GroupNode * m_group;
 
     void draw_external_pins(NodeView * );
-
-    // // Exported pins
-    // std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_inputs;
-    // std::unordered_map<BaseSocket*, std::shared_ptr<BaseExportedPin> > m_exported_outputs;
-    // std::unordered_set<std::shared_ptr<BaseExportedPin>> m_multiplexors;
-
-
-    std::vector<std::shared_ptr<core::BlockNode::BaseBlockAccessor>> m_exported_inputs;
-    std::vector<std::shared_ptr<core::BlockNode::BaseBlockAccessor>> m_exported_outputs;
-
     void drawExportedFakeNodes(NodeView* fw);
 
     std::unordered_set<BaseSocket*> m_mux_selected_sockets;

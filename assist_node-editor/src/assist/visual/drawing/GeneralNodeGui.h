@@ -24,7 +24,7 @@ public:
 
     void drawPins(NodeView * fw);
 
-    void do_draw(NodeView * fw) override;
+    void draw(NodeView * fw) override;
 
     void get_links(std::vector<LinkGui*> & links) override;
 

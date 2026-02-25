@@ -15,7 +15,6 @@ class LinkGui;
 class NodePinGui;
 class BaseSocket;
 class BaseExportedPin;
-class GroupExportedNode;
 
 // Tiny class allowing to open and close node
 class ExpandableNodeGui : public virtual core::ParamsContainer {
@@ -60,7 +59,6 @@ struct ContextParam {
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
-    friend class GroupNodeGui;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
@@ -203,17 +201,9 @@ public:
 
     std::map<std::string,ContextParam> & getContextParams() { return m_params; }
 
-    size_t getGroup() { return p_group.getValue() ; }
-
-    void setGroup(size_t g) { p_group.setValue(g); }
-
-    void clearGroup() { p_group.setValue(0); }
-
-    void draw(NodeView * fw);
+    virtual void draw(NodeView * fw) = 0;
 
 protected:
-    Params<size_t> p_group;
-
     ed::NodeId m_ID;
     std::map<std::string,ContextParam> m_params;
 
@@ -221,11 +211,7 @@ protected:
 
     BaseNodeGui()
     : p_tag(_init("tag",""))
-    , p_group(_init((size_t)0,"group",""))
     , m_ID(this) {}
-
-
-    virtual void do_draw(NodeView * fw) = 0;
 };
 
 

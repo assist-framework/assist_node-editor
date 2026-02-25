@@ -10,6 +10,7 @@
 #include <assist/visual/drawing/BlockNodeGui.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/nodes/BlockNode.h>
+#include <assist/core/model/nodes/GroupNode.h>
 
 #include <assist/visual/BlockPositionFactory.h>
 
@@ -32,8 +33,11 @@ namespace assist::visual {
     }
 
     static BaseNodeGui * create_block_node(core::BlockNode * node) {
-        auto block = new BlockNodeGui(node);
-        return block;
+        return new BlockNodeGui(node);
+    }
+
+    static BaseNodeGui * create_group_node(core::GroupNode * node) {
+        return new GroupNodeGui(node);
     }
 
     static void initPlugin(void) __attribute__((constructor));
@@ -43,5 +47,6 @@ namespace assist::visual {
         NodeGuiFactory::add<core::TaskNode>(&create_task_node);
         NodeGuiFactory::add<core::SimpleTaskNode>(&create_simple_task_node);
         NodeGuiFactory::add<core::BlockNode>(&create_block_node);
+        NodeGuiFactory::add<core::GroupNode>(&create_group_node);
     }
 }
