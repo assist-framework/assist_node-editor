@@ -9,6 +9,7 @@
 namespace assist::visual {
 
 class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui, public core::ExternalPinContainer {
+    friend class GroupMultiplexorCreator;
 public:
 
     typedef std::shared_ptr<GroupNodeGui> SPtr;
@@ -115,11 +116,14 @@ private:
     // std::unordered_set<std::shared_ptr<BaseExportedPin>> m_multiplexors;
 
 
-    std::vector<std::shared_ptr<core::BlockNode::BlockInput>> m_exported_inputs;
-    std::vector<std::shared_ptr<core::BlockNode::BlockOutput>> m_exported_outputs;
+    std::vector<std::shared_ptr<core::BlockNode::BaseBlockAccessor>> m_exported_inputs;
+    std::vector<std::shared_ptr<core::BlockNode::BaseBlockAccessor>> m_exported_outputs;
 
     void drawExportedFakeNodes(NodeView* fw);
 
+    std::unordered_set<BaseSocket*> m_mux_selected_sockets;
+    std::string m_mux_creation_name;
+    const std::type_info * m_mux_selected_type;
 };
 
 }
