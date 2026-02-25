@@ -80,35 +80,50 @@ struct GroupMultiplexorCreator {
     class GroupLinkInputMultiplexor : public core::BlockNode::BaseMultiplexorLinkInputAccessor {
     public:
 
+        using LinkVariant = std::variant<core::BaseDataLinkIn*, core::BaseDataSignal*>;
+
         GroupLinkInputMultiplexor(GroupNodeGui * owner,const char * name,const std::type_info & info)
         : BaseMultiplexorLinkInputAccessor(owner,name)
         , m_type(info) {}
 
         bool canConnect(core::BaseDataSignal * s) const override {
-            return false;
+            for (auto l : m_multiplex_link)
+                if (! l->canConnect(s)) return false;
+            for (auto l : m_multiplex_data)
+                if (! l->canConnect(s)) return false;
+            return true;
         }
 
         void connect(core::BaseDataSignal * s) const override {
-
+            for (auto l : m_multiplex_link) l->connect(s);
+            for (auto l : m_multiplex_data) l->connect(s);
         }
 
         void disconnect(core::BaseDataSignal * s) const override {
-
+            for (auto l : m_multiplex_link) l->disconnect(s);
+            for (auto l : m_multiplex_data) l->disconnect(s);
         }
 
         void add_socket(BaseSocket * s) {
+            if (auto socket = dynamic_cast<SocketLink_In*>(s)) {
+                m_multiplex_link.insert(socket->getOwner());
+            } else if (auto socket = dynamic_cast<SocketData_In*>(s)) {
+                m_multiplex_data.insert(socket->getOwner());
+            } else if (auto socket = dynamic_cast<SocketList*>(s)) {
 
+            }
         }
 
         const std::type_info& getOwnerTypeInfo() const override {  return m_type; }
 
         core::Iterable<BaseConnectable>::AnyIterable getConnectable() override {
-            return core::makeMultiIterable<BaseConnectable>(m_connectables);
+            return core::makeMultiIterable<BaseConnectable>(m_multiplex_link,m_multiplex_data);
         }
 
     private:
         const std::type_info & m_type;
-        std::unordered_set<core::BaseConnectable*> m_connectables;
+        std::unordered_set<core::BaseDataLinkIn*> m_multiplex_link;
+        std::unordered_set<core::BaseDataSignal*> m_multiplex_data;
     };
 
 
