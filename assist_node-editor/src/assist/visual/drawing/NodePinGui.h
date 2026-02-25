@@ -485,7 +485,7 @@ public:
     typedef std::shared_ptr<DataListInputPin> SPtr;
 
     SignalInPin(core::TaskInput_BaseConnectable * l)
-        : m_owner(l->getTask())
+        : m_owner(l)
         , m_pin_in(l, this)
     {}
 
@@ -527,7 +527,7 @@ public:
     }
 
 private:
-    core::BaseLocalTask* m_owner;
+    core::TaskInput_BaseConnectable * m_owner;
     SocketSignal_In m_pin_in;
 };
 

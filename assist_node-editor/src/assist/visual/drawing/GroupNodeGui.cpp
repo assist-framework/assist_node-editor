@@ -91,17 +91,21 @@ struct GroupMultiplexorCreator {
                 if (! l->canConnect(s)) return false;
             for (auto l : m_multiplex_data)
                 if (! l->canConnect(s)) return false;
+            for (auto l : m_multiplex_list)
+                if (! l->canConnect(s)) return false;
             return true;
         }
 
         void connect(core::BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->connect(s);
             for (auto l : m_multiplex_data) l->connect(s);
+            for (auto l : m_multiplex_list) l->connect(s);
         }
 
         void disconnect(core::BaseDataSignal * s) const override {
             for (auto l : m_multiplex_link) l->disconnect(s);
             for (auto l : m_multiplex_data) l->disconnect(s);
+            for (auto l : m_multiplex_list) l->disconnect(s);
         }
 
         void add_socket(BaseSocket * s) {
@@ -110,7 +114,7 @@ struct GroupMultiplexorCreator {
             } else if (auto socket = dynamic_cast<SocketData_In*>(s)) {
                 m_multiplex_data.insert(socket->getOwner());
             } else if (auto socket = dynamic_cast<SocketList*>(s)) {
-
+                m_multiplex_list.insert(socket->getOwner());
             }
         }
 
@@ -124,12 +128,23 @@ struct GroupMultiplexorCreator {
         const std::type_info & m_type;
         std::unordered_set<core::BaseDataLinkIn*> m_multiplex_link;
         std::unordered_set<core::BaseDataSignal*> m_multiplex_data;
+        std::unordered_set<core::BaseDataListInput*> m_multiplex_list;
     };
 
 
+
+
+
     template<class MULTIPLEX, class... SOCKET_TYPE>
-    static inline void draw_creation_socket(const char * name,GroupNodeGui * group) {
+    static inline void draw_creation_socket(const char * name,GroupNodeGui * group,unsigned menu_type) {
         if (ImGui::BeginMenu(name)) {
+            if (group->m_mux_menu_type != menu_type) {
+                group->m_mux_selected_sockets.clear();
+                group->m_mux_creation_name.clear();
+                group->m_mux_selected_type = NULL;
+            }
+            group->m_mux_menu_type = menu_type;
+
             // === Étape 1 : collecter tous les LinkInput ===
             // std::map<std::type_index, std::vector<BaseSocket*>> linkInputByType;
             std::map<BaseSocket*,std::string> display_name;
@@ -208,19 +223,19 @@ struct GroupMultiplexorCreator {
 
 
     static inline void draw_link_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<GroupLinkInputMultiplexor,SocketLink_In,SocketData_In,SocketList>("Link Input",group);
+        draw_creation_socket<GroupLinkInputMultiplexor,SocketLink_In,SocketData_In,SocketList>("Link Input",group,1);
     }
 
     static inline void draw_link_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<GroupLinkInputMultiplexor,SocketLink_Out>("Link Output",group);
+        draw_creation_socket<GroupLinkInputMultiplexor,SocketLink_Out>("Link Output",group,2);
     }
 
     static inline void draw_signal_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<GroupLinkInputMultiplexor,SocketSignal_In>("Signal Input",group);
+        draw_creation_socket<GroupLinkInputMultiplexor,SocketSignal_In>("Signal Input",group,3);
     }
 
     static inline void draw_signal_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<GroupLinkInputMultiplexor,SocketSignal_Out>("Signal Output",group);
+        draw_creation_socket<GroupLinkInputMultiplexor,SocketSignal_Out>("Signal Output",group,4);
     }
 };
 
@@ -328,7 +343,7 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
         GroupMultiplexorCreator::draw_signal_in_menu(this);
         GroupMultiplexorCreator::draw_signal_out_menu(this);
         ImGui::EndMenu();
-    }
+    } else m_mux_menu_type = 0;
 
 
     ImGui::EndPopup();
