@@ -94,7 +94,7 @@ private:
     std::unordered_set<BaseSocket*> m_mux_selected_sockets;
     std::string m_mux_creation_name;
     const std::type_info * m_mux_selected_type;
-    unsigned m_mux_menu_type;
+    const std::type_info * m_mux_menu_type;
 };
 
 }

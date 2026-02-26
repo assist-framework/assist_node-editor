@@ -51,7 +51,6 @@ static NodePinGui * external_signal_input_multiplexor(core::BaseMultiplexorSigna
     return new TMultiplexPinSignalInput(in);
 }
 
-
 static NodePinGui * external_link_output_multiplexor(core::BaseMultiplexorLinkOutputAccessor * out) {
     return new TMultiplexPinLinkOutput(out);
 }
