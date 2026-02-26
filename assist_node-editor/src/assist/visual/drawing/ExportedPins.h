@@ -697,25 +697,29 @@ private:
 class MultiplexLinkOutSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexLinkOutSocket(core::BaseMultiplexorLinkOutputAccessor * , BaseExportedPin * pin)
+    MultiplexLinkOutSocket(core::BaseMultiplexorLinkOutputAccessor * m, BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
-    {}
+    , m_multiplex(m) {}
 
     SocketType type() const override { return OUTPUT; }
 
     bool canConnect(BaseSocket * p) override {
-        // auto d = dynamic_cast<SocketData_Out*>(p);
-        // if (! d) return false;
-        // return m_multiplex->canConnect(d->getOwner());
+        if (auto d = dynamic_cast<SocketData_In*>(p)) {
+            return m_multiplex->canConnect(d->getOwner());
+        }
         return false;
     }
 
     void connect(BaseSocket * p) override {
-        // m_socket->connect(p);
+        if (auto d = dynamic_cast<SocketData_In*>(p)) {
+            m_multiplex->connect(d->getOwner());
+        }
     }
 
     void disconnect(BaseSocket * p) override {
-        // m_socket->disconnect(p);
+        if (auto d = dynamic_cast<SocketData_In*>(p)) {
+            m_multiplex->disconnect(d->getOwner());
+        }
     }
 
     void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
@@ -729,22 +733,41 @@ private:
 class MultiplexSignalInSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexSignalInSocket(core::BaseMultiplexorSignalInputAccessor * , BaseExportedPin * pin)
+    MultiplexSignalInSocket(core::BaseMultiplexorSignalInputAccessor * m, BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
-    {}
+    , m_multiplex(m) {}
 
     SocketType type() const override { return INPUT; }
 
     bool canConnect(BaseSocket * p) override {
+        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
+            return m_multiplex->canConnect(d->getOwner()->getSignal());
+        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
+            return m_multiplex->canConnect(&d->getOwner()->signal_modification) ||
+                   m_multiplex->canConnect(&d->getOwner()->signal_validation) ||
+                   m_multiplex->canConnect(&d->getOwner()->signal_invalidation);
+        }
         return false;
     }
 
     void connect(BaseSocket * p) override {
-        // m_socket->connect(p);
+        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
+            m_multiplex->connect(d->getOwner()->getSignal());
+        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
+            m_multiplex->connect(&d->getOwner()->signal_modification);
+            m_multiplex->connect(&d->getOwner()->signal_validation);
+            m_multiplex->connect(&d->getOwner()->signal_invalidation);
+        }
     }
 
     void disconnect(BaseSocket * p) override {
-        // m_socket->disconnect(p);
+        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
+            m_multiplex->disconnect(d->getOwner()->getSignal());
+        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
+            m_multiplex->disconnect(&d->getOwner()->signal_modification);
+            m_multiplex->disconnect(&d->getOwner()->signal_validation);
+            m_multiplex->disconnect(&d->getOwner()->signal_invalidation);
+        }
     }
 
     void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
@@ -752,29 +775,35 @@ public:
     }
 
 private:
-
-
+    core::BaseMultiplexorSignalInputAccessor * m_multiplex;
 };
 
 class MultiplexSignalOutSocket : public BaseMultiplexSocket {
 public:
 
-    MultiplexSignalOutSocket(core::BaseMultiplexorSignalOutputAccessor * , BaseExportedPin * pin)
+    MultiplexSignalOutSocket(core::BaseMultiplexorSignalOutputAccessor * m, BaseExportedPin * pin)
     : BaseMultiplexSocket(pin)
-    {}
+    , m_multiplex(m) {}
 
     SocketType type() const override { return OUTPUT; }
 
     bool canConnect(BaseSocket * p) override {
+        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
+            return m_multiplex->canConnect(d->getOwner());
+        }
         return false;
     }
 
     void connect(BaseSocket * p) override {
-        // m_socket->connect(p);
+        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
+            m_multiplex->connect(d->getOwner());
+        }
     }
 
     void disconnect(BaseSocket * p) override {
-        // m_socket->disconnect(p);
+        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
+            m_multiplex->disconnect(d->getOwner());
+        }
     }
 
     void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
@@ -782,8 +811,7 @@ public:
     }
 
 private:
-
-
+    core::BaseMultiplexorSignalOutputAccessor * m_multiplex;
 };
 
 
