@@ -11,12 +11,6 @@ namespace assist::xml {
 namespace XML_BaseNodeGui {
 
     bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
-        std::cout << "SAVE " << gui->getClassName() << std::endl;
-
-    ////        core::InternalDataContainer::InternalDataWithParams::saveToXml(currXmlElem);
-
-    ////        auto baseNodeGui = TreeElement::create(getInternalDataName());
-
         XML_ParamsContainer::save(gui,baseNodeGui);
 
         const auto & default_params = gui->getContextParams()[""];

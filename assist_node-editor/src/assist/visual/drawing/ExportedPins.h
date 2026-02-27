@@ -65,7 +65,7 @@ public:
     void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
         for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-            ImGui::Text(" - %s::%s",c->getOwnerPath().c_str(),c->getName());
+            ImGui::Text(" - %s",c->getOwnerPath().c_str());
         }
     }
 
@@ -331,7 +331,7 @@ public:
     void print_insight() override {
         ImGui::Text("%s (%s)",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
         for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-            ImGui::Text(" - %s.%s",c->getOwnerPath().c_str(),c->getName());
+            ImGui::Text(" - %s",c->getOwnerPath().c_str());
         }
     }
 
