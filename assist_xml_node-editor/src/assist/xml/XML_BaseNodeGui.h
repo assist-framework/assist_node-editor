@@ -11,7 +11,7 @@ namespace assist::xml {
 namespace XML_BaseNodeGui {
 
     bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
-        // std::cout << "SAVE " << gui->getClassName() << std::endl;
+        std::cout << "SAVE " << gui->getClassName() << std::endl;
 
     ////        core::InternalDataContainer::InternalDataWithParams::saveToXml(currXmlElem);
 

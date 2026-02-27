@@ -45,61 +45,6 @@ namespace XML_NodeEditor {
         xml::XMLLoadFactory::invoke(gui,c);
     }
 
-    // void loadGroup(visual::NodeEditor * ed, TreeElement * c) {
-    //     visual::GroupNodeGui::SPtr group = ed->createGroup();
-    //     xml::XMLLoadFactory::invoke(group,c);
-    // }
-
-
-    //    core::BaseNode::SPtr findNode(TreeElement * c) {
-    //        if (! c->Attribute("name")) return NULL;
-    //        std::string id(c->Attribute("name"));
-    //        return core::Context::getRootContext()->getNode(id).lock();
-    //    }
-
-    //    void loadNode(TreeElement * c) {
-    //        core::BaseNode::SPtr n = findNode(c);
-    //        if (n==NULL) {
-    //            std::cerr << "Cannot read object type " << c->Value() << std::endl;
-    //            return;
-    //        }
-
-    //        auto node_gui = NodeGuiFactory::create(n);
-
-    //        if (node_gui) node_gui->loadFromXml(c);
-
-
-    ////        BaseNodeGui::createAndloadXml(node,c);
-    ////        n->internalData().get_or_create<BaseNodeGui>loadFromXml(c);
-
-    ////            n->internalData().setXmlElements(e);
-
-    ////            //Load params
-    ////            std::vector<TreeElement *> toRemove;
-    ////            for (auto itp=e->childs().cbegin();itp!=e->childs().cend();itp++) {
-    ////                if ((*itp)->Value()=="Params") {
-    ////                    std::string name;
-    ////                    (*itp)->getAttribute("name",name);
-
-    ////                    auto p = n->getParam(name).lock();
-    ////                    if (p) p->internalData().loadFromXml(*itp);
-
-    ////                    toRemove.push_back(*itp);
-    ////                }
-    ////            }
-
-    ////            for (unsigned i=0;i<toRemove.size();i++) {
-    ////                e->removeChild(toRemove[i]);
-    ////            }
-    ////        }
-    ////    } else if (e->Value() == std::string("Group")) {
-    ////        auto n = core::Context::getRootContext()->getGroup(id);
-    ////        if (n!=NULL) n->internalData().setXmlElements(e);
-    ////    } else {
-    ////
-    ////    }
-    // }
-
     bool load(visual::NodeEditor * ed, TreeElement * elmt) {
         ed->clear();
         for (auto c : elmt->childs()) {
@@ -136,15 +81,6 @@ namespace XML_NodeEditor {
             _elem->writeAttribute("name",(*it)->getName());
             xml::XMLSaveFactory::invoke(gui,_elem);
         }
-
-
-        // for (auto it=visual::NodeEditor::getContext()->getGroups().cbegin();it!=visual::NodeEditor::getContext()->getGroups().cend();it++) {
-        //     auto group = (*it);
-        //     TreeElement * _elem = currXmlElem->addChild("Group");
-        //     // TreeElement * _elem = TreeElement::create((*it)->getClassName());
-        //     // _elem->setAttribute("id", (*it)->getId());
-        //     xml::XMLSaveFactory::invoke(group,_elem);
-        // }
 
         currXmlElem->bind(ed);
         return true;
