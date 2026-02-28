@@ -21,7 +21,7 @@ void GroupNodeGui::drawTreeMenu(NodeView * ) {
 }
 
 void GroupNodeGui::deleteNode() {
-    m_group->setOwner(NULL);
+    m_group->setContext(NULL);
 }
 
 

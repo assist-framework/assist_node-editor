@@ -13,7 +13,7 @@ void BlockNodeGui::drawTreeMenu(NodeView * ) {
 }
 
 void BlockNodeGui::deleteNode() {
-    m_node->setOwner(NULL);
+    m_node->setContext(NULL);
 }
 
 

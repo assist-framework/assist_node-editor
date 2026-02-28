@@ -31,11 +31,11 @@ void NodeView::do_group_or_ungroup() {
 
     if (m_grouping_group) {
         for (auto n : selectedNodes) {
-            n->setOwner(m_grouping_group->getGroup());
+            n->setContext(m_grouping_group->getGroup());
         }
     } else {
         for (auto n : selectedNodes) {
-            n->setOwner(core::Context::getRootContext());
+            n->setContext(core::Context::getRootContext());
         }
     }
 

@@ -19,7 +19,7 @@ const char * NodeTaskGui::getName() const {
 }
 
 void NodeTaskGui::deleteNode() {
-    m_node->setOwner(NULL);
+    m_node->setContext(NULL);
 }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {

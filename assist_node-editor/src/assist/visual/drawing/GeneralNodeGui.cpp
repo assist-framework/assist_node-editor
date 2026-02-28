@@ -20,7 +20,7 @@ const char * GeneralNodeGui::getName() const {
 }
 
 void GeneralNodeGui::deleteNode() {
-    m_node->setOwner(NULL);
+    m_node->setContext(NULL);
 }
 
 core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {

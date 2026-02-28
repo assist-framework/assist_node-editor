@@ -26,7 +26,7 @@ const char * DataNodeGui::getName() const {
 }
 
 void DataNodeGui::deleteNode() {
-    m_node->setOwner(NULL);
+    m_node->setContext(NULL);
 }
 
 core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
