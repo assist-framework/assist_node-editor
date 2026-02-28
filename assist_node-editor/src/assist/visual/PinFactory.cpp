@@ -61,6 +61,7 @@ static NodePinGui * external_signal_output_multiplexor(core::BaseMultiplexorSign
 
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
+    // PinFactory::add<core::BaseParams>(&add_pin<core::BaseParams,ParamsNodePin,false>);
     PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
     PinFactory::add<core::BaseDataLinkIn>(&add_pin<core::BaseDataLinkIn, DataLinkInPin,true>);
     PinFactory::add<core::BaseDataLinkOut>(&add_pin<core::BaseDataLinkOut, DataLinkOutPin,true>);

@@ -33,14 +33,22 @@ public:
     virtual BaseSocket * getOutSocket() = 0;
 };
 
-// class ParamsNodePin : {
+// class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
 // public:
 
-//     ParamsNodePin(core::BaseParams * node, NodePinGui::Visibility const& visibility)
-//     : NodePinGui(visibility)
-//     , m_node(node)
-//     , m_pin_in(node)
-//     , m_pin_out(node) {}
+//     ParamsNodePin(core::BaseParams * node)
+//     : m_node(node)
+//     , m_pin_in(node, this)
+//     , m_pin_out(node, this) {}
+
+//     bool isVisible() const override {
+//         return m_pin_in.isVisible() || m_pin_out.isVisible();
+//     }
+
+//     void setVisible(bool b) override {
+//         m_pin_in.setVisibility(b);
+//         m_pin_out.setVisibility(b);
+//     }
 
 //     float do_draw(NodeView * fw,unsigned size) override {
 //         float posx = ImGui::GetCursorPosX();
@@ -58,16 +66,21 @@ public:
 //         m_pin_out.get_links(links);
 //     }
 
-//     SocketParams_In * getInSocket() { return &m_pin_in; }
+//     BaseSocket * getInSocket() { return &m_pin_in; }
 
-//     SocketData_Out * getOutSocket() { return &m_pin_out; }
+//     BaseSocket * getOutSocket() { return &m_pin_out; }
 
-//     BaseSocket * getDataSocket() override { return getOutSocket(); }
+//     void gather_sockets(std::vector<BaseSocket*> & sockets) override {
+//         sockets.push_back(&m_pin_in);
+//         sockets.push_back(&m_pin_out);
+//     }
+
+//     const char * getName() const override { return m_node->getName(); }
 
 // private:
 //     core::BaseParams * m_node;
-//     SocketParams_In m_pin_in;
-//     SocketData_Out m_pin_out;
+//     SocketParam_In m_pin_in;
+//     SocketParam_Out m_pin_out;
 // };
 
 class DataNodePin : public NodePinGui, public InputPin, public OutputPin {

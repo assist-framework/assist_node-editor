@@ -41,9 +41,24 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         }
         
 
+        if(ImGui::TreeNodeEx("Params",ImGuiTreeNodeFlags_DefaultOpen)) {
+            for(core::BaseParams * p : node->getParams()) {
+                auto pin = NodeEditor::toPinGui(p);
+                if (!pin) continue;
+                ImGui::PushID(p);
+                bool b = pin->isVisible();
+                if (ImGui::Checkbox(p->getName(), &b)) {
+                    pin->setVisible(b);
+                }
+                ImGui::PopID();
+            }
+            ImGui::TreePop();
+        }
+
         if(ImGui::TreeNodeEx("Pins",ImGuiTreeNodeFlags_DefaultOpen)) {
             for(core::BaseConnectable * link : connectable) {
                 auto pin = NodeEditor::toPinGui(link);
+                if (!pin) continue;
 
                 ImGui::PushID(pin);
                 // if(pin->is_forced_visible)
