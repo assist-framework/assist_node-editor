@@ -148,7 +148,7 @@ protected:
 // class SocketParam_In : public BaseSocket {
 // public:
 
-//     SocketParam_In(core::BaseParams * p, NodePinGui * pin)
+//     SocketParam_In(core::BaseConnectableParam * p, NodePinGui * pin)
 //     : BaseSocket(pin)
 //     , m_owner(p) {}
 
@@ -174,7 +174,7 @@ protected:
 
 //     SocketType type() const override { return INPUT; }
 
-//     unsigned getNbEvent() override { return 0; }
+//     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
 //     void print_insight() override {
 //         ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
@@ -188,25 +188,25 @@ protected:
 //         fill_allocator_message(getOwner());
 //     }
 
-//     core::BaseParams * getOwner() const { return m_owner; }
+//     core::BaseConnectableParam * getOwner() const { return m_owner; }
 
-//     bool canConnect(BaseSocket * p) override { return false; }
+//     bool canConnect(BaseSocket * ) override { return false; }
 
-//     void connect(BaseSocket * p) override {}
+//     void connect(BaseSocket * ) override {}
 
-//     void disconnect(BaseSocket * p) override {}
+//     void disconnect(BaseSocket * ) override {}
 
 //     void update_links() override {}
 
-//     core::BaseConnectable * getConnectable() override { return NULL; }
+//     core::BaseConnectable * getConnectable() override { return m_owner; }
 
 // private:
-//     core::BaseParams * m_owner;
+//     core::BaseConnectableParam * m_owner;
 // };
 
 // class SocketParam_Out : public BaseSocket {
 // public:
-//     SocketParam_Out(core::BaseParams * owner, NodePinGui * pin)
+//     SocketParam_Out(core::BaseConnectableParam * owner, NodePinGui * pin)
 //     : BaseSocket(pin)
 //     , m_owner(owner) {}
 
@@ -254,11 +254,11 @@ protected:
 //         // }
 //     }
 
-//     bool canConnect(BaseSocket * p) override { return false; }
+//     bool canConnect(BaseSocket * ) override { return false; }
 
-//     void connect(BaseSocket * p) override {}
+//     void connect(BaseSocket * ) override {}
 
-//     void disconnect(BaseSocket * p) override {}
+//     void disconnect(BaseSocket * ) override {}
 
 //     void update_links() override {}
 
@@ -277,12 +277,12 @@ protected:
 //          fill_allocator_message(getOwner());
 //     }
 
-//     core::BaseParams * getOwner() { return m_owner; }
+//     core::BaseConnectableParam * getOwner() { return m_owner; }
 
-//     core::BaseConnectable * getConnectable() override { return NULL; }
+//     core::BaseConnectable * getConnectable() override { return m_owner; }
 
 // private:
-//     core::BaseParams * m_owner;
+//     core::BaseConnectableParam * m_owner;
 // };
 
 class SocketData_In : public BaseSocket {

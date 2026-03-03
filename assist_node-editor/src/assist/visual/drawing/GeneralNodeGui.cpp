@@ -88,13 +88,19 @@ void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
         ImGui::Text("%s",node->getName());
         ImGui::Separator();
 
-        // if (ImGui::TreeNode("Params")) {
-        //     // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        //     //     ImGui::Checkbox()
-        //     // }
-        //     // ActionMenuFactory::draw_as_tree(m_node.lock());
-        //     ImGui::TreePop();
-        // }
+         if (ImGui::TreeNode("Params")) {
+             for(core::BaseParams * p : node->getParams()) {
+                 auto pin = NodeEditor::toPinGui(p->getConnectable());
+                 if (!pin) continue;
+                 ImGui::PushID(p);
+                 bool b = pin->isVisible();
+                 if (ImGui::Checkbox(p->getName(), &b)) {
+                     pin->setVisible(b);
+                 }
+                 ImGui::PopID();
+             }
+             ImGui::TreePop();
+         }
 
         ImGui::EndPopup();
     }
@@ -169,6 +175,15 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     auto * task_container = dynamic_cast<core::TaskContainer*>(m_node);
     auto * data_node = dynamic_cast<core::BaseDataNode*>(m_node);
     // auto * block_node = dynamic_cast<core::BlockNode*>(m_node);
+
+    ///PARAMS
+    if(link_container && fw->show_data_links()) {
+        for (auto param : m_node->getParams()){
+            auto data_link = NodeEditor::toPinGui(param->getConnectable());
+            if(!data_link) continue;
+            sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
+        }
+    }
 
     ///INOUT
     if(link_container && fw->show_data_links()) {

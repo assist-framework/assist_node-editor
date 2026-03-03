@@ -33,55 +33,71 @@ public:
     virtual BaseSocket * getOutSocket() = 0;
 };
 
-// class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
-// public:
+ class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
+ public:
 
-//     ParamsNodePin(core::BaseParams * node)
-//     : m_node(node)
-//     , m_pin_in(node, this)
-//     , m_pin_out(node, this) {}
+     ParamsNodePin(core::BaseConnectableParam * node)
+     : m_node(node)
+     , m_pin_in(node, this)
+     , m_pin_out(node, this) {}
 
-//     bool isVisible() const override {
-//         return m_pin_in.isVisible() || m_pin_out.isVisible();
-//     }
+     bool isVisible() const override {
+         return m_pin_in.isVisible() || m_pin_out.isVisible();
+     }
 
-//     void setVisible(bool b) override {
-//         m_pin_in.setVisibility(b);
-//         m_pin_out.setVisibility(b);
-//     }
+     void setVisible(bool b) override {
+         m_pin_in.setVisibility(b);
+         m_pin_out.setVisibility(b);
+     }
 
-//     float do_draw(NodeView * fw,unsigned size) override {
-//         float posx = ImGui::GetCursorPosX();
-//         m_pin_in.draw(fw);
-//         ImGui::SameLine(0);
-//         ImGui::SetCursorPosX(posx + size - 40);
-//         m_pin_out.draw(fw);
-//         return size;
-//     }
+     float do_draw(NodeView * fw,unsigned size) override {
+         auto owner = m_node;
+         if(!owner) return 0.0;
 
-//     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
+         float posX = ImGui::GetCursorPosX();
+         float posY = ImGui::GetCursorPosY();
+         auto name_size = ImGui::CalcTextSize(owner->getName());
 
-//     void get_links(std::vector<LinkGui*> & links) override {
-//         m_pin_in.get_links(links);
-//         m_pin_out.get_links(links);
-//     }
+         m_pin_in.draw(fw);
 
-//     BaseSocket * getInSocket() { return &m_pin_in; }
+         ImGui::SameLine(0);
+         ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
+         ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
 
-//     BaseSocket * getOutSocket() { return &m_pin_out; }
+         ImGui::Text("%s",m_node->getName());
 
-//     void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-//         sockets.push_back(&m_pin_in);
-//         sockets.push_back(&m_pin_out);
-//     }
+         ImGui::SameLine(0);
+         ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
+         ImGui::SetCursorPosY(posY);
 
-//     const char * getName() const override { return m_node->getName(); }
+         m_pin_out.draw(fw);
 
-// private:
-//     core::BaseParams * m_node;
-//     SocketParam_In m_pin_in;
-//     SocketParam_Out m_pin_out;
-// };
+         return name_size.x + PIN_ICON_SIZE;
+     }
+
+     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
+
+     void get_links(std::vector<LinkGui*> & links) override {
+         m_pin_in.get_links(links);
+         m_pin_out.get_links(links);
+     }
+
+     BaseSocket * getInSocket() { return &m_pin_in; }
+
+     BaseSocket * getOutSocket() { return &m_pin_out; }
+
+     void gather_sockets(std::vector<BaseSocket*> & sockets) override {
+         sockets.push_back(&m_pin_in);
+         sockets.push_back(&m_pin_out);
+     }
+
+     const char * getName() const override { return m_node->getName(); }
+
+ private:
+     core::BaseConnectableParam * m_node;
+     SocketData_In m_pin_in;
+     SocketData_Out m_pin_out;
+ };
 
 class DataNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
@@ -693,6 +709,14 @@ public:
 
     void get_links(std::vector<LinkGui*> & links) override {
         m_socket->get_links(links);
+//        std::vector<LinkGui*> links_copy;
+//        m_socket->get_links(links_copy);
+//        m_redirect_links.clear();
+
+//        for (auto l : links_copy) {
+//            if (l->getInputSocket() == m_socket) m_redirect_links.push_back(LinkGui();
+//        }
+//        for (auto l : m_redirect_links) links.push_back(l);
     }
 
     BaseSocket * getInSocket() override { return m_socket; }
@@ -703,6 +727,7 @@ public:
 
 private:
     BaseSocket *m_socket;
+//    std::vector<LinkGui> m_redirect_links;
 
     float do_draw(NodeView * fw, unsigned ) override {
         m_socket->draw(fw);
