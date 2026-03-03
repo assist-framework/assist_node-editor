@@ -687,28 +687,25 @@ private:
     core::BaseLocalTask * m_task;
 };
 
-class BlockInputPin : public virtual NodePinGui, public InputPin {
+class BaseBlockAccessorInputPin : public virtual NodePinGui, public InputPin {
 public:
-    BlockInputPin(core::BlockInput* b) {
-        auto pin = NodeEditor::toPinGui<InputPin>(b->getInput());
-        if(pin)
-            m_socket = pin->getInSocket();
+    BaseBlockAccessorInputPin(core::BaseBlockAccessorInput * owner)
+    : m_owner(owner) {
+//        auto pin = NodeEditor::toPinGui<InputPin>(b->getInput());
+//        if(pin)
+//            m_socket = pin->getInSocket();
     }
 
-    const char * getName() const override { return m_socket->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
-    bool isVisible() const override {
-        return true;
-    }
+    bool isVisible() const override { return true; }
 
     void setVisible(bool ) override {}
 
-    const std::type_info& getTypeInfo() const override {
-        return typeid(*this);
-    }
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        m_socket->get_links(links);
+//        m_socket->get_links(links);
 //        std::vector<LinkGui*> links_copy;
 //        m_socket->get_links(links_copy);
 //        m_redirect_links.clear();
@@ -719,18 +716,19 @@ public:
 //        for (auto l : m_redirect_links) links.push_back(l);
     }
 
-    BaseSocket * getInSocket() override { return m_socket; }
+    BaseSocket * getInSocket() override { return NULL; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(m_socket);
+    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) override {
+//        sockets.push_back(m_socket);
     }
 
 private:
-    BaseSocket *m_socket;
+    core::BaseBlockAccessorInput * m_owner;
+//    BaseSocket *m_socket;
 //    std::vector<LinkGui> m_redirect_links;
 
     float do_draw(NodeView * fw, unsigned ) override {
-        m_socket->draw(fw);
+//        m_socket->draw(fw);
         return 0.0;
     }
 };

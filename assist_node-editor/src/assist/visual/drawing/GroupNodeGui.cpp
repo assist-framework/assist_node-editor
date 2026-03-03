@@ -112,13 +112,13 @@ struct GroupMultiplexorCreator {
                     }
                 }
 
-                if (typeid(MULTIPLEX) == typeid(core::GroupNode::GroupLinkInputMultiplexor)) {
+                if constexpr(std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkInputMultiplexor>) {
                     group->getGroup()->addInput(pin);
-                } else if (typeid(MULTIPLEX) == typeid(core::GroupNode::GroupSignalInputMultiplexor)) {
+                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalInputMultiplexor>) {
                     group->getGroup()->addInput(pin);
-                } else if (typeid(MULTIPLEX) == typeid(core::GroupNode::GroupLinkOutputMultiplexor)) {
+                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkOutputMultiplexor>) {
                     group->getGroup()->addOutput(pin);
-                } else if (typeid(MULTIPLEX) == typeid(core::GroupNode::GroupSignalOutputMultiplexor)) {
+                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalOutputMultiplexor>) {
                     group->getGroup()->addOutput(pin);
                 }
                 // // réinitialiser la sélection
@@ -426,18 +426,16 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
-    // --- Inputs exportés (à gauche) ---
     float y = y0;
     for (auto& node : getGroup()->getInputs()) {
-        auto pin = NodeEditor::toPinGui<BaseExportedPin>(node);
+        auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
-    // --- Outputs exportés (à droite) ---
     y = y0;
     for (auto& node : getGroup()->getOutputs()) {
-        auto pin = NodeEditor::toPinGui<BaseExportedPin>(node);
+        auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
         if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }

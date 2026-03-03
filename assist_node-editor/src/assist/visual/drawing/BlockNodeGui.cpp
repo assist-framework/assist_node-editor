@@ -223,18 +223,16 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
-    // --- Inputs exportés (à gauche) ---
     float y = y0;
     for (auto& in : m_node->getInputs()) {
-        auto real_pin = NodeEditor::toPinGui<BaseExportedPin>(in.get());
+        auto real_pin = NodeEditor::toPinGui<ExportedPinInput>(in.get());
         if (real_pin) real_pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
-    // --- Outputs exportés (à droite) ---
     y = y0;
     for (auto& out : m_node->getOutputs()) {
-        auto real_pin = NodeEditor::toPinGui<BaseExportedPin>(out.get());
+        auto real_pin = NodeEditor::toPinGui<ExportedPinOutput>(out.get());
         if (real_pin) real_pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }

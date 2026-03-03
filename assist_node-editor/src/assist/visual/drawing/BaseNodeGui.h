@@ -14,7 +14,6 @@ class NodeView;
 class LinkGui;
 class NodePinGui;
 class BaseSocket;
-class BaseExportedPin;
 
 // Tiny class allowing to open and close node
 class ExpandableNodeGui : public virtual core::ParamsContainer {
