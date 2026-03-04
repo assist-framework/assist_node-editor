@@ -80,7 +80,20 @@ public:
         InternalSocketInput(ExportedPinInput * pin)
         : BaseSocket(pin)
         , m_pin(pin)
-        {}
+        {
+            for (auto a : m_pin->getAccessor()->getInputConnectable()) {
+                auto wrapper = NodeEditor::toPinGui(a);
+
+                std::vector<BaseSocket*> sockets;
+                wrapper->gather_sockets(sockets);
+
+                for (auto s : sockets) {
+                    if (s->type() == INPUT) {
+                        m_links.push_back(std::shared_ptr<LinkGui>(new LinkGui(s,this)));
+                    }
+                }
+            }
+        }
 
         void drawIcon() const override {}
 
@@ -167,6 +180,7 @@ public:
         }
 
         bool canConnect(BaseSocket * p) override {
+            return true;
     //        return m_socket->canConnect(p) || p->canConnect(m_socket);
             return false;
         }
@@ -306,9 +320,18 @@ public:
 
     core::BaseBlockAccessorInput * getAccessor() const { return m_owner; }
 
-    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) override {}
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
+        sockets.push_back(&m_socket_exported);
+        sockets.push_back(&m_socket_internal);
+    }
 
-    void get_links(std::vector<LinkGui*> & /*links*/) override {}
+    void get_links(std::vector<LinkGui*> & links) override {
+        m_socket_exported.update_links();
+        m_socket_exported.get_links(links);
+
+        m_socket_internal.update_links();
+        m_socket_internal.get_links(links);
+    }
 
     bool isVisible() const { return true; }
 
@@ -341,7 +364,20 @@ public:
         InternalSocketOutput(ExportedPinOutput * pin)
         : BaseSocket(pin)
         , m_pin(pin)
-        {}
+        {
+            for (auto a : m_pin->getAccessor()->getOutputConnectable()) {
+                auto wrapper = NodeEditor::toPinGui(a);
+
+                std::vector<BaseSocket*> sockets;
+                wrapper->gather_sockets(sockets);
+
+                for (auto s : sockets) {
+                    if (s->type() == OUTPUT) {
+                        m_links.push_back(std::shared_ptr<LinkGui>(new LinkGui(this,s)));
+                    }
+                }
+            }
+        }
 
         void drawIcon() const override { ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE)); }
 
@@ -477,10 +513,18 @@ public:
         m_node.draw_expanded(fw,this,x,y);
     }
 
-    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) override {}
+    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
+        sockets.push_back(&m_socket_exported);
+        sockets.push_back(&m_socket_internal);
+    }
 
-    void get_links(std::vector<LinkGui*> & /*links*/) override {}
+    void get_links(std::vector<LinkGui*> & links) override {
+        m_socket_exported.update_links();
+        m_socket_exported.get_links(links);
 
+        m_socket_internal.update_links();
+        m_socket_internal.get_links(links);
+    }
     bool isVisible() const { return true; }
 
     void setVisible(bool ) override {}

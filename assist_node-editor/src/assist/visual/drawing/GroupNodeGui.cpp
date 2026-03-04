@@ -521,12 +521,32 @@ void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & s) const {
         auto gui = NodeEditor::toGui(node);
         gui->gather_sockets(s);
     }
+
+    for (auto a : m_group->getInputs()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->gather_sockets(s);
+    }
+
+    for (auto a : m_group->getOutputs()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->gather_sockets(s);
+    }
 }
 
 void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
     for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         gui->get_links(links);
+    }
+
+    for (auto a : m_group->getInputs()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
+    }
+
+    for (auto a : m_group->getOutputs()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
     }
 }
 
