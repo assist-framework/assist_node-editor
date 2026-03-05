@@ -66,7 +66,7 @@ public:
         m_tag_color.clear();
     }
 
-    const std::vector<LinkGui * > & getLinks() { return m_links; }
+    std::vector<LinkGui * > & getLinks() { return m_links; }
 
 private:
     std::map<std::string,Vec4f> m_tag_color;

@@ -136,6 +136,10 @@ public:
 
     virtual core::BaseConnectable * getConnectable() = 0;
 
+    virtual core::ContainerContext * getContainerContext() {
+        return getConnectable()->getConnectableOwner()->getContainerContext();
+    }
+
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;
