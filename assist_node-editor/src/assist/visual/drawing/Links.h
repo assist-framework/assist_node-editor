@@ -29,9 +29,9 @@ public:
 
     ed::LinkId getId() { return m_linkID; }
 
-    BaseSocket * getInputSocket() { return m_pinIn; }
+    BaseSocket * getInputSocket() const { return m_pinIn; }
 
-    BaseSocket * getOutputSocket() { return m_pinOut; }
+    BaseSocket * getOutputSocket() const { return m_pinOut; }
 
 protected:
     ed::LinkId m_linkID;
