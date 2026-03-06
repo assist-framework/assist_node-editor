@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/core/model/Context.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/PinFactory.h>
 #include <assist/visual/NodeGuiFactory.h>

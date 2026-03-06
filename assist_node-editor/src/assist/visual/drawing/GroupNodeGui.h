@@ -5,8 +5,6 @@
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
-#include <assist/core/model/links/BlockLink.h>
-#include <assist/core/model/nodes/GroupNode.h>
 
 namespace assist::visual {
 
@@ -84,14 +82,18 @@ public:
 
     core::GroupNode * getGroup() { return m_group; }
 
-    void notify_external_connection(BaseSocket * internal, BaseSocket * external) {
-        // if (internal->type() == INPUT) {
-        //     auto exp = m_group->export_input(internal->getConnectable());
+    virtual void group(BaseNodeGui *) {}
 
-        // } else {
-        //     auto exp = m_group->export_output(internal->getConnectable());
-        //     // auto pin= Node
-        // }
+    virtual void ungroup() {}
+
+    void notify_external_connection(BaseSocket * internal, BaseSocket * external) {
+        if (internal->type() == INPUT) {
+            auto exp = m_group->export_input(internal->getConnectable());
+            // auto gui = Node
+        } else {
+            auto exp = m_group->export_output(internal->getConnectable());
+            // auto pin= Node
+        }
     }
 
 private:

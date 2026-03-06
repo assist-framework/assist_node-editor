@@ -32,7 +32,7 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
     ImColor color_link(255,255,255);
     if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
         color_link = ImColor(255,0,0);
-        return;
+        // return;
     }
 
     ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);

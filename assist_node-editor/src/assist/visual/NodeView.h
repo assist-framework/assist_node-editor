@@ -19,8 +19,7 @@
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/Links.h>
-#include <assist/core/model/nodes/GroupNode.h>
-
+#include <assist/visual/drawing/Socket.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -686,16 +685,9 @@ public:
     bool show_signals() { return m_show_signals; }
     bool show_tasks() { return m_show_tasks; }
 
-    void try_group_or_ungroup(ed::NodeId id) {
-        for (auto & g : core::Context::getRootContext()->getGroups()) {
-            auto group_gui = NodeEditor::toGui<GroupNodeGui>(g);
-
-            m_grouping_group = group_gui->can_group(getContextId(), id, this);
-            if (m_grouping_group) return; //already find in childs of the group
-        }
-    }
-
+    void try_group_or_ungroup(ed::NodeId id);
     void do_group_or_ungroup();
+
     bool & get_show_flow() { return m_show_flow; }
     bool & get_save_view() { return m_save_view; }
     bool & get_show_data_links() { return m_show_data_links; }
@@ -709,7 +701,7 @@ public:
 
     float & get_resizePadding() { return m_resizePadding; }
 
-    inline BaseNodeGui * getGroupingGroup() { return m_grouping_group;}
+    GroupNodeGui * getGroupingGroup() { return m_grouping_group;}
 
     MenuNodeView * getMenu() { return &m_menu; }
 

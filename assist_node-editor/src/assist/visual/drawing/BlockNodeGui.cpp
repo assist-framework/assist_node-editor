@@ -143,7 +143,7 @@ void BlockNodeGui::draw(NodeView * fw) {
     //     return;
     // }
 
-    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 0, 1.0, 0.9) : getColor(fw);
+    Vec4f c = getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     // ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
 

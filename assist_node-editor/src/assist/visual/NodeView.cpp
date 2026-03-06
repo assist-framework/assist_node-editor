@@ -1,6 +1,7 @@
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/drawing/GroupNodeGui.h>
 
 namespace assist::visual {
 
@@ -20,27 +21,37 @@ void NodeView::do_group_or_ungroup() {
         }
     }
 
-    std::set<core::BaseNode*> selectedNodes;
+    std::unordered_set<GeneralNodeGui*> selectedNodes;
     for (unsigned i=0;i<selectedNodesId.size();i++) {
         NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
         if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
             // if (nodegui == m_grouping_group) continue;
-            selectedNodes.insert(nodegui->getNode());
+            selectedNodes.insert(nodegui);
         }
     }
 
     if (m_grouping_group) {
         for (auto n : selectedNodes) {
-            n->setContainerContext(m_grouping_group->getGroup());
+            n->getNode()->setContainerContext(m_grouping_group->getGroup());
         }
     } else {
         for (auto n : selectedNodes) {
-            n->setContainerContext(core::Context::getRootContext());
+            n->getNode()->setContainerContext(core::Context::getRootContext());
         }
     }
 
     m_grouping_group=NULL;
 }
+
+void NodeView::try_group_or_ungroup(ed::NodeId id) {
+    for (auto & g : core::Context::getRootContext()->getGroups()) {
+        GroupNodeGui * group_gui = NodeEditor::toGui<GroupNodeGui>(g);
+
+        m_grouping_group = group_gui->can_group(getContextId(), id, this);
+        if (m_grouping_group) return; //already find in childs of the group
+    }
+}
+
 
 int ContextInspectorInt = CustomGUIFactory::RegisterClass()
 .add<NodeView>("NodeView");
