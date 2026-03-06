@@ -21,22 +21,23 @@ void NodeView::do_group_or_ungroup() {
         }
     }
 
-    std::unordered_set<GeneralNodeGui*> selectedNodes;
+    std::unordered_set<core::BaseNode*> selectedNodes;
     for (unsigned i=0;i<selectedNodesId.size();i++) {
         NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
         if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
-            // if (nodegui == m_grouping_group) continue;
-            selectedNodes.insert(nodegui);
+            selectedNodes.insert(nodegui->getNode());
+        } else if (GroupNodeGui * nodegui = dynamic_cast<GroupNodeGui*>(act)) {
+            selectedNodes.insert(nodegui->getGroup());
         }
     }
 
     if (m_grouping_group) {
         for (auto n : selectedNodes) {
-            n->getNode()->setContainerContext(m_grouping_group->getGroup());
+            n->setContainerContext(m_grouping_group->getGroup());
         }
     } else {
         for (auto n : selectedNodes) {
-            n->getNode()->setContainerContext(core::Context::getRootContext());
+            n->setContainerContext(core::Context::getRootContext());
         }
     }
 

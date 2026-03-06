@@ -160,7 +160,7 @@ public:
     : m_owner(s)
     , m_socket_exported(this)
     , m_socket_internal(this)
-    , m_internal_link(getInputSocket(),&m_socket_internal)
+    // , m_internal_link(getInputSocket(),&m_socket_internal)
     {}
 
     void draw_expanded(NodeView * fw, float x,float y) {
@@ -175,57 +175,57 @@ public:
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto s = getInputSocket();
-        if (!s) return;
+        // auto s = getInputSocket();
+        // if (!s) return;
 
-        // Construire la liste des liens attendus
-        std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
-        for (LinkGui* l : links) {
-            if (l->getInputSocket() == s)
-                expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
-            else if (l->getOutputSocket() == s)
-                expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
-        }
+        // // Construire la liste des liens attendus
+        // std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
+        // for (LinkGui* l : links) {
+        //     if (l->getInputSocket() == s)
+        //         expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
+        //     else if (l->getOutputSocket() == s)
+        //         expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
+        // }
 
-        // Supprimer ceux qui n'existent plus
-        m_external_link.erase(
-            std::remove_if(m_external_link.begin(),
-                           m_external_link.end(),
-                           [&](const LinkGui& existing)
-                           {
-                               auto it = std::find_if(
-                                   expectedConnections.begin(),
-                                   expectedConnections.end(),
-                                   [&](const auto& conn) {
-                                       return existing.getInputSocket() == conn.first &&
-                                              existing.getOutputSocket() == conn.second;
-                                   });
+        // // Supprimer ceux qui n'existent plus
+        // m_external_link.erase(
+        //     std::remove_if(m_external_link.begin(),
+        //                    m_external_link.end(),
+        //                    [&](const LinkGui& existing)
+        //                    {
+        //                        auto it = std::find_if(
+        //                            expectedConnections.begin(),
+        //                            expectedConnections.end(),
+        //                            [&](const auto& conn) {
+        //                                return existing.getInputSocket() == conn.first &&
+        //                                       existing.getOutputSocket() == conn.second;
+        //                            });
 
-                               return it == expectedConnections.end();
-                           }),
-            m_external_link.end()
-        );
+        //                        return it == expectedConnections.end();
+        //                    }),
+        //     m_external_link.end()
+        // );
 
-        // Ajouter ceux qui n'existent pas encore
-        for (const auto& conn : expectedConnections) {
-            auto it = std::find_if(
-                m_external_link.begin(),
-                m_external_link.end(),
-                [&](const LinkGui& existing) {
-                    return existing.getInputSocket() == conn.first &&
-                           existing.getOutputSocket() == conn.second;
-                });
+        // // Ajouter ceux qui n'existent pas encore
+        // for (const auto& conn : expectedConnections) {
+        //     auto it = std::find_if(
+        //         m_external_link.begin(),
+        //         m_external_link.end(),
+        //         [&](const LinkGui& existing) {
+        //             return existing.getInputSocket() == conn.first &&
+        //                    existing.getOutputSocket() == conn.second;
+        //         });
 
-            if (it == m_external_link.end()) {
-                m_external_link.push_back(LinkGui(conn.first, conn.second));
-            }
-        }
+        //     if (it == m_external_link.end()) {
+        //         m_external_link.push_back(LinkGui(conn.first, conn.second));
+        //     }
+        // }
 
-        // Remplir le vecteur de sortie
-        for (auto& l : m_external_link)
-            links.push_back(&l);
+        // // Remplir le vecteur de sortie
+        // for (auto& l : m_external_link)
+        //     links.push_back(&l);
 
-        links.push_back(&m_internal_link);
+        // links.push_back(&m_internal_link);
     }
 
     bool isVisible() const { return true; }
@@ -363,8 +363,8 @@ protected:
     ExportedSocketInput m_socket_exported;
     InternalSocketInput m_socket_internal;
     NodeExportedContainer m_node;
-    LinkGui m_internal_link;
-    std::vector<LinkGui> m_external_link;
+    // LinkGui m_internal_link;
+    // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned ) {
         auto s = getInputSocket();
@@ -435,7 +435,7 @@ public:
         {}
 
         void drawIcon() const override {
-            ed::BeginPin(m_ID, ed::PinKind::Input);
+            ed::BeginPin(m_ID, ed::PinKind::Output);
                 ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
         }
@@ -470,7 +470,7 @@ public:
     : m_owner(s)
     , m_socket_exported(this)
     , m_socket_internal(this)
-    , m_internal_link(&m_socket_internal,getOutputSocket())
+    // , m_internal_link(&m_socket_internal,getOutputSocket())
     {}
 
     core::BaseBlockAccessorOutput * getAccessor() const { return m_owner; }
@@ -485,56 +485,56 @@ public:
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto s = getOutputSocket();
-        if(! s) return;
-        // Construire la liste des liens attendus
-        std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
-        for (LinkGui* l : links) {
-            if (l->getInputSocket() == s)
-                expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
-            else if (l->getOutputSocket() == s)
-                expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
-        }
+        // auto s = getOutputSocket();
+        // if(! s) return;
+        // // Construire la liste des liens attendus
+        // std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
+        // for (LinkGui* l : links) {
+        //     if (l->getInputSocket() == s)
+        //         expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
+        //     else if (l->getOutputSocket() == s)
+        //         expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
+        // }
 
-        // Supprimer ceux qui n'existent plus
-        m_external_link.erase(
-            std::remove_if(m_external_link.begin(),
-                           m_external_link.end(),
-                           [&](const LinkGui& existing)
-                           {
-                               auto it = std::find_if(
-                                   expectedConnections.begin(),
-                                   expectedConnections.end(),
-                                   [&](const auto& conn) {
-                                       return existing.getInputSocket() == conn.first &&
-                                              existing.getOutputSocket() == conn.second;
-                                   });
+        // // Supprimer ceux qui n'existent plus
+        // m_external_link.erase(
+        //     std::remove_if(m_external_link.begin(),
+        //                    m_external_link.end(),
+        //                    [&](const LinkGui& existing)
+        //                    {
+        //                        auto it = std::find_if(
+        //                            expectedConnections.begin(),
+        //                            expectedConnections.end(),
+        //                            [&](const auto& conn) {
+        //                                return existing.getInputSocket() == conn.first &&
+        //                                       existing.getOutputSocket() == conn.second;
+        //                            });
 
-                               return it == expectedConnections.end();
-                           }),
-            m_external_link.end()
-        );
+        //                        return it == expectedConnections.end();
+        //                    }),
+        //     m_external_link.end()
+        // );
 
-        // Ajouter ceux qui n'existent pas encore
-        for (const auto& conn : expectedConnections) {
-            auto it = std::find_if(
-                m_external_link.begin(),
-                m_external_link.end(),
-                [&](const LinkGui& existing) {
-                    return existing.getInputSocket() == conn.first &&
-                           existing.getOutputSocket() == conn.second;
-                });
+        // // Ajouter ceux qui n'existent pas encore
+        // for (const auto& conn : expectedConnections) {
+        //     auto it = std::find_if(
+        //         m_external_link.begin(),
+        //         m_external_link.end(),
+        //         [&](const LinkGui& existing) {
+        //             return existing.getInputSocket() == conn.first &&
+        //                    existing.getOutputSocket() == conn.second;
+        //         });
 
-            if (it == m_external_link.end()) {
-                m_external_link.push_back(LinkGui(conn.first, conn.second));
-            }
-        }
+        //     if (it == m_external_link.end()) {
+        //         m_external_link.push_back(LinkGui(conn.first, conn.second));
+        //     }
+        // }
 
-        // Remplir le vecteur de sortie
-        for (auto& l : m_external_link)
-            links.push_back(&l);
+        // // Remplir le vecteur de sortie
+        // for (auto& l : m_external_link)
+        //     links.push_back(&l);
 
-        links.push_back(&m_internal_link);
+        // links.push_back(&m_internal_link);
     }
     bool isVisible() const { return true; }
 
@@ -580,8 +580,8 @@ protected:
     ExportedSocketOutput m_socket_exported;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;
-    LinkGui m_internal_link;
-    std::vector<LinkGui> m_external_link;
+    // LinkGui m_internal_link;
+    // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned x) {
         auto s = getOutputSocket();
@@ -589,8 +589,8 @@ protected:
 
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
         s->drawIcon();
-        ImGui::SetCursorPos(p); m_socket_exported.drawIcon();
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.drawIcon();
+        ImGui::SetCursorPos(p); m_socket_internal.drawIcon();
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_exported.drawIcon();
 
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
