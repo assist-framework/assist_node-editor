@@ -95,7 +95,7 @@ public:
 
         const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
 
-        SocketType type() const override { return OUTPUT; }
+        SocketType type() const override { return INPUT; }
 
         unsigned getNbEvent() override { return 0; }
 
@@ -115,7 +115,6 @@ public:
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
-        core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
     private:
         ExportedPinInput * m_pin;
     };
@@ -141,7 +140,7 @@ public:
 
         const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
 
-        SocketType type() const override { return INPUT; }
+        SocketType type() const override { return OUTPUT; }
 
         unsigned getNbEvent() override { return 0; }
 
@@ -151,15 +150,15 @@ public:
 
         void connect(BaseSocket * p) override { m_pin->connect_external(p); }
 
-        void disconnect(BaseSocket * p) override {
-            m_pin->disconnect_external(p);
-        }
+        void disconnect(BaseSocket * p) override { m_pin->disconnect_external(p); }
 
         void update_links() override {}
 
         core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+
+        core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
 
     private:
         ExportedPinInput * m_pin;
@@ -487,7 +486,7 @@ public:
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
-        core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
+        // core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
 
     private:
         ExportedPinOutput * m_pin;

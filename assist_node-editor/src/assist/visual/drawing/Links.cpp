@@ -26,16 +26,77 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
+static BaseSocket * findSocket(core::BaseConnectable* c, SocketType type) {
+    if (c == NULL) return NULL;
+    auto pin = NodeEditor::toPinGui(c);
+    if (pin == NULL) return NULL;
+
+    std::vector<BaseSocket*> sockets;
+    pin->gather_sockets(sockets);
+    for (auto s : sockets) {
+        if (s->type() == type) return s;
+    }
+    return NULL;
+}
+
+static BaseSocket* resolveUpInput(core::BaseConnectable* start,core::ContainerContext* target) {
+    core::BaseConnectable* current = start;
+    if (!current) return nullptr;
+
+    core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
+
+    while (ctx && ctx != target) {
+        if (ctx == assist::core::Context::getRootContext())
+            return findSocket(current,INPUT); // autorisé au root
+
+        current = ctx->exportInput(current);
+        if (!current) return nullptr;
+
+        ctx = ctx->getParent();
+    }
+
+    return findSocket(current,INPUT);
+}
+
+static BaseSocket* resolveUpOutput(core::BaseConnectable* start,core::ContainerContext* target) {
+    core::BaseConnectable* current = start;
+    if (!current) return nullptr;
+
+    core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
+
+    while (ctx && ctx != target) {
+        if (ctx == assist::core::Context::getRootContext())
+            return findSocket(current,OUTPUT);
+
+        current = ctx->exportOutput(current);
+        if (!current) return nullptr;
+
+        ctx = ctx->getParent();
+    }
+
+    return findSocket(current,OUTPUT);
+}
+
 void LinkGui::draw_link(NodeView * /*fw*/) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
-    ImColor color_link(255,255,255);
-    if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
-        color_link = ImColor(255,0,0);
+    if (m_pinIn->getContainerContext() == m_pinOut->getContainerContext()) {
+        ImColor color_link(255,255,255);
+        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
+    } else {
+        ;
+        auto common_ctx = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+
+        auto socket_input = resolveUpInput(m_pinIn->getConnectable(),common_ctx);
+        auto socket_output = resolveUpOutput(m_pinOut->getConnectable(),common_ctx);
+
+        if (socket_input && socket_output)
+            ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);
+        else
+            ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(255,0,0), 2.0f);
         // return;
     }
 
-    ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
 
 //    ax::NodeEditor::Detail::Link * link = fw->getNodeEditor()->FindLink(m_linkID);
 //    if (! link) return;
