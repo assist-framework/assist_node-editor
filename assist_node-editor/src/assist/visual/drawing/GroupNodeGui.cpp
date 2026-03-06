@@ -191,8 +191,8 @@ struct GroupMultiplexorCreator {
                     if (ImGui::ArrowButton("##in", dir)) {
                         if (exported) group->getGroup()->delInput(*it);
                         else {
-                            core::BaseConnectable & c = *s->getConnectable();
-                            std::string name = group->getGroup()->makeUniqueName(c.getName());
+                            core::BaseConnectable * c = s->getConnectable();
+                            std::string name = group->getGroup()->makeUniqueName(c->getName());
                             std::shared_ptr<core::BlockInput> wrapper(new core::BlockInput(c,group->getGroup(),name));
                             group->getGroup()->addInput(wrapper);
                         }
@@ -223,8 +223,8 @@ struct GroupMultiplexorCreator {
                     if (ImGui::ArrowButton("##out", dir)) {
                         if (exported) group->getGroup()->delOutput(*it);
                         else {
-                            core::BaseConnectable & c = *s->getConnectable();
-                            std::string name = group->getGroup()->makeUniqueName(c.getName());
+                            core::BaseConnectable * c = s->getConnectable();
+                            std::string name = group->getGroup()->makeUniqueName(c->getName());
                             std::shared_ptr<core::BlockOutput> wrapper(new core::BlockOutput(c,group->getGroup(),name));
                             group->getGroup()->addOutput(wrapper);
                         }

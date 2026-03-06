@@ -101,7 +101,6 @@ public:
         void connect(BaseSocket * p) override { m_pin->connect_internal(p); }
 
         void disconnect(BaseSocket * p) override {
-            std::cout << "POPO" << std::endl;
             m_pin->disconnect_internal(p);
         }
 
