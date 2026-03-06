@@ -83,7 +83,12 @@ public:
         , m_pin(pin) {}
 
         void drawIcon() const override {
-            ed::BeginPin(m_ID, ed::PinKind::Output);
+            auto s = m_pin->getInputSocket();
+            if(s) s->drawIcon();
+        }
+
+        void drawExported() const {
+            ed::BeginPin(getId(), ed::PinKind::Input);
                 ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
         }
@@ -124,7 +129,12 @@ public:
         {}
 
         void drawIcon() const override {
-            ed::BeginPin(m_ID, ed::PinKind::Input);
+            auto s = m_pin->getInputSocket();
+            if(s) s->drawIcon();
+        }
+
+        void drawExported() const {
+            ed::BeginPin(getId(), ed::PinKind::Output);
                 ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
         }
@@ -142,7 +152,6 @@ public:
         void connect(BaseSocket * p) override { m_pin->connect_external(p); }
 
         void disconnect(BaseSocket * p) override {
-            std::cout << "OK" << std::endl;
             m_pin->disconnect_external(p);
         }
 
@@ -160,7 +169,7 @@ public:
     : m_owner(s)
     , m_socket_exported(this)
     , m_socket_internal(this)
-    // , m_internal_link(getInputSocket(),&m_socket_internal)
+    , m_internal_link(getInputSocket(),&m_socket_exported)
     {}
 
     void draw_expanded(NodeView * fw, float x,float y) {
@@ -225,7 +234,7 @@ public:
         // for (auto& l : m_external_link)
         //     links.push_back(&l);
 
-        // links.push_back(&m_internal_link);
+        links.push_back(&m_internal_link);
     }
 
     bool isVisible() const { return true; }
@@ -233,6 +242,13 @@ public:
     void setVisible(bool ) override {}
 
     const char * getName() const override { return getAccessor()->getName(); }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(this,[this](){ print_insight(); });
+        }
+    }
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
@@ -363,22 +379,23 @@ protected:
     ExportedSocketInput m_socket_exported;
     InternalSocketInput m_socket_internal;
     NodeExportedContainer m_node;
-    // LinkGui m_internal_link;
+    LinkGui m_internal_link;
     // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned ) {
-        auto s = getInputSocket();
-        if(! s) return 0.0;
-
         auto p = ImGui::GetCursorPos();
-        s->drawIcon();
-        ImGui::SetCursorPos(p); m_socket_exported.drawIcon();
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.drawIcon();
 
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(this,[this](){ print_insight(); });
-        }
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_exported.drawExported();
+        draw_hoover(fw);
+
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+
         return 40.0;
     }
 };
@@ -395,7 +412,12 @@ public:
         {}
 
         void drawIcon() const override {
-            ed::BeginPin(m_ID, ed::PinKind::Input);
+            auto s = m_pin->getOutputSocket();
+            if(s) s->drawIcon();
+        }
+
+        void drawExported() const {
+            ed::BeginPin(getId(), ed::PinKind::Input);
                 ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
         }
@@ -435,7 +457,12 @@ public:
         {}
 
         void drawIcon() const override {
-            ed::BeginPin(m_ID, ed::PinKind::Output);
+            auto s = m_pin->getOutputSocket();
+            if(s) s->drawIcon();
+        }
+
+        void drawExported() const {
+            ed::BeginPin(getId(), ed::PinKind::Output);
                 ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
         }
@@ -470,7 +497,7 @@ public:
     : m_owner(s)
     , m_socket_exported(this)
     , m_socket_internal(this)
-    // , m_internal_link(&m_socket_internal,getOutputSocket())
+    , m_internal_link(&m_socket_internal,getOutputSocket())
     {}
 
     core::BaseBlockAccessorOutput * getAccessor() const { return m_owner; }
@@ -534,13 +561,20 @@ public:
         // for (auto& l : m_external_link)
         //     links.push_back(&l);
 
-        // links.push_back(&m_internal_link);
+        links.push_back(&m_internal_link);
     }
     bool isVisible() const { return true; }
 
     void setVisible(bool ) override {}
 
     const char * getName() const override { return getAccessor()->getName(); }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(this,[this](){ print_insight(); });
+        }
+    }
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
@@ -580,22 +614,22 @@ protected:
     ExportedSocketOutput m_socket_exported;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;
-    // LinkGui m_internal_link;
+    LinkGui m_internal_link;
     // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned x) {
-        auto s = getOutputSocket();
-        if(! s) return 0.0;
-
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
-        s->drawIcon();
-        ImGui::SetCursorPos(p); m_socket_internal.drawIcon();
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_exported.drawIcon();
 
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(this,[this](){ print_insight(); });
-        }
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_exported.drawExported();
+        draw_hoover(fw);
+
         return 40.0;
     }
 };
