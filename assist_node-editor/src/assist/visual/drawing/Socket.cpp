@@ -21,6 +21,19 @@ const char * BaseSocket::getName() {
     return get_pin()->getName();
 }
 
+void BaseSocket::notify_connected(BaseSocket* s) {
+    if (s->getContainerContext() != getContainerContext()) {
+        //this link will not be displayed
+        //It must be redirected by the context
+        if (auto node = dynamic_cast<core::BaseNode*>(getContainerContext())) {
+            auto gui = NodeEditor::toGui(node);
+            if (gui) gui->notify_external_connection(this,s);
+        }
+    } else {
+        is_forced_visible = true;
+    }
+}
+
 void BaseSocket::draw(NodeView * fw) {
     if (!isVisible()) {
         ImGui::Dummy(ImVec2(0,0));

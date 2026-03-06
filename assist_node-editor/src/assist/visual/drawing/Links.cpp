@@ -21,9 +21,13 @@ void LinkGui::disconnect() {
     m_pinOut->disconnect(m_pinIn);
 }
 
+void LinkGui::notify_connection_to_sockets() {
+    m_pinIn->notify_connected(m_pinOut);
+    m_pinOut->notify_connected(m_pinIn);
+}
+
 void LinkGui::draw_link(NodeView * /*fw*/) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
-
 
     ImColor color_link(255,255,255);
     if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {

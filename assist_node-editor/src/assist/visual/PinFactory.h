@@ -33,12 +33,12 @@ protected:
     virtual float do_draw(NodeView * ,unsigned sz) = 0;
 };
 
-struct PinFactoryTag{
+struct PinFactoryTag {
 
     static visual::NodePinGui* defaultHandler(void * /*data*/, const std::type_info & runtime_type) {
-        std::cerr << "[PinFactoryTag] : Cannot find handler for type "
-                  << core::helper::NameDecoder::decodeFullName(runtime_type)
-                  << std::endl;
+        // std::cerr << "[PinFactoryTag] : Cannot find handler for type "
+                  // << core::helper::NameDecoder::decodeFullName(runtime_type)
+                  // << std::endl;
         return NULL;
     }
 

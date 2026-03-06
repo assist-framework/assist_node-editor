@@ -27,6 +27,8 @@ public:
 
     void disconnect();
 
+    void notify_connection_to_sockets();
+
     ed::LinkId getId() { return m_linkID; }
 
     BaseSocket * getInputSocket() const { return m_pinIn; }

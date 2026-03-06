@@ -84,6 +84,16 @@ public:
 
     core::GroupNode * getGroup() { return m_group; }
 
+    void notify_external_connection(BaseSocket * internal, BaseSocket * external) {
+        // if (internal->type() == INPUT) {
+        //     auto exp = m_group->export_input(internal->getConnectable());
+
+        // } else {
+        //     auto exp = m_group->export_output(internal->getConnectable());
+        //     // auto pin= Node
+        // }
+    }
+
 private:
     ed::NodeId m_ID;
     core::GroupNode * m_group;
@@ -95,6 +105,7 @@ private:
     std::string m_mux_creation_name;
     const std::type_info * m_mux_selected_type;
     const std::type_info * m_mux_menu_type;
+
 };
 
 }

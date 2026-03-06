@@ -525,17 +525,14 @@ public:
         const auto & nodes = core::Context::getRootContext()->getNodes();
         for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
             auto gui = NodeEditor::toGui((*it).get());
-            
             if (gui==NULL) continue;
-            if (! gui->isInContext(getContextId())) continue;
-
+            //if (! gui->isInContext(getContextId())) continue;
             gui->get_links(m_links);
         }
 
         // Update visibility flags
         for(LinkGui* link : m_links) {            
-            link->getInputSocket()->force_visible(link->getOutputSocket());
-            link->getOutputSocket()->force_visible(link->getInputSocket());
+            link->notify_connection_to_sockets();
         }
 
         // Then draw nodes

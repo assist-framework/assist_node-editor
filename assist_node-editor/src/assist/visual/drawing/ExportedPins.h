@@ -100,7 +100,10 @@ public:
 
         void connect(BaseSocket * p) override { m_pin->connect_internal(p); }
 
-        void disconnect(BaseSocket * p) override { m_pin->disconnect_internal(p); }
+        void disconnect(BaseSocket * p) override {
+            std::cout << "POPO" << std::endl;
+            m_pin->disconnect_internal(p);
+        }
 
         void update_links() override {}
 
@@ -139,7 +142,10 @@ public:
 
         void connect(BaseSocket * p) override { m_pin->connect_external(p); }
 
-        void disconnect(BaseSocket * p) override { m_pin->disconnect_external(p); }
+        void disconnect(BaseSocket * p) override {
+            std::cout << "OK" << std::endl;
+            m_pin->disconnect_external(p);
+        }
 
         void update_links() override {}
 
@@ -309,7 +315,6 @@ public:
         // if (s->type()) {
         //     ImGui::PushID(s);
         //     bool exported = m_exported_outputs.count(s);
-
         //     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
         //     if (ImGui::ArrowButton("##out", dir)) {
         //         if (exported) m_exported_outputs.erase(s);
@@ -330,13 +335,13 @@ public:
         // }
     }
 
-    bool canConnect_internal(BaseSocket * p) {  }
+    bool canConnect_internal(BaseSocket * p) { return false; }
 
     void connect_internal(BaseSocket * p) {  }
 
     void disconnect_internal(BaseSocket * p) {  }
 
-    bool canConnect_external(BaseSocket * p) {  }
+    bool canConnect_external(BaseSocket * p) {  return false; }
 
     void connect_external(BaseSocket * p) {  }
 
@@ -547,13 +552,13 @@ public:
 
     void menuAction(NodeView * ) {}
 
-    bool canConnect_internal(BaseSocket * p) {  }
+    bool canConnect_internal(BaseSocket * p) {  return false; }
 
     void connect_internal(BaseSocket * p) {  }
 
     void disconnect_internal(BaseSocket * p) {  }
 
-    bool canConnect_external(BaseSocket * p) {  }
+    bool canConnect_external(BaseSocket * p) {  return false; }
 
     void connect_external(BaseSocket * p) {  }
 

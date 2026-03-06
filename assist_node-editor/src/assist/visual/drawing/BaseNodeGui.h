@@ -87,6 +87,8 @@ public:
 
     virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
 
+    virtual void notify_external_connection(BaseSocket * , BaseSocket *) {}
+
     void dragAction(NodeView * fw) override final;
 
     ed::NodeId getId() const override { return m_ID; }
