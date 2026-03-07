@@ -84,7 +84,6 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
         ImColor color_link(255,255,255);
         ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
     } else {
-        ;
         auto common_ctx = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
 
         auto socket_input = resolveUpInput(m_pinIn->getConnectable(),common_ctx);
