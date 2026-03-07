@@ -252,7 +252,7 @@ public:
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
         for (core::BaseConnectable* c : m_owner->getConnectable()) {
-            ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
+            ImGui::Text(" - %s:%s",c->getConnectableOwner()->getContainerContext()->getName(), c->getName());
         }
     }
 
@@ -578,7 +578,7 @@ public:
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
         for (core::BaseConnectable* c : m_owner->getConnectable()) {
-            ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
+            ImGui::Text(" - %s:%s",c->getConnectableOwner()->getContainerContext()->getName(), c->getName());
         }
     }
 
