@@ -74,7 +74,9 @@ public:
 
     void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
-    void gather_sockets(std::vector<BaseSocket*> & ) const override;
+    Iterable<BaseSocket> input_sockets() override;
+
+    Iterable<BaseSocket> output_sockets() override;
 
     void get_links(std::vector<LinkGui*> & ) override;
 

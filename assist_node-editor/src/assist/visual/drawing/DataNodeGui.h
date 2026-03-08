@@ -65,13 +65,7 @@ public:
         return n->isLocalValid();
     }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-        auto pin = NodeEditor::toPinGui<DataNodePin>(m_data);
-        if(!pin) return; // should never occur
-        
-        sockets.push_back(pin->getInSocket());
-        sockets.push_back(pin->getOutSocket());
-    }
+
 
     const std::type_info & getOwnerType() override { return m_data->getTypeInfo(); }
 

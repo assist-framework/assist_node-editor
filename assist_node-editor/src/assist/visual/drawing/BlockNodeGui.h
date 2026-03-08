@@ -98,16 +98,26 @@ public:
 
     std::vector<BaseNodeGui *> getChilds();
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
-       for(auto input : m_node->getInputs()) {
-           auto pin = NodeEditor::toPinGui(input.get());
-           if(pin) pin->gather_sockets(sockets);
-       }
+    Iterable<BaseSocket> input_sockets() {
+        auto res = core::makeMultiIterable<BaseSocket>();
 
-       for(auto output : m_node->getOutputs()) {
-           auto pin = NodeEditor::toPinGui(output.get());
-           if(pin) pin->gather_sockets(sockets);
-       }
+        for(auto input : m_node->getInputs()) {
+            if(auto pin = NodeEditor::toPinGui(input))
+                res.add(pin->input_sockets());
+        }
+
+        return res;
+    }
+
+    Iterable<BaseSocket> output_sockets() {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for(auto output : m_node->getOutputs()) {
+            if(auto pin = NodeEditor::toPinGui(output))
+                res.add(pin->output_sockets());
+        }
+
+        return res;
     }
 
     void setPosition(const std::string & cid,double x,double y) override {

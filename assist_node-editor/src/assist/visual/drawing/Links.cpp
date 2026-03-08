@@ -28,14 +28,19 @@ void LinkGui::notify_connection_to_sockets() {
 
 static BaseSocket * findSocket(core::BaseConnectable* c, SocketType type) {
     if (c == NULL) return NULL;
-    auto pin = NodeEditor::toPinGui(c);
-    if (pin == NULL) return NULL;
 
-    std::vector<BaseSocket*> sockets;
-    pin->gather_sockets(sockets);
-    for (auto s : sockets) {
-        if (s->type() == type) return s;
+    if (auto pin = NodeEditor::toPinGui(c)) {
+        if (type == INPUT) {
+            for (auto s : pin->input_sockets()) {
+                if (s->type() == type) return s;
+            }
+        } else {
+            for (auto s : pin->output_sockets()) {
+                if (s->type() == type) return s;
+            }
+        }
     }
+
     return NULL;
 }
 

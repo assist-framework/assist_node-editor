@@ -18,7 +18,9 @@ public :
         return do_draw(node, sz);
     }
 
-    virtual void gather_sockets(std::vector<BaseSocket*> & sockets) = 0;
+    virtual Iterable<BaseSocket> input_sockets() = 0;
+
+    virtual Iterable<BaseSocket> output_sockets() = 0;
 
     virtual void get_links(std::vector<LinkGui*> & links) = 0;
 

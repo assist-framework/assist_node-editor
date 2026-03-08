@@ -35,9 +35,9 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
         connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
 
         for (unsigned i=0;i<node->getTasks().size();i++) {
-            connectable.insert(connectable.end(),
-                               node->getTasks()[i]->getOutputSignals().begin(),
-                               node->getTasks()[i]->getOutputSignals().end());
+            for (auto c : node->getTasks()[i]->getOutputSignals()) {
+                connectable.push_back(c);
+            }
         }
         
 

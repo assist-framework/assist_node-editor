@@ -41,19 +41,42 @@ public:
 
     core::TaskNode * getTask() { return m_node; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) const override {
+    Iterable<BaseSocket> input_sockets() {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
         for(auto* o : m_node->getDataOuts()) {
             if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
-                pin->gather_sockets(sockets);
+                res.add(pin->input_sockets());
         }
         for(auto* o : m_node->getLinks()) {
             if(auto pin = NodeEditor::toPinGui(o))
-                pin->gather_sockets(sockets);
+                res.add(pin->input_sockets());
         }
         for(auto* o : m_node->getTasks()) {
             if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(o))
-                pin->gather_sockets(sockets);
+                res.add(pin->input_sockets());
         }
+
+        return res;
+    }
+
+    Iterable<BaseSocket> output_sockets() {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for(auto* o : m_node->getDataOuts()) {
+            if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
+                res.add(pin->output_sockets());
+        }
+        for(auto* o : m_node->getLinks()) {
+            if(auto pin = NodeEditor::toPinGui(o))
+                res.add(pin->output_sockets());
+        }
+        for(auto* o : m_node->getTasks()) {
+            if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(o))
+                res.add(pin->output_sockets());
+        }
+
+        return res;
     }
 
 private:

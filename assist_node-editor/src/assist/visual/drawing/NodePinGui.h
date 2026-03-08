@@ -86,9 +86,12 @@ public:
 
      BaseSocket * getOutSocket() { return &m_pin_out; }
 
-     void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-         sockets.push_back(&m_pin_in);
-         sockets.push_back(&m_pin_out);
+     Iterable<BaseSocket> input_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+     }
+
+     Iterable<BaseSocket> output_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
      }
 
      const char * getName() const override { return m_node->getName(); }
@@ -136,9 +139,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_in);
-        sockets.push_back(&m_pin_out);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
     const char * getName() const override { return m_node->getName(); }
@@ -196,8 +202,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_out);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -273,9 +283,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_in);
-        sockets.push_back(&m_pin_out);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -330,8 +343,13 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_in);
+
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -388,8 +406,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_out);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -445,8 +467,12 @@ public:
 
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_out);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -500,8 +526,13 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_in);
+
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -551,8 +582,13 @@ public:
 
     BaseSocket * getInSocket() override { return &m_pin_in; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_pin_in);
+
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -612,9 +648,8 @@ public:
                 }
 
                 ImGui::Text("Inputs:");
-                const auto & inputs = m_task->get_inputs();
-                for (unsigned i=0;i<inputs.size();i++) {
-                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(inputs[i]->getTypeInfo()).c_str(),inputs[i]->toString().c_str());
+                for (auto in :  m_task->get_inputs()) {
+                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(in->getTypeInfo()).c_str(),in->toString().c_str());
                 }
             });
         }
@@ -642,9 +677,7 @@ public:
 
             ImGui::SetCursorPosY(py);
             ImGui::Dummy(ImVec2(0,0));
-            for (auto it=m_task->getOutputSignals().cbegin();it!=m_task->getOutputSignals().cend();it++) {
-                core::BaseSignalOut * link = *it;
-
+            for (auto link : m_task->getOutputSignals()) {
                 NodePinGui * data_link = NodeEditor::toPinGui(link);
                 if(!data_link) continue;
                 width_out = std::max(width_out, data_link->draw(fw,size));
@@ -672,15 +705,30 @@ public:
                 pin->get_links(links);
     }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        for(auto* input : m_task->get_inputs()) {
-            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                if(auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable))
-                    pin->gather_sockets(sockets);
+    Iterable<BaseSocket> input_sockets() override {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for (auto input: m_task->get_inputs()) {
+            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
+                if (auto pin = NodeEditor::toPinGui<SignalInPin>(connectable)) {
+                    res.add(pin->input_sockets());
+                }
+            }
         }
-        for(auto* output : m_task->getOutputSignals())
-            if(auto * pin = NodeEditor::toPinGui<SignalOutPin>(output))
-                pin->gather_sockets(sockets);
+
+        return res;
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for (auto output: m_task->getOutputSignals()) {
+            if (auto pin = NodeEditor::toPinGui<SignalOutPin>(output)) {
+                res.add(pin->output_sockets());
+            }
+        }
+
+        return res;
     }
 
 private:
@@ -718,8 +766,13 @@ public:
 
     BaseSocket * getInSocket() override { return NULL; }
 
-    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) override {
-//        sockets.push_back(m_socket);
+
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -759,9 +812,14 @@ public:
 
     BaseSocket * getOutSocket() override { return m_socket; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(m_socket);
+    Iterable<BaseSocket> input_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
+    }
+
 
 private:
     BaseSocket *m_socket;

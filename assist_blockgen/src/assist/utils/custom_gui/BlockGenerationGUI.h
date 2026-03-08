@@ -485,11 +485,14 @@ private:
 
             std::string nodeVarName = node->getName();
 
-            std::vector<visual::BaseSocket*> nodeSockets;
+            auto nodeSockets = core::makeMultiIterable<BaseSocket>();
             auto gui = NodeEditor::toGui(node);
-            if (gui) gui->gather_sockets(nodeSockets);
+            if (gui) {
+                nodeSockets.add(gui->input_sockets());
+                nodeSockets.add(gui->output_sockets());
+            }
 
-            for (auto* socket : nodeSockets) {
+            for (auto socket : nodeSockets.build()) {
                 std::string base = socket->getName();
                 SocketBinding binding;
                 binding.nodeVarName = nodeVarName;
@@ -637,7 +640,7 @@ private:
 private:
 
     std::vector<core::BaseNode*> m_cached_nodes;
-    std::vector<visual::BaseSocket*>     m_cached_sockets;
+    // std::vector<visual::BaseSocket*>     m_cached_sockets;
 
     template<typename T>
     bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b) {
@@ -652,16 +655,16 @@ private:
 
     bool need_recompute() {
         std::vector<core::BaseNode*> general_nodes;
-        std::vector<visual::BaseSocket*> sockets;
+        // std::vector<visual::BaseSocket*> sockets;
 
         for (auto child : m_selected_group->getNodes()) {
             general_nodes.push_back(child);
         }
 
-        for (unsigned i = 0; i < general_nodes.size(); i++) {
-            auto gui = NodeEditor::toGui(general_nodes[i]);
-            if (gui) gui->gather_sockets(sockets);
-        }
+        // for (unsigned i = 0; i < general_nodes.size(); i++) {
+        //     auto gui = NodeEditor::toGui(general_nodes[i]);
+        //     if (gui) gui->gather_sockets(sockets);
+        // }
 
 //        bool same = isSamePointerSet(general_nodes,m_cached_nodes) &&
 //                    isSamePointerSet(sockets,m_cached_sockets) &&
@@ -670,7 +673,7 @@ private:
 //        if (same) return false;
 
         m_cached_nodes = general_nodes;
-        m_cached_sockets = sockets;
+        // m_cached_sockets = sockets;
 //        m_cached_links = NodeEditor::getContext()->getLinks();
 
         return true;

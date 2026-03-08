@@ -85,7 +85,9 @@ public:
 
     virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
 
-    virtual void gather_sockets(std::vector<BaseSocket*> &sockets) const = 0;
+    virtual Iterable<BaseSocket> input_sockets() = 0;
+
+    virtual Iterable<BaseSocket> output_sockets() = 0;
 
     virtual void notify_external_connection(BaseSocket * , BaseSocket *) {}
 

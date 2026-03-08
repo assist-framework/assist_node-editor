@@ -52,8 +52,11 @@ struct GroupMultiplexorCreator {
 
             for (auto node : group->getGroup()->getNodes()) {
                 auto child = NodeEditor::toGui(node);
+                if (! child) continue;
+
                 std::vector<BaseSocket*> sockets;
-                child->gather_sockets(sockets);
+                for (auto s : child->input_sockets()) sockets.push_back(s);
+                for (auto s : child->output_sockets()) sockets.push_back(s);
 
                 // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
                 auto isAcceptedType = [](BaseSocket* s) {
@@ -164,7 +167,8 @@ struct GroupMultiplexorCreator {
             if (!ImGui::BeginMenu(child->getName())) continue;
 
             std::vector<BaseSocket*> sockets;
-            child->gather_sockets(sockets);
+            for (auto s : child->input_sockets()) sockets.push_back(s);
+            for (auto s : child->output_sockets()) sockets.push_back(s);
 
             float maxNameWidth = 0.0f;
             for (auto s : sockets) {
@@ -352,14 +356,14 @@ Vec4f GroupNodeGui::getColor(NodeView * fw) {
 }
 
 void GroupNodeGui::draw_external_pins(NodeView * fw) {
-    std::vector<BaseSocket*> sockets;
-
+    std::unordered_set<BaseSocket*> socket_set;
     for (auto child : getGroup()->getNodes()) {
         auto gui = NodeEditor::toGui(child);
-        if (gui) gui->gather_sockets(sockets);
+        if (gui) {
+            for (auto s : gui->input_sockets()) socket_set.insert(s);
+            for (auto s : gui->output_sockets()) socket_set.insert(s);
+        }
     }
-
-    std::unordered_set<BaseSocket*> socket_set(sockets.begin(), sockets.end());
 
     std::unordered_set<BaseSocket*> external_socket_in;
     std::unordered_set<BaseSocket*> external_socket_out;
@@ -518,21 +522,34 @@ void GroupNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     }
 }
 
-void GroupNodeGui::gather_sockets(std::vector<BaseSocket*> & s) const {
+Iterable<BaseSocket> GroupNodeGui::input_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
     for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
-        gui->gather_sockets(s);
+        res.add(gui->input_sockets());
     }
 
     for (auto a : m_group->getInputs()) {
         auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->gather_sockets(s);
+        if (pin) res.add(pin->input_sockets());
     }
 
-    for (auto a : m_group->getOutputs()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->gather_sockets(s);
+    return res;
+}
+
+Iterable<BaseSocket> GroupNodeGui::output_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
+    for (auto node : m_group->getNodes()) {
+        auto gui = NodeEditor::toGui(node);
+        res.add(gui->output_sockets());
     }
+
+    for (auto a : m_group->getInputs()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) res.add(pin->output_sockets());
+    }
+
+    return res;
 }
 
 void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {

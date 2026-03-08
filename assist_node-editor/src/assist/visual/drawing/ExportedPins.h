@@ -75,10 +75,10 @@ private:
 class ExportedPinInput : public NodePinGui {
 public:
 
-    class InternalSocketInput : public BaseSocket {
+    class ExternalSocketInput : public BaseSocket {
     public:
 
-        InternalSocketInput(ExportedPinInput * pin)
+        ExternalSocketInput(ExportedPinInput * pin)
         : BaseSocket(pin)
         , m_pin(pin) {}
 
@@ -101,13 +101,11 @@ public:
 
         void print_insight() override { m_pin->print_insight(); }
 
-        bool canConnect(BaseSocket * p) override { return m_pin->canConnect_internal(p); }
+        bool canConnect(BaseSocket * p) override { return m_pin->getInputSocket()->canConnect(p); }
 
-        void connect(BaseSocket * p) override { m_pin->connect_internal(p); }
+        void connect(BaseSocket * p) override { return m_pin->getInputSocket()->connect(p); }
 
-        void disconnect(BaseSocket * p) override {
-            m_pin->disconnect_internal(p);
-        }
+        void disconnect(BaseSocket * p) override { return m_pin->getInputSocket()->disconnect(p); }
 
         void update_links() override {}
 
@@ -119,10 +117,10 @@ public:
         ExportedPinInput * m_pin;
     };
 
-    class ExportedSocketInput : public BaseSocket {
+    class InternalSocketInput : public BaseSocket {
     public:
 
-        ExportedSocketInput(ExportedPinInput * pin)
+        InternalSocketInput(ExportedPinInput * pin)
         : BaseSocket(pin)
         , m_pin(pin)
         {}
@@ -146,11 +144,11 @@ public:
 
         void print_insight() override { m_pin->print_insight(); }
 
-        bool canConnect(BaseSocket * p) override { return m_pin->canConnect_external(p); }
+        bool canConnect(BaseSocket * ) override { return false; }
 
-        void connect(BaseSocket * p) override { m_pin->connect_external(p); }
+        void connect(BaseSocket * ) override {}
 
-        void disconnect(BaseSocket * p) override { m_pin->disconnect_external(p); }
+        void disconnect(BaseSocket * ) override {}
 
         void update_links() override {}
 
@@ -166,9 +164,9 @@ public:
 
     ExportedPinInput(core::BlockInput * s)
     : m_owner(s)
-    , m_socket_exported(this)
     , m_socket_internal(this)
-    , m_internal_link(getInputSocket(),&m_socket_exported)
+    , m_socket_external(this)
+    , m_internal_link(getInputSocket(),&m_socket_internal)
     {}
 
     void draw_expanded(NodeView * fw, float x,float y) {
@@ -177,9 +175,15 @@ public:
 
     core::BaseBlockAccessorInput * getAccessor() const { return m_owner; }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_socket_exported);
-        sockets.push_back(&m_socket_internal);
+
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeMultiIterable<BaseSocket>()
+                     .addSingle(&m_socket_internal)
+                     .addSingle(&m_socket_external);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeEmptyIterable<BaseSocket>();
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
@@ -349,24 +353,24 @@ public:
         // }
     }
 
-    bool canConnect_internal(BaseSocket * p) { return false; }
+    // bool canConnect_internal(BaseSocket * p) { return false; }
 
-    void connect_internal(BaseSocket * p) {  }
+    // void connect_internal(BaseSocket * p) {  }
 
-    void disconnect_internal(BaseSocket * p) {  }
+    // void disconnect_internal(BaseSocket * p) {  }
 
-    bool canConnect_external(BaseSocket * p) {  return false; }
+    // bool canConnect_external(BaseSocket * p) {
 
-    void connect_external(BaseSocket * p) {  }
+    // }
 
-    void disconnect_external(BaseSocket * p) {  }
+    // void connect_external(BaseSocket * p) {  }
+
+    // void disconnect_external(BaseSocket * p) {  }
 
     BaseSocket * getInputSocket() {
         auto pin = NodeEditor::toPinGui(m_owner->getInput());
         if (pin) {
-            std::vector<BaseSocket*> sockets;
-            pin->gather_sockets(sockets);
-            for (auto s : sockets) {
+            for (auto s : pin->input_sockets()) {
                 if (s->type() == INPUT) return s;
             }
         }
@@ -375,8 +379,8 @@ public:
 
 protected:
     core::BlockInput * m_owner;
-    ExportedSocketInput m_socket_exported;
     InternalSocketInput m_socket_internal;
+    ExternalSocketInput m_socket_external;
     NodeExportedContainer m_node;
     LinkGui m_internal_link;
     // std::vector<LinkGui> m_external_link;
@@ -385,10 +389,10 @@ protected:
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
-        m_socket_internal.drawIcon();
+        m_socket_external.drawIcon();
 
         ImGui::SetCursorPos(p);
-        m_socket_exported.drawExported();
+        m_socket_external.drawExported();
         draw_hoover(fw);
 
         ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
@@ -429,11 +433,11 @@ public:
 
         void print_insight() override  { m_pin->print_insight(); }
 
-        bool canConnect(BaseSocket * p) override { return m_pin->canConnect_internal(p); }
+        bool canConnect(BaseSocket * ) override { return false; }
 
-        void connect(BaseSocket * p) override { m_pin->connect_internal(p); }
+        void connect(BaseSocket * ) override {}
 
-        void disconnect(BaseSocket * p) override { m_pin->disconnect_internal(p); }
+        void disconnect(BaseSocket * ) override {}
 
         void update_links() override {}
 
@@ -447,10 +451,10 @@ public:
         ExportedPinOutput * m_pin;
     };
 
-    class ExportedSocketOutput : public BaseSocket {
+    class ExternalSocketOutput : public BaseSocket {
     public:
 
-        ExportedSocketOutput(ExportedPinOutput * pin)
+        ExternalSocketOutput(ExportedPinOutput * pin)
         : BaseSocket(pin)
         , m_pin(pin)
         {}
@@ -474,11 +478,11 @@ public:
 
         void print_insight() override { m_pin->print_insight(); }
 
-        bool canConnect(BaseSocket * p) override { return m_pin->canConnect_external(p); }
+        bool canConnect(BaseSocket * p) override { return m_pin->getOutputSocket()->canConnect(p); }
 
-        void connect(BaseSocket * p) override { m_pin->connect_external(p); }
+        void connect(BaseSocket * p) override { m_pin->getOutputSocket()->connect(p); }
 
-        void disconnect(BaseSocket * p) override { m_pin->disconnect_external(p); }
+        void disconnect(BaseSocket * p) override { m_pin->getOutputSocket()->disconnect(p); }
 
         void update_links() override {}
 
@@ -494,7 +498,7 @@ public:
 
     ExportedPinOutput(core::BlockOutput * s)
     : m_owner(s)
-    , m_socket_exported(this)
+    , m_socket_external(this)
     , m_socket_internal(this)
     , m_internal_link(&m_socket_internal,getOutputSocket())
     {}
@@ -505,9 +509,14 @@ public:
         m_node.draw_expanded(fw,this,x,y);
     }
 
-    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-        sockets.push_back(&m_socket_exported);
-        sockets.push_back(&m_socket_internal);
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+       return core::makeMultiIterable<BaseSocket>()
+                    .addSingle(&m_socket_external)
+                    .addSingle(&m_socket_internal);
     }
 
     void get_links(std::vector<LinkGui*> & links) override {
@@ -584,24 +593,10 @@ public:
 
     void menuAction(NodeView * ) {}
 
-    bool canConnect_internal(BaseSocket * p) {  return false; }
-
-    void connect_internal(BaseSocket * p) {  }
-
-    void disconnect_internal(BaseSocket * p) {  }
-
-    bool canConnect_external(BaseSocket * p) {  return false; }
-
-    void connect_external(BaseSocket * p) {  }
-
-    void disconnect_external(BaseSocket * p) {  }
-
     BaseSocket * getOutputSocket() {
         auto pin = NodeEditor::toPinGui(m_owner->getOutput());
         if (pin) {
-            std::vector<BaseSocket*> sockets;
-            pin->gather_sockets(sockets);
-            for (auto s : sockets) {
+            for (auto s : pin->output_sockets()) {
                 if (s->type() == OUTPUT) return s;
             }
         }
@@ -610,7 +605,7 @@ public:
 
 protected:
     core::BlockOutput * m_owner;
-    ExportedSocketOutput m_socket_exported;
+    ExternalSocketOutput m_socket_external;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;
     LinkGui m_internal_link;
@@ -626,7 +621,7 @@ protected:
         m_socket_internal.drawExported();
         draw_hoover(fw);
         ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_exported.drawExported();
+        m_socket_external.drawExported();
         draw_hoover(fw);
 
         return 40.0;

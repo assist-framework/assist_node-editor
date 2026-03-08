@@ -46,7 +46,27 @@ public:
 
     void renderWidget(int , NodeView * ) override;
 
-    void gather_sockets(std::vector<BaseSocket*> & /*sockets*/) const override {}
+    Iterable<BaseSocket> input_sockets() override {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for (auto c : getNode()->getConnectable()) {
+            auto pin = NodeEditor::toPinGui<DataNodePin>(c);
+            if(pin) res.add(pin->input_sockets());
+        }
+
+        return res;
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+        auto res = core::makeMultiIterable<BaseSocket>();
+
+        for (auto c : getNode()->getConnectable()) {
+            auto pin = NodeEditor::toPinGui<DataNodePin>(c);
+            if(pin) res.add(pin->output_sockets());
+        }
+
+        return res;
+    }
 
     const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
