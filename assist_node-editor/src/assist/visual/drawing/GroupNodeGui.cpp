@@ -51,7 +51,7 @@ struct GroupMultiplexorCreator {
             std::map<BaseSocket*,std::string> display_name;
 
             for (auto node : group->getGroup()->getNodes()) {
-                auto child = NodeEditor::toGui(node.get());
+                auto child = NodeEditor::toGui(node);
                 std::vector<BaseSocket*> sockets;
                 child->gather_sockets(sockets);
 
@@ -134,14 +134,14 @@ struct GroupMultiplexorCreator {
     // ------------------------------------------------------------
     // Check if a name already exists among exported pins + mux
     // ------------------------------------------------------------
-    template<class VEC>
-    static inline typename VEC::const_iterator findExportedSocket(BaseSocket * s,const VEC & vec) {
-        for (auto it = vec.cbegin();it!=vec.cend();it++) {
-            if (auto acc = std::dynamic_pointer_cast<core::BlockInput>(*it)) {
+    template<class ITERABLE>
+    static typename ITERABLE::iterator findExportedSocket(BaseSocket * s,ITERABLE vec) {
+        for (auto it = vec.begin();it!=vec.end();++it) {
+            if (auto acc = dynamic_cast<core::BlockInput*>(*it)) {
                 if (s->getConnectable() == acc->getInput()) {
                     return it;
                 }
-            } else if (auto acc = std::dynamic_pointer_cast<core::BlockOutput>(*it)) {
+            } else if (auto acc = dynamic_cast<core::BlockOutput*>(*it)) {
                 if (s->getConnectable() == acc->getOutput()) {
                     return it;
                 }
@@ -184,8 +184,9 @@ struct GroupMultiplexorCreator {
 
                 if (pair.first) {
                     auto s = pair.first;
-                    auto it = findExportedSocket(s,group->getGroup()->getInputs());
-                    bool exported = it != group->getGroup()->getInputs().cend();
+                    Iterable<core::BaseBlockAccessorInput> input = group->getGroup()->getInputs();
+                    auto it = findExportedSocket(s,input);
+                    bool exported = it != input.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
@@ -216,8 +217,9 @@ struct GroupMultiplexorCreator {
                 if (pair.second) {
                     auto s = pair.second;
                     ImGui::PushID(s);
-                    auto it = findExportedSocket(s,group->getGroup()->getOutputs());
-                    bool exported = it != group->getGroup()->getOutputs().cend();
+                    Iterable<core::BaseBlockAccessorOutput> output = group->getGroup()->getOutputs();
+                    auto it = findExportedSocket(s,output);
+                    bool exported = it != output.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
@@ -427,14 +429,14 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     float y = y0;
-    for (auto& node : getGroup()->getInputs()) {
+    for (auto node : getGroup()->getInputs()) {
         auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     y = y0;
-    for (auto& node : getGroup()->getOutputs()) {
+    for (auto node : getGroup()->getOutputs()) {
         auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
         if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
@@ -552,11 +554,10 @@ void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
 
 void GroupNodeGui::show_nodes(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
-    auto model_grouped_nodes = getGroup()->getNodes();
     auto z_group = ed::GetNodeZPosition(getId());
 
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = NodeEditor::toGui(*it);
+    for (auto n : getGroup()->getNodes()) {
+        auto gui = NodeEditor::toGui(n);
         if (!gui)  continue;
 
         if (!gui->hasParam(fw->getContextId())) {

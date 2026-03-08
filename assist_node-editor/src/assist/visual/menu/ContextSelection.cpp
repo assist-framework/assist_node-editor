@@ -22,9 +22,8 @@ void ContextSelection::preDraw(NodeView * view) {
     //     gui->getActiveContexts(non_empty_context);
     // }
 
-    const auto & nodes = core::Context::getRootContext()->getNodes();
-    for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        BaseNodeGui * gui = NodeEditor::toGui((*it).get());
+    for (auto n : core::Context::getRootContext()->getNodes()) {
+        BaseNodeGui * gui = NodeEditor::toGui(n);
         if (! gui) continue;
         gui->getActiveContexts(non_empty_context);
     }
@@ -81,10 +80,8 @@ void ContextSelection::draw(NodeView * view) {
     bool same_line = false;
     if (m_edited && !view->getContextId().empty()) {
         if (ImGui::Button("Rename")) {
-            for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
-                core::BaseNode::SPtr tn = *it;
-
-                BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
+            for (auto n : ctx->getNodes()) {
+                BaseNodeGui::SPtr nodegui = n->internalData().get<BaseNodeGui>();
                 if (!nodegui) continue;
                 bool b = nodegui->isInContext(view->getContextId());
                 if (! b) continue;
@@ -135,10 +132,8 @@ void ContextSelection::draw(NodeView * view) {
     if (! view->getContextId().empty()) {
         if (same_line) ImGui::Separator();
 
-        for (auto it = ctx->getNodes().cbegin(); it != ctx->getNodes().cend(); it++) {
-            core::BaseNode::SPtr tn = *it;
-
-            BaseNodeGui::SPtr nodegui = tn->internalData().get<BaseNodeGui>();
+        for (auto n : ctx->getNodes()) {
+            BaseNodeGui::SPtr nodegui = n->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
             bool b = nodegui->isInContext(view->getContextId());
             if (! b) continue;
@@ -152,8 +147,8 @@ void ContextSelection::draw(NodeView * view) {
 
             ImGui::SameLine();
             bool s = true;
-            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(tn->getName(),&s);
-            else ImGui::Text("%s",tn->getName());
+            if (ed::IsNodeSelected(nodegui->getId())) ImGui::Selectable(n->getName(),&s);
+            else ImGui::Text("%s",n->getName());
             ImGui::PopID();
         }
 
@@ -186,9 +181,7 @@ void ContextSelection::draw(NodeView * view) {
             ImGui::PopID();
         }
 
-        for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
-            core::BaseNode::SPtr bn = *it;
-
+        for (auto bn : ctx->getNodes()) {
             BaseNodeGui::SPtr nodegui = bn->internalData().get<BaseNodeGui>();
             if (!nodegui) continue;
             bool b = nodegui->isInContext(view->getContextId());

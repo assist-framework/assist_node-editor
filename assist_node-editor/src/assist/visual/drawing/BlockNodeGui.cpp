@@ -268,9 +268,8 @@ BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::
 std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
     std::vector<BaseNodeGui *> res;
 
-    const auto & nodes = m_node->getNodes();
-    for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-        auto gui = NodeEditor::toGui((*it).get());
+    for (auto n : m_node->getNodes()) {
+        auto gui = NodeEditor::toGui(n);
         if (gui==NULL) continue;
 
         res.push_back(gui);
@@ -285,7 +284,7 @@ void BlockNodeGui::show_nodes(NodeView * fw) {
     // float y_offset = 0;
 
     for (auto blockNode : m_node->getNodes()) {
-        auto gui = NodeEditor::toGui(blockNode.get());
+        auto gui = NodeEditor::toGui(blockNode);
         // bool has_registered_position = false;
 
         // if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {

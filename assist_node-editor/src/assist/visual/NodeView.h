@@ -505,9 +505,8 @@ public:
     }
 
     inline void showWidgets(int tabs_y) {
-        const auto & nodes = core::Context::getRootContext()->getNodes();
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            BaseNodeGui * gui = NodeEditor::toGui((*it).get());
+        for (auto n : core::Context::getRootContext()->getNodes()) {
+            BaseNodeGui * gui = NodeEditor::toGui(n);
             if (! gui) continue;
 
             if (! gui->isInContext(getContextId())) continue;
@@ -521,9 +520,8 @@ public:
         m_links.clear();
 
         // Gather connected links
-        const auto & nodes = core::Context::getRootContext()->getNodes();
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui((*it).get());
+        for (auto n : core::Context::getRootContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(n);
             if (gui==NULL) continue;
             //if (! gui->isInContext(getContextId())) continue;
             gui->get_links(m_links);
@@ -535,8 +533,8 @@ public:
         }
 
         // Then draw nodes
-        for (auto it=nodes.cbegin();it!=nodes.cend();it++) {
-            auto gui = NodeEditor::toGui((*it).get());
+        for (auto n : core::Context::getRootContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(n);
             if (! gui->isInContext(getContextId())) continue;
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
         }

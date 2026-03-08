@@ -71,14 +71,14 @@ namespace XML_NodeEditor {
         }
 
         auto ctx = core::Context::getRootContext();
-        for (auto it=ctx->getNodes().cbegin();it!=ctx->getNodes().cend();it++) {
-            auto gui = (*it)->internalData().get<visual::BaseNodeGui>();
+        for (auto n : ctx->getNodes()) {
+            auto gui = n->internalData().get<visual::BaseNodeGui>();
             if (gui == NULL) continue;
 
             TreeElement * _elem = currXmlElem->addChild("Node");
             // TreeElement * _elem = TreeElement::create(gui->getClassName());
 
-            _elem->writeAttribute("name",(*it)->getName());
+            _elem->writeAttribute("name",n->getName());
             xml::XMLSaveFactory::invoke(gui,_elem);
         }
 

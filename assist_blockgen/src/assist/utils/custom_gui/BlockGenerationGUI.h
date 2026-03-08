@@ -440,7 +440,7 @@ private:
         }
     }
 
-    bool isConnected(BaseSocket * socket) {
+    bool isConnected(const BaseSocket * socket) {
         for (unsigned i=0;i<NodeEditor::getContext()->getLinks().size();i++) {
             auto link = NodeEditor::getContext()->getLinks()[i];
             if (link->getInputSocket() == socket) return true;
@@ -655,7 +655,7 @@ private:
         std::vector<visual::BaseSocket*> sockets;
 
         for (auto child : m_selected_group->getNodes()) {
-            general_nodes.push_back(child.get());
+            general_nodes.push_back(child);
         }
 
         for (unsigned i = 0; i < general_nodes.size(); i++) {

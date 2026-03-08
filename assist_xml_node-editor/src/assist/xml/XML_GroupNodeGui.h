@@ -15,7 +15,7 @@ namespace XML_GroupNodeGui {
 
         for (auto n : gui->getGroup()->getNodes()) {
             TreeElement * _elem = c->addChild(n->getClassName());
-            _elem->writeAttribute("name",n->getName())->bind(n.get());
+            _elem->writeAttribute("name",n->getName())->bind(n);
             auto ngui = visual::NodeEditor::toGui(n);
             xml::XMLSaveFactory::invoke(ngui,_elem);
         }
@@ -23,11 +23,11 @@ namespace XML_GroupNodeGui {
         return true;
     }
 
-    core::BaseNode::SPtr findNode(visual::GroupNodeGui * gui, TreeElement * c) {
+    core::BaseNode * findNode(visual::GroupNodeGui * gui, TreeElement * c) {
         if (auto attr = c->Attribute("name")) {
             for (auto n : gui->getGroup()->getNodes()) {
                 if (n->getName() == attr->get()) {
-                    attr->bind(n.get());
+                    attr->bind(n);
                     return n;
                 }
             }
