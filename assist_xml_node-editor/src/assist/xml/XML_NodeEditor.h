@@ -59,8 +59,7 @@ namespace XML_NodeEditor {
     }
 
     bool save(visual::NodeEditor * ed, TreeElement * currXmlElem) {
-        for (auto itd=ed->getParams().cbegin();itd!=ed->getParams().cend();itd++) {
-            auto d = (*itd);
+        for (auto d : ed->getParams()) {
             currXmlElem->writeAttribute(d->getName(), d->getValueString());
         }
 

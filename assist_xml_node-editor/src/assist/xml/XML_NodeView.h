@@ -25,8 +25,8 @@ namespace XML_NodeView {
         if (v->get_save_view())
             v->d_viewLocation.setValue(v->getClipRect());
 
-        for (auto itd=v->getParams().cbegin();itd!=v->getParams().cend();itd++) {
-            xml::XMLSaveFactory::invoke(*itd,c);
+        for (auto p : v->getParams()) {
+            xml::XMLSaveFactory::invoke(p,c);
         }
 
         c->bind(v);
