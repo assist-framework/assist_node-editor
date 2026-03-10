@@ -498,8 +498,15 @@ public:
     : m_owner(s)
     , m_socket_external(this)
     , m_socket_internal(this)
-    , m_internal_link(&m_socket_internal,getOutputSocket())
-    {}
+    {
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,getOutputSocket()));
+    }
+
+    virtual ~ExportedPinOutput() {
+        std::cout << "DELETE EXPORTED PIN " << m_internal_link.get() << std::endl;
+        m_internal_link->disconnect();
+        std::cout << "DISCONNED" << std::endl;
+    }
 
     core::BaseNodeContext::OutputProxy * getProxy() const { return m_owner; }
 
@@ -567,7 +574,7 @@ public:
         // for (auto& l : m_external_link)
         //     links.push_back(&l);
 
-        links.push_back(&m_internal_link);
+        links.push_back(m_internal_link.get());
     }
     bool isVisible() const { return true; }
 
@@ -604,7 +611,7 @@ protected:
     ExternalSocketOutput m_socket_external;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;
-    LinkGui m_internal_link;
+    std::shared_ptr<LinkGui> m_internal_link;
     // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned x) {

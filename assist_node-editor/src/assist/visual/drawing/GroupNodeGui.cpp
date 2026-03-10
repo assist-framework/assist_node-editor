@@ -194,14 +194,8 @@ struct GroupMultiplexorCreator {
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) group->getGroup()->delInputProxy(*it);
-                        else {
-                            core::BaseConnectable * c = s->getConnectable();
-                            group->getGroup()->exportInput(c);
-                            // std::string name = group->getGroup()->makeUniqueName(c->getName());
-                            // std::shared_ptr<core::BlockInput> wrapper(new core::BlockInput(c,group->getGroup(),name));
-                            // group->getGroup()->addInput(wrapper);
-                        }
+                        if (exported) group->getGroup()->delProxy(*it);
+                        else group->getGroup()->exportInput(s->getConnectable());
                     }
                 } else {
                     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
@@ -228,14 +222,8 @@ struct GroupMultiplexorCreator {
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) group->getGroup()->delOutputProxy(*it);
-                        else {
-                            core::BaseConnectable * c = s->getConnectable();
-                            group->getGroup()->exportOutput(c);
-                            // std::string name = group->getGroup()->makeUniqueName(c->getName());
-                            // std::shared_ptr<core::BlockOutput> wrapper(new core::BlockOutput(c,group->getGroup(),name));
-                            // group->getGroup()->addOutput(wrapper);
-                        }
+                        if (exported) group->getGroup()->delProxy(*it);
+                        else group->getGroup()->exportOutput(s->getConnectable());
                     }
                     ImGui::PopID();
                 } else {

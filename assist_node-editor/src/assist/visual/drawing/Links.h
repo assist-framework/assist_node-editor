@@ -20,6 +20,7 @@ public:
     LinkGui(BaseSocket * in,BaseSocket * out);
 
     virtual ~LinkGui() {
+        disconnect();
         ed::DeleteLink(m_linkID);
     }
 
