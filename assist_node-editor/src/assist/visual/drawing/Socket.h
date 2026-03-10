@@ -40,7 +40,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
         ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()).c_str());
 
         const auto & requirements = sig->getInstalledRequirements();
-        if (requirements.size()) {
+        if (! requirements.empty()) {
     //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (auto r = dynamic_cast<core::BaseTaskRequirement*>(req))
@@ -51,9 +51,9 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
         }
 
         const auto & tasks = sig->getInstalledInputs();
-        if (tasks.size()) {
+        if (! tasks.empty()) {
     //        msg << "\t-Exec :" << std::endl;
-            for (auto & in: tasks) {
+            for (const auto & in: tasks) {
                 ImGui::Text(" - [I] %s : %s",in->getTask()->getName(),core::helper::NameDecoder::decodeFullName(in->getTypeInfo()).c_str());
             }
         }
