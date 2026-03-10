@@ -171,14 +171,14 @@ void BlockNodeGui::draw(NodeView * fw) {
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
         float y = ImGui::GetCursorPosY();
-        for (auto & in : m_node->getInputs()) {
-            auto pin = NodeEditor::toPinGui(in.get());
+        for (auto in : m_node->inputProxies()) {
+            auto pin = NodeEditor::toPinGui(in);
             pin->draw(fw,0);
         }
 
         ImGui::SetCursorPosY(y);
-        for (auto & out : m_node->getOutputs()) {
-            auto pin = NodeEditor::toPinGui(out.get());
+        for (auto out : m_node->outputProxies()) {
+            auto pin = NodeEditor::toPinGui(out);
             pin->draw(fw,m_header_size[0]-40);
         }
 
@@ -224,15 +224,15 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     float y = y0;
-    for (auto& in : m_node->getInputs()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedPinInput>(in.get());
+    for (auto in : m_node->inputProxies()) {
+        auto real_pin = NodeEditor::toPinGui<ExportedPinInput>(in);
         if (real_pin) real_pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     y = y0;
-    for (auto& out : m_node->getOutputs()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedPinOutput>(out.get());
+    for (auto out : m_node->outputProxies()) {
+        auto real_pin = NodeEditor::toPinGui<ExportedPinOutput>(out);
         if (real_pin) real_pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }

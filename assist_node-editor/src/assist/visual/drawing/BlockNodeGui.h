@@ -101,7 +101,7 @@ public:
     Iterable<BaseSocket> input_sockets() {
         auto res = core::makeMultiIterable<BaseSocket>();
 
-        for(auto input : m_node->getInputs()) {
+        for(auto input : m_node->inputProxies()) {
             if(auto pin = NodeEditor::toPinGui(input))
                 res.add(pin->input_sockets());
         }
@@ -112,7 +112,7 @@ public:
     Iterable<BaseSocket> output_sockets() {
         auto res = core::makeMultiIterable<BaseSocket>();
 
-        for(auto output : m_node->getOutputs()) {
+        for(auto output : m_node->outputProxies()) {
             if(auto pin = NodeEditor::toPinGui(output))
                 res.add(pin->output_sockets());
         }

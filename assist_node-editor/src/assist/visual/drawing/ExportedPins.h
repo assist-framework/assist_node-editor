@@ -109,7 +109,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -152,17 +152,17 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
-        core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
+        core::ContainerContext * getContainerContext() override { return m_pin->getProxy()->getNodeContext(); }
 
     private:
         ExportedPinInput * m_pin;
     };
 
-    ExportedPinInput(core::BlockInput * s)
+    ExportedPinInput(core::BaseNodeContext::InputProxy * s)
     : m_owner(s)
     , m_socket_internal(this)
     , m_socket_external(this)
@@ -173,7 +173,7 @@ public:
         m_node.draw_expanded(fw,this,x,y);
     }
 
-    core::BaseBlockAccessorInput * getAccessor() const { return m_owner; }
+    core::BaseNodeContext::InputProxy * getProxy() const { return m_owner; }
 
 
     Iterable<BaseSocket> input_sockets() override {
@@ -244,7 +244,7 @@ public:
 
     void setVisible(bool ) override {}
 
-    const char * getName() const override { return getAccessor()->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
@@ -255,9 +255,7 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        for (core::BaseConnectable* c : m_owner->getConnectable()) {
-            ImGui::Text(" - %s:%s",c->getConnectableOwner()->getContainerContext()->getName(), c->getName());
-        }
+        ImGui::Text(" - %s:%s",m_owner->getInput()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getInput()->getName());
     }
 
     void menuAction(NodeView * ) {
@@ -378,7 +376,7 @@ public:
     }
 
 protected:
-    core::BlockInput * m_owner;
+    core::BaseNodeContext::InputProxy * m_owner;
     InternalSocketInput m_socket_internal;
     ExternalSocketInput m_socket_external;
     NodeExportedContainer m_node;
@@ -441,11 +439,11 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
-        core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
+        core::ContainerContext * getContainerContext() override { return m_pin->getProxy()->getNodeContext(); }
 
     private:
         ExportedPinOutput * m_pin;
@@ -486,7 +484,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -496,14 +494,14 @@ public:
         ExportedPinOutput * m_pin;
     };
 
-    ExportedPinOutput(core::BlockOutput * s)
+    ExportedPinOutput(core::BaseNodeContext::OutputProxy * s)
     : m_owner(s)
     , m_socket_external(this)
     , m_socket_internal(this)
     , m_internal_link(&m_socket_internal,getOutputSocket())
     {}
 
-    core::BaseBlockAccessorOutput * getAccessor() const { return m_owner; }
+    core::BaseNodeContext::OutputProxy * getProxy() const { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) {
         m_node.draw_expanded(fw,this,x,y);
@@ -575,7 +573,7 @@ public:
 
     void setVisible(bool ) override {}
 
-    const char * getName() const override { return getAccessor()->getName(); }
+    const char * getName() const override { return m_owner->getName(); }
 
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
@@ -586,9 +584,7 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        for (core::BaseConnectable* c : m_owner->getConnectable()) {
-            ImGui::Text(" - %s:%s",c->getConnectableOwner()->getContainerContext()->getName(), c->getName());
-        }
+        ImGui::Text(" - %s:%s",m_owner->getOutput()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getOutput()->getName());
     }
 
     void menuAction(NodeView * ) {}
@@ -604,7 +600,7 @@ public:
     }
 
 protected:
-    core::BlockOutput * m_owner;
+    core::BaseNodeContext::OutputProxy * m_owner;
     ExternalSocketOutput m_socket_external;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;

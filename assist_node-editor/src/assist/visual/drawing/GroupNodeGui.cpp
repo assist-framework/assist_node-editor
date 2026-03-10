@@ -116,13 +116,13 @@ struct GroupMultiplexorCreator {
                 }
 
                 if constexpr(std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkInputMultiplexor>) {
-                    group->getGroup()->addInput(pin);
+                    group->getGroup()->addMultiplexInput(pin);
                 } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalInputMultiplexor>) {
-                    group->getGroup()->addInput(pin);
+                    group->getGroup()->addMultiplexInput(pin);
                 } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkOutputMultiplexor>) {
-                    group->getGroup()->addOutput(pin);
+                    group->getGroup()->addMultiplexOutput(pin);
                 } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalOutputMultiplexor>) {
-                    group->getGroup()->addOutput(pin);
+                    group->getGroup()->addMultiplexOutput(pin);
                 }
                 // // réinitialiser la sélection
                 group->m_mux_selected_sockets.clear();
@@ -140,11 +140,11 @@ struct GroupMultiplexorCreator {
     template<class ITERABLE>
     static typename ITERABLE::iterator findExportedSocket(BaseSocket * s,ITERABLE vec) {
         for (auto it = vec.begin();it!=vec.end();++it) {
-            if (auto acc = dynamic_cast<core::BlockInput*>(*it)) {
+            if (auto acc = dynamic_cast<core::BaseNodeContext::InputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getInput()) {
                     return it;
                 }
-            } else if (auto acc = dynamic_cast<core::BlockOutput*>(*it)) {
+            } else if (auto acc = dynamic_cast<core::BaseNodeContext::OutputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getOutput()) {
                     return it;
                 }
@@ -188,18 +188,19 @@ struct GroupMultiplexorCreator {
 
                 if (pair.first) {
                     auto s = pair.first;
-                    Iterable<core::BaseBlockAccessorInput> input = group->getGroup()->getInputs();
+                    auto input = group->getGroup()->inputProxies();
                     auto it = findExportedSocket(s,input);
                     bool exported = it != input.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) group->getGroup()->delInput(*it);
+                        if (exported) group->getGroup()->delInputProxy(*it);
                         else {
                             core::BaseConnectable * c = s->getConnectable();
-                            std::string name = group->getGroup()->makeUniqueName(c->getName());
-                            std::shared_ptr<core::BlockInput> wrapper(new core::BlockInput(c,group->getGroup(),name));
-                            group->getGroup()->addInput(wrapper);
+                            group->getGroup()->exportInput(c);
+                            // std::string name = group->getGroup()->makeUniqueName(c->getName());
+                            // std::shared_ptr<core::BlockInput> wrapper(new core::BlockInput(c,group->getGroup(),name));
+                            // group->getGroup()->addInput(wrapper);
                         }
                     }
                 } else {
@@ -221,18 +222,19 @@ struct GroupMultiplexorCreator {
                 if (pair.second) {
                     auto s = pair.second;
                     ImGui::PushID(s);
-                    Iterable<core::BaseBlockAccessorOutput> output = group->getGroup()->getOutputs();
+                    auto output = group->getGroup()->outputProxies();
                     auto it = findExportedSocket(s,output);
                     bool exported = it != output.end();
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) group->getGroup()->delOutput(*it);
+                        if (exported) group->getGroup()->delOutputProxy(*it);
                         else {
                             core::BaseConnectable * c = s->getConnectable();
-                            std::string name = group->getGroup()->makeUniqueName(c->getName());
-                            std::shared_ptr<core::BlockOutput> wrapper(new core::BlockOutput(c,group->getGroup(),name));
-                            group->getGroup()->addOutput(wrapper);
+                            group->getGroup()->exportOutput(c);
+                            // std::string name = group->getGroup()->makeUniqueName(c->getName());
+                            // std::shared_ptr<core::BlockOutput> wrapper(new core::BlockOutput(c,group->getGroup(),name));
+                            // group->getGroup()->addOutput(wrapper);
                         }
                     }
                     ImGui::PopID();
@@ -433,14 +435,14 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     float y = y0;
-    for (auto node : getGroup()->getInputs()) {
+    for (auto node : getGroup()->inputProxies()) {
         auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     y = y0;
-    for (auto node : getGroup()->getOutputs()) {
+    for (auto node : getGroup()->outputProxies()) {
         auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
         if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
@@ -529,7 +531,7 @@ Iterable<BaseSocket> GroupNodeGui::input_sockets() {
         res.add(gui->input_sockets());
     }
 
-    for (auto a : m_group->getInputs()) {
+    for (auto a : m_group->inputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->input_sockets());
     }
@@ -544,7 +546,7 @@ Iterable<BaseSocket> GroupNodeGui::output_sockets() {
         res.add(gui->output_sockets());
     }
 
-    for (auto a : m_group->getInputs()) {
+    for (auto a : m_group->outputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->output_sockets());
     }
@@ -558,12 +560,12 @@ void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
         gui->get_links(links);
     }
 
-    for (auto a : m_group->getInputs()) {
+    for (auto a : m_group->inputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }
 
-    for (auto a : m_group->getOutputs()) {
+    for (auto a : m_group->outputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }

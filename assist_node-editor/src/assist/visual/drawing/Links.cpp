@@ -51,13 +51,13 @@ static BaseSocket* resolveUpInput(core::BaseConnectable* start,core::ContainerCo
     core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
 
     while (ctx && ctx != target) {
-        if (ctx == assist::core::Context::getRootContext())
-            return findSocket(current,INPUT); // autorisé au root
-
-        current = ctx->exportInput(current);
-        if (!current) return nullptr;
-
-        ctx = ctx->getParent();
+        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
+            current = node_ctx->exportInput(current);
+            if (!current) return nullptr;
+            ctx = ctx->getParent();
+        } else {// autorisé au root
+            return findSocket(current,INPUT);
+        }
     }
 
     return findSocket(current,INPUT);
@@ -70,13 +70,13 @@ static BaseSocket* resolveUpOutput(core::BaseConnectable* start,core::ContainerC
     core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
 
     while (ctx && ctx != target) {
-        if (ctx == assist::core::Context::getRootContext())
+        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
+            current = node_ctx->exportOutput(current);
+            if (!current) return nullptr;
+            ctx = ctx->getParent();
+        } else {// autorisé au root
             return findSocket(current,OUTPUT);
-
-        current = ctx->exportOutput(current);
-        if (!current) return nullptr;
-
-        ctx = ctx->getParent();
+        }
     }
 
     return findSocket(current,OUTPUT);

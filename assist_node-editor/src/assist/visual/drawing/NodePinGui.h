@@ -735,9 +735,9 @@ private:
     core::BaseLocalTask * m_task;
 };
 
-class BaseBlockAccessorInputPin : public virtual NodePinGui, public InputPin {
+class InputProxyPin : public virtual NodePinGui, public InputPin {
 public:
-    BaseBlockAccessorInputPin(core::BaseBlockAccessorInput * owner)
+    InputProxyPin(core::BaseNodeContext::InputProxy * owner)
     : m_owner(owner) {
 //        auto pin = NodeEditor::toPinGui<InputPin>(b->getInput());
 //        if(pin)
@@ -776,7 +776,7 @@ public:
     }
 
 private:
-    core::BaseBlockAccessorInput * m_owner;
+    core::BaseNodeContext::InputProxy * m_owner;
 //    BaseSocket *m_socket;
 //    std::vector<LinkGui> m_redirect_links;
 
@@ -786,9 +786,9 @@ private:
     }
 };
 
-class BlockOutputPin : public virtual NodePinGui, public OutputPin {
+class OutputProxyPin : public virtual NodePinGui, public OutputPin {
 public:
-    BlockOutputPin(core::BlockOutput* b) {
+    OutputProxyPin(core::BaseNodeContext::OutputProxy * b) {
         auto pin = NodeEditor::toPinGui<OutputPin>(b->getOutput());
         if(pin)
             m_socket = pin->getOutSocket();
