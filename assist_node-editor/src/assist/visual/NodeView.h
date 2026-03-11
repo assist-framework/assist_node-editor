@@ -705,9 +705,16 @@ public:
 
     const std::vector<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
-    void draw_tool_tip(void * t,std::function<void()> d) {
+    void draw_tool_tip(core::Allocator * t,std::function<void()> d) {
+        if (m_tooltip) m_tooltip->del_delete_callback(this);
+
         m_tooltip = t;
         m_draw_tool_tip = d;
+
+        m_tooltip->add_delete_callback(this,[this]() {
+            m_tooltip->del_delete_callback(this);
+            m_tooltip = NULL;
+        });
     }
 
 private:
@@ -743,8 +750,9 @@ private:
 
     GroupNodeGui * m_grouping_group;
 
-    void * m_tooltip;
+    core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
+
 };
 
 

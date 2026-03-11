@@ -47,7 +47,7 @@ void BaseSocket::draw(NodeView * fw) {
 
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
         ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-        fw->draw_tool_tip(this,[this](){
+        fw->draw_tool_tip(getConnectable(),[this](){
             print_insight();
         });
     }

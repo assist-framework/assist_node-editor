@@ -166,8 +166,9 @@ public:
     : m_owner(s)
     , m_socket_internal(this)
     , m_socket_external(this)
-    , m_internal_link(getInputSocket(),&m_socket_internal)
-    {}
+    {
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(getInputSocket(),&m_socket_internal));
+    }
 
     void draw_expanded(NodeView * fw, float x,float y) {
         m_node.draw_expanded(fw,this,x,y);
@@ -237,7 +238,7 @@ public:
         // for (auto& l : m_external_link)
         //     links.push_back(&l);
 
-        links.push_back(&m_internal_link);
+        links.push_back(m_internal_link.get());
     }
 
     bool isVisible() const { return true; }
@@ -249,7 +250,7 @@ public:
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(this,[this](){ print_insight(); });
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
         }
     }
 
@@ -380,14 +381,14 @@ protected:
     InternalSocketInput m_socket_internal;
     ExternalSocketInput m_socket_external;
     NodeExportedContainer m_node;
-    LinkGui m_internal_link;
+    std::shared_ptr<LinkGui> m_internal_link;
     // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned ) {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
-        m_socket_external.drawIcon();
+        m_socket_internal.drawIcon();
 
         ImGui::SetCursorPos(p);
         m_socket_external.drawExported();
@@ -503,9 +504,7 @@ public:
     }
 
     virtual ~ExportedPinOutput() {
-        std::cout << "DELETE EXPORTED PIN " << m_internal_link.get() << std::endl;
         m_internal_link->disconnect();
-        std::cout << "DISCONNED" << std::endl;
     }
 
     core::BaseNodeContext::OutputProxy * getProxy() const { return m_owner; }
@@ -585,7 +584,7 @@ public:
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(this,[this](){ print_insight(); });
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
         }
     }
 

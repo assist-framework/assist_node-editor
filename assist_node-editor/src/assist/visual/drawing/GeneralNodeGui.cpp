@@ -318,7 +318,7 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ContextParam & node_param = m_params[fw->getContextId()];
 
     if (ed::GetHoveredNode() == getId()) {
-        fw->draw_tool_tip(this,[this](){
+        fw->draw_tool_tip(m_node,[this](){
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());

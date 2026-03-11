@@ -633,7 +633,8 @@ public:
         ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
 
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            fw->draw_tool_tip(this,[this](){
+
+            fw->draw_tool_tip(m_task,[this](){
                 ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
                 ImGui::Text("%s",m_task->getHelp());
 

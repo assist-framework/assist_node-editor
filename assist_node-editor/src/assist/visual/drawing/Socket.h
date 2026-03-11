@@ -61,13 +61,10 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
 }
 
 inline void fill_allocator_message(core::Allocator * allocator) {
-    ImGui::Text("**********ALLOCATOR******************");
     auto & map = assist::core::Context::getRootContext()->getAllocatorMap();
     auto it = map.find(allocator);
     if (it != map.cend()) {
-        for (auto ita = it->second.cbegin();ita!=it->second.cend();ita++) {
-            ImGui::Text(" - %s ",core::helper::NameDecoder::decodeFullName(typeid(*ita->first)).c_str());
-        }
+        ImGui::Text("ALLOCATOR : %lu",it->second.size());
     }
 }
 
