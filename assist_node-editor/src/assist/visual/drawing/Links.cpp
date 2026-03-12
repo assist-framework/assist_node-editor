@@ -29,7 +29,8 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-static BaseSocket * findSocket(core::BaseConnectable* c, SocketType type) {
+template<typename T, typename = std::enable_if<std::is_same_v<T, core::BaseNodeContext::InputProxy> || std::is_same_v<T, core::BaseNodeContext::OutputProxy>, std::true_type>>
+static BaseSocket * findSocket(T* c, SocketType type) {
     if (c == NULL) return NULL;
 
     if (auto pin = NodeEditor::toPinGui(c)) {
@@ -47,44 +48,6 @@ static BaseSocket * findSocket(core::BaseConnectable* c, SocketType type) {
     return NULL;
 }
 
-static BaseSocket* resolveUpInput(core::BaseConnectable* start,core::ContainerContext* target) {
-    core::BaseConnectable* current = start;
-    if (!current) return nullptr;
-
-    core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-    while (ctx && ctx != target) {
-        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-            current = node_ctx->exportInput(current);
-            if (!current) return nullptr;
-            ctx = ctx->getParent();
-        } else {// autorisé au root
-            return findSocket(current,INPUT);
-        }
-    }
-
-    return findSocket(current,INPUT);
-}
-
-static BaseSocket* resolveUpOutput(core::BaseConnectable* start,core::ContainerContext* target) {
-    core::BaseConnectable* current = start;
-    if (!current) return nullptr;
-
-    core::ContainerContext* ctx = start->getConnectableOwner()->getContainerContext();
-
-    while (ctx && ctx != target) {
-        if (auto node_ctx = dynamic_cast<core::BaseNodeContext*>(ctx)) {
-            current = node_ctx->exportOutput(current);
-            if (!current) return nullptr;
-            ctx = ctx->getParent();
-        } else {// autorisé au root
-            return findSocket(current,OUTPUT);
-        }
-    }
-
-    return findSocket(current,OUTPUT);
-}
-
 void LinkGui::draw_link(NodeView * /*fw*/) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
@@ -94,9 +57,9 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
     } else {
         auto common_ctx = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
 
-        auto socket_input = resolveUpInput(m_pinIn->getConnectable(),common_ctx);
-        auto socket_output = resolveUpOutput(m_pinOut->getConnectable(),common_ctx);
-
+        auto socket_input = findSocket(core::BaseNodeContext::resolveUpInput(m_pinIn->getConnectable(), common_ctx), INPUT);
+        auto socket_output = findSocket(core::BaseNodeContext::resolveUpOutput(m_pinOut->getConnectable(), common_ctx), OUTPUT);
+        
         if (socket_input && socket_output)
             ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);
         else

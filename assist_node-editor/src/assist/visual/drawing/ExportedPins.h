@@ -109,7 +109,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -152,7 +152,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -250,13 +250,13 @@ public:
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+            fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
         }
     }
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getInput()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getInput()->getName());
+        ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
     void menuAction(NodeView * ) {
@@ -367,7 +367,7 @@ public:
     // void disconnect_external(BaseSocket * p) {  }
 
     BaseSocket * getInputSocket() {
-        auto pin = NodeEditor::toPinGui(m_owner->getInput());
+        auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->input_sockets()) {
                 if (s->type() == INPUT) return s;
@@ -440,7 +440,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -485,7 +485,7 @@ public:
 
         void update_links() override {}
 
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy(); }
+        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
 
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
 
@@ -584,19 +584,19 @@ public:
     void draw_hoover(NodeView * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+            fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
         }
     }
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getOutput()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getOutput()->getName());
+        ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
     void menuAction(NodeView * ) {}
 
     BaseSocket * getOutputSocket() {
-        auto pin = NodeEditor::toPinGui(m_owner->getOutput());
+        auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->output_sockets()) {
                 if (s->type() == OUTPUT) return s;
