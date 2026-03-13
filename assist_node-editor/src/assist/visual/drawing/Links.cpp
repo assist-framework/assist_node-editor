@@ -25,6 +25,8 @@ void LinkGui::disconnect() {
 }
 
 void LinkGui::notify_connection_to_sockets() {
+    if (m_pinIn == NULL || m_pinOut==NULL) return;
+
     m_pinIn->notify_connected(m_pinOut);
     m_pinOut->notify_connected(m_pinIn);
 }
