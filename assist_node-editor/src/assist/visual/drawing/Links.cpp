@@ -31,7 +31,7 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-template<typename T, typename = std::enable_if<std::is_same_v<T, core::BaseNodeContext::InputProxy> || std::is_same_v<T, core::BaseNodeContext::OutputProxy>, std::true_type>>
+template<typename T, typename = std::enable_if<std::is_same_v<T, core::BaseConnectable::InputProxy> || std::is_same_v<T, core::BaseConnectable::OutputProxy>, std::true_type>>
 static BaseSocket * findSocket(T* c, SocketType type) {
     if (c == NULL) return NULL;
 
