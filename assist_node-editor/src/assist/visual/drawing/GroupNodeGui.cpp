@@ -140,11 +140,11 @@ struct GroupMultiplexorCreator {
     template<class ITERABLE>
     static typename ITERABLE::iterator findExportedSocket(BaseSocket * s,ITERABLE vec) {
         for (auto it = vec.begin();it!=vec.end();++it) {
-            if (auto acc = dynamic_cast<core::BaseConnectable::InputProxy*>(*it)) {
+            if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
                     return it;
                 }
-            } else if (auto acc = dynamic_cast<core::BaseConnectable::OutputProxy*>(*it)) {
+            } else if (auto acc = dynamic_cast<core::OutputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
                     return it;
                 }

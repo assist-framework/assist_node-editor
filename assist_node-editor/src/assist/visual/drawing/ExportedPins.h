@@ -162,7 +162,7 @@ public:
         ExportedPinInput * m_pin;
     };
 
-    ExportedPinInput(core::BaseConnectable::InputProxy * s)
+    ExportedPinInput(core::InputProxy * s)
     : m_owner(s)
     , m_socket_internal(this)
     , m_socket_external(this)
@@ -174,7 +174,7 @@ public:
         m_node.draw_expanded(fw,this,x,y);
     }
 
-    core::BaseConnectable::InputProxy * getProxy() const { return m_owner; }
+    core::InputProxy * getProxy() const { return m_owner; }
 
 
     Iterable<BaseSocket> input_sockets() override {
@@ -377,7 +377,7 @@ public:
     }
 
 protected:
-    core::BaseConnectable::InputProxy * m_owner;
+    core::InputProxy * m_owner;
     InternalSocketInput m_socket_internal;
     ExternalSocketInput m_socket_external;
     NodeExportedContainer m_node;
@@ -495,7 +495,7 @@ public:
         ExportedPinOutput * m_pin;
     };
 
-    ExportedPinOutput(core::BaseConnectable::OutputProxy * s)
+    ExportedPinOutput(core::OutputProxy * s)
     : m_owner(s)
     , m_socket_external(this)
     , m_socket_internal(this)
@@ -507,7 +507,7 @@ public:
         m_internal_link->disconnect();
     }
 
-    core::BaseConnectable::OutputProxy * getProxy() const { return m_owner; }
+    core::OutputProxy * getProxy() const { return m_owner; }
 
     void draw_expanded(NodeView * fw, float x,float y) {
         m_node.draw_expanded(fw,this,x,y);
@@ -606,7 +606,7 @@ public:
     }
 
 protected:
-    core::BaseConnectable::OutputProxy * m_owner;
+    core::OutputProxy * m_owner;
     ExternalSocketOutput m_socket_external;
     InternalSocketOutput m_socket_internal;
     NodeExportedContainer m_node;
