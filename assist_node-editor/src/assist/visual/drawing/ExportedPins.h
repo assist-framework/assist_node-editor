@@ -168,6 +168,7 @@ public:
     , m_socket_external(this)
     {
         m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(getInputSocket(),&m_socket_internal));
+        std::cout << "created link from input socket " << getInputSocket() << " to " << &m_socket_internal << "\n";
     }
 
     void draw_expanded(NodeView * fw, float x,float y) {
@@ -501,6 +502,8 @@ public:
     , m_socket_internal(this)
     {
         m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,getOutputSocket()));
+        std::cout << "created link from " << &m_socket_internal << " to output socket " << getOutputSocket() << "\n";
+        std::cout << "this : " << this << "\n";
     }
 
     virtual ~ExportedPinOutput() {

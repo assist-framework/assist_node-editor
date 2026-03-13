@@ -167,7 +167,7 @@ bool SocketLink_Out::canConnect(BaseSocket * p) {
     return false;
 }
 void SocketLink_Out::connect(BaseSocket * p) {
-    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+    if(auto * socket = dynamic_cast<SocketData_In*>(p)) 
         m_owner->connect(socket->getOwner());
 }
 void SocketLink_Out::disconnect(BaseSocket * p) {
