@@ -57,16 +57,18 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
         ImColor color_link(255,255,255);
         ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
     } else {
-        auto common_ctx = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+        auto common_ctx = dynamic_cast<core::BaseNodeContext*>(core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext()));
 
-        auto socket_input = findSocket(core::BaseNodeContext::resolveUpInput(m_pinIn->getConnectable(), common_ctx), INPUT);
-        auto socket_output = findSocket(core::BaseNodeContext::resolveUpOutput(m_pinOut->getConnectable(), common_ctx), OUTPUT);
-        
-        if (socket_input && socket_output)
-            ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);
-        else
-            ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(255,0,0), 2.0f);
-        // return;
+        if (common_ctx) {
+            auto socket_input = findSocket(m_pinIn->getConnectable()->getProxyInputInContext(common_ctx), INPUT);
+            auto socket_output = findSocket(m_pinOut->getConnectable()->getProxyOutputInContext(common_ctx), OUTPUT);
+
+            if (socket_input && socket_output) {
+                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);
+                return;
+            }
+        }
+        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(255,0,0), 2.0f);
     }
 
 
