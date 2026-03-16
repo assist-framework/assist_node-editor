@@ -370,12 +370,7 @@ public:
                 {
                     NodeActionGui * actiongui = nodeId.AsPointer<NodeActionGui>();
                     if (!actiongui) continue;
-                    BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-                    if (!nodegui) continue;
-
-                    nodegui->deleteNode();
-
-
+                    actiongui->deleteNode();
                 }
             }
         }

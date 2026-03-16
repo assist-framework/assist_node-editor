@@ -35,12 +35,16 @@ public:
 
     BaseSocket * getOutputSocket() const { return m_pinOut; }
 
+    void setWidth(float f) { m_width = f; }
+
+    void setColor(const ImVec4 & c) { m_color = c; }
+
 protected:
     ed::LinkId m_linkID;
     BaseSocket * m_pinIn;
     BaseSocket * m_pinOut;
-    unsigned m_in_flow;
-    unsigned m_out_flow;
+    float m_width;
+    ImVec4 m_color;
 };
 
 }

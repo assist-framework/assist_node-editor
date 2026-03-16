@@ -46,6 +46,7 @@ public:
 
     virtual ed::NodeId getId() const = 0;
 
+    virtual void deleteNode() {}
 };
 
 struct ContextParam {
@@ -78,8 +79,6 @@ public:
     virtual const char * getName() const = 0;
 
     virtual const std::type_info & getOwnerType() = 0;
-
-    virtual void deleteNode() = 0;
 
     virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
 

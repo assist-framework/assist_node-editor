@@ -138,19 +138,19 @@ struct GroupMultiplexorCreator {
     // Check if a name already exists among exported pins + mux
     // ------------------------------------------------------------
     template<class ITERABLE>
-    static typename ITERABLE::iterator findExportedSocket(BaseSocket * s,ITERABLE vec) {
+    static NodeExportedContainer * findExportedSocket(BaseSocket * s,ITERABLE vec) {
         for (auto it = vec.begin();it!=vec.end();++it) {
             if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
-                    return it;
+                    return NodeEditor::toPinGui<ExportedPinInput>(acc)->getNode();
                 }
             } else if (auto acc = dynamic_cast<core::OutputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
-                    return it;
+                    return NodeEditor::toPinGui<ExportedPinOutput>(acc)->getNode();
                 }
             }
         }
-        return vec.end();
+        return NULL;
     }
 
     static inline void draw_external_pins_menu(GroupNodeGui * group) {
@@ -189,12 +189,12 @@ struct GroupMultiplexorCreator {
                 if (pair.first) {
                     auto s = pair.first;
                     auto input = group->getGroup()->inputProxies();
-                    auto it = findExportedSocket(s,input);
-                    bool exported = it != input.end();
+                    NodeExportedContainer * node_export = findExportedSocket(s,input);
+                    bool exported = node_export != NULL;
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) (*it)->getConnectable()->unExportInput();
+                        if (exported) ed::DeleteNode(node_export->getId());
                         else s->getConnectable()->exportInput(group->getGroup());
                     }
                 } else {
@@ -217,12 +217,12 @@ struct GroupMultiplexorCreator {
                     auto s = pair.second;
                     ImGui::PushID(s);
                     auto output = group->getGroup()->outputProxies();
-                    auto it = findExportedSocket(s,output);
-                    bool exported = it != output.end();
+                    NodeExportedContainer * node_export = findExportedSocket(s,output);
+                    bool exported = node_export != NULL;
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) (*it)->getConnectable()->unExportOutput();
+                        if (exported) ed::DeleteNode(node_export->getId());
                         else s->getConnectable()->exportOutput(group->getGroup());
                     }
                     ImGui::PopID();
@@ -300,8 +300,8 @@ void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
 
     // node_param.size = m_header_size;
 
-    float border_left = /*ed::GetNodeSize(m_input.getId()).x + */size_padding_x();
-    float border_right = /*ed::GetNodeSize(m_output.getId()).x + */size_padding_x();
+    float border_left = /*ed::GetNodeSize(m_input.getId()).x + */size_padding_x() + 40;
+    float border_right = /*ed::GetNodeSize(m_output.getId()).x + */size_padding_x() + 40;
 
     for (auto child : getGroup()->getNodes()) {
         auto gui = NodeEditor::toGui(child);
@@ -346,76 +346,90 @@ Vec4f GroupNodeGui::getColor(NodeView * fw) {
 }
 
 void GroupNodeGui::draw_external_pins(NodeView * fw) {
-    std::unordered_set<BaseSocket*> socket_set;
-    for (auto child : getGroup()->getNodes()) {
-        auto gui = NodeEditor::toGui(child);
-        if (gui) {
-            for (auto s : gui->input_sockets()) socket_set.insert(s);
-            for (auto s : gui->output_sockets()) socket_set.insert(s);
-        }
-    }
+//    std::unordered_set<BaseSocket*> socket_set;
+//    for (auto child : getGroup()->getNodes()) {
+//        auto gui = NodeEditor::toGui(child);
+//        if (gui) {
+//            for (auto s : gui->input_sockets()) socket_set.insert(s);
+//            for (auto s : gui->output_sockets()) socket_set.insert(s);
+//        }
+//    }
 
-    std::unordered_set<BaseSocket*> external_socket_in;
-    std::unordered_set<BaseSocket*> external_socket_out;
+//    std::unordered_set<BaseSocket*> external_socket_in;
+//    std::unordered_set<BaseSocket*> external_socket_out;
 
-    for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
-        auto* in_socket  = link->getInputSocket();
-        auto* out_socket = link->getOutputSocket();
+//    for (auto* link : visual::NodeEditor::getContext()->getLinks()) {
+//        auto* in_socket  = link->getInputSocket();
+//        auto* out_socket = link->getOutputSocket();
 
-        bool in_is_internal  = socket_set.count(in_socket);
-        bool out_is_internal = socket_set.count(out_socket);
+//        bool in_is_internal  = socket_set.count(in_socket);
+//        bool out_is_internal = socket_set.count(out_socket);
 
-        if (in_is_internal ^ out_is_internal) {
-            // une seule socket est interne → connexion externe
-            visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
+//        if (in_is_internal ^ out_is_internal) {
+//            // une seule socket est interne → connexion externe
+//            visual::BaseSocket* internal_socket = in_is_internal ? in_socket : out_socket;
 
-            if (! internal_socket->type()) external_socket_in.insert(internal_socket);
-            else external_socket_out.insert(internal_socket);
-        }
-    }
+//            if (! internal_socket->type()) external_socket_in.insert(internal_socket);
+//            else external_socket_out.insert(internal_socket);
+//        }
+//    }
 
-    double sz_in = 0;
-    for (auto s : external_socket_in) {
-        double name_size = ImGui::CalcTextSize(s->getName()).x;
-        sz_in = std::max(sz_in,name_size + 40);
-    }
+//    double sz_in = 0;
+//    for (auto s : external_socket_in) {
+//        double name_size = ImGui::CalcTextSize(s->getName()).x;
+//        sz_in = std::max(sz_in,name_size + 40);
+//    }
 
-    double sz_out = 0;
-    for (auto s : external_socket_out) {
-        double name_size = ImGui::CalcTextSize(s->getName()).x;
-        sz_out = std::max(sz_out,name_size + 40);
-    }
+//    double sz_out = 0;
+//    for (auto s : external_socket_out) {
+//        double name_size = ImGui::CalcTextSize(s->getName()).x;
+//        sz_out = std::max(sz_out,name_size + 40);
+//    }
 
-    if (external_socket_in.size() || external_socket_out.size()) {
-        ImGui::Spacing();
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                    ImGui::GetCursorScreenPos(),
-                    ImGui::GetCursorScreenPos() + ImVec2(sz_in+sz_out, 0),
-                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-    }
+//    if (external_socket_in.size() || external_socket_out.size()) {
+//        ImGui::Spacing();
+//        ImGui::GetWindowDrawList()->AddRectFilled(
+//                    ImGui::GetCursorScreenPos(),
+//                    ImGui::GetCursorScreenPos() + ImVec2(sz_in+sz_out, 0),
+//                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
+//    }
+
+//    auto p = ImGui::GetCursorPos();
+//    for (auto s : external_socket_in) {
+//        s->draw(fw);
+//        ImGui::SameLine();
+//        ImGui::Text("%s",s->getName());
+//    }
+//    ImGui::SetCursorPosY(p.y);
+
+//    for (auto s : external_socket_out) {
+//        double name_size = ImGui::CalcTextSize(s->getName()).x;
+//        ImGui::SetCursorPosX(p.x + sz_in + sz_out - 40 - name_size);
+//        ImGui::Text("%s",s->getName());
+//        ImGui::SameLine();
+//        s->draw(fw);
+//    }
+
+//    ImGui::Dummy(ImVec2(0,0));
+
+    ContextParam & node_param = m_params[fw->getContextId()];
+
 
     auto p = ImGui::GetCursorPos();
-    for (auto s : external_socket_in) {
-        s->draw(fw);
-        ImGui::SameLine();
-        ImGui::Text("%s",s->getName());
+    for (auto node : getGroup()->inputProxies()) {
+        auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
+        if (pin) pin->draw(fw,0);
     }
+
     ImGui::SetCursorPosY(p.y);
-
-    for (auto s : external_socket_out) {
-        double name_size = ImGui::CalcTextSize(s->getName()).x;
-        ImGui::SetCursorPosX(p.x + sz_in + sz_out - 40 - name_size);
-        ImGui::Text("%s",s->getName());
-        ImGui::SameLine();
-        s->draw(fw);
+    for (auto node : getGroup()->outputProxies()) {
+        auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
+        if (pin) pin->draw(fw,node_param.size[0]-55);
     }
-
     ImGui::Dummy(ImVec2(0,0));
 }
 
 void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
-    if (!isExpanded()) return;
-
     ContextParam & node_param = m_params[fw->getContextId()];
     float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
     float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header

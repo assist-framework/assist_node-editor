@@ -27,8 +27,6 @@ public:
     : m_id(this)
     {}
 
-    typedef std::shared_ptr<NodeActionGui> SPtr;
-
     void dragAction(NodeView * ) {}
 
     void resizeAction(NodeView * /*fw*/) {}
@@ -68,12 +66,26 @@ public:
 
 private:
     ed::NodeId m_id;
+
 };
 
 
 //PINS
 class ExportedPinInput : public NodePinGui {
 public:
+
+    class NodePintInput : public NodeExportedContainer {
+    public:
+
+        NodePintInput(ExportedPinInput * p)
+        : m_pin(p)
+        {}
+
+        void deleteNode() override { m_pin->unexport(); }
+
+    private:
+        ExportedPinInput * m_pin;
+    };
 
     class ExternalSocketInput : public BaseSocket {
     public:
@@ -148,7 +160,7 @@ public:
 
         void connect(BaseSocket * ) override {}
 
-        void disconnect(BaseSocket * ) override {}
+        void disconnect(BaseSocket * ) override { m_pin->unexport(); }
 
         void update_links() override {}
 
@@ -166,9 +178,14 @@ public:
     : m_owner(s)
     , m_socket_internal(this)
     , m_socket_external(this)
+    , m_node(this)
     {
         m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(getInputSocket(),&m_socket_internal));
+        m_internal_link->setWidth(1);
+        m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
+
+    void unexport() { m_owner->unExport(); }
 
     void draw_expanded(NodeView * fw, float x,float y) {
         m_node.draw_expanded(fw,this,x,y);
@@ -187,59 +204,7 @@ public:
        return core::makeEmptyIterable<BaseSocket>();
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
-        // auto s = getInputSocket();
-        // if (!s) return;
-
-        // // Construire la liste des liens attendus
-        // std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
-        // for (LinkGui* l : links) {
-        //     if (l->getInputSocket() == s)
-        //         expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
-        //     else if (l->getOutputSocket() == s)
-        //         expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
-        // }
-
-        // // Supprimer ceux qui n'existent plus
-        // m_external_link.erase(
-        //     std::remove_if(m_external_link.begin(),
-        //                    m_external_link.end(),
-        //                    [&](const LinkGui& existing)
-        //                    {
-        //                        auto it = std::find_if(
-        //                            expectedConnections.begin(),
-        //                            expectedConnections.end(),
-        //                            [&](const auto& conn) {
-        //                                return existing.getInputSocket() == conn.first &&
-        //                                       existing.getOutputSocket() == conn.second;
-        //                            });
-
-        //                        return it == expectedConnections.end();
-        //                    }),
-        //     m_external_link.end()
-        // );
-
-        // // Ajouter ceux qui n'existent pas encore
-        // for (const auto& conn : expectedConnections) {
-        //     auto it = std::find_if(
-        //         m_external_link.begin(),
-        //         m_external_link.end(),
-        //         [&](const LinkGui& existing) {
-        //             return existing.getInputSocket() == conn.first &&
-        //                    existing.getOutputSocket() == conn.second;
-        //         });
-
-        //     if (it == m_external_link.end()) {
-        //         m_external_link.push_back(LinkGui(conn.first, conn.second));
-        //     }
-        // }
-
-        // // Remplir le vecteur de sortie
-        // for (auto& l : m_external_link)
-        //     links.push_back(&l);
-
-        links.push_back(m_internal_link.get());
-    }
+    void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get());}
 
     bool isVisible() const { return true; }
 
@@ -273,98 +238,7 @@ public:
 
             ImGui::EndPopup();
         }
-        //
-
-
-        // ImGui::EndPopup();
-
-        // std::string originalName = s->getName();
-
-        // if (! s->type()) {
-        //     bool exported = m_exported_inputs.count(s);
-
-        //     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
-        //     if (ImGui::ArrowButton("##in", dir)) {
-        //         if (exported) m_exported_inputs.erase(s);
-        //         else {
-        //             std::shared_ptr<GroupExportedNode> pin(new GroupExportedNode(s));
-        //             pin->setName(makeUniqueName(originalName));
-        //             m_exported_inputs[s] = pin;
-        //         }
-        //     }
-        // } else {
-        //     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
-        // }
-
-        // ImGui::SameLine();
-        // ImGui::PushItemWidth(maxNameWidth);
-        // std::string edited_name;
-        // if (m_exported_inputs.count(s)) {
-        //     std::string user_input = m_exported_inputs[s]->getName();
-        //     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-        //         if (! nameExists(user_input)) {
-        //             m_exported_inputs[s]->setName(user_input);
-        //         }
-        //     }
-        //     edited_name = m_exported_inputs[s]->getName();
-        // } else if (m_exported_outputs.count(s)) {
-        //     std::string user_input = m_exported_outputs[s]->getName();
-        //     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-        //         if (! nameExists(user_input)) {
-        //             m_exported_outputs[s]->setName(user_input);
-        //         }
-        //     }
-        //     edited_name = m_exported_outputs[s]->getName();
-        // } else {
-        //     // ImGui::PushTextWrapPos(maxNameWidth);
-        //     // ImGui::TextUnformatted(originalName);
-        //     // ImGui::PopTextWrapPos();
-        //     ImGui::BeginDisabled();
-        //     ImGui::InputText("##readonly", &originalName,ImGuiInputTextFlags_ReadOnly);
-        //     ImGui::EndDisabled();
-        //     // ImGui::TextUnformatted(originalName);
-        //     // ImGui::SameLine();
-        //     // ImGui::Dummy(ImVec2(maxNameWidth, 0));
-        // }
-        // ImGui::PopItemWidth();
-        // ImGui::SameLine();
-
-        // if (s->type()) {
-        //     ImGui::PushID(s);
-        //     bool exported = m_exported_outputs.count(s);
-        //     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
-        //     if (ImGui::ArrowButton("##out", dir)) {
-        //         if (exported) m_exported_outputs.erase(s);
-        //         else {
-        //             std::shared_ptr<GroupExportedNode> pin(new GroupExportedNode(s,this));
-        //             m_exported_outputs[s] = pin;
-        //         }
-        //     }
-        //     ImGui::PopID();
-        // } else {
-        //     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
-        // }
-
-        // if (edited_name.size() && edited_name != originalName) {
-        //     ImGui::SameLine();
-
-        //     ImGui::TextDisabled("%s", originalName.c_str());
-        // }
     }
-
-    // bool canConnect_internal(BaseSocket * p) { return false; }
-
-    // void connect_internal(BaseSocket * p) {  }
-
-    // void disconnect_internal(BaseSocket * p) {  }
-
-    // bool canConnect_external(BaseSocket * p) {
-
-    // }
-
-    // void connect_external(BaseSocket * p) {  }
-
-    // void disconnect_external(BaseSocket * p) {  }
 
     BaseSocket * getInputSocket() {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
@@ -395,11 +269,13 @@ public:
         return NULL;
     }
 
+    NodeExportedContainer * getNode() { return &m_node; }
+
 protected:
     core::InputProxy * m_owner;
     InternalSocketInput m_socket_internal;
     ExternalSocketInput m_socket_external;
-    NodeExportedContainer m_node;
+    NodePintInput m_node;
     std::shared_ptr<LinkGui> m_internal_link;
     // std::vector<LinkGui> m_external_link;
 
@@ -423,6 +299,18 @@ protected:
 
 class ExportedPinOutput : public NodePinGui {
 public:
+
+    class NodePintOutput : public NodeExportedContainer {
+    public:
+
+        NodePintOutput(ExportedPinOutput * p)
+        : m_pin(p) {}
+
+        void deleteNode() override { m_pin->unexport(); }
+
+    private:
+        ExportedPinOutput * m_pin;
+    };
 
     class InternalSocketOutput : public BaseSocket {
     public:
@@ -455,7 +343,7 @@ public:
 
         void connect(BaseSocket * ) override {}
 
-        void disconnect(BaseSocket * ) override {}
+        void disconnect(BaseSocket * ) override { m_pin->unexport(); }
 
         void update_links() override {}
 
@@ -518,13 +406,18 @@ public:
     : m_owner(s)
     , m_socket_external(this)
     , m_socket_internal(this)
+    , m_node(this)
     {
         m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,getOutputSocket()));
+        m_internal_link->setWidth(1);
+        m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
 
     virtual ~ExportedPinOutput() {
         m_internal_link->disconnect();
     }
+
+    void unexport() { m_owner->unExport(); }
 
     core::OutputProxy * getProxy() const { return m_owner; }
 
@@ -542,58 +435,8 @@ public:
                     .addSingle(&m_socket_internal);
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
-        // auto s = getOutputSocket();
-        // if(! s) return;
-        // // Construire la liste des liens attendus
-        // std::vector<std::pair<BaseSocket*, BaseSocket*>> expectedConnections;
-        // for (LinkGui* l : links) {
-        //     if (l->getInputSocket() == s)
-        //         expectedConnections.emplace_back(&m_socket_exported,l->getOutputSocket());
-        //     else if (l->getOutputSocket() == s)
-        //         expectedConnections.emplace_back(l->getInputSocket(),&m_socket_exported);
-        // }
+    void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get()); }
 
-        // // Supprimer ceux qui n'existent plus
-        // m_external_link.erase(
-        //     std::remove_if(m_external_link.begin(),
-        //                    m_external_link.end(),
-        //                    [&](const LinkGui& existing)
-        //                    {
-        //                        auto it = std::find_if(
-        //                            expectedConnections.begin(),
-        //                            expectedConnections.end(),
-        //                            [&](const auto& conn) {
-        //                                return existing.getInputSocket() == conn.first &&
-        //                                       existing.getOutputSocket() == conn.second;
-        //                            });
-
-        //                        return it == expectedConnections.end();
-        //                    }),
-        //     m_external_link.end()
-        // );
-
-        // // Ajouter ceux qui n'existent pas encore
-        // for (const auto& conn : expectedConnections) {
-        //     auto it = std::find_if(
-        //         m_external_link.begin(),
-        //         m_external_link.end(),
-        //         [&](const LinkGui& existing) {
-        //             return existing.getInputSocket() == conn.first &&
-        //                    existing.getOutputSocket() == conn.second;
-        //         });
-
-        //     if (it == m_external_link.end()) {
-        //         m_external_link.push_back(LinkGui(conn.first, conn.second));
-        //     }
-        // }
-
-        // // Remplir le vecteur de sortie
-        // for (auto& l : m_external_link)
-        //     links.push_back(&l);
-
-        links.push_back(m_internal_link.get());
-    }
     bool isVisible() const { return true; }
 
     void setVisible(bool ) override {}
@@ -643,11 +486,13 @@ public:
         return NULL;
     }
 
+    NodeExportedContainer * getNode() { return &m_node; }
+
 protected:
     core::OutputProxy * m_owner;
     ExternalSocketOutput m_socket_external;
     InternalSocketOutput m_socket_internal;
-    NodeExportedContainer m_node;
+    NodePintOutput m_node;
     std::shared_ptr<LinkGui> m_internal_link;
     // std::vector<LinkGui> m_external_link;
 

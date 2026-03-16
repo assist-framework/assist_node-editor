@@ -12,6 +12,8 @@ LinkGui::LinkGui(BaseSocket * in,BaseSocket * out)
     : m_linkID(this)
     , m_pinIn(in)
     , m_pinOut(out)
+    , m_width(2.0)
+    , m_color(1,1,1,1)
 {}
 
 void LinkGui::disconnect() {
@@ -19,9 +21,6 @@ void LinkGui::disconnect() {
 
     m_pinIn->disconnect(m_pinOut);
     m_pinOut->disconnect(m_pinIn);
-
-    m_pinIn = NULL;
-    m_pinOut = NULL;
 }
 
 void LinkGui::notify_connection_to_sockets() {
@@ -71,8 +70,7 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
     if (m_pinIn->getContainerContext() == m_pinOut->getContainerContext()) {
-        ImColor color_link(255,255,255);
-        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
+        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(), m_color, m_width);
     } else {
         auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
         if (lca) {
@@ -80,11 +78,11 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
             auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
 
             if (socket_input && socket_output) {
-                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);
+                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,1,0), m_width);
                 return;
             }
         }
-        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(255,0,0), 2.0f);
+        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(1,0,0), m_width);
     }
 
 
