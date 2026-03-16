@@ -133,7 +133,7 @@ public:
 
                 core::BaseNode::SPtr newNode = nodegui->duplicate(this);
                 if (newNode) {
-                    core::Context::getRootContext()->addNode(std::shared_ptr<core::BaseNode>(newNode));
+                    core::Context::getRootContext()->moveNode(std::shared_ptr<core::BaseNode>(newNode));
                     parentChildMap[nodegui] = newNode.get();
                 }
             }
@@ -436,7 +436,7 @@ public:
                 if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
                     core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                     if (node) {
-                        core::Context::getRootContext()->addNode(node);
+                        core::Context::getRootContext()->moveNode(node);
                         node->init();
 
                         auto gui = NodeEditor::toGui(node.get());

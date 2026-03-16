@@ -31,22 +31,33 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-template<typename T, typename = std::enable_if<std::is_same_v<T, core::InputProxy> || std::is_same_v<T, core::OutputProxy>, std::true_type>>
-static BaseSocket * findSocket(T* c, SocketType type) {
-    if (c == NULL) return NULL;
+// template<typename T, typename = std::enable_if<std::is_same_v<T, core::InputProxy> || std::is_same_v<T, core::OutputProxy>, std::true_type>>
+static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca, SocketType type) {
+    if (socket== NULL) return NULL;
 
-    if (auto pin = NodeEditor::toPinGui(c)) {
+    auto context = socket->getContainerContext();
+    if (context == NULL) return NULL;
+
+    while (context && context->getParent() && context->getParent() != lca) context = context->getParent();
+    if (auto n_ctx = dynamic_cast<core::BaseNodeContext*>(context)) {
         if (type == INPUT) {
-            for (auto s : pin->input_sockets()) {
-                if (s->type() == type) return s;
+            auto proxy = n_ctx->findExportedAsInput(socket->getConnectable());
+
+            if (auto pin = NodeEditor::toPinGui(proxy)) {
+                for (auto s : pin->input_sockets()) {
+                    if (s->type() == INPUT) return s;
+                }
             }
         } else {
-            for (auto s : pin->output_sockets()) {
-                if (s->type() == type) return s;
+            auto proxy = n_ctx->findExportedAsOutput(socket->getConnectable());
+
+            if (auto pin = NodeEditor::toPinGui(proxy)) {
+                for (auto s : pin->output_sockets()) {
+                    if (s->type() == OUTPUT) return s;
+                }
             }
         }
     }
-
     return NULL;
 }
 
@@ -57,11 +68,10 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
         ImColor color_link(255,255,255);
         ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),color_link, 2.0f);
     } else {
-        auto common_ctx = dynamic_cast<core::BaseNodeContext*>(core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext()));
-
-        if (common_ctx) {
-            auto socket_input = findSocket(m_pinIn->getConnectable()->getProxyInputInContext(common_ctx), INPUT);
-            auto socket_output = findSocket(m_pinOut->getConnectable()->getProxyOutputInContext(common_ctx), OUTPUT);
+        auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+        if (lca) {
+            auto socket_input = findSocket(m_pinIn, lca, INPUT);
+            auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
 
             if (socket_input && socket_output) {
                 ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,255,0), 2.0f);

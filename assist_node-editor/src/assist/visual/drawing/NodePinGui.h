@@ -658,7 +658,7 @@ public:
         ImGui::SameLine();
 
         ImGui::SetCursorPosX(posX +(size - name_size) * 0.5);
-        if (m_task->isValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
+        if (m_task->isTaskValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
         else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
         ImGui::PopID();
 

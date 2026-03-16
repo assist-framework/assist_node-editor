@@ -194,7 +194,7 @@ struct GroupMultiplexorCreator {
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) (*it)->getConnectable()->unExportInput(group->getGroup());
+                        if (exported) (*it)->getConnectable()->unExportInput();
                         else s->getConnectable()->exportInput(group->getGroup());
                     }
                 } else {
@@ -222,7 +222,7 @@ struct GroupMultiplexorCreator {
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) (*it)->getConnectable()->unExportOutput(group->getGroup());
+                        if (exported) (*it)->getConnectable()->unExportOutput();
                         else s->getConnectable()->exportOutput(group->getGroup());
                     }
                     ImGui::PopID();
