@@ -43,16 +43,14 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {
 
     BaseNodeGui * internalData = NodeEditor::toGui(res.get());
     if (internalData) {
-        internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
+        internalData->setPosition(getPosition() + Vec2d(50,0));
     }
 
     return res;
 }
 
-void GeneralNodeGui::resizeAction(NodeView * fw) {
-    auto it=m_params.find(fw->getContextId());
-    if (it == m_params.cend()) return;
-    ContextParam & params = it->second;
+void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
+    ContextParam & params = p_params.beginEdit();
 
     Vec2d & pos = params.position;
     Vec2d & size = params.size;
@@ -78,6 +76,7 @@ void GeneralNodeGui::resizeAction(NodeView * fw) {
 
     if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
     if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
+    p_params.endEdit();
 }
 
 void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
@@ -158,7 +157,7 @@ float GeneralNodeGui::drawHeader(float size) {
 
 void GeneralNodeGui::drawPins(NodeView * fw) {
 //    ImGui::Spacing();
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
     ImVec2 size(node_param.size[0] - size_padding_x(),node_param.size[1]);
 
     ImVec2 posc = ImGui::GetCursorPos();
@@ -315,7 +314,7 @@ Vec4f GeneralNodeGui::getColor(NodeView * fw) {
 }
 
 void GeneralNodeGui::draw(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam & node_param = p_params.beginEdit();
 
     if (ed::GetHoveredNode() == getId()) {
         fw->draw_tool_tip(m_node,[this](){
@@ -370,11 +369,11 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ed::PopStyleColor();
 
     m_resize.draw_resize(fw->get_resizePadding());
-
+    p_params.endEdit();
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
 
     Vec2d widget_size = Vec2d(node_param.size[0] - 12,
                               node_param.size[1] - m_header_size[1] - 12);

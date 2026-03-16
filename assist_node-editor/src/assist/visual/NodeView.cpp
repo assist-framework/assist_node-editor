@@ -48,7 +48,7 @@ void NodeView::try_group_or_ungroup(ed::NodeId id) {
     for (auto & g : core::Context::getRootContext()->getGroups()) {
         GroupNodeGui * group_gui = NodeEditor::toGui<GroupNodeGui>(g);
 
-        m_grouping_group = group_gui->can_group(getContextId(), id, this);
+        m_grouping_group = group_gui->can_group(id, this);
         if (m_grouping_group) return; //already find in childs of the group
     }
 }

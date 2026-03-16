@@ -77,7 +77,7 @@ void NavigationMenu::draw(NodeView * view) {
     for (auto n : core::Context::getRootContext()->getNodes()) {
         auto node = NodeEditor::toGui(n);
         if (! match_filter(node,filter)) continue;
-        if (! node->isInContext(view->getContextId())) continue;
+        // if (! node->isInContext(view->getContextId())) continue;
 
         if (ImGui::Selectable(node->getName())) {
             ed::SelectNode(node->getId());

@@ -87,7 +87,7 @@ void BlockNodeGui::doubleClickAction(NodeView * /*fw*/) {
 // }
 
 void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam & node_param = p_params.beginEdit();
     Vec2d g_pos = node_param.position;
     Vec2d max_pos = node_param.position;
 
@@ -97,8 +97,8 @@ void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
     for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
         auto gui = *it;
 
-        auto pos = gui->getPosition(fw->getContextId());
-        auto sz = gui->getSize(fw->getContextId());
+        auto const& pos = gui->getPosition();
+        auto const& sz = gui->getSize();
 
         if (g_pos[0]>pos[0]-10) g_pos[0] = pos[0]-10;
         if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
@@ -111,18 +111,8 @@ void BlockNodeGui::fit_size_to_childs(NodeView * fw) {
 
     if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
     if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
-}
 
-void BlockNodeGui::translate(const std::string & cid,const Vec2d & t) {
-    auto & params = m_params[cid];
-    params.position += t;
-
-    auto model_grouped_nodes = getChilds();
-    for (auto it=model_grouped_nodes.cbegin();it!=model_grouped_nodes.cend();it++) {
-        auto gui = *it;
-        gui->translate(cid,t);
-    }
-
+    p_params.endEdit();
 }
 
 Vec4f BlockNodeGui::getColor(NodeView * fw) {
@@ -147,7 +137,7 @@ void BlockNodeGui::draw(NodeView * fw) {
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
     // ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0);
 
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam & node_param = p_params.beginEdit();
 
     ed::BeginNode(getId());
 
@@ -213,11 +203,13 @@ void BlockNodeGui::draw(NodeView * fw) {
         show_nodes(fw);
         drawExportedFakeNodes(fw);
     }
+
+    p_params.endEdit();
 }
 
 
 void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
     float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
     float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header
 
@@ -238,11 +230,10 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
     }
 }
 
-BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
-    if (! isInContext(cid)) return NULL;
+BlockNodeGui * BlockNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (getId() == id) return NULL;
 
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
     auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
@@ -253,10 +244,9 @@ BlockNodeGui * BlockNodeGui::can_group(const std::string & cid, ax::NodeEditor::
     if (pos[1]<g_pos.y) return NULL;
     if (pos[1]>g_pos.y+g_sz.y) return NULL;
 
-    auto c = getChilds();
-    for (auto it=c.cbegin();it!=c.cend();it++) {
-        if (BlockNodeGui * g = dynamic_cast<BlockNodeGui*>(*it)) {
-            auto res = g->can_group(cid,id,fw);
+    for (auto * c : getChilds()) {
+        if (BlockNodeGui * g = dynamic_cast<BlockNodeGui*>(c)) {
+            auto res = g->can_group(id,fw);
             if (res) return res;
         }
     }

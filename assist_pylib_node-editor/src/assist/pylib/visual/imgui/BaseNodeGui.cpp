@@ -16,7 +16,7 @@ int bind_ngui = AssistPython::RegisterCommand()
     std::string cid;
     AssistPython::getFromKwd(cid,"context",kwds);
 
-    gui->setPosition(cid,*pargs->get<0>(),*pargs->get<1>());
+    gui->setPosition(*pargs->get<0>(),*pargs->get<1>());
 
     return AssistPython::returnNone();
 })

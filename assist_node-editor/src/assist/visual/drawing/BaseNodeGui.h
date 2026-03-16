@@ -53,6 +53,15 @@ struct ContextParam {
     Vec2d position;
     Vec2d size;
 
+    friend std::ostream& operator<<(std::ostream& stream, ContextParam const& param) {
+        stream << param.position << param.size;
+        return stream;
+    }
+
+    friend std::istream& operator>>(std::istream& stream, ContextParam & param) {
+        stream >> param.position >> param.size;
+        return stream;
+    }
 };
 
 /// Base class to draw a node
@@ -64,6 +73,7 @@ public:
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
+    Params<ContextParam> p_params;
     Params<std::string> p_tag;
 
     virtual ~BaseNodeGui() {
@@ -92,57 +102,50 @@ public:
 
     ed::NodeId getId() const override { return m_ID; }
 
-    void resize(const std::string & cid,double w,double h) {
+    void resize(double w,double h) {
         if (w<m_header_size[0]) w = m_header_size[0];
         if (h<m_header_size[1]) h = m_header_size[1];
 
-        m_params[cid].size = Vec2d(w,h);
+        p_params.beginEdit().size = Vec2d(w,h);
+        p_params.endEdit();
     }
 
-    void resize(const std::string & cid,ImVec2 size) {
-        resize(cid,size.x,size.y);
+    void resize(ImVec2 size) {
+        resize(size.x,size.y);
     }
 
-    inline double width(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_header_size[0];
-
-        return it->second.size[0];
+    void resize(Vec2f size) {
+        resize(size.x(),size.y());
     }
 
-    inline double height(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_header_size[1];
-
-        return it->second.size[1];
+    inline double width() const {
+        return p_params.getValue().size[0];
     }
 
-    inline Vec2d getSize(const std::string & cid) const {
-        auto it = m_params.find(cid);
-        if(it==m_params.cend()) return m_header_size;
-        return it->second.size;
+    inline double height() const {
+        return p_params.getValue().size[1];
     }
 
-    inline Vec2d getPosition(const std::string & cid) const {
-        auto it=m_params.find(cid);
-        if (it==m_params.cend()) return Vec2d();
-        return it->second.position;
+    inline Vec2d const& getSize() const {
+        return p_params.getValue().size;
     }
 
-    inline void setPosition(double x,double y) {
-        setPosition("",x,y);
+    inline Vec2d const& getPosition() const {
+        return p_params.getValue().position;
     }
 
-    virtual void setPosition(const std::string & cid,double x,double y) {
-        m_params[cid].position = Vec2d(x,y);
+    void setPosition(double x,double y) {
+        p_params.beginEdit().position = Vec2d(x,y);
+        p_params.endEdit();
     }
 
-    virtual void translate(const std::string & cid,const Vec2d & t) {
-        m_params[cid].position += t;
+    void translate(const Vec2d & t) {
+        p_params.beginEdit().position += t;
+        p_params.endEdit();
     }
 
-    void setPosition(const std::string & cid,const Vec2d & size) {
-        setPosition(cid,size[0],size[1]);
+    void setPosition(const Vec2d & pos) {
+        setPosition(pos[0], pos[1]);
     }
 
     inline double size_padding_x() {
@@ -153,34 +156,18 @@ public:
         return  ed::GetStyle().NodePadding.y + ed::GetStyle().NodePadding.w;
     }
 
-    inline bool isInContext(const std::string & cid) const {
-        if (cid.empty()) return true;
+    // inline bool isInContext(const std::string & cid) const {
+    //     if (cid.empty()) return true;
 
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
-    }
+    //     auto it=m_params.find(cid);
+    //     return it!=m_params.cend();
+    // }
 
-    inline void addToContext(const std::string & cid_src,const std::string & cid_dst) {
-        if (isInContext(cid_dst)) return;
-        m_params[cid_dst] = m_params[cid_src];
-    }
-
-    inline void delToContext(const std::string & cid) {
-        if (cid.empty()) return; // cannot delete to main context
-        m_params.erase(cid);
-    }
-
-    inline void moveToContext(const std::string & cid_src,const std::string & cid_dst) {
-        m_params[cid_dst] = m_params[cid_src];
-        if (cid_src.empty()) return; // cannot delete to main context
-        m_params.erase(cid_src);
-    }
-
-    void getActiveContexts(std::set<std::string> & ctx) {
-        for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-            ctx.insert(it->first);
-        }
-    }
+    // void getActiveContexts(std::set<std::string> & ctx) {
+    //     for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
+    //         ctx.insert(it->first);
+    //     }
+    // }
 
     void setTag(const std::string & tag) {
         p_tag.setValue(tag);
@@ -194,23 +181,16 @@ public:
         return p_tag.getValue();
     }
 
-    inline bool hasParam(const std::string & cid) const {
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
-    }
-
-    std::map<std::string,ContextParam> & getContextParams() { return m_params; }
-
     virtual void draw(NodeView * fw) = 0;
 
 protected:
     ed::NodeId m_ID;
-    std::map<std::string,ContextParam> m_params;
 
     Vec2d m_header_size;
 
     BaseNodeGui()
-    : p_tag(_init("tag",""))
+    : p_params(_init("context_params", ""))
+    , p_tag(_init("tag",""))
     , m_ID(this) {}
 };
 
