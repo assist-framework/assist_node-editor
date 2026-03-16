@@ -376,6 +376,25 @@ public:
         return NULL;
     }
 
+    BaseSocket * getParentSocket() {
+        auto conn_ctx = m_owner->getConnectable()->getConnectableOwner()->getContainerContext();
+        auto prox_ctx = m_owner->getNodeContext();
+
+        if (conn_ctx == prox_ctx) return getInputSocket();
+
+        while (conn_ctx && conn_ctx->getParent() != prox_ctx) conn_ctx = conn_ctx->getParent();
+        auto parent_ctx = dynamic_cast<core::BaseNodeContext*>(conn_ctx);
+        if (! parent_ctx) return NULL;
+
+        auto pin = NodeEditor::toPinGui(parent_ctx->findExportedAsInput(m_owner->getConnectable()));
+        if (pin) {
+            for (auto s : pin->input_sockets()) {
+                if (s->type() == INPUT) return s;
+            }
+        }
+        return NULL;
+    }
+
 protected:
     core::InputProxy * m_owner;
     InternalSocketInput m_socket_internal;
@@ -599,6 +618,25 @@ public:
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->output_sockets()) {
+                if (s->type() == OUTPUT) return s;
+            }
+        }
+        return NULL;
+    }
+
+    BaseSocket * getParentSocket() {
+        auto conn_ctx = m_owner->getConnectable()->getConnectableOwner()->getContainerContext();
+        auto prox_ctx = m_owner->getNodeContext();
+
+        if (conn_ctx == prox_ctx) return getOutputSocket();
+
+        while (conn_ctx && conn_ctx->getParent() != prox_ctx) conn_ctx = conn_ctx->getParent();
+        auto parent_ctx = dynamic_cast<core::BaseNodeContext*>(conn_ctx);
+        if (! parent_ctx) return NULL;
+
+        auto pin = NodeEditor::toPinGui(parent_ctx->findExportedAsOutput(m_owner->getConnectable()));
+        if (pin) {
+            for (auto s : pin->input_sockets()) {
                 if (s->type() == OUTPUT) return s;
             }
         }

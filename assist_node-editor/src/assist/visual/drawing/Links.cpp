@@ -31,34 +31,40 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
+static BaseSocket * findSocketInContext(BaseSocket* socket, core::BaseNodeContext* n_ctx, SocketType type) {
+    if (type == INPUT) {
+        auto proxy = n_ctx->findExportedAsInput(socket->getConnectable());
+
+        if (auto pin = NodeEditor::toPinGui(proxy)) {
+            for (auto s : pin->input_sockets()) {
+                if (s->type() == INPUT) return s;
+            }
+        }
+    } else {
+        auto proxy = n_ctx->findExportedAsOutput(socket->getConnectable());
+
+        if (auto pin = NodeEditor::toPinGui(proxy)) {
+            for (auto s : pin->output_sockets()) {
+                if (s->type() == OUTPUT) return s;
+            }
+        }
+    }
+    return NULL;
+}
+
 // template<typename T, typename = std::enable_if<std::is_same_v<T, core::InputProxy> || std::is_same_v<T, core::OutputProxy>, std::true_type>>
 static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca, SocketType type) {
     if (socket== NULL) return NULL;
 
     auto context = socket->getContainerContext();
-    if (context == NULL) return NULL;
+    if (context == lca) return socket;
 
-    while (context && context->getParent() && context->getParent() != lca) context = context->getParent();
-    if (auto n_ctx = dynamic_cast<core::BaseNodeContext*>(context)) {
-        if (type == INPUT) {
-            auto proxy = n_ctx->findExportedAsInput(socket->getConnectable());
+    while (context && context->getParent() && context->getParent() != lca)
+        context = context->getParent();
 
-            if (auto pin = NodeEditor::toPinGui(proxy)) {
-                for (auto s : pin->input_sockets()) {
-                    if (s->type() == INPUT) return s;
-                }
-            }
-        } else {
-            auto proxy = n_ctx->findExportedAsOutput(socket->getConnectable());
-
-            if (auto pin = NodeEditor::toPinGui(proxy)) {
-                for (auto s : pin->output_sockets()) {
-                    if (s->type() == OUTPUT) return s;
-                }
-            }
-        }
-    }
-    return NULL;
+    auto n_ctx = dynamic_cast<core::BaseNodeContext*>(context);
+    if (n_ctx == NULL) return NULL;
+    return findSocketInContext(socket,n_ctx,type);
 }
 
 void LinkGui::draw_link(NodeView * /*fw*/) {
