@@ -88,8 +88,6 @@ public:
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
 
-    virtual void notify_external_connection(BaseSocket * , BaseSocket *) {}
-
     void dragAction(NodeView * fw) override final;
 
     ed::NodeId getId() const override { return m_ID; }

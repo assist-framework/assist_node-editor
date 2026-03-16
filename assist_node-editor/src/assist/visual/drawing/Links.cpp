@@ -78,7 +78,7 @@ void LinkGui::draw_link(NodeView * /*fw*/) {
             auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
 
             if (socket_input && socket_output) {
-                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),ImColor(0,1,0), m_width);
+                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),m_color, m_width);
                 return;
             }
         }

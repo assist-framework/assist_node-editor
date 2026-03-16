@@ -88,16 +88,6 @@ public:
 
     virtual void ungroup() {}
 
-    void notify_external_connection(BaseSocket * internal, BaseSocket * external) {
-        if (internal->type() == INPUT) {
-            // auto exp = m_group->export_input(internal->getConnectable());
-            // auto gui = Node
-        } else {
-            // auto exp = m_group->export_output(internal->getConnectable());
-            // auto pin= Node
-        }
-    }
-
 private:
     ed::NodeId m_ID;
     core::GroupNode * m_group;

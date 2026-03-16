@@ -127,7 +127,7 @@ public:
         visibility = b;
     }
 
-    virtual void notify_connected(BaseSocket* s);
+    virtual void notify_connected(BaseSocket*);
 
     virtual core::BaseConnectable * getConnectable() = 0;
 
