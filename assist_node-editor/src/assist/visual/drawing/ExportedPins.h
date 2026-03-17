@@ -57,7 +57,7 @@ public:
 
     bool internal_canConnect(BaseSocket * ) override { return false; }
     void internal_connect(BaseSocket * ) override {}
-    void internal_disconnect(BaseSocket * ) override { querry_deletePin(); }
+    void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectable()->getConnectableOwner()->getContainerContext(); }
@@ -174,7 +174,7 @@ public:
 
     bool internal_canConnect(BaseSocket * ) override { return false; }
     void internal_connect(BaseSocket * ) override {}
-    void internal_disconnect(BaseSocket * ) override { querry_deletePin(); }
+    void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectable()->getConnectableOwner()->getContainerContext(); }
