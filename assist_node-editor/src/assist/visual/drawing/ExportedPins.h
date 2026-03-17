@@ -679,6 +679,8 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
+    void drawIcon();
+
 protected:
     core::BaseMultiplexAccessorInput * m_owner;
     ExternalSocketInput m_socket_external;
@@ -687,10 +689,18 @@ protected:
 
     float do_draw(NodeView * fw,unsigned ) {
         auto p = ImGui::GetCursorPos();
-        // m_socket_exported.drawIcon();
 
-        // ImGui::SetCursorPos(p); m_socket_exported.externalDraw(fw);
-        // ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.externalDraw(fw);
+        ImGui::SetCursorPos(p);
+        drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+
         return 40.0;
     }
 };
@@ -795,7 +805,9 @@ public:
         m_node.end_draw_expanded();
     }
 
-    void draw_grouped(NodeView * fw, float x) { draw(fw,x); }
+    void draw_grouped(NodeView * fw, float x) {
+        draw(fw,x);
+    }
 
     Iterable<BaseSocket> input_sockets() override {
         return core::makeEmptyIterable<BaseSocket>();
@@ -835,6 +847,8 @@ public:
 
     void menuAction(NodeView * ) {}
 
+    void drawIcon();
+
 protected:
     core::BaseMultiplexAccessorOutput * m_owner;
     ExternalSocketOutput m_socket_external;
@@ -844,8 +858,16 @@ protected:
     float do_draw(NodeView * fw,unsigned x) {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
-        // ImGui::SetCursorPos(p); m_socket_exported.externalDraw(fw);
-        // ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.externalDraw(fw);
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
         return 40.0;
     }
 };
