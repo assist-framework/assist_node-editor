@@ -95,7 +95,7 @@ private:
     void draw_external_pins(NodeView * );
     void drawExportedFakeNodes(NodeView* fw);
 
-    std::unordered_set<BaseSocket*> m_mux_selected_sockets;
+    std::unordered_set<core::BaseProxy*> m_mux_selected_sockets;
     std::string m_mux_creation_name;
     const std::type_info * m_mux_selected_type;
     const std::type_info * m_mux_menu_type;

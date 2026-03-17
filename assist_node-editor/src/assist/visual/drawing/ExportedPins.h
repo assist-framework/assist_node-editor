@@ -25,7 +25,7 @@ public:
     ProxyInputPin(core::InputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(getInputSocket(),&m_socket_internal));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(real_socket(),&m_socket_internal));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -41,18 +41,27 @@ public:
     SocketType internal_type() override { return OUTPUT; }
 
     bool extenral_canConnect(BaseSocket * p) override {
-        auto s = getInputSocket();
-        return s ? s->canConnect(p) : false;
+        auto s = real_socket();
+        if (s == NULL) return false;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
+        else return s->canConnect(p);
     }
 
     void extenral_connect(BaseSocket * p) override {
-        auto s = getInputSocket();
-        if (s) s->connect(p);
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
+        else return s->connect(p);
     }
 
     void extenral_disconnect(BaseSocket * p) override {
-        auto s = getInputSocket();
-        if (s) s->disconnect(p);
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
+        else return s->connect(p);
     }
 
     bool internal_canConnect(BaseSocket * ) override { return false; }
@@ -98,7 +107,7 @@ public:
         }
     }
 
-    BaseSocket * getInputSocket() {
+    BaseSocket * real_socket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->input_sockets()) {
@@ -109,7 +118,7 @@ public:
     }
 
     void drawIcon() {
-        auto s = getInputSocket();
+        auto s = real_socket();
         if(s) s->drawIcon();
     }
 
@@ -143,7 +152,7 @@ public:
     ProxyOutputPin(core::OutputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,getOutputSocket()));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,real_socket()));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -158,18 +167,27 @@ public:
     SocketType internal_type() override { return INPUT; }
 
     bool extenral_canConnect(BaseSocket * p) override {
-        auto s = getOutputSocket();
-        return s ? s->canConnect(p) : false;
+        auto s = real_socket();
+        if (s == NULL) return false;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
+        else return s->canConnect(p);
     }
 
     void extenral_connect(BaseSocket * p) override {
-        auto s = getOutputSocket();
-        if (s) s->connect(p);
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
+        else return s->connect(p);
     }
 
     void extenral_disconnect(BaseSocket * p) override {
-        auto s = getOutputSocket();
-        if (s) s->disconnect(p);
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
+        else return s->connect(p);
     }
 
     bool internal_canConnect(BaseSocket * ) override { return false; }
@@ -201,7 +219,7 @@ public:
 
     void menuAction(NodeView * ) {}
 
-    BaseSocket * getOutputSocket() {
+    BaseSocket * real_socket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->output_sockets()) {
@@ -212,7 +230,7 @@ public:
     }
 
     void drawIcon() {
-        auto s = getOutputSocket();
+        auto s = real_socket();
         if(s) s->drawIcon();
     }
 
@@ -314,6 +332,8 @@ public:
 
     void drawIcon();
 
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
 protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
 
@@ -395,6 +415,8 @@ public:
     void menuAction(NodeView * ) {}
 
     void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorLinkOutputAccessor * m_owner;
@@ -491,6 +513,8 @@ public:
 
     void drawIcon();
 
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
 protected:
     core::BaseMultiplexorSignalInputAccessor * m_owner;
 
@@ -572,6 +596,8 @@ public:
     void menuAction(NodeView * ) {}
 
     void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorSignalOutputAccessor * m_owner;

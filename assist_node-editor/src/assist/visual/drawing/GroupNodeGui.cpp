@@ -48,25 +48,35 @@ struct GroupMultiplexorCreator {
 
             // === Étape 1 : collecter tous les LinkInput ===
             // std::map<std::type_index, std::vector<BaseSocket*>> linkInputByType;
-            std::map<BaseSocket*,std::string> display_name;
+            std::map<core::BaseProxy*,std::string> display_name;
 
-            for (auto node : group->getGroup()->getNodes()) {
-                auto child = NodeEditor::toGui(node);
-                if (! child) continue;
+            // for (auto node : group->getGroup()->getNodes()) {
+            //     auto child = NodeEditor::toGui(node);
+            //     if (! child) continue;
 
-                std::vector<BaseSocket*> sockets;
-                for (auto s : child->input_sockets()) sockets.push_back(s);
-                for (auto s : child->output_sockets()) sockets.push_back(s);
+            //     std::vector<BaseSocket*> sockets;
+            //     for (auto s : child->input_sockets()) sockets.push_back(s);
+            //     for (auto s : child->output_sockets()) sockets.push_back(s);
 
-                // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
-                auto isAcceptedType = [](BaseSocket* s) {
-                    return (dynamic_cast<SOCKET_TYPE*>(s) || ...);
+            //     // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
+            //     auto isAcceptedType = [](BaseSocket* s) {
+            //         return (dynamic_cast<SOCKET_TYPE*>(s) || ...);
+            //     };
+
+            //     for (auto* s : sockets) {
+            //         if (isAcceptedType(s)) {
+            //             display_name[s] = std::string(child->getName()) + "::" + s->getName();
+            //         }
+            //     }
+            // }
+
+            for (auto prox : group->getGroup()->inputProxies()) {
+                auto isAcceptedType = [](core::BaseProxy * s) {
+                    return (dynamic_cast<SOCKET_TYPE*>(s->getConnectable()) || ...);
                 };
 
-                for (auto* s : sockets) {
-                    if (isAcceptedType(s)) {
-                        display_name[s] = std::string(child->getName()) + "::" + s->getName();
-                    }
+                if (isAcceptedType(prox)) {
+                    display_name[prox] = std::string(prox->getName());
                 }
             }
 
@@ -77,14 +87,14 @@ struct GroupMultiplexorCreator {
                 group->m_mux_selected_type = NULL;
 
             // === Étape 2 : afficher les checkboxes par type ===
-            for (auto& [s, name] : display_name) {
-                bool checked = group->m_mux_selected_sockets.count(s);
+            for (auto& [p, name] : display_name) {
+                bool checked = group->m_mux_selected_sockets.count(p);
 
                 // Si aucun n'est sélectionné encore, tout est enabled
                 bool disabled = (!checked) && (group->m_mux_selected_type != NULL);
                 if (disabled) {
                     // désactiver si un autre type est déjà sélectionné
-                    disabled = &s->getTypeInfo() != group->m_mux_selected_type;
+                    disabled = &p->getTypeInfo() != group->m_mux_selected_type;
                     // for (auto& type : selected_types) {
                     //     if (core::helper::AbiCast::can_dynamic_cast())
                     // }
@@ -93,9 +103,9 @@ struct GroupMultiplexorCreator {
                 if (disabled) ImGui::BeginDisabled();
                 if (ImGui::Checkbox(name.c_str(), &checked)) {
                     if (checked) {
-                        group->m_mux_selected_sockets.insert(s);
-                        group->m_mux_selected_type = &s->getTypeInfo();
-                    } else group->m_mux_selected_sockets.erase(s);
+                        group->m_mux_selected_sockets.insert(p);
+                        group->m_mux_selected_type = &p->getTypeInfo();
+                    } else group->m_mux_selected_sockets.erase(p);
                 }
                 if (disabled) ImGui::EndDisabled();
             }
@@ -111,7 +121,7 @@ struct GroupMultiplexorCreator {
 
                 for (auto & s : group->m_mux_selected_sockets) {
                     if (display_name.count(s)) {
-                        pin->add_connectable(s->getConnectable());
+                        pin->add_proxy(s);
                     }
                 }
 
@@ -238,19 +248,19 @@ struct GroupMultiplexorCreator {
     }
 
     static inline void draw_link_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupLinkInputMultiplexor,SocketLink_In,SocketData_In,SocketList>("Link Input",group);
+        draw_creation_socket<core::GroupNode::GroupLinkInputMultiplexor,core::BaseDataLinkIn,core::BaseDataListInput,core::BaseDataSignal>("Link Input",group);
     }
 
     static inline void draw_link_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupLinkOutputMultiplexor,SocketLink_Out>("Link Output",group);
+        draw_creation_socket<core::GroupNode::GroupLinkOutputMultiplexor,core::BaseDataLinkOut>("Link Output",group);
     }
 
     static inline void draw_signal_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupSignalInputMultiplexor,SocketSignal_In>("Signal Input",group);
+        draw_creation_socket<core::GroupNode::GroupSignalInputMultiplexor,core::TaskInput_BaseConnectable>("Signal Input",group);
     }
 
     static inline void draw_signal_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupSignalOutputMultiplexor,SocketSignal_Out>("Signal Output",group);
+        draw_creation_socket<core::GroupNode::GroupSignalOutputMultiplexor,core::BaseSignalOut>("Signal Output",group);
     }
 };
 
