@@ -1,5 +1,6 @@
 #pragma once
 
+#include "imgui_node_editor.h"
 #include <string>
 #include <vector>
 #include <map>
@@ -628,13 +629,15 @@ public:
         }
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+            auto delta = ImGui::GetMouseDragDelta();
+            auto displacement = delta - last_drag_pos;
+            last_drag_pos = delta;
+            
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
                 auto obj = node->m_ID.AsPointer<NodeActionGui>();
-                auto delta = ImGui::GetMouseDragDelta();
-                auto displacement = delta - last_drag_pos;
-                last_drag_pos = delta;
+                
                 obj->dragAction(this, {displacement.x, displacement.y});
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {

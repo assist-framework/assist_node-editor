@@ -310,7 +310,8 @@ GroupNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw
     ContextParam const& node_param = p_params.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
+    auto ap = get_absolute_position();
+    auto g_pos = ImVec2(ap[0], ap[1] - getHeaderSize()[1]);
     auto g_sz = ImVec2(node_param.size[0],node_param.size[1]);
 
     if (pos[0]<g_pos.x) return NULL;

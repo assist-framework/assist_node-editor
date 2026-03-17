@@ -183,10 +183,12 @@ public:
 
     virtual void draw(NodeView * fw) = 0;
 
-protected:
-    ed::NodeId m_ID;
+    Vec2d const& getHeaderSize() const { return m_header_size; }
 
+protected:
     Vec2d m_header_size;
+    ed::NodeId m_ID;
+    
 
     BaseNodeGui()
     : p_params(_init("context_params", ""))

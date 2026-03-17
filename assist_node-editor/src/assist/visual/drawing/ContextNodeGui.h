@@ -20,6 +20,7 @@ public:
 private:
     void draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);
+    std::pair<Vec2d, Vec2d> compute_child_bounding_box();
 };
 
 } // namespace assist::visual

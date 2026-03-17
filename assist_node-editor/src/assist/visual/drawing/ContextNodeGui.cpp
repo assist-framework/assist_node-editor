@@ -1,5 +1,8 @@
+#include "assist/core/type/Vec.h"
+#include "imgui.h"
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
+#include <limits>
 
 namespace assist::visual {
 
@@ -47,7 +50,7 @@ void ContextNodeGui::draw(NodeView* fw) {
         draw_nodes(fw, p_params.getValue().position + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
     }
-
+    
     p_params.endEdit();
 }
 
@@ -116,14 +119,51 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
 
 void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
+    if(m_context->getNodes().empty()) return;
+
     ContextParam & node_param = p_params.beginEdit();
-    Vec2d min_pos = node_param.position;
-    Vec2d max_pos = node_param.position + node_param.size;
 
-    // node_param.size = m_header_size;
+    auto [min_child, max_child] = compute_child_bounding_box();
 
-    float border_left = /*ed::GetNodeSize(m_input.getId()).x + */size_padding_x() + 40;
-    float border_right = /*ed::GetNodeSize(m_output.getId()).x + */size_padding_x() + 40;
+    // add padding around children
+    min_child -= Vec2d{
+        size_padding_x() + 40,
+        15
+    };
+    max_child += Vec2d{
+        size_padding_x() + 40,
+        15 + m_header_size[1]
+    };
+
+    node_param.size = max_child - min_child;
+    node_param.position += min_child;
+    // apply origin displacement to all children, so they stay at the same absolute position
+    for(auto child : m_context->getNodes()) { 
+        auto gui = NodeEditor::toGui(child);
+        if (! gui) continue;
+        gui->translate(-min_child); 
+    }
+
+    if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
+    if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
+
+    p_params.endEdit();
+}
+
+std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
+{
+    if(m_context->getNodes().empty()) {
+        return {Vec2d(0, 0), Vec2d(m_header_size.x(), m_header_size.y())};
+    }
+
+    Vec2d min = {
+        std::numeric_limits<double>::infinity(),
+        std::numeric_limits<double>::infinity()
+    };
+    Vec2d max = {
+       -std::numeric_limits<double>::infinity(),
+       -std::numeric_limits<double>::infinity()
+    };
 
     for (auto child : m_context->getNodes()) {
         auto gui = NodeEditor::toGui(child);
@@ -132,26 +172,13 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
         auto pos = gui->getPosition();
         auto sz = gui->getSize();
 
-        if(pos[0] < border_left) min_pos[0] -= border_left - pos[0];
-        if(pos[1] < m_header_size[1] + 15) min_pos[1] -= m_header_size[1] + 15 - pos[1];
-        if(pos[0]+sz[0] + border_right > max_pos[0]) max_pos[0] = pos[0] + sz[0] + border_right;
-        if(pos[1]+sz[1] + 15 > max_pos[1]) max_pos[1] = pos[1] + sz[1] + 15;
-        // if (g_pos[0]>pos[0]-border_left) g_pos[0] = pos[0]-border_left;
-        // if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
-        // if (max_pos[0] < pos[0]+sz[0]+border_right) max_pos[0] = pos[0]+sz[0]+border_right;
-        // if (max_pos[1] < pos[1]+sz[1]+15) max_pos[1] = pos[1]+sz[1]+15;
-
-        gui->translate({border_left - pos[0], m_header_size[1] + 15 - pos[1]});
+        min[0] = std::min(min[0], pos[0]);
+        min[1] = std::min(min[1], pos[1]);
+        max[0] = std::max(max[0], pos[0] + sz[0]);
+        max[1] = std::max(max[1], pos[1] + sz[1]);
     }
 
-    node_param.position = min_pos;
-    if (isExpanded()) node_param.size = max_pos - min_pos;
-    // node_param.size[0] += 40;
-
-    if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
-    if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
-
-    p_params.endEdit();
+    return {min, max};
 }
 
 } // namespace assist::visual
