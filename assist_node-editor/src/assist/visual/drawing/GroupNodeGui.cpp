@@ -353,12 +353,12 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
-        if (pin) pin->draw(fw,0);
+        if (pin) pin->draw_grouped(fw,0);
     }
 
     for (auto node : getGroup()->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<MultiplexExportedPinInput>(node);
-        if (pin) pin->draw(fw,0);
+        if (pin) pin->draw_grouped(fw,0);
     }
 
     ImGui::SetCursorPosY(p.y);
@@ -366,12 +366,12 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
-        if (pin) pin->draw(fw,node_param.size[0]-55);
+        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
     }
 
     for (auto node : getGroup()->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<MultiplexExportedPinOutput>(node);
-        if (pin) pin->draw(fw,node_param.size[0]-55);
+        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
     }
     ImGui::Dummy(ImVec2(0,0));
 }
@@ -394,7 +394,8 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
     for (auto node : getGroup()->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<MultiplexExportedPinInput>(node);
-        if (pin) pin->draw(fw,0);
+        if (pin) pin->draw_expanded(fw,x0,y);
+        y += spacing_y;
     }
 
     y = y0;
@@ -408,7 +409,8 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
     for (auto node : getGroup()->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<MultiplexExportedPinOutput>(node);
-        if (pin) pin->draw(fw,node_param.size[0]-55);
+        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
+        y += spacing_y;
     }
 }
 
