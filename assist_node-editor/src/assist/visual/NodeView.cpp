@@ -1,5 +1,6 @@
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 
@@ -34,10 +35,14 @@ void NodeView::do_group_or_ungroup() {
     if (m_grouping_group) {
         for (auto n : selectedNodes) {
             n->setContainerContext(m_grouping_group->getGroup());
+            if(auto gui = NodeEditor::toGui(n)) // grouped nodes' position are relative to context
+                gui->translate(-m_grouping_group->p_params.getValue().position);
         }
     } else {
         for (auto n : selectedNodes) {
             n->setContainerContext(core::Context::getRootContext());
+            if(auto gui = NodeEditor::toGui(n))
+                gui->translate(m_grouping_group->p_params.getValue().position);
         }
     }
 

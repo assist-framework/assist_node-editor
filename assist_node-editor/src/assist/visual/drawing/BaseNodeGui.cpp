@@ -33,11 +33,8 @@ float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subn
     return std::max(name_size,subname_size);
 }
 
-void BaseNodeGui::dragAction(NodeView * fw) {
-    auto prev_pos = getPosition();
-    auto pos = ed::GetNodePosition(getId());
-    
-    translate(Vec2d(pos.x,pos.y) - prev_pos);
+void BaseNodeGui::dragAction(NodeView * /*fw*/, Vec2d displacement) {
+    translate(displacement);
 }
 
 } // assist::visual

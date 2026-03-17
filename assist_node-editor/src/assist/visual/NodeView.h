@@ -620,17 +620,22 @@ public:
     }
 
     void processActions() {
+        static ImVec2 last_drag_pos = {0, 0};
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
-        if (action == NULL) return;
-
-
+        if (action == NULL) {
+            last_drag_pos = {0, 0};
+            return;
+        }
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
                 auto obj = node->m_ID.AsPointer<NodeActionGui>();
-                obj->dragAction(this);
+                auto delta = ImGui::GetMouseDragDelta();
+                auto displacement = delta - last_drag_pos;
+                last_drag_pos = delta;
+                obj->dragAction(this, {displacement.x, displacement.y});
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
                     try_group_or_ungroup(obj->getId());
@@ -649,7 +654,6 @@ public:
                 obj->selectAction(this);
             }
         }*/
-
 
         if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             const ImGuiIO& io = ImGui::GetIO();

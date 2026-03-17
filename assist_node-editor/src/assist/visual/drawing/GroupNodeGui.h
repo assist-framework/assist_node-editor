@@ -5,10 +5,11 @@
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
 
 namespace assist::visual {
 
-class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
+class GroupNodeGui : public ContextNodeGui {
     friend class GroupMultiplexorCreator;
 public:
 
@@ -16,15 +17,16 @@ public:
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     GroupNodeGui(core::GroupNode * node)
-    : m_ID(this)
+    : ContextNodeGui(node)
+    , m_ID(this)
     , m_group(node)
     {}
 
     // virtual ~GroupNodeGui();
 
-    void draw(NodeView * fw) override;
+    // void draw(NodeView * fw) override;
 
-    Vec4f getColor(NodeView * fw);
+    Vec4f getColor(NodeView * fw) override;
 
     float drawHeader(float size) override;
 
@@ -33,8 +35,6 @@ public:
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
-
-    void show_nodes(NodeView * fw);
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -57,8 +57,6 @@ public:
 
     GroupNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
 
-    void fit_size_to_childs(NodeView *fw);
-
     void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
     Iterable<BaseSocket> input_sockets() override;
@@ -78,9 +76,6 @@ public:
 private:
     ed::NodeId m_ID;
     core::GroupNode * m_group;
-
-    void draw_external_pins(NodeView * );
-    void drawExportedFakeNodes(NodeView* fw);
 
     std::unordered_set<BaseSocket*> m_mux_selected_sockets;
     std::string m_mux_creation_name;

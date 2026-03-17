@@ -34,7 +34,7 @@ public:
 
     typedef std::shared_ptr<NodeActionGui> SPtr;
 
-    virtual void dragAction(NodeView * fw) = 0;
+    virtual void dragAction(NodeView * fw, Vec2d displacement) = 0;
 
     virtual void resizeAction(NodeView * /*fw*/) = 0;
 
@@ -98,7 +98,7 @@ public:
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
 
-    void dragAction(NodeView * fw) override final;
+    void dragAction(NodeView * fw, Vec2d displacement) override final;
 
     ed::NodeId getId() const override { return m_ID; }
 

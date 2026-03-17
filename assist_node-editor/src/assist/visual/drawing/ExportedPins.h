@@ -27,7 +27,7 @@ public:
     : m_id(this)
     {}
 
-    void dragAction(NodeView * ) {}
+    void dragAction(NodeView * , Vec2d /*displacement*/) {}
 
     void resizeAction(NodeView * /*fw*/) {}
 
