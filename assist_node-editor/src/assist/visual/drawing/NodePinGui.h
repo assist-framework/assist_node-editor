@@ -736,5 +736,172 @@ private:
     core::BaseLocalTask * m_task;
 };
 
+
+class BaseExternalNodePin : public NodePinGui {
+public:
+
+    class NodeExportedContainer : public NodeActionGui {
+    public:
+        NodeExportedContainer(BaseExternalNodePin * pin)
+        : m_id(this)
+        , m_pin(pin)
+        {}
+
+        void dragAction(NodeView * ) {}
+        void resizeAction(NodeView * /*fw*/) {}
+        void doubleClickAction(NodeView * /*fw*/) {}
+        void drawTreeMenu(NodeView * ) {}
+        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+        ed::NodeId getId() const { return m_id;}
+        void deleteNode() override { m_pin->deletePin(); }
+
+    private:
+        ed::NodeId m_id;
+        BaseExternalNodePin * m_pin;
+    };
+
+    class ExternalSocket : public BaseSocket {
+    public:
+
+        ExternalSocket(BaseExternalNodePin * pin)
+        : BaseSocket(pin)
+        , m_pin(pin) {}
+
+        void drawExported() const {
+            ed::BeginPin(getId(), m_pin->external_PinSide());
+            ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
+            ed::EndPin();
+        }
+
+        void drawIcon() const override {}
+        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+        SocketType type() const override { return m_pin->external_type(); }
+        unsigned getNbEvent() override { return 0; }
+        void print_insight() override { m_pin->print_insight(); }
+        bool canConnect(BaseSocket * p) override { return m_pin->extenral_canConnect(p);}
+        void connect(BaseSocket * p) override { return m_pin->extenral_connect(p); }
+        void disconnect(BaseSocket * p) override { return m_pin->extenral_disconnect(p); }
+        void update_links() override {}
+        core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
+        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+        core::ContainerContext * getContainerContext() override { return m_pin->external_ContainerContext(); }
+    private:
+        BaseExternalNodePin * m_pin;
+    };
+
+    class InternalSocket : public BaseSocket {
+    public:
+
+        InternalSocket(BaseExternalNodePin * pin)
+        : BaseSocket(pin)
+        , m_pin(pin)
+        {}
+
+        void drawExported() const {
+             // ed::PinKind::Output
+            ed::BeginPin(getId(), m_pin->internal_PinSide());
+            ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
+            ed::EndPin();
+        }
+
+        void drawIcon() const override {}
+        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+        SocketType type() const override { return m_pin->internal_type(); }
+        unsigned getNbEvent() override { return 0; }
+        void print_insight() override { m_pin->print_insight(); }
+        bool canConnect(BaseSocket * p) override { return m_pin->internal_canConnect(p);}
+        void connect(BaseSocket * p) override { return m_pin->internal_connect(p); }
+        void disconnect(BaseSocket * p) override { return m_pin->internal_disconnect(p); }
+        void update_links() override {}
+        core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
+        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+        core::ContainerContext * getContainerContext() override { return m_pin->internal_ContainerContext(); }
+    private:
+        BaseExternalNodePin * m_pin;
+    };
+
+    BaseExternalNodePin()
+    : m_socket_internal(this)
+    , m_socket_external(this)
+    , m_node(this)
+    {}
+
+    bool isVisible() const { return true; }
+    void setVisible(bool ) override {}
+
+    void querry_deletePin() {
+        ed::DeleteNode(m_node.getId());
+    }
+
+    virtual void print_insight() = 0;
+    virtual const char* getName() const = 0;
+    virtual const std::type_info& getTypeInfo() const = 0;
+    virtual void menuAction(NodeView* fw) = 0;
+
+    virtual core::BaseConnectable * getConnectable() = 0;
+
+    virtual ed::PinKind external_PinSide() = 0;
+    virtual ed::PinKind internal_PinSide() = 0;
+
+    virtual SocketType external_type() = 0;
+    virtual SocketType internal_type() = 0;
+
+    virtual bool extenral_canConnect(BaseSocket * p) = 0;
+    virtual void extenral_connect(BaseSocket * p) = 0;
+    virtual void extenral_disconnect(BaseSocket * p) = 0;
+
+    virtual bool internal_canConnect(BaseSocket * p) = 0;
+    virtual void internal_connect(BaseSocket * p) = 0;
+    virtual void internal_disconnect(BaseSocket * p) = 0;
+
+    virtual core::ContainerContext * internal_ContainerContext() = 0;
+    virtual core::ContainerContext * external_ContainerContext() = 0;
+
+    virtual void draw_expanded(NodeView * fw, float x,float y) {
+        begin_draw_node(x,y);
+            draw(fw,0);
+        end_draw_node();
+    }
+
+    virtual void draw_grouped(NodeView * fw, float x) {
+        draw(fw,x);
+    }
+
+protected:
+    virtual void deletePin() = 0; // only call by node
+
+    InternalSocket m_socket_internal;
+    ExternalSocket m_socket_external;
+    NodeExportedContainer m_node;
+
+    void begin_draw_node(float x,float y) {
+        // ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
+        ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
+        ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
+        ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
+        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
+        ed::PushStyleVar(ed::StyleVar_NodePadding,ImVec4(1,1,1,1));
+        ed::PushStyleVar(ed::StyleVar_NodeRounding,3);
+        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
+
+        ed::BeginNode(m_node.getId()); // ID décalé pour éviter collision
+        ed::SetNodePosition(m_node.getId(), ImVec2(x, y));
+    }
+
+    void end_draw_node() {
+        ed::EndNode();
+        // ed::PopStyleColor();
+
+        ed::PopStyleColor();
+        ed::PopStyleColor();
+        ed::PopStyleVar();
+        ed::PopStyleVar();
+        ed::PopStyleVar();
+        ed::PopStyleVar();
+        ed::PopStyleVar();
+    }
+};
+
+
 }
 

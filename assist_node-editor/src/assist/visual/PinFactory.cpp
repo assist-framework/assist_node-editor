@@ -35,28 +35,28 @@ static NodePinGui * add_pin(Model_t * model) {
 
 
 static NodePinGui * external_input_pin(core::InputProxy * in) {
-    return new ExportedPinInput(in);
+    return new ProxyInputPin(in);
 }
 
 static NodePinGui * external_output_pin(core::OutputProxy * out) {
-    return new ExportedPinOutput(out);
+    return new ProxyOutputPin(out);
 }
 
 
 static NodePinGui * external_link_input_multiplexor(core::BaseMultiplexorLinkInputAccessor * in) {
-   return new MultiplexExportedPinInput(in);
+   return new MultiplexLinkPinInput(in);
 }
 
 static NodePinGui * external_signal_input_multiplexor(core::BaseMultiplexorSignalInputAccessor * in) {
-   return new MultiplexExportedPinInput(in);
+   return new MultiplexSignalPinInput(in);
 }
 
 static NodePinGui * external_link_output_multiplexor(core::BaseMultiplexorLinkOutputAccessor * out) {
-   return new MultiplexExportedPinOutput(out);
+   return new MultiplexLinkPinOutput(out);
 }
 
 static NodePinGui * external_signal_output_multiplexor(core::BaseMultiplexorSignalOutputAccessor * out) {
-   return new MultiplexExportedPinOutput(out);
+   return new MultiplexSignalPinOutput(out);
 }
 
 static void initPlugin(void) __attribute__((constructor));

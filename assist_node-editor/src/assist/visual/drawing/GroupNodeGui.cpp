@@ -138,15 +138,15 @@ struct GroupMultiplexorCreator {
     // Check if a name already exists among exported pins + mux
     // ------------------------------------------------------------
     template<class ITERABLE>
-    static NodeExportedContainer * findExportedSocket(BaseSocket * s,ITERABLE vec) {
+    static BaseExternalNodePin * findExportedSocket(BaseSocket * s,ITERABLE vec) {
         for (auto it = vec.begin();it!=vec.end();++it) {
             if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
-                    return NodeEditor::toPinGui<ExportedPinInput>(acc)->getNode();
+                    return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
                 }
             } else if (auto acc = dynamic_cast<core::OutputProxy*>(*it)) {
                 if (s->getConnectable() == acc->getConnectable()) {
-                    return NodeEditor::toPinGui<ExportedPinOutput>(acc)->getNode();
+                    return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
                 }
             }
         }
@@ -189,12 +189,12 @@ struct GroupMultiplexorCreator {
                 if (pair.first) {
                     auto s = pair.first;
                     auto input = group->getGroup()->inputProxies();
-                    NodeExportedContainer * node_export = findExportedSocket(s,input);
+                    BaseExternalNodePin * node_export = findExportedSocket(s,input);
                     bool exported = node_export != NULL;
 
                     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                     if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) ed::DeleteNode(node_export->getId());
+                        if (exported) node_export->querry_deletePin();
                         else s->getConnectable()->exportInput(group->getGroup());
                     }
                 } else {
@@ -217,12 +217,12 @@ struct GroupMultiplexorCreator {
                     auto s = pair.second;
                     ImGui::PushID(s);
                     auto output = group->getGroup()->outputProxies();
-                    NodeExportedContainer * node_export = findExportedSocket(s,output);
+                    BaseExternalNodePin * node_export = findExportedSocket(s,output);
                     bool exported = node_export != NULL;
 
                     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                     if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) ed::DeleteNode(node_export->getId());
+                        if (exported) node_export->querry_deletePin();
                         else s->getConnectable()->exportOutput(group->getGroup());
                     }
                     ImGui::PopID();
@@ -352,12 +352,12 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
     for (auto node : getGroup()->inputProxies()) {
         if (node->isMultiplex()) continue;
 
-        auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,0);
     }
 
     for (auto node : getGroup()->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<MultiplexExportedPinInput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,0);
     }
 
@@ -365,12 +365,12 @@ void GroupNodeGui::draw_external_pins(NodeView * fw) {
     for (auto node : getGroup()->outputProxies()) {
         if (node->isMultiplex()) continue;
 
-        auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
     }
 
     for (auto node : getGroup()->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<MultiplexExportedPinOutput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
     }
     ImGui::Dummy(ImVec2(0,0));
@@ -387,13 +387,13 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     for (auto node : getGroup()->inputProxies()) {
         if (node->isMultiplex()) continue;
 
-        auto pin = NodeEditor::toPinGui<ExportedPinInput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     for (auto node : getGroup()->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<MultiplexExportedPinInput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
@@ -402,13 +402,13 @@ void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
     for (auto node : getGroup()->outputProxies()) {
         if (node->isMultiplex()) continue;
 
-        auto pin = NodeEditor::toPinGui<ExportedPinOutput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }
 
     for (auto node : getGroup()->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<MultiplexExportedPinOutput>(node);
+        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }

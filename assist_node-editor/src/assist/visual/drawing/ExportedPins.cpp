@@ -382,7 +382,7 @@ static void DrawMuxLinkIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,
 }
 
 static void DrawMuxSignalIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3) {
-   bool leftToRight = (type == INPUT) ? true : false;
+   bool leftToRight = (type == INPUT) ? false : true;
 
    pinCount = ImClamp(pinCount, 2, 3);
 
@@ -458,9 +458,9 @@ static void DrawMuxSignalIcon(ImDrawList* drawList,const ImRect& rect,ImU32 colo
    }
 }
 
-void MultiplexExportedPinInput::drawIcon() {
+void MultiplexLinkPinInput::drawIcon() {
     ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
-    // if (ImGui::IsRectVisible(size)) {
+    if (ImGui::IsRectVisible(size)) {
        ImVec2 cursorPos = ImGui::GetCursorScreenPos();
        ImDrawList* drawList = ImGui::GetWindowDrawList();
 
@@ -469,16 +469,29 @@ void MultiplexExportedPinInput::drawIcon() {
        int alpha = VALID_ALPHA;
        ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
 
-       // if (dynamic_cast<core::BaseMultiplexorLinkOutputAccessor*>(m_owner))
-           DrawMuxLinkIcon(drawList,rect,color,INPUT);
-       // else if (dynamic_cast<core::BaseMultiplexorSignalOutputAccessor*>(m_owner)) DrawMuxSignalIcon(drawList,rect,color,INPUT);
-    // }
+        DrawMuxLinkIcon(drawList,rect,color,INPUT);
+    }
+}
+
+void MultiplexSignalPinInput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+       DrawMuxSignalIcon(drawList,rect,color,INPUT);
+    }
 }
 
 
-void MultiplexExportedPinOutput::drawIcon() {
+void MultiplexLinkPinOutput::drawIcon() {
     ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
-    // if (ImGui::IsRectVisible(size)) {
+    if (ImGui::IsRectVisible(size)) {
        ImVec2 cursorPos = ImGui::GetCursorScreenPos();
        ImDrawList* drawList = ImGui::GetWindowDrawList();
 
@@ -487,10 +500,23 @@ void MultiplexExportedPinOutput::drawIcon() {
        int alpha = VALID_ALPHA;
        ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
 
-       // if (dynamic_cast<core::BaseMultiplexorLinkOutputAccessor*>(m_owner))
-           DrawMuxLinkIcon(drawList,rect,color,OUTPUT);
-       // else if (dynamic_cast<core::BaseMultiplexorSignalOutputAccessor*>(m_owner)) DrawMuxSignalIcon(drawList,rect,color,OUTPUT);
-    // }
+       DrawMuxLinkIcon(drawList,rect,color,OUTPUT);
+    }
+}
+
+void MultiplexSignalPinOutput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+       DrawMuxSignalIcon(drawList,rect,color,OUTPUT);
+    }
 }
 
 }
