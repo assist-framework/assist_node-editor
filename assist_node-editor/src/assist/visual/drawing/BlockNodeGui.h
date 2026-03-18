@@ -1,7 +1,7 @@
 #pragma once
 
 #include <assist/visual/drawing/ResizeAreaGui.h>
-#include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
@@ -13,13 +13,13 @@
 
 namespace assist::visual {
 
-class BlockNodeGui : public GeneralNodeGui , public ExpandableNodeGui {
+class BlockNodeGui : public ContextNodeGui {
 public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
 
     BlockNodeGui(core::BlockNode * node)
-    : GeneralNodeGui(node)
+    : ContextNodeGui(node)
     , m_ID(this)
     , m_node(node)
     {
@@ -28,21 +28,15 @@ public:
 
     virtual ~BlockNodeGui() { }
 
-    void draw(NodeView * fw) override;
-
     Vec4f getColor(NodeView * fw) override;
 
     float drawHeader(float size) override;
 
     void get_links(std::vector<LinkGui*> & links) override;
 
-    // void resizeAction(NodeView * /*fw*/) override;
-
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
-
-    void show_nodes(NodeView * fw);
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -52,20 +46,11 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    // inline bool isInContext(const std::string & cid) const {
-    //     if (cid.empty()) return true;
-
-    //     auto it=m_params.find(cid);
-    //     return it!=m_params.cend();
-    // }
-
     inline ed::NodeId getId() const override{ return m_ID; }
 
     void draw_resize(NodeView * fw);
 
     BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
-
-    void fit_size_to_childs(NodeView *fw);
 
     inline void renderWidget(int tabs_y, NodeView * fw) override {
         const auto & model_grouped_nodes = getChilds();
@@ -105,8 +90,6 @@ public:
 private:
     ed::NodeId m_ID;
     core::BlockNode * m_node;
-
-    void drawExportedFakeNodes(NodeView* fw);
 
 };
 
