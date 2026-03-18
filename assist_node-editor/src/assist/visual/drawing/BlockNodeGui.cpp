@@ -217,14 +217,14 @@ void BlockNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
     float y = y0;
     for (auto in : m_node->inputProxies()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedPinInput>(in);
+        auto real_pin = NodeEditor::toPinGui<ProxyInputPin>(in);
         if (real_pin) real_pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     y = y0;
     for (auto out : m_node->outputProxies()) {
-        auto real_pin = NodeEditor::toPinGui<ExportedPinOutput>(out);
+        auto real_pin = NodeEditor::toPinGui<ProxyOutputPin>(out);
         if (real_pin) real_pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
         y += spacing_y;
     }

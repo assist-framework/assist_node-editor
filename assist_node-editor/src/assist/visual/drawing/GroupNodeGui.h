@@ -77,10 +77,7 @@ private:
     ed::NodeId m_ID;
     core::GroupNode * m_group;
 
-    std::unordered_set<BaseSocket*> m_mux_selected_sockets;
     std::string m_mux_creation_name;
-    const std::type_info * m_mux_selected_type;
-    const std::type_info * m_mux_menu_type;
 
 };
 

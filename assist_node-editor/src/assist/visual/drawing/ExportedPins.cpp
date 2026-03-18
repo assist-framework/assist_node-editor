@@ -313,410 +313,211 @@ namespace assist::visual {
 //    BaseExportedPin * m_pin;
 
 //protected:
-//    static void DrawMuxLinkIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3) {
-//        bool leftToRight = (type == INPUT) ? false : true;
-
-//        pinCount = ImClamp(pinCount, 2, 3);
+static void DrawMuxLinkIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3) {
+   bool leftToRight = (type == INPUT) ? false : true;
+
+   pinCount = ImClamp(pinCount, 2, 3);
 
-//        const float w = rect.GetWidth();
-//        const float scale = w / 24.0f;
-//        const float thickness = 2.0f * scale;
-
-//        ImRect canvas(
-//            rect.Min.x + 3.0f * scale,
-//            rect.Min.y + 3.0f * scale,
-//            rect.Max.x - 3.0f * scale,
-//            rect.Max.y - 3.0f * scale);
-
-//        const float left  = canvas.Min.x;
-//        const float right = canvas.Max.x;
-//        const float centerY = canvas.GetCenter().y;
-
-//        // jonction proche du côté input
-//        const float junctionX =
-//            leftToRight
-//                ? canvas.Min.x + canvas.GetWidth() * 0.40f
-//                : canvas.Min.x + canvas.GetWidth() * 0.60f;
-
-//        float spacing = canvas.GetHeight() / (pinCount + 1);
-
-//        float y[3];
-//        for (int i = 0; i < pinCount; ++i)
-//            y[i] = canvas.Min.y + spacing * (i + 1);
-
-//        ImVec2 junction(junctionX, centerY);
-
-//        // === CÔTÉ INPUT ===
-//        float inputX  = leftToRight ? left : right;
-//        float outputX = leftToRight ? right : left;
-
-//        // branches vers jonction
-//        for (int i = 0; i < pinCount; ++i)
-//        {
-//            drawList->AddLine(
-//                ImVec2(inputX, y[i]),
-//                junction,
-//                color,
-//                thickness);
-//        }
-
-//        // ligne principale vers sortie
-//        float lineEndX = leftToRight
-//            ? outputX - 4.0f * scale
-//            : outputX + 4.0f * scale;
-
-//        drawList->AddLine(
-//            junction,
-//            ImVec2(lineEndX, centerY),
-//            color,
-//            thickness);
-
-//        // === mini roue côté sortie ===
-//        float r = 3.0f * scale;
-
-//        ImVec2 wheelCenter = leftToRight
-//            ? ImVec2(outputX - r - 1.0f * scale, centerY+1)
-//            : ImVec2(outputX + r + 1.0f * scale, centerY+0.5);
-
-//        drawList->AddCircleFilled(wheelCenter, r, color, 16);
-//    }
-
-//    static void DrawMuxSignalIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3) {
-//        bool leftToRight = (type == INPUT) ? true : false;
-
-//        pinCount = ImClamp(pinCount, 2, 3);
-
-//        const float w = rect.GetWidth();
-//        const float scale = w / 24.0f;
-//        const float thickness = 2.0f * scale;
-
-//        ImRect canvas(
-//            rect.Min.x + 3.0f * scale,
-//            rect.Min.y + 3.0f * scale,
-//            rect.Max.x - 3.0f * scale,
-//            rect.Max.y - 3.0f * scale);
-
-//        const float left  = canvas.Min.x;
-//        const float right = canvas.Max.x;
-//        const float centerY = canvas.GetCenter().y;
-
-//        const float junctionX =
-//            leftToRight
-//                ? canvas.Min.x + canvas.GetWidth() * 0.40f
-//                : canvas.Min.x + canvas.GetWidth() * 0.60f;
-
-//        float spacing = canvas.GetHeight() / (pinCount + 1);
-
-//        float y[3];
-//        for (int i = 0; i < pinCount; ++i)
-//            y[i] = canvas.Min.y + spacing * (i + 1);
-
-//        ImVec2 junction(junctionX, centerY);
-
-//        float inputX  = leftToRight ? left : right;
-//        float outputX = leftToRight ? right : left;
-
-//        // branches vers jonction
-//        for (int i = 0; i < pinCount; ++i)
-//        {
-//            drawList->AddLine(
-//                ImVec2(inputX, y[i]),
-//                junction,
-//                color,
-//                thickness);
-//        }
-
-//        // ligne principale
-//        float lineEndX = leftToRight
-//            ? outputX - 5.0f * scale
-//            : outputX + 5.0f * scale;
-
-//        drawList->AddLine(
-//            junction,
-//            ImVec2(lineEndX, centerY),
-//            color,
-//            thickness);
-
-//        // === flèche côté sortie ===
-//        float arrow = 6.0f * scale;
-
-//        if (leftToRight)
-//        {
-//            drawList->AddTriangleFilled(
-//                ImVec2(outputX, centerY),
-//                ImVec2(outputX - arrow, centerY - arrow * 0.6f + 0.5),
-//                ImVec2(outputX - arrow, centerY + arrow * 0.6f + 0.5),
-//                color);
-//        }
-//        else
-//        {
-//            drawList->AddTriangleFilled(
-//                ImVec2(outputX, centerY),
-//                ImVec2(outputX + arrow, centerY - arrow * 0.6f + 0.5),
-//                ImVec2(outputX + arrow, centerY + arrow * 0.6f + 0.5),
-//                color);
-//        }
-//    }
-
-
-//};
-
-//class MultiplexLinkInSocket : public BaseMultiplexSocket {
-//public:
-
-//    MultiplexLinkInSocket(core::BaseMultiplexorLinkInputAccessor * acc, BaseExportedPin * pin)
-//    : BaseMultiplexSocket(pin)
-//    , m_multiplex(acc)
-//    {}
-
-//    SocketType type() const override { return INPUT; }
-
-//    bool canConnect(BaseSocket * p) override {
-//        auto d = dynamic_cast<SocketData_Out*>(p);
-//        if (! d) return false;
-//        return m_multiplex->canConnect(d->getOwner());
-//    }
-
-//    void connect(BaseSocket * p) override {
-//        auto d = dynamic_cast<SocketData_Out*>(p);
-//        if (! d) return;
-//        m_multiplex->connect(d->getOwner());
-//    }
-
-//    void disconnect(BaseSocket * p) override {
-//        auto d = dynamic_cast<SocketData_Out*>(p);
-//        if (! d) return;
-//        m_multiplex->disconnect(d->getOwner());
-//    }
-
-//    void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
-//        DrawMuxLinkIcon(drawList,rect,color,INPUT);
-//    }
-
-//private:
-//    core::BaseMultiplexorLinkInputAccessor * m_multiplex;
-//};
-
-//class MultiplexLinkOutSocket : public BaseMultiplexSocket {
-//public:
-
-//    MultiplexLinkOutSocket(core::BaseMultiplexorLinkOutputAccessor * m, BaseExportedPin * pin)
-//    : BaseMultiplexSocket(pin)
-//    , m_multiplex(m) {}
-
-//    SocketType type() const override { return OUTPUT; }
-
-//    bool canConnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketData_In*>(p)) {
-//            return m_multiplex->canConnect(d->getOwner());
-//        }
-//        return false;
-//    }
-
-//    void connect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketData_In*>(p)) {
-//            m_multiplex->connect(d->getOwner());
-//        }
-//    }
-
-//    void disconnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketData_In*>(p)) {
-//            m_multiplex->disconnect(d->getOwner());
-//        }
-//    }
-
-//    void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
-//        DrawMuxLinkIcon(drawList,rect,color,OUTPUT);
-//    }
-
-//private:
-//    core::BaseMultiplexorLinkOutputAccessor * m_multiplex;
-//};
-
-//class MultiplexSignalInSocket : public BaseMultiplexSocket {
-//public:
-
-//    MultiplexSignalInSocket(core::BaseMultiplexorSignalInputAccessor * m, BaseExportedPin * pin)
-//    : BaseMultiplexSocket(pin)
-//    , m_multiplex(m) {}
-
-//    SocketType type() const override { return INPUT; }
-
-//    bool canConnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
-//            return m_multiplex->canConnect(d->getOwner()->getSignal());
-//        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
-//            return m_multiplex->canConnect(&d->getOwner()->signal_modification) ||
-//                   m_multiplex->canConnect(&d->getOwner()->signal_validation) ||
-//                   m_multiplex->canConnect(&d->getOwner()->signal_invalidation);
-//        }
-//        return false;
-//    }
-
-//    void connect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
-//            m_multiplex->connect(d->getOwner()->getSignal());
-//        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
-//            m_multiplex->connect(&d->getOwner()->signal_modification);
-//            m_multiplex->connect(&d->getOwner()->signal_validation);
-//            m_multiplex->connect(&d->getOwner()->signal_invalidation);
-//        }
-//    }
-
-//    void disconnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_Out*>(p)) {
-//            m_multiplex->disconnect(d->getOwner()->getSignal());
-//        } else if (auto d = dynamic_cast<SocketData_Out*>(p)) {
-//            m_multiplex->disconnect(&d->getOwner()->signal_modification);
-//            m_multiplex->disconnect(&d->getOwner()->signal_validation);
-//            m_multiplex->disconnect(&d->getOwner()->signal_invalidation);
-//        }
-//    }
-
-//    void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
-//        DrawMuxSignalIcon(drawList,rect,color,INPUT);
-//    }
-
-//private:
-//    core::BaseMultiplexorSignalInputAccessor * m_multiplex;
-//};
-
-//class MultiplexSignalOutSocket : public BaseMultiplexSocket {
-//public:
-
-//    MultiplexSignalOutSocket(core::BaseMultiplexorSignalOutputAccessor * m, BaseExportedPin * pin)
-//    : BaseMultiplexSocket(pin)
-//    , m_multiplex(m) {}
-
-//    SocketType type() const override { return OUTPUT; }
-
-//    bool canConnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
-//            return m_multiplex->canConnect(d->getOwner());
-//        }
-//        return false;
-//    }
-
-//    void connect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
-//            m_multiplex->connect(d->getOwner());
-//        }
-//    }
-
-//    void disconnect(BaseSocket * p) override {
-//        if (auto d = dynamic_cast<SocketSignal_In*>(p)) {
-//            m_multiplex->disconnect(d->getOwner());
-//        }
-//    }
-
-//    void do_draw_icon(ImDrawList* drawList,const ImRect& rect,ImU32 color) const override {
-//        DrawMuxSignalIcon(drawList,rect,color,OUTPUT);
-//    }
-
-//private:
-//    core::BaseMultiplexorSignalOutputAccessor * m_multiplex;
-//};
-
-
-//class TMultiplexPinLinkInput : public BaseExportedPin {
-//public:
-
-//    TMultiplexPinLinkInput(core::BaseMultiplexorLinkInputAccessor * in)
-//    : m_owner(in)
-//    , m_socket(in,this){}
-
-//    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
-
-//    void draw_expanded(NodeView * fw, float x,float y) override {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//protected:
-//    core::BaseMultiplexorLinkInputAccessor * m_owner;
-//    MultiplexLinkInSocket m_socket;
-//    GroupExportedNode m_node;
-
-//    float do_draw(NodeView * fw,unsigned ) {
-//        m_socket.externalDraw(fw);
-//        return 0.0;
-//    }
-//};
-
-//class TMultiplexPinSignalInput : public BaseExportedPin {
-//public:
-
-//    TMultiplexPinSignalInput(core::BaseMultiplexorSignalInputAccessor * in)
-//    : m_owner(in)
-//    , m_socket(in,this){}
-
-//    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
-
-//    void draw_expanded(NodeView * fw, float x,float y) override {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//protected:
-//    core::BaseMultiplexorSignalInputAccessor * m_owner;
-//    MultiplexSignalInSocket m_socket;
-//    GroupExportedNode m_node;
-
-//    float do_draw(NodeView * fw,unsigned ) {
-//        m_socket.externalDraw(fw);
-//        return 0.0;
-//    }
-//};
-
-//// template<class T>
-//class TMultiplexPinLinkOutput : public BaseExportedPin {
-//public:
-
-//    TMultiplexPinLinkOutput(core::BaseMultiplexorLinkOutputAccessor * out)
-//    : m_owner(out)
-//    , m_socket(out,this){}
-
-//    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
-
-//    void draw_expanded(NodeView * fw, float x,float y) override {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//protected:
-//    core::BaseMultiplexorLinkOutputAccessor * m_owner;
-//    MultiplexLinkOutSocket m_socket;
-//    GroupExportedNode m_node;
-
-//    float do_draw(NodeView * fw,unsigned x) {
-//        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
-//        m_socket.externalDraw(fw);
-//        return 0.0;
-//    }
-//};
-
-//// template<class T>
-//class TMultiplexPinSignalOutput : public BaseExportedPin {
-//public:
-
-//    TMultiplexPinSignalOutput(core::BaseMultiplexorSignalOutputAccessor * out)
-//    : m_owner(out)
-//    , m_socket(out,this){}
-
-//    core::BaseBlockAccessor * getAccessor() const override { return m_owner; }
-
-//    void draw_expanded(NodeView * fw, float x,float y) override {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//protected:
-//    core::BaseMultiplexorSignalOutputAccessor * m_owner;
-//    MultiplexSignalOutSocket m_socket;
-//    GroupExportedNode m_node;
-
-//    float do_draw(NodeView * fw,unsigned x) {
-//        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
-//        m_socket.externalDraw(fw);
-//        return 0.0;
-//    }
-//};
+   const float w = rect.GetWidth();
+   const float scale = w / 24.0f;
+   const float thickness = 2.0f * scale;
+
+   ImRect canvas(
+       rect.Min.x + 3.0f * scale,
+       rect.Min.y + 3.0f * scale,
+       rect.Max.x - 3.0f * scale,
+       rect.Max.y - 3.0f * scale);
+
+   const float left  = canvas.Min.x;
+   const float right = canvas.Max.x;
+   const float centerY = canvas.GetCenter().y;
+
+   // jonction proche du côté input
+   const float junctionX =
+       leftToRight
+           ? canvas.Min.x + canvas.GetWidth() * 0.40f
+           : canvas.Min.x + canvas.GetWidth() * 0.60f;
+
+   float spacing = canvas.GetHeight() / (pinCount + 1);
+
+   float y[3];
+   for (int i = 0; i < pinCount; ++i)
+       y[i] = canvas.Min.y + spacing * (i + 1);
+
+   ImVec2 junction(junctionX, centerY);
+
+   // === CÔTÉ INPUT ===
+   float inputX  = leftToRight ? left : right;
+   float outputX = leftToRight ? right : left;
+
+   // branches vers jonction
+   for (int i = 0; i < pinCount; ++i)
+   {
+       drawList->AddLine(
+           ImVec2(inputX, y[i]),
+           junction,
+           color,
+           thickness);
+   }
+
+   // ligne principale vers sortie
+   float lineEndX = leftToRight
+       ? outputX - 4.0f * scale
+       : outputX + 4.0f * scale;
+
+   drawList->AddLine(
+       junction,
+       ImVec2(lineEndX, centerY),
+       color,
+       thickness);
+
+   // === mini roue côté sortie ===
+   float r = 3.0f * scale;
+
+   ImVec2 wheelCenter = leftToRight
+       ? ImVec2(outputX - r - 1.0f * scale, centerY+1)
+       : ImVec2(outputX + r + 1.0f * scale, centerY+0.5);
+
+   drawList->AddCircleFilled(wheelCenter, r, color, 16);
+}
+
+static void DrawMuxSignalIcon(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3) {
+   bool leftToRight = (type == INPUT) ? false : true;
+
+   pinCount = ImClamp(pinCount, 2, 3);
+
+   const float w = rect.GetWidth();
+   const float scale = w / 24.0f;
+   const float thickness = 2.0f * scale;
+
+   ImRect canvas(
+       rect.Min.x + 3.0f * scale,
+       rect.Min.y + 3.0f * scale,
+       rect.Max.x - 3.0f * scale,
+       rect.Max.y - 3.0f * scale);
+
+   const float left  = canvas.Min.x;
+   const float right = canvas.Max.x;
+   const float centerY = canvas.GetCenter().y;
+
+   const float junctionX =
+       leftToRight
+           ? canvas.Min.x + canvas.GetWidth() * 0.40f
+           : canvas.Min.x + canvas.GetWidth() * 0.60f;
+
+   float spacing = canvas.GetHeight() / (pinCount + 1);
+
+   float y[3];
+   for (int i = 0; i < pinCount; ++i)
+       y[i] = canvas.Min.y + spacing * (i + 1);
+
+   ImVec2 junction(junctionX, centerY);
+
+   float inputX  = leftToRight ? left : right;
+   float outputX = leftToRight ? right : left;
+
+   // branches vers jonction
+   for (int i = 0; i < pinCount; ++i)
+   {
+       drawList->AddLine(
+           ImVec2(inputX, y[i]),
+           junction,
+           color,
+           thickness);
+   }
+
+   // ligne principale
+   float lineEndX = leftToRight
+       ? outputX - 5.0f * scale
+       : outputX + 5.0f * scale;
+
+   drawList->AddLine(
+       junction,
+       ImVec2(lineEndX, centerY),
+       color,
+       thickness);
+
+   // === flèche côté sortie ===
+   float arrow = 6.0f * scale;
+
+   if (leftToRight)
+   {
+       drawList->AddTriangleFilled(
+           ImVec2(outputX, centerY),
+           ImVec2(outputX - arrow, centerY - arrow * 0.6f + 0.5),
+           ImVec2(outputX - arrow, centerY + arrow * 0.6f + 0.5),
+           color);
+   }
+   else
+   {
+       drawList->AddTriangleFilled(
+           ImVec2(outputX, centerY),
+           ImVec2(outputX + arrow, centerY - arrow * 0.6f + 0.5),
+           ImVec2(outputX + arrow, centerY + arrow * 0.6f + 0.5),
+           color);
+   }
+}
+
+void MultiplexLinkPinInput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+        DrawMuxLinkIcon(drawList,rect,color,INPUT);
+    }
+}
+
+void MultiplexSignalPinInput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+       DrawMuxSignalIcon(drawList,rect,color,INPUT);
+    }
+}
+
+
+void MultiplexLinkPinOutput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+       DrawMuxLinkIcon(drawList,rect,color,OUTPUT);
+    }
+}
+
+void MultiplexSignalPinOutput::drawIcon() {
+    ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (ImGui::IsRectVisible(size)) {
+       ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+       ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+       ImRect rect(cursorPos, cursorPos + size);
+
+       int alpha = VALID_ALPHA;
+       ImColor color = type_to_color(m_owner->getOwnerTypeInfo(), alpha);
+
+       DrawMuxSignalIcon(drawList,rect,color,OUTPUT);
+    }
+}
 
 }
 

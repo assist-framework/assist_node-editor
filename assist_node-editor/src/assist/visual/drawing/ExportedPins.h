@@ -19,196 +19,63 @@
 
 namespace assist::visual {
 
-//NODE
-class NodeExportedContainer : public NodeActionGui {
+class ProxyInputPin : public BaseExternalNodePin {
 public:
 
-    NodeExportedContainer()
-    : m_id(this)
-    {}
-
-    void dragAction(NodeView * , Vec2d /*displacement*/) {}
-
-    void resizeAction(NodeView * /*fw*/) {}
-
-    void doubleClickAction(NodeView * /*fw*/) {}
-
-    void drawTreeMenu(NodeView * ) {}
-
-    void menuAction(NodeView * /*fw*/) {}
-
-    ed::NodeId getId() const { return m_id;}
-
-    void draw_expanded(NodeView * fw, NodePinGui * pin, float x,float y) {
-        // ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
-        ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
-        ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
-        ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
-        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
-        ed::PushStyleVar(ed::StyleVar_NodePadding,ImVec4(1,1,1,1));
-        ed::PushStyleVar(ed::StyleVar_NodeRounding,3);
-        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
-
-        ed::BeginNode(getId()); // ID décalé pour éviter collision
-        ed::SetNodePosition(getId(), ImVec2(x, y));
-        pin->draw(fw,0);
-        ed::EndNode();
-        // ed::PopStyleColor();
-
-        ed::PopStyleColor();
-        ed::PopStyleColor();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-    }
-
-private:
-    ed::NodeId m_id;
-
-};
-
-
-//PINS
-class ExportedPinInput : public NodePinGui {
-public:
-
-    class NodePintInput : public NodeExportedContainer {
-    public:
-
-        NodePintInput(ExportedPinInput * p)
-        : m_pin(p)
-        {}
-
-        void deleteNode() override { m_pin->unexport(); }
-
-    private:
-        ExportedPinInput * m_pin;
-    };
-
-    class ExternalSocketInput : public BaseSocket {
-    public:
-
-        ExternalSocketInput(ExportedPinInput * pin)
-        : BaseSocket(pin)
-        , m_pin(pin) {}
-
-        void drawIcon() const override {
-            auto s = m_pin->getInputSocket();
-            if(s) s->drawIcon();
-        }
-
-        void drawExported() const {
-            ed::BeginPin(getId(), ed::PinKind::Input);
-                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-        SocketType type() const override { return INPUT; }
-
-        unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override { m_pin->print_insight(); }
-
-        bool canConnect(BaseSocket * p) override { return m_pin->getInputSocket()->canConnect(p); }
-
-        void connect(BaseSocket * p) override { return m_pin->getInputSocket()->connect(p); }
-
-        void disconnect(BaseSocket * p) override { return m_pin->getInputSocket()->disconnect(p); }
-
-        void update_links() override {}
-
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
-
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
-
-    private:
-        ExportedPinInput * m_pin;
-    };
-
-    class InternalSocketInput : public BaseSocket {
-    public:
-
-        InternalSocketInput(ExportedPinInput * pin)
-        : BaseSocket(pin)
-        , m_pin(pin)
-        {}
-
-        void drawIcon() const override {
-            auto s = m_pin->getInputSocket();
-            if(s) s->drawIcon();
-        }
-
-        void drawExported() const {
-            ed::BeginPin(getId(), ed::PinKind::Output);
-                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-        SocketType type() const override { return OUTPUT; }
-
-        unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override { m_pin->print_insight(); }
-
-        bool canConnect(BaseSocket * ) override { return false; }
-
-        void connect(BaseSocket * ) override {}
-
-        void disconnect(BaseSocket * ) override { m_pin->unexport(); }
-
-        void update_links() override {}
-
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
-
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
-
-        core::ContainerContext * getContainerContext() override { return m_pin->getProxy()->getNodeContext(); }
-
-    private:
-        ExportedPinInput * m_pin;
-    };
-
-    ExportedPinInput(core::InputProxy * s)
+    ProxyInputPin(core::InputProxy * s)
     : m_owner(s)
-    , m_socket_internal(this)
-    , m_socket_external(this)
-    , m_node(this)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(getInputSocket(),&m_socket_internal));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(real_socket(),&m_socket_internal));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
 
-    void unexport() { m_owner->unExport(); }
 
-    void draw_expanded(NodeView * fw, float x,float y) {
-        m_node.draw_expanded(fw,this,x,y);
+    const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Output; }
+
+    SocketType external_type() override { return INPUT; }
+    SocketType internal_type() override { return OUTPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return false;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
+        else return s->canConnect(p);
     }
 
-    core::InputProxy * getProxy() const { return m_owner; }
+    void extenral_connect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return;
 
-
-    Iterable<BaseSocket> input_sockets() override {
-        return core::makeMultiIterable<BaseSocket>()
-                     .addSingle(&m_socket_internal)
-                     .addSingle(&m_socket_external);
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
+        else return s->connect(p);
     }
 
-    Iterable<BaseSocket> output_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+    void extenral_disconnect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
+        else return s->connect(p);
     }
+
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectable()->getConnectableOwner()->getContainerContext(); }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
     void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get());}
-
-    bool isVisible() const { return true; }
-
-    void setVisible(bool ) override {}
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -229,7 +96,7 @@ public:
         //     return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
-//            std::string user_input = m_pin->getName();
+            //            std::string user_input = m_pin->getName();
             // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
             //     m_pin->setName(user_input);
             // }
@@ -240,7 +107,7 @@ public:
         }
     }
 
-    BaseSocket * getInputSocket() {
+    BaseSocket * real_socket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->input_sockets()) {
@@ -250,40 +117,20 @@ public:
         return NULL;
     }
 
-    BaseSocket * getParentSocket() {
-        auto conn_ctx = m_owner->getConnectable()->getConnectableOwner()->getContainerContext();
-        auto prox_ctx = m_owner->getNodeContext();
-
-        if (conn_ctx == prox_ctx) return getInputSocket();
-
-        while (conn_ctx && conn_ctx->getParent() != prox_ctx) conn_ctx = conn_ctx->getParent();
-        auto parent_ctx = dynamic_cast<core::BaseNodeContext*>(conn_ctx);
-        if (! parent_ctx) return NULL;
-
-        auto pin = NodeEditor::toPinGui(parent_ctx->findExportedAsInput(m_owner->getConnectable()));
-        if (pin) {
-            for (auto s : pin->input_sockets()) {
-                if (s->type() == INPUT) return s;
-            }
-        }
-        return NULL;
+    void drawIcon() {
+        auto s = real_socket();
+        if(s) s->drawIcon();
     }
-
-    NodeExportedContainer * getNode() { return &m_node; }
 
 protected:
     core::InputProxy * m_owner;
-    InternalSocketInput m_socket_internal;
-    ExternalSocketInput m_socket_external;
-    NodePintInput m_node;
     std::shared_ptr<LinkGui> m_internal_link;
-    // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned ) {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
-        m_socket_internal.drawIcon();
+        drawIcon();
 
         ImGui::SetCursorPos(p);
         m_socket_external.drawExported();
@@ -295,151 +142,66 @@ protected:
 
         return 40.0;
     }
+
+    void deletePin() override { m_owner->unExport(); }
 };
 
-class ExportedPinOutput : public NodePinGui {
+class ProxyOutputPin : public BaseExternalNodePin {
 public:
 
-    class NodePintOutput : public NodeExportedContainer {
-    public:
-
-        NodePintOutput(ExportedPinOutput * p)
-        : m_pin(p) {}
-
-        void deleteNode() override { m_pin->unexport(); }
-
-    private:
-        ExportedPinOutput * m_pin;
-    };
-
-    class InternalSocketOutput : public BaseSocket {
-    public:
-
-        InternalSocketOutput(ExportedPinOutput * pin)
-        : BaseSocket(pin)
-        , m_pin(pin)
-        {}
-
-        void drawIcon() const override {
-            auto s = m_pin->getOutputSocket();
-            if(s) s->drawIcon();
-        }
-
-        void drawExported() const {
-            ed::BeginPin(getId(), ed::PinKind::Input);
-                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-        SocketType type() const override { return OUTPUT; }
-
-        unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override  { m_pin->print_insight(); }
-
-        bool canConnect(BaseSocket * ) override { return false; }
-
-        void connect(BaseSocket * ) override {}
-
-        void disconnect(BaseSocket * ) override { m_pin->unexport(); }
-
-        void update_links() override {}
-
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
-
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
-
-        core::ContainerContext * getContainerContext() override { return m_pin->getProxy()->getNodeContext(); }
-
-    private:
-        ExportedPinOutput * m_pin;
-    };
-
-    class ExternalSocketOutput : public BaseSocket {
-    public:
-
-        ExternalSocketOutput(ExportedPinOutput * pin)
-        : BaseSocket(pin)
-        , m_pin(pin)
-        {}
-
-        void drawIcon() const override {
-            auto s = m_pin->getOutputSocket();
-            if(s) s->drawIcon();
-        }
-
-        void drawExported() const {
-            ed::BeginPin(getId(), ed::PinKind::Output);
-                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-        SocketType type() const override { return OUTPUT; }
-
-        unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override { m_pin->print_insight(); }
-
-        bool canConnect(BaseSocket * p) override { return m_pin->getOutputSocket()->canConnect(p); }
-
-        void connect(BaseSocket * p) override { m_pin->getOutputSocket()->connect(p); }
-
-        void disconnect(BaseSocket * p) override { m_pin->getOutputSocket()->disconnect(p); }
-
-        void update_links() override {}
-
-        core::BaseConnectable * getConnectable() override { return m_pin->getProxy()->getConnectable(); }
-
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
-
-        // core::ContainerContext * getContainerContext() override { return m_pin->getAccessor()->getNodeContext(); }
-
-    private:
-        ExportedPinOutput * m_pin;
-    };
-
-    ExportedPinOutput(core::OutputProxy * s)
+    ProxyOutputPin(core::OutputProxy * s)
     : m_owner(s)
-    , m_socket_external(this)
-    , m_socket_internal(this)
-    , m_node(this)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,getOutputSocket()));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,real_socket()));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
 
-    virtual ~ExportedPinOutput() {
-        m_internal_link->disconnect();
+    const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Input; }
+
+    SocketType external_type() override { return OUTPUT; }
+    SocketType internal_type() override { return INPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return false;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
+        else return s->canConnect(p);
     }
 
-    void unexport() { m_owner->unExport(); }
+    void extenral_connect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return;
 
-    core::OutputProxy * getProxy() const { return m_owner; }
-
-    void draw_expanded(NodeView * fw, float x,float y) {
-        m_node.draw_expanded(fw,this,x,y);
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
+        else return s->connect(p);
     }
 
-    Iterable<BaseSocket> input_sockets() override {
-        return core::makeEmptyIterable<BaseSocket>();
+    void extenral_disconnect(BaseSocket * p) override {
+        auto s = real_socket();
+        if (s == NULL) return;
+
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
+        else return s->connect(p);
     }
 
-    Iterable<BaseSocket> output_sockets() override {
-       return core::makeMultiIterable<BaseSocket>()
-                    .addSingle(&m_socket_external)
-                    .addSingle(&m_socket_internal);
-    }
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectable()->getConnectableOwner()->getContainerContext(); }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
     void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get()); }
-
-    bool isVisible() const { return true; }
-
-    void setVisible(bool ) override {}
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -457,7 +219,7 @@ public:
 
     void menuAction(NodeView * ) {}
 
-    BaseSocket * getOutputSocket() {
+    BaseSocket * real_socket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->output_sockets()) {
@@ -467,40 +229,20 @@ public:
         return NULL;
     }
 
-    BaseSocket * getParentSocket() {
-        auto conn_ctx = m_owner->getConnectable()->getConnectableOwner()->getContainerContext();
-        auto prox_ctx = m_owner->getNodeContext();
-
-        if (conn_ctx == prox_ctx) return getOutputSocket();
-
-        while (conn_ctx && conn_ctx->getParent() != prox_ctx) conn_ctx = conn_ctx->getParent();
-        auto parent_ctx = dynamic_cast<core::BaseNodeContext*>(conn_ctx);
-        if (! parent_ctx) return NULL;
-
-        auto pin = NodeEditor::toPinGui(parent_ctx->findExportedAsOutput(m_owner->getConnectable()));
-        if (pin) {
-            for (auto s : pin->input_sockets()) {
-                if (s->type() == OUTPUT) return s;
-            }
-        }
-        return NULL;
+    void drawIcon() {
+        auto s = real_socket();
+        if(s) s->drawIcon();
     }
-
-    NodeExportedContainer * getNode() { return &m_node; }
 
 protected:
     core::OutputProxy * m_owner;
-    ExternalSocketOutput m_socket_external;
-    InternalSocketOutput m_socket_internal;
-    NodePintOutput m_node;
     std::shared_ptr<LinkGui> m_internal_link;
-    // std::vector<LinkGui> m_external_link;
 
     float do_draw(NodeView * fw,unsigned x) {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);
-        m_socket_internal.drawIcon();
+        drawIcon();
 
         ImGui::SetCursorPos(p);
         m_socket_internal.drawExported();
@@ -511,485 +253,500 @@ protected:
 
         return 40.0;
     }
+
+
+    void deletePin() override { m_owner->unExport(); }
+
 };
 
-////PINS
-//class MultiplexExportedPinInput : public NodePinGui {
-//public:
-
-//    class InternalSocketInput : public BaseSocket {
-//    public:
-
-//        InternalSocketInput(MultiplexExportedPinInput * pin)
-//        : BaseSocket(pin)
-//        , m_pin(pin)
-//        {
-//            for (auto a : m_pin->getAccessor()->getInputConnectable()) {
-//                auto wrapper = NodeEditor::toPinGui(a);
-
-//                std::vector<BaseSocket*> sockets;
-//                wrapper->gather_sockets(sockets);
-
-//                for (auto s : sockets) {
-//                    if (s->type() == INPUT) {
-//                        m_links.push_back(std::shared_ptr<LinkGui>(new LinkGui(s,this)));
-//                    }
-//                }
-//            }
-//        }
-
-//        void drawIcon() const override {}
-
-//        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-//        SocketType type() const override { return OUTPUT; }
-
-//        unsigned getNbEvent() override { return 0; }
-
-//        void print_insight() override {
-//            ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
-//            for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-//                ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
-//            }
-//        }
-
-//        bool canConnect(BaseSocket * p) override {
-//    //        return m_socket->canConnect(p) || p->canConnect(m_socket);
-//            return false;
-//        }
-
-//        void connect(BaseSocket * p) override {
-//    //        m_socket->connect(p); // this socket is not know from other socket they should always reject connections
-//    //        p->connect(m_socket); // here we try both sides
-//        }
-
-//        void disconnect(BaseSocket * p) override {
-//    //        m_socket->disconnect(p);
-//    //        p->disconnect(m_socket);
-//        }
-
-//        void update_links() override {}
-
-//        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
-
-//        void externalDraw(NodeView * ) {
-//            ed::BeginPin(m_ID, ed::PinKind::Output);
-//                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-//            ed::EndPin();
-//        }
-
-//        void menuAction(NodeView * /*fw*/) {}
-
-
-//    private:
-//        MultiplexExportedPinInput * m_pin;
-//    };
-
-//    class ExportedSocketInput : public BaseSocket {
-//    public:
-
-//        ExportedSocketInput(MultiplexExportedPinInput * pin)
-//        : BaseSocket(pin)
-//        , m_pin(pin)
-//        {}
-
-//        void drawIcon() const override {
-//            if (m_pin->getAccessor()->getInputConnectable().size() == 1) {
-//                auto c = *(m_pin->getAccessor()->getInputConnectable().begin());
-//                auto pin = NodeEditor::toPinGui(c);
-//                if (pin) {
-//                    std::vector<BaseSocket*> sockets;
-//                    pin->gather_sockets(sockets);
-//                    for (auto s : sockets) {
-//                        if (s->type() == INPUT) s->drawIcon();
-//                    }
-//                }
-//            } else {
-//                ImGui::Dummy(ImVec2(0,0));
-//            }
-//        }
-
-//        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-//        SocketType type() const override { return INPUT; }
-
-//        unsigned getNbEvent() override { return 0; }
-
-//        void print_insight() override {
-//            ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
-//            for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-//                ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
-//            }
-//        }
-
-//        bool canConnect(BaseSocket * p) override {
-//            return true;
-//    //        return m_socket->canConnect(p) || p->canConnect(m_socket);
-//            return false;
-//        }
-
-//        void connect(BaseSocket * p) override {
-//    //        m_socket->connect(p); // this socket is not know from other socket they should always reject connections
-//    //        p->connect(m_socket); // here we try both sides
-//        }
-
-//        void disconnect(BaseSocket * p) override {
-//    //        m_socket->disconnect(p);
-//    //        p->disconnect(m_socket);
-//        }
-
-//        void update_links() override {}
-
-//        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
-
-//        void externalDraw(NodeView * fw) {
-//            ed::BeginPin(m_ID, ed::PinKind::Input);
-//                ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-//            ed::EndPin();
-
-//            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-//                ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-//                fw->draw_tool_tip(this,[this](){ print_insight(); });
-//            }
-//        }
-
-//        void menuAction(NodeView * /*fw*/) {
-//            // if (!ImGui::BeginPopup("Node Menu"))
-//            //     return;
-
-//            if (ImGui::BeginPopup("Pin Menu")) {
-//    //            std::string user_input = m_pin->getName();
-//                // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-//                //     m_pin->setName(user_input);
-//                // }
-//                ImGui::TextDisabled("(name= %s)", getName());
-//                ImGui::TextDisabled("(origin= %s)", m_pin->getName());
-
-//                ImGui::EndPopup();
-//            }
-//            //
-
-
-//            // ImGui::EndPopup();
-
-//            // std::string originalName = s->getName();
-
-//            // if (! s->type()) {
-//            //     bool exported = m_exported_inputs.count(s);
-
-//            //     ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
-//            //     if (ImGui::ArrowButton("##in", dir)) {
-//            //         if (exported) m_exported_inputs.erase(s);
-//            //         else {
-//            //             std::shared_ptr<GroupExportedNode> pin(new GroupExportedNode(s));
-//            //             pin->setName(makeUniqueName(originalName));
-//            //             m_exported_inputs[s] = pin;
-//            //         }
-//            //     }
-//            // } else {
-//            //     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
-//            // }
-
-//            // ImGui::SameLine();
-//            // ImGui::PushItemWidth(maxNameWidth);
-//            // std::string edited_name;
-//            // if (m_exported_inputs.count(s)) {
-//            //     std::string user_input = m_exported_inputs[s]->getName();
-//            //     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-//            //         if (! nameExists(user_input)) {
-//            //             m_exported_inputs[s]->setName(user_input);
-//            //         }
-//            //     }
-//            //     edited_name = m_exported_inputs[s]->getName();
-//            // } else if (m_exported_outputs.count(s)) {
-//            //     std::string user_input = m_exported_outputs[s]->getName();
-//            //     if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-//            //         if (! nameExists(user_input)) {
-//            //             m_exported_outputs[s]->setName(user_input);
-//            //         }
-//            //     }
-//            //     edited_name = m_exported_outputs[s]->getName();
-//            // } else {
-//            //     // ImGui::PushTextWrapPos(maxNameWidth);
-//            //     // ImGui::TextUnformatted(originalName);
-//            //     // ImGui::PopTextWrapPos();
-//            //     ImGui::BeginDisabled();
-//            //     ImGui::InputText("##readonly", &originalName,ImGuiInputTextFlags_ReadOnly);
-//            //     ImGui::EndDisabled();
-//            //     // ImGui::TextUnformatted(originalName);
-//            //     // ImGui::SameLine();
-//            //     // ImGui::Dummy(ImVec2(maxNameWidth, 0));
-//            // }
-//            // ImGui::PopItemWidth();
-//            // ImGui::SameLine();
-
-//            // if (s->type()) {
-//            //     ImGui::PushID(s);
-//            //     bool exported = m_exported_outputs.count(s);
-
-//            //     ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
-//            //     if (ImGui::ArrowButton("##out", dir)) {
-//            //         if (exported) m_exported_outputs.erase(s);
-//            //         else {
-//            //             std::shared_ptr<GroupExportedNode> pin(new GroupExportedNode(s,this));
-//            //             m_exported_outputs[s] = pin;
-//            //         }
-//            //     }
-//            //     ImGui::PopID();
-//            // } else {
-//            //     ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
-//            // }
-
-//            // if (edited_name.size() && edited_name != originalName) {
-//            //     ImGui::SameLine();
-
-//            //     ImGui::TextDisabled("%s", originalName.c_str());
-//            // }
-//        }
-
-//    private:
-//        MultiplexExportedPinInput * m_pin;
-//    };
-
-//    MultiplexExportedPinInput(core::BaseBlockAccessorInput * s)
-//    : m_owner(s)
-//    , m_socket_exported(this)
-//    , m_socket_internal(this)
-//    {}
-
-//    void draw_expanded(NodeView * fw, float x,float y) {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//    core::BaseBlockAccessorInput * getAccessor() const { return m_owner; }
-
-//    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-//        sockets.push_back(&m_socket_exported);
-//        sockets.push_back(&m_socket_internal);
-//    }
-
-//    void get_links(std::vector<LinkGui*> & links) override {
-//        m_socket_exported.update_links();
-//        m_socket_exported.get_links(links);
-
-//        m_socket_internal.update_links();
-//        m_socket_internal.get_links(links);
-//    }
-
-//    bool isVisible() const { return true; }
-
-//    void setVisible(bool ) override {}
-
-//    const char * getName() const override { return getAccessor()->getName(); }
-
-//protected:
-//    core::BaseBlockAccessorInput * m_owner;
-//    ExportedSocketInput m_socket_exported;
-//    InternalSocketInput m_socket_internal;
-//    NodeExportedContainer m_node;
-
-//    float do_draw(NodeView * fw,unsigned ) {
-//        auto p = ImGui::GetCursorPos();
-//        m_socket_exported.drawIcon();
-
-//        ImGui::SetCursorPos(p); m_socket_exported.externalDraw(fw);
-//        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.externalDraw(fw);
-//        return 40.0;
-//    }
-//};
-
-//class MultiplexExportedPinOutput : public NodePinGui {
-//public:
-
-//    class InternalSocketOutput : public BaseSocket {
-//    public:
-
-//        InternalSocketOutput(MultiplexExportedPinOutput * pin)
-//        : BaseSocket(pin)
-//        , m_pin(pin)
-//        {
-//            for (auto a : m_pin->getAccessor()->getOutputConnectable()) {
-//                auto wrapper = NodeEditor::toPinGui(a);
-
-//                std::vector<BaseSocket*> sockets;
-//                wrapper->gather_sockets(sockets);
-
-//                for (auto s : sockets) {
-//                    if (s->type() == OUTPUT) {
-//                        m_links.push_back(std::shared_ptr<LinkGui>(new LinkGui(this,s)));
-//                    }
-//                }
-//            }
-//        }
-
-//        void drawIcon() const override { ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE)); }
-
-//        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-//        SocketType type() const override { return OUTPUT; }
-
-//        unsigned getNbEvent() override { return 0; }
-
-//        void print_insight() override {
-//            ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
-//            for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-//                ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
-//            }
-//        }
-
-//        bool canConnect(BaseSocket * p) override {
-//    //        return m_socket->canConnect(p) || p->canConnect(m_socket);
-//            return false;
-//        }
-
-//        void connect(BaseSocket * p) override {
-//    //        m_socket->connect(p); // this socket is not know from other socket they should always reject connections
-//    //        p->connect(m_socket); // here we try both sides
-//        }
-
-//        void disconnect(BaseSocket * p) override {
-//    //        m_socket->disconnect(p);
-//    //        p->disconnect(m_socket);
-//        }
-
-//        void update_links() override {}
-
-//        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
-
-//        void externalDraw(NodeView * ) {
-//            ed::BeginPin(m_ID, ed::PinKind::Input);
-//                drawIcon();
-//            ed::EndPin();
-//        }
-
-//        void menuAction(NodeView * /*fw*/) {}
-
-
-//    private:
-//        MultiplexExportedPinOutput * m_pin;
-//    };
-
-//    class ExportedSocketOutput : public BaseSocket {
-//    public:
-
-//        ExportedSocketOutput(MultiplexExportedPinOutput * pin)
-//        : BaseSocket(pin)
-//    //    , m_socket(s)
-//        , m_pin(pin)
-//        {}
-
-//        void drawIcon() const override {
-//            if (m_pin->getAccessor()->getOutputConnectable().size() == 1) {
-//                auto c = *(m_pin->getAccessor()->getOutputConnectable().begin());
-//                auto pin = NodeEditor::toPinGui(c);
-//                if (pin) {
-//                    std::vector<BaseSocket*> sockets;
-//                    pin->gather_sockets(sockets);
-//                    for (auto s : sockets) {
-//                        if (s->type() == OUTPUT) s->drawIcon();
-//                    }
-//                }
-//            } else {
-//                ImGui::Dummy(ImVec2(0,0));
-//            }
-//        }
-
-//        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
-
-//        SocketType type() const override { return OUTPUT; }
-
-//        unsigned getNbEvent() override { return 0; }
-
-//        void print_insight() override {
-//            ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(m_pin->getTypeInfo()).c_str());
-//            for (core::BaseConnectable* c : m_pin->getAccessor()->getConnectable()) {
-//                ImGui::Text(" - %s",c->getConnectableOwner()->getConnectablePath(c->getName()).c_str());
-//            }
-//        }
-
-//        bool canConnect(BaseSocket * p) override {
-//    //        return m_socket->canConnect(p) || p->canConnect(m_socket);
-//            return false;
-//        }
-
-//        void connect(BaseSocket * p) override {
-//    //        m_socket->connect(p); // this socket is not know from other socket they should always reject connections
-//    //        p->connect(m_socket); // here we try both sides
-//        }
-
-//        void disconnect(BaseSocket * p) override {
-//    //        m_socket->disconnect(p);
-//    //        p->disconnect(m_socket);
-//        }
-
-//        void update_links() override {}
-
-//        core::BaseConnectable * getConnectable() override { return m_pin->getAccessor(); }
-
-//        void externalDraw(NodeView * fw) {
-//            ed::BeginPin(m_ID, ed::PinKind::Input);
-//                drawIcon();
-//            ed::EndPin();
-
-//            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-//                ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-//                fw->draw_tool_tip(this,[this](){ print_insight(); });
-//            }
-//        }
-
-//        void menuAction(NodeView * /*fw*/) {}
-
-
-//    private:
-//        MultiplexExportedPinOutput * m_pin;
-//    };
-
-//    MultiplexExportedPinOutput(core::BaseBlockAccessorOutput * s)
-//    : m_owner(s)
-//    , m_socket_exported(this)
-//    , m_socket_internal(this)
-//    {}
-
-//    core::BaseBlockAccessorOutput * getAccessor() const { return m_owner; }
-
-//    void draw_expanded(NodeView * fw, float x,float y) {
-//        m_node.draw_expanded(fw,this,x,y);
-//    }
-
-//    void gather_sockets(std::vector<BaseSocket*> & sockets) override {
-//        sockets.push_back(&m_socket_exported);
-//        sockets.push_back(&m_socket_internal);
-//    }
-
-//    void get_links(std::vector<LinkGui*> & links) override {
-//        m_socket_exported.update_links();
-//        m_socket_exported.get_links(links);
-
-//        m_socket_internal.update_links();
-//        m_socket_internal.get_links(links);
-//    }
-//    bool isVisible() const { return true; }
-
-//    void setVisible(bool ) override {}
-
-//    const char * getName() const override { return getAccessor()->getName(); }
-
-
-//protected:
-//    core::BaseBlockAccessorOutput * m_owner;
-//    ExportedSocketOutput m_socket_exported;
-//    InternalSocketOutput m_socket_internal;
-//    NodeExportedContainer m_node;
-
-//    float do_draw(NodeView * fw,unsigned x) {
-//        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
-
-//        ImGui::SetCursorPos(p); m_socket_exported.externalDraw(fw);
-//        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y)); m_socket_internal.externalDraw(fw);
-//        return 40.0;
-//    }
-//};
 
+
+
+// template<class MULTIPLEX, class... SOCKET_TYPE>
+// static inline void draw_creation_socket(const char * name,GroupNodeGui * group) {
+//     if (ImGui::BeginMenu(name)) {
+//         if (group->m_mux_menu_type != &typeid(MULTIPLEX)) {
+//             group->m_mux_selected_sockets.clear();
+//             group->m_mux_creation_name.clear();
+//             group->m_mux_selected_type = NULL;
+//         }
+//         group->m_mux_menu_type = &typeid(MULTIPLEX);
+
+//         // === Étape 1 : collecter tous les LinkInput ===
+//         // std::map<std::type_index, std::vector<BaseSocket*>> linkInputByType;
+//         std::map<core::BaseProxy*,std::string> display_name;
+
+//         // for (auto node : group->getGroup()->getNodes()) {
+//         //     auto child = NodeEditor::toGui(node);
+//         //     if (! child) continue;
+
+//         //     std::vector<BaseSocket*> sockets;
+//         //     for (auto s : child->input_sockets()) sockets.push_back(s);
+//         //     for (auto s : child->output_sockets()) sockets.push_back(s);
+
+//         //     // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
+//         //     auto isAcceptedType = [](BaseSocket* s) {
+//         //         return (dynamic_cast<SOCKET_TYPE*>(s) || ...);
+//         //     };
+
+//         //     for (auto* s : sockets) {
+//         //         if (isAcceptedType(s)) {
+//         //             display_name[s] = std::string(child->getName()) + "::" + s->getName();
+//         //         }
+//         //     }
+//         // }
+
+//         for (auto prox : group->getGroup()->inputProxies()) {
+//             auto isAcceptedType = [](core::BaseProxy * s) {
+//                 return (dynamic_cast<SOCKET_TYPE*>(s->getConnectable()) || ...);
+//             };
+
+//             if (isAcceptedType(prox)) {
+//                 display_name[prox] = std::string(prox->getName());
+//             }
+//         }
+
+//         // reset name and type
+//         if (group->m_mux_creation_name.empty())
+//             group->m_mux_creation_name = group->getGroup()->makeUniqueName("multiplex_in");
+//         if (group->m_mux_selected_sockets.empty())
+//             group->m_mux_selected_type = NULL;
+
+//         // === Étape 2 : afficher les checkboxes par type ===
+//         for (auto& [p, name] : display_name) {
+//             bool checked = group->m_mux_selected_sockets.count(p);
+
+//             // Si aucun n'est sélectionné encore, tout est enabled
+//             bool disabled = (!checked) && (group->m_mux_selected_type != NULL);
+//             if (disabled) {
+//                 // désactiver si un autre type est déjà sélectionné
+//                 disabled = &p->getTypeInfo() != group->m_mux_selected_type;
+//                 // for (auto& type : selected_types) {
+//                 //     if (core::helper::AbiCast::can_dynamic_cast())
+//                 // }
+//             }
+
+//             if (disabled) ImGui::BeginDisabled();
+//             if (ImGui::Checkbox(name.c_str(), &checked)) {
+//                 if (checked) {
+//                     group->m_mux_selected_sockets.insert(p);
+//                     group->m_mux_selected_type = &p->getTypeInfo();
+//                 } else group->m_mux_selected_sockets.erase(p);
+//             }
+//             if (disabled) ImGui::EndDisabled();
+//         }
+
+//         // === Étape 3 : bouton Create ===
+//         ImGui::Separator();
+
+//         ImGui::InputText("##muxname", &group->m_mux_creation_name);
+
+//         if (group->m_mux_selected_type && ImGui::Button("Create Multiplexer")) {
+//             // récupérer les types cochés
+//             auto pin = std::make_shared<MULTIPLEX>(group->getGroup(), group->m_mux_creation_name.c_str(), *group->m_mux_selected_type);
+
+//             for (auto & s : group->m_mux_selected_sockets) {
+//                 if (display_name.count(s)) {
+//                     pin->add_proxy(s);
+//                 }
+//             }
+
+//             if constexpr(std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkInputMultiplexor>) {
+//                 group->getGroup()->addMultiplexInput(pin);
+//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalInputMultiplexor>) {
+//                 group->getGroup()->addMultiplexInput(pin);
+//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkOutputMultiplexor>) {
+//                 group->getGroup()->addMultiplexOutput(pin);
+//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalOutputMultiplexor>) {
+//                 group->getGroup()->addMultiplexOutput(pin);
+//             }
+//             // // réinitialiser la sélection
+//             group->m_mux_selected_sockets.clear();
+//             group->m_mux_creation_name.clear();
+//             group->m_mux_selected_type = NULL;
+//         }
+
+//         ImGui::EndMenu();
+//     }
+// }
+
+// static inline void draw_link_in_menu(GroupNodeGui * group) {
+//     draw_creation_socket<core::GroupNode::GroupLinkInputMultiplexor,core::BaseDataLinkIn,core::BaseDataListInput,core::BaseDataSignal>("Link Input",group);
+// }
+
+// static inline void draw_link_out_menu(GroupNodeGui * group) {
+//     draw_creation_socket<core::GroupNode::GroupLinkOutputMultiplexor,core::BaseDataLinkOut>("Link Output",group);
+// }
+
+// static inline void draw_signal_in_menu(GroupNodeGui * group) {
+//     draw_creation_socket<core::GroupNode::GroupSignalInputMultiplexor,core::TaskInput_BaseConnectable>("Signal Input",group);
+// }
+
+// static inline void draw_signal_out_menu(GroupNodeGui * group) {
+//     draw_creation_socket<core::GroupNode::GroupSignalOutputMultiplexor,core::BaseSignalOut>("Signal Output",group);
+// }
+
+class MultiplexLinkPinInput : public BaseExternalNodePin {
+public:
+
+    MultiplexLinkPinInput(core::BaseMultiplexorLinkInputAccessor * s)
+    : m_owner(s)
+    {}
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Output; }
+
+    SocketType external_type() override { return INPUT; }
+    SocketType internal_type() override { return OUTPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override { return false; }
+    void extenral_connect(BaseSocket * p) override {}
+    void extenral_disconnect(BaseSocket * p) override {}
+
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override {}
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+
+    core::BaseMultiplexAccessorInput * getMultiplex() const { return m_owner; }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        // m_socket_exported.update_links();
+        // m_socket_exported.get_links(links);
+
+        // m_socket_internal.update_links();
+        // m_socket_internal.get_links(links);
+    }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+        }
+    }
+
+    void print_insight() {
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
+    }
+
+    void menuAction(NodeView * ) {
+        // if (!ImGui::BeginPopup("Node Menu"))
+        //     return;
+
+        if (ImGui::BeginPopup("Pin Menu")) {
+            //            std::string user_input = m_pin->getName();
+            // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            //     m_pin->setName(user_input);
+            // }
+            ImGui::TextDisabled("(name= %s)", getName());
+            ImGui::TextDisabled("(origin= %s)", getName());
+
+            ImGui::EndPopup();
+        }
+    }
+
+    const char * getName() const override { return getMultiplex()->getName(); }
+
+    void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
+protected:
+    core::BaseMultiplexorLinkInputAccessor * m_owner;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        auto p = ImGui::GetCursorPos();
+
+        ImGui::SetCursorPos(p);
+        drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+
+        return 40.0;
+    }
+
+    void deletePin() override { }
+};
+
+class MultiplexLinkPinOutput : public BaseExternalNodePin {
+public:
+
+    MultiplexLinkPinOutput(core::BaseMultiplexorLinkOutputAccessor * s)
+    : m_owner(s)
+    {}
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Input; }
+
+    SocketType external_type() override { return OUTPUT; }
+    SocketType internal_type() override { return INPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override { return false; }
+    void extenral_connect(BaseSocket * p) override {}
+    void extenral_disconnect(BaseSocket * p) override {}
+
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override {}
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+
+    core::BaseMultiplexAccessorOutput * getMultiplex() const { return m_owner; }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        // m_socket_exported.update_links();
+        // m_socket_exported.get_links(links);
+
+        // m_socket_internal.update_links();
+        // m_socket_internal.get_links(links);
+    }
+
+    const char * getName() const override { return getMultiplex()->getName(); }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+        }
+    }
+
+    void print_insight() {
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
+    }
+
+    void menuAction(NodeView * ) {}
+
+    void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
+protected:
+    core::BaseMultiplexorLinkOutputAccessor * m_owner;
+
+    float do_draw(NodeView * fw,unsigned x) {
+        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
+
+        ImGui::SetCursorPos(p);
+        drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
+        return 40.0;
+    }
+
+    void deletePin() override { }
+};
+
+class MultiplexSignalPinInput : public BaseExternalNodePin {
+public:
+
+    MultiplexSignalPinInput(core::BaseMultiplexorSignalInputAccessor * s)
+    : m_owner(s)
+    {}
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Output; }
+
+    SocketType external_type() override { return INPUT; }
+    SocketType internal_type() override { return OUTPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override { return false; }
+    void extenral_connect(BaseSocket * p) override {}
+    void extenral_disconnect(BaseSocket * p) override {}
+
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override {}
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+
+    core::BaseMultiplexAccessorInput * getMultiplex() const { return m_owner; }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        // m_socket_exported.update_links();
+        // m_socket_exported.get_links(links);
+
+        // m_socket_internal.update_links();
+        // m_socket_internal.get_links(links);
+    }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+        }
+    }
+
+    void print_insight() {
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
+    }
+
+    void menuAction(NodeView * ) {
+        // if (!ImGui::BeginPopup("Node Menu"))
+        //     return;
+
+        if (ImGui::BeginPopup("Pin Menu")) {
+            //            std::string user_input = m_pin->getName();
+            // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            //     m_pin->setName(user_input);
+            // }
+            ImGui::TextDisabled("(name= %s)", getName());
+            ImGui::TextDisabled("(origin= %s)", getName());
+
+            ImGui::EndPopup();
+        }
+    }
+
+    const char * getName() const override { return getMultiplex()->getName(); }
+
+    void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
+protected:
+    core::BaseMultiplexorSignalInputAccessor * m_owner;
+
+    float do_draw(NodeView * fw,unsigned ) {
+        auto p = ImGui::GetCursorPos();
+
+        ImGui::SetCursorPos(p);
+        drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+
+        return 40.0;
+    }
+
+    void deletePin() override { }
+};
+
+class MultiplexSignalPinOutput : public BaseExternalNodePin {
+public:
+
+    MultiplexSignalPinOutput(core::BaseMultiplexorSignalOutputAccessor * s)
+    : m_owner(s)
+    {}
+
+    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+    ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
+    ed::PinKind internal_PinSide() override { return ed::PinKind::Input; }
+
+    SocketType external_type() override { return OUTPUT; }
+    SocketType internal_type() override { return INPUT; }
+
+    bool extenral_canConnect(BaseSocket * p) override { return false; }
+    void extenral_connect(BaseSocket * p) override {}
+    void extenral_disconnect(BaseSocket * p) override {}
+
+    bool internal_canConnect(BaseSocket * ) override { return false; }
+    void internal_connect(BaseSocket * ) override {}
+    void internal_disconnect(BaseSocket * ) override {}
+
+    core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+
+    core::BaseMultiplexAccessorOutput * getMultiplex() const { return m_owner; }
+
+    Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
+
+    Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
+
+    void get_links(std::vector<LinkGui*> & links) override {
+        // m_socket_exported.update_links();
+        // m_socket_exported.get_links(links);
+
+        // m_socket_internal.update_links();
+        // m_socket_internal.get_links(links);
+    }
+
+    const char * getName() const override { return getMultiplex()->getName(); }
+
+    void draw_hoover(NodeView * fw) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
+            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
+        }
+    }
+
+    void print_insight() {
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
+    }
+
+    void menuAction(NodeView * ) {}
+
+    void drawIcon();
+
+    BaseSocket * real_socket() override { return &m_socket_external; }
+
+protected:
+    core::BaseMultiplexorSignalOutputAccessor * m_owner;
+
+    float do_draw(NodeView * fw,unsigned x) {
+        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
+
+        ImGui::SetCursorPos(p);
+        drawIcon();
+
+        ImGui::SetCursorPos(p);
+        m_socket_internal.drawExported();
+        draw_hoover(fw);
+        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
+        m_socket_external.drawExported();
+        draw_hoover(fw);
+
+        return 40.0;
+    }
+
+    void deletePin() override { }
+};
 
 }
 
