@@ -29,7 +29,8 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
             auto group_gui = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(group));
             auto parent_context = m_node->getContainerContext();
             
-            group_gui->p_params.beginEdit().position = p_params.getValue().position;
+            group_gui->p_position.beginEdit() = p_position.getValue();
+            group_gui->p_position.endEdit();
             group_gui->is_expanded = is_expanded;
 
             std::vector<core::BaseConnectable*> to_export_in;
@@ -93,11 +94,12 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
 BlockNodeGui * BlockNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (getId() == id) return NULL;
 
-    ContextParam const& node_param = p_params.getValue();
+    Vec2d position = p_position.getValue();
+    Vec2d size = p_size.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
-    auto g_sz = ImVec2(node_param.size[0],node_param.size[1]);
+    auto g_pos = ImVec2(position[0],position[1]);
+    auto g_sz = ImVec2(size[0],size[1]);
 
     if (pos[0]<g_pos.x) return NULL;
     if (pos[0]>g_pos.x+g_sz.x) return NULL;

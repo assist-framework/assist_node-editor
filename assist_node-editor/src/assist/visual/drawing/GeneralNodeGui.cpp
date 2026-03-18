@@ -50,10 +50,8 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {
 }
 
 void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
-    ContextParam & params = p_params.beginEdit();
-
-    Vec2d & pos = params.position;
-    Vec2d & size = params.size;
+    Vec2d & pos = p_position.beginEdit();
+    Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
     if (m_resize.m_resizing[0]) {
@@ -76,7 +74,9 @@ void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
 
     if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
     if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
-    p_params.endEdit();
+    
+    p_position.endEdit();
+    p_size.endEdit();
 }
 
 void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
@@ -127,8 +127,7 @@ float GeneralNodeGui::drawHeader(float size) {
 
 void GeneralNodeGui::drawPins(NodeView * fw) {
 //    ImGui::Spacing();
-    ContextParam const& node_param = p_params.getValue();
-    ImVec2 size(node_param.size[0] - size_padding_x(),node_param.size[1]);
+    ImVec2 size(p_size.getValue()[0] - size_padding_x(), p_size.getValue()[1]);
 
     ImVec2 posc = ImGui::GetCursorPos();
 
@@ -250,7 +249,8 @@ Vec4f GeneralNodeGui::getColor(NodeView * fw) {
 }
 
 void GeneralNodeGui::draw(NodeView * fw) {
-    ContextParam & node_param = p_params.beginEdit();
+    Vec2d const& position = p_position.getValue();
+    Vec2d & size = p_size.beginEdit();
 
     if (ed::GetHoveredNode() == getId()) {
         fw->draw_tool_tip(m_node,[this](){
@@ -268,34 +268,34 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     ed::BeginNode(m_ID);
 
-    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
+    ed::SetNodePosition(getId(), ImVec2(position[0], position[1]));
     ImVec2 posc = ImGui::GetCursorPos();
 
-    ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),
-                        node_param.size[1]-size_padding_y()));
+    ImGui::Dummy(ImVec2(size[0]-size_padding_x(),
+                        size[1]-size_padding_y()));
 
     ImGui::SetCursorPos(posc);
 
-    m_header_size[0] = drawHeader(node_param.size[0]-size_padding_x()) + size_padding_x();
+    m_header_size[0] = drawHeader(size[0]-size_padding_x()) + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y;
 
     ImGui::Spacing();
     ImGui::GetWindowDrawList()->AddRectFilled(
             ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+            ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
     drawPins(fw);
 
-    if (node_param.size[0]<m_header_size[0]) node_param.size[0] = m_header_size[0];
-    if (node_param.size[1]<m_header_size[1]) node_param.size[1] = m_header_size[1];
+    if (size[0]<m_header_size[0]) size[0] = m_header_size[0];
+    if (size[1]<m_header_size[1]) size[1] = m_header_size[1];
 
-    double widget_size = node_param.size[1]-m_header_size[1];
+    double widget_size = size[1]-m_header_size[1];
 
     if (widget_size>20) {
         ImGui::GetWindowDrawList()->AddRectFilled(
                 ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(node_param.size[0]-size_padding_x(), 0),
+                ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
     }
 
@@ -305,20 +305,15 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ed::PopStyleColor();
 
     m_resize.draw_resize(fw->get_resizePadding());
-    p_params.endEdit();
+    p_size.endEdit();
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    ContextParam const& node_param = p_params.getValue();
-
-    Vec2d widget_size = Vec2d(node_param.size[0] - 12,
-                              node_param.size[1] - m_header_size[1] - 12);
+    Vec2d widget_size = p_size.getValue() + Vec2d(-12, - m_header_size[1] - 12);
     if (widget_size[1]<=20) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors
-    Vec2d widget_pos;
-    widget_pos[0] = node_param.position[0] + 6;
-    widget_pos[1] = node_param.position[1] + m_header_size[1] + 6;
+    Vec2d widget_pos = p_position.getValue() + Vec2d(6, m_header_size[1] + 6);
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(widget_pos[0],

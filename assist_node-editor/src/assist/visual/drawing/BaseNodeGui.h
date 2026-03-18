@@ -49,21 +49,6 @@ public:
     virtual void deleteNode() {}
 };
 
-struct ContextParam {
-    Vec2d position;
-    Vec2d size;
-
-    friend std::ostream& operator<<(std::ostream& stream, ContextParam const& param) {
-        stream << param.position << ' ' << param.size;
-        return stream;
-    }
-
-    friend std::istream& operator>>(std::istream& stream, ContextParam & param) {
-        stream >> param.position >> param.size;
-        return stream;
-    }
-};
-
 /// Base class to draw a node
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
@@ -73,7 +58,8 @@ public:
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
-    Params<ContextParam> p_params;
+    Params<Vec2d> p_position;
+    Params<Vec2d> p_size;
     Params<std::string> p_tag;
 
     virtual ~BaseNodeGui() {
@@ -106,8 +92,8 @@ public:
         if (w<m_header_size[0]) w = m_header_size[0];
         if (h<m_header_size[1]) h = m_header_size[1];
 
-        p_params.beginEdit().size = Vec2d(w,h);
-        p_params.endEdit();
+        p_size.beginEdit() = Vec2d(w,h);
+        p_size.endEdit();
     }
 
     void resize(ImVec2 size) {
@@ -119,29 +105,29 @@ public:
     }
 
     inline double width() const {
-        return p_params.getValue().size[0];
+        return p_size.getValue()[0];
     }
 
     inline double height() const {
-        return p_params.getValue().size[1];
+        return p_size.getValue()[1];
     }
 
     inline Vec2d const& getSize() const {
-        return p_params.getValue().size;
+        return p_size.getValue();
     }
 
     inline Vec2d const& getPosition() const {
-        return p_params.getValue().position;
+        return p_position.getValue();
     }
 
     void setPosition(double x,double y) {
-        p_params.beginEdit().position = Vec2d(x,y);
-        p_params.endEdit();
+        p_position.beginEdit() = Vec2d(x,y);
+        p_position.endEdit();
     }
 
     void translate(const Vec2d & t) {
-        p_params.beginEdit().position += t;
-        p_params.endEdit();
+        p_position.beginEdit() += t;
+        p_position.endEdit();
     }
 
     void setPosition(const Vec2d & pos) {
@@ -191,7 +177,8 @@ protected:
     
 
     BaseNodeGui()
-    : p_params(_init("context_params", ""))
+    : p_position(_init("position", ""))
+    , p_size(_init("size", ""))
     , p_tag(_init("tag",""))
     , m_ID(this) {}
 };

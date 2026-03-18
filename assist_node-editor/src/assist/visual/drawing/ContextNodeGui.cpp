@@ -15,29 +15,34 @@ void ContextNodeGui::draw(NodeView* fw) {
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
 
-    ContextParam & node_param = p_params.beginEdit();
+    Vec2d const& position = p_position.getValue();
+    Vec2d size = p_size.getValue();
 
     ed::BeginNode(getId());
 
-    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
+    ed::SetNodePosition(getId(), ImVec2(position[0],position[1]));
 
     ImVec2 posc = ImGui::GetCursorPos();
 
-    m_header_size[0] = drawHeader(node_param.size[0]) + size_padding_x();
+    m_header_size[0] = drawHeader(size[0]) + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
         draw_external_pins(fw);
-        node_param.size = { m_header_size[0], m_header_size[1]};
+        p_size.beginEdit() = { 
+            m_header_size[0], 
+            m_header_size[1]
+        }; p_size.endEdit();
+        size = p_size.getValue();
     } else {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
         }
-        ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
+        ImGui::Dummy(ImVec2(size[0]-size_padding_x(),0));
     }
 
-    ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
-    ImVec2 p1 = p0 + ImVec2(node_param.size[0],node_param.size[1]);
+    ImVec2 p0 = ImVec2(position[0],position[1]);
+    ImVec2 p1 = p0 + ImVec2(size[0],size[1]);
     ImGui::GetWindowDrawList()->AddRectFilled(
                 p0,p1,
                 ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
@@ -47,11 +52,9 @@ void ContextNodeGui::draw(NodeView* fw) {
     ed::PopStyleColor();
 
     if (isExpanded()) {
-        draw_nodes(fw, p_params.getValue().position + Vec2d(0, m_header_size[1]));
+        draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
     }
-    
-    p_params.endEdit();
 }
 
 void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
@@ -76,7 +79,7 @@ void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
 }
 
 void ContextNodeGui::draw_external_pins(NodeView * fw) {
-    ContextParam const& node_param = p_params.getValue();
+    double width = p_size.getValue()[0];
 
     auto p = ImGui::GetCursorPos();
     for (auto node : m_context->inputProxies()) {
@@ -96,20 +99,21 @@ void ContextNodeGui::draw_external_pins(NodeView * fw) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
+        if (pin) pin->draw_grouped(fw,width-55);
     }
 
     for (auto node : m_context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
+        if (pin) pin->draw_grouped(fw,width-55);
     }
     ImGui::Dummy(ImVec2(0,0));
 }
 
 void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
-    ContextParam const& node_param = p_params.getValue();
-    float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
-    float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header
+    double width = p_size.getValue()[0];
+
+    float x0 = p_position.getValue()[0] + size_padding_x(); // bord gauche du groupe
+    float y0 = p_position.getValue()[1] + m_header_size[1] + 5; // juste sous le header
 
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
@@ -133,13 +137,13 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
+        if (pin) pin->draw_expanded(fw,x0+width-55,y);
         y += spacing_y;
     }
 
     for (auto node : m_context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
+        if (pin) pin->draw_expanded(fw,x0+width-55,y);
         y += spacing_y;
     }
 
@@ -149,7 +153,8 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
 void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
     if(m_context->getNodes().empty()) return;
 
-    ContextParam & node_param = p_params.beginEdit();
+    Vec2d & position = p_position.beginEdit();
+    Vec2d & size = p_size.beginEdit();
 
     auto [min_child, max_child] = compute_child_bounding_box();
 
@@ -163,8 +168,8 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
         15 + m_header_size[1]
     };
 
-    node_param.size = max_child - min_child;
-    node_param.position += min_child;
+    size = max_child - min_child;
+    position += min_child;
     // apply origin displacement to all children, so they stay at the same absolute position
     for(auto child : m_context->getNodes()) { 
         auto gui = NodeEditor::toGui(child);
@@ -172,10 +177,11 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
         gui->translate(-min_child); 
     }
 
-    if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
-    if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
+    if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
+    if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
 
-    p_params.endEdit();
+    p_position.endEdit();
+    p_size.endEdit();
 }
 
 std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()

@@ -71,13 +71,13 @@ public:
     const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
     Vec2d get_absolute_position() {
-        auto pos = p_params.getValue().position;
+        auto pos = p_position.getValue();
         pos[1] += getHeaderSize()[1];
         auto current_context = m_node;
 
         while(auto parent_context = dynamic_cast<core::BaseNode*>(current_context->getContainerContext())) {
             if(auto gui = NodeEditor::toGui(parent_context)) {
-                pos += gui->p_params.getValue().position;
+                pos += gui->p_position.getValue();
                 pos[1] += gui->getHeaderSize()[1];
             }
 

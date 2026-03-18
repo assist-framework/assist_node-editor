@@ -44,8 +44,8 @@ namespace XML_BaseNodeGui {
 
     bool load(visual::BaseNodeGui * gui, TreeElement * loadedInternalData) {
         for (auto attr : loadedInternalData->attributes()) {
-            if (attr->Value() == "position") continue;
-            if (attr->Value() == "size") continue;
+            // if (attr->Value() == "position") continue;
+            // if (attr->Value() == "size") continue;
             if (attr->Value() == "name") continue;
 
             if (auto p = gui->getParam(attr->Value())) {
