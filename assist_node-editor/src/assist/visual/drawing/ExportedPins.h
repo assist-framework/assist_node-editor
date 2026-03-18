@@ -92,16 +92,15 @@ public:
     }
 
     void menuAction(NodeView * ) {
-        // if (!ImGui::BeginPopup("Node Menu"))
-        //     return;
-
         if (ImGui::BeginPopup("Pin Menu")) {
-            //            std::string user_input = m_pin->getName();
-            // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-            //     m_pin->setName(user_input);
+            std::string name = m_owner->getName();
+            if (ImGui::InputText("##rename",&name)) {
+                m_owner->setName(name);
+            }
+            // if (ImGui::MenuItem("Delete")) {
+            //     ImGui::CloseCurrentPopup();
+            //     querry_deletePin();
             // }
-            ImGui::TextDisabled("(name= %s)", getName());
-            ImGui::TextDisabled("(origin= %s)", getName());
 
             ImGui::EndPopup();
         }
@@ -217,7 +216,19 @@ public:
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
-    void menuAction(NodeView * ) {}
+    void menuAction(NodeView * ) {
+        if (ImGui::BeginPopup("Pin Menu")) {
+            std::string name = m_owner->getName();
+            if (ImGui::InputText("##rename",&name)) {
+                m_owner->setName(name);
+            }
+            // if (ImGui::MenuItem("Delete")) {
+            //     querry_deletePin();
+            // }
+
+            ImGui::EndPopup();
+        }
+    }
 
     BaseSocket * real_socket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
@@ -254,121 +265,10 @@ protected:
         return 40.0;
     }
 
-
     void deletePin() override { m_owner->unExport(); }
 
 };
 
-
-
-
-// template<class MULTIPLEX, class... SOCKET_TYPE>
-// static inline void draw_creation_socket(const char * name,GroupNodeGui * group) {
-//     if (ImGui::BeginMenu(name)) {
-//         if (group->m_mux_menu_type != &typeid(MULTIPLEX)) {
-//             group->m_mux_selected_sockets.clear();
-//             group->m_mux_creation_name.clear();
-//             group->m_mux_selected_type = NULL;
-//         }
-//         group->m_mux_menu_type = &typeid(MULTIPLEX);
-
-//         // === Étape 1 : collecter tous les LinkInput ===
-//         // std::map<std::type_index, std::vector<BaseSocket*>> linkInputByType;
-//         std::map<core::BaseProxy*,std::string> display_name;
-
-//         // for (auto node : group->getGroup()->getNodes()) {
-//         //     auto child = NodeEditor::toGui(node);
-//         //     if (! child) continue;
-
-//         //     std::vector<BaseSocket*> sockets;
-//         //     for (auto s : child->input_sockets()) sockets.push_back(s);
-//         //     for (auto s : child->output_sockets()) sockets.push_back(s);
-
-//         //     // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
-//         //     auto isAcceptedType = [](BaseSocket* s) {
-//         //         return (dynamic_cast<SOCKET_TYPE*>(s) || ...);
-//         //     };
-
-//         //     for (auto* s : sockets) {
-//         //         if (isAcceptedType(s)) {
-//         //             display_name[s] = std::string(child->getName()) + "::" + s->getName();
-//         //         }
-//         //     }
-//         // }
-
-//         for (auto prox : group->getGroup()->inputProxies()) {
-//             auto isAcceptedType = [](core::BaseProxy * s) {
-//                 return (dynamic_cast<SOCKET_TYPE*>(s->getConnectable()) || ...);
-//             };
-
-//             if (isAcceptedType(prox)) {
-//                 display_name[prox] = std::string(prox->getName());
-//             }
-//         }
-
-//         // reset name and type
-//         if (group->m_mux_creation_name.empty())
-//             group->m_mux_creation_name = group->getGroup()->makeUniqueName("multiplex_in");
-//         if (group->m_mux_selected_sockets.empty())
-//             group->m_mux_selected_type = NULL;
-
-//         // === Étape 2 : afficher les checkboxes par type ===
-//         for (auto& [p, name] : display_name) {
-//             bool checked = group->m_mux_selected_sockets.count(p);
-
-//             // Si aucun n'est sélectionné encore, tout est enabled
-//             bool disabled = (!checked) && (group->m_mux_selected_type != NULL);
-//             if (disabled) {
-//                 // désactiver si un autre type est déjà sélectionné
-//                 disabled = &p->getTypeInfo() != group->m_mux_selected_type;
-//                 // for (auto& type : selected_types) {
-//                 //     if (core::helper::AbiCast::can_dynamic_cast())
-//                 // }
-//             }
-
-//             if (disabled) ImGui::BeginDisabled();
-//             if (ImGui::Checkbox(name.c_str(), &checked)) {
-//                 if (checked) {
-//                     group->m_mux_selected_sockets.insert(p);
-//                     group->m_mux_selected_type = &p->getTypeInfo();
-//                 } else group->m_mux_selected_sockets.erase(p);
-//             }
-//             if (disabled) ImGui::EndDisabled();
-//         }
-
-//         // === Étape 3 : bouton Create ===
-//         ImGui::Separator();
-
-//         ImGui::InputText("##muxname", &group->m_mux_creation_name);
-
-//         if (group->m_mux_selected_type && ImGui::Button("Create Multiplexer")) {
-//             // récupérer les types cochés
-//             auto pin = std::make_shared<MULTIPLEX>(group->getGroup(), group->m_mux_creation_name.c_str(), *group->m_mux_selected_type);
-
-//             for (auto & s : group->m_mux_selected_sockets) {
-//                 if (display_name.count(s)) {
-//                     pin->add_proxy(s);
-//                 }
-//             }
-
-//             if constexpr(std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkInputMultiplexor>) {
-//                 group->getGroup()->addMultiplexInput(pin);
-//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalInputMultiplexor>) {
-//                 group->getGroup()->addMultiplexInput(pin);
-//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkOutputMultiplexor>) {
-//                 group->getGroup()->addMultiplexOutput(pin);
-//             } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalOutputMultiplexor>) {
-//                 group->getGroup()->addMultiplexOutput(pin);
-//             }
-//             // // réinitialiser la sélection
-//             group->m_mux_selected_sockets.clear();
-//             group->m_mux_creation_name.clear();
-//             group->m_mux_selected_type = NULL;
-//         }
-
-//         ImGui::EndMenu();
-//     }
-// }
 
 // static inline void draw_link_in_menu(GroupNodeGui * group) {
 //     draw_creation_socket<core::GroupNode::GroupLinkInputMultiplexor,core::BaseDataLinkIn,core::BaseDataListInput,core::BaseDataSignal>("Link Input",group);
@@ -402,15 +302,69 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override { return false; }
-    void extenral_connect(BaseSocket * p) override {}
-    void extenral_disconnect(BaseSocket * p) override {}
+    bool extenral_canConnect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_Out*>(p)) {
+            return m_owner->canConnect(s->getOwner());
+        }
+        return false;
+    }
 
-    bool internal_canConnect(BaseSocket * ) override { return false; }
-    void internal_connect(BaseSocket * ) override {}
-    void internal_disconnect(BaseSocket * ) override {}
+    void extenral_connect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_Out*>(p)) {
+            return m_owner->connect(s->getOwner());
+        }
+    }
+    void extenral_disconnect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_Out*>(p)) {
+            return m_owner->disconnect(s->getOwner());
+        }
+    }
+
+    bool internal_canConnect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_In*>(p)) {
+            return m_owner->canMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+            return m_owner->canMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+            return m_owner->canMultiplex(s->getOwner());
+        }
+
+        return false;
+    }
+
+    void internal_connect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_In*>(p)) {
+            return m_owner->addMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+            return m_owner->addMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+            return m_owner->addMultiplex(s->getOwner());
+        }
+    }
+
+    void internal_disconnect(BaseSocket * p) override {
+        if (auto s = dynamic_cast<SocketData_In*>(p)) {
+            return m_owner->delMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+            return m_owner->delMultiplex(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+            return m_owner->delMultiplex(s->getOwner());
+        }
+    }
+
+    bool isMultiplexed(BaseSocket * p) {
+        if (auto s = dynamic_cast<SocketData_In*>(p)) {
+            return m_owner->isMultiplexed(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+            return m_owner->isMultiplexed(s->getOwner());
+        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+            return m_owner->isMultiplexed(s->getOwner());
+        }
+        return false;
+    }
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
+
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
 
     core::BaseMultiplexAccessorInput * getMultiplex() const { return m_owner; }
@@ -420,11 +374,48 @@ public:
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        // m_socket_exported.update_links();
-        // m_socket_exported.get_links(links);
+        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        if (! group_gui) return;
 
-        // m_socket_internal.update_links();
-        // m_socket_internal.get_links(links);
+        std::unordered_set<BaseSocket*> multiplexed;
+        for (auto s : group_gui->all_input_sockets()) {
+            if (isMultiplexed(s)) {
+                multiplexed.insert(s);
+            }
+        }
+
+        // Remove_if sur m_internal_link
+        m_internal_link.erase(
+            std::remove_if(
+                m_internal_link.begin(),
+                m_internal_link.end(),
+                [&multiplexed](const std::shared_ptr<LinkGui>& link) {
+                    return multiplexed.find(link->getOutputSocket()) == multiplexed.end();
+                }
+            ),
+            m_internal_link.end()
+        );
+
+        for (auto socket : multiplexed) {
+            auto it = std::find_if(
+                m_internal_link.begin(),
+                m_internal_link.end(),
+                [socket](const std::shared_ptr<LinkGui> & link) {
+                    return link->getOutputSocket() == socket;
+                }
+            );
+
+            if (it == m_internal_link.end()) {
+                std::shared_ptr<LinkGui> sptr(new LinkGui(&m_socket_internal,socket));
+                sptr->setWidth(1);
+                sptr->setColor(ImVec4(0.1,0.1,0.1,0.6));
+                m_internal_link.emplace_back(sptr);
+            }
+        }
+
+        for (auto & l : m_internal_link) {
+            links.push_back(l.get());
+        }
     }
 
     void draw_hoover(NodeView * fw) {
@@ -440,16 +431,31 @@ public:
     }
 
     void menuAction(NodeView * ) {
-        // if (!ImGui::BeginPopup("Node Menu"))
-        //     return;
+        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        if (! group_gui) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
-            //            std::string user_input = m_pin->getName();
-            // if (ImGui::InputText("##name", &user_input, ImGuiInputTextFlags_EnterReturnsTrue)) {
-            //     m_pin->setName(user_input);
-            // }
-            ImGui::TextDisabled("(name= %s)", getName());
-            ImGui::TextDisabled("(origin= %s)", getName());
+            std::string name = m_owner->getName();
+            if (ImGui::InputText("##rename",&name)) {
+                m_owner->setName(name);
+            }
+            if (ImGui::MenuItem("Delete")) {
+                querry_deletePin();
+            }
+
+            if (ImGui::BeginMenu("Multiplex")) {
+                for (auto s : group_gui->all_input_sockets()) {
+                    if (!internal_canConnect(s)) continue;
+
+                    bool ismultiplex = isMultiplexed(s);
+                    std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
+                    if (ImGui::Checkbox(name.c_str(),&ismultiplex)) {
+                        if (ismultiplex) internal_connect(s);
+                        else internal_disconnect(s);
+                    }
+                }
+                ImGui::EndMenu();
+            }
 
             ImGui::EndPopup();
         }
@@ -463,6 +469,7 @@ public:
 
 protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
+    std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
     float do_draw(NodeView * fw,unsigned ) {
         auto p = ImGui::GetCursorPos();
