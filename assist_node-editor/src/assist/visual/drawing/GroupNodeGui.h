@@ -20,7 +20,9 @@ public:
     : ContextNodeGui(node)
     , m_ID(this)
     , m_group(node)
-    {}
+    {
+        m_mux_creation_name = "multiplex";
+    }
 
     // virtual ~GroupNodeGui();
 
@@ -62,6 +64,10 @@ public:
     Iterable<BaseSocket> input_sockets() override;
 
     Iterable<BaseSocket> output_sockets() override;
+
+    Iterable<BaseSocket> all_input_sockets();
+
+    Iterable<BaseSocket> all_output_sockets();
 
     void get_links(std::vector<LinkGui*> & ) override;
 
