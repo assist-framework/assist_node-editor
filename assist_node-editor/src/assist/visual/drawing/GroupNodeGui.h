@@ -5,10 +5,11 @@
 #include <assist/visual/node-editor.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
 
 namespace assist::visual {
 
-class GroupNodeGui : public BaseNodeGui, public ExpandableNodeGui {
+class GroupNodeGui : public ContextNodeGui {
     friend class GroupMultiplexorCreator;
 public:
 
@@ -16,7 +17,8 @@ public:
     typedef std::weak_ptr<GroupNodeGui> WPtr;
 
     GroupNodeGui(core::GroupNode * node)
-    : m_ID(this)
+    : ContextNodeGui(node)
+    , m_ID(this)
     , m_group(node)
     {
         m_mux_creation_name = "multiplex";
@@ -24,9 +26,9 @@ public:
 
     // virtual ~GroupNodeGui();
 
-    void draw(NodeView * fw) override;
+    // void draw(NodeView * fw) override;
 
-    Vec4f getColor(NodeView * fw);
+    Vec4f getColor(NodeView * fw) override;
 
     float drawHeader(float size) override;
 
@@ -36,8 +38,6 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    void show_nodes(NodeView * fw);
-
     void drawTreeMenu(NodeView * fw) override;
 
     const char * getName() const override { return m_group->getName(); }
@@ -46,33 +46,18 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    inline bool isInContext(const std::string & cid) const {
-        if (cid.empty()) return true;
+    // inline bool isInContext(const std::string & cid) const {
+    //     if (cid.empty()) return true;
 
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
-    }
+    //     auto it=m_params.find(cid);
+    //     return it!=m_params.cend();
+    // }
 
     inline ed::NodeId getId() const override{ return m_ID; }
 
-    void translate(const std::string & cid,const Vec2d & t) override;
-
-    void resize(const std::string & cid,double w,double h) {
-        if (w<m_header_size[0]) w = m_header_size[0];
-        if (h<m_header_size[1]) h = m_header_size[1];
-
-        m_params[cid].size = Vec2d(w,h);
-    }
-
-    void resize(const std::string & cid,ImVec2 size) {
-        resize(cid,size.x,size.y);
-    }
-
     void draw_resize(NodeView * fw);
 
-    GroupNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
-
-    void fit_size_to_childs(NodeView *fw);
+    GroupNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
 
     void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
@@ -97,9 +82,6 @@ public:
 private:
     ed::NodeId m_ID;
     core::GroupNode * m_group;
-
-    void draw_external_pins(NodeView * );
-    void drawExportedFakeNodes(NodeView* fw);
 
     std::string m_mux_creation_name;
 

@@ -43,16 +43,14 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {
 
     BaseNodeGui * internalData = NodeEditor::toGui(res.get());
     if (internalData) {
-        internalData->setPosition(fw->getContextId(),getPosition(fw->getContextId()) + Vec2d(50,0));
+        internalData->setPosition(getPosition() + Vec2d(50,0));
     }
 
     return res;
 }
 
-void GeneralNodeGui::resizeAction(NodeView * fw) {
-    auto it=m_params.find(fw->getContextId());
-    if (it == m_params.cend()) return;
-    ContextParam & params = it->second;
+void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
+    ContextParam & params = p_params.beginEdit();
 
     Vec2d & pos = params.position;
     Vec2d & size = params.size;
@@ -78,6 +76,7 @@ void GeneralNodeGui::resizeAction(NodeView * fw) {
 
     if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
     if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
+    p_params.endEdit();
 }
 
 void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
@@ -124,41 +123,11 @@ float GeneralNodeGui::drawHeader(float size) {
     auto node = getNode();
     if(!node) return 0.0;
     return doDrawHeader(size, node->getName(), node->getClassName().c_str());
-//     auto node = getNode();
-//     if (!node) return 0.0;
-
-//     std::string taskType = node->getClassName();
-
-//     double name_size = ImGui::CalcTextSize(node->getName()).x;
-//     double class_template_size = ImGui::CalcTextSize(taskType.c_str()).x;
-
-//     float px = ImGui::GetCursorPosX();
-
-//     if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(this)) {
-//         ImGui::PushID(expandable->getParam("expanded"));
-//         if (expandable->isExpanded()) {
-//             if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->shrink();
-//         } else {
-//             if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->expand();
-//         }
-//         ImGui::PopID();
-
-//         ImGui::SameLine();
-//     }
-
-//     ImGui::SetCursorPosX(px + (size - name_size) * 0.5);
-
-//     ImGui::TextUnformatted(node->getName());
-
-//     ImGui::SetCursorPosX(px + (size - class_template_size) * 0.5);
-//     ImGui::TextUnformatted(taskType.c_str());
-
-//     return std::max(name_size,class_template_size);
 }
 
 void GeneralNodeGui::drawPins(NodeView * fw) {
 //    ImGui::Spacing();
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
     ImVec2 size(node_param.size[0] - size_padding_x(),node_param.size[1]);
 
     ImVec2 posc = ImGui::GetCursorPos();
@@ -174,7 +143,6 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     auto * link_container = dynamic_cast<core::BaseLinkContainer*>(m_node);
     auto * task_container = dynamic_cast<core::TaskContainer*>(m_node);
     auto * data_node = dynamic_cast<core::BaseDataNode*>(m_node);
-    // auto * block_node = dynamic_cast<core::BlockNode*>(m_node);
 
     ///PARAMS
     if(link_container && fw->show_data_links()) {
@@ -217,20 +185,6 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
             sz_in = std::max(sz_in, data_link->draw(fw, size.x));
         }
     }
-    // if(block_node) {
-    //     for(core::BlockNode::BaseBlockAccessor * input : block_node->getInputs()) {
-    //         auto gui = NodeEditor::toPinGui<BlockInputPin>(input);
-    //         if(!gui) continue;
-
-    //         gui->draw(fw, size.x);
-    //         ImGui::SameLine(0);
-
-    //         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(input->getName()).y)/2);
-    //         ImGui::Text("%s", input->getName());
-
-    //         sz_in = std::max(sz_in, PIN_ICON_SIZE + ImGui::CalcTextSize(input->getName()).x + 30);
-    //     }
-    // }
 
     double pos_y_in = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(pos_y);
@@ -257,25 +211,6 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
             sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
     }
-    // if(block_node) {
-    //     for(core::BlockNode::BaseBlockAccessor * output : block_node->getOutputs()) {
-    //         auto gui = NodeEditor::toPinGui<BlockOutputPin>(output);
-    //         if(!gui) continue;
-
-    //         float px = ImGui::GetCursorPosX();
-    //         float py = ImGui::GetCursorPosY();
-    //         float width = PIN_ICON_SIZE + ImGui::CalcTextSize(output->getName()).x + 30;
-
-    //         ImGui::SetCursorPosX(px + node_param.size[0] - width);
-    //         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - ImGui::CalcTextSize(output->getName()).y)/2);
-    //         ImGui::Text("%s", output->getName());
-    //         ImGui::SameLine(0);
-    //         ImGui::SetCursorPosY(py);
-    //         gui->draw(fw, size.x);
-
-    //         sz_out = std::max(sz_out, width);
-    //     }
-    // }
 
     double pos_y_out = ImGui::GetCursorPosY();
 
@@ -315,7 +250,7 @@ Vec4f GeneralNodeGui::getColor(NodeView * fw) {
 }
 
 void GeneralNodeGui::draw(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam & node_param = p_params.beginEdit();
 
     if (ed::GetHoveredNode() == getId()) {
         fw->draw_tool_tip(m_node,[this](){
@@ -370,11 +305,11 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ed::PopStyleColor();
 
     m_resize.draw_resize(fw->get_resizePadding());
-
+    p_params.endEdit();
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
 
     Vec2d widget_size = Vec2d(node_param.size[0] - 12,
                               node_param.size[1] - m_header_size[1] - 12);

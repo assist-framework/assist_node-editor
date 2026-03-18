@@ -1,5 +1,6 @@
 #pragma once
 
+#include "imgui_node_editor.h"
 #include <string>
 #include <vector>
 #include <map>
@@ -62,7 +63,6 @@ public:
 //    , p_nodeRounding(_init(12.0f, "nodeRounding", "Resize padding"))
 //    , p_borderWidth(_init(1.5f, "borderWidth", "Resize padding"))
     , d_menu_width(_init(200.0, "menu_width", "Resize padding"))
-    , m_context_id("")
     , m_reset_view_later(0)
     , m_save_view(true)
     , m_show_data_links(true)
@@ -435,7 +435,7 @@ public:
                         node->init();
 
                         auto gui = NodeEditor::toGui(node.get());
-                        if (gui) gui->setPosition(getContextId(),openPopupPosition.x,openPopupPosition.y);
+                        if (gui) gui->setPosition(openPopupPosition.x,openPopupPosition.y);
                     }
                 }
             }
@@ -504,8 +504,6 @@ public:
             BaseNodeGui * gui = NodeEditor::toGui(n);
             if (! gui) continue;
 
-            if (! gui->isInContext(getContextId())) continue;
-
             gui->renderWidget(tabs_y,this);
         }
     }
@@ -518,7 +516,7 @@ public:
         for (auto n : core::Context::getRootContext()->getNodes()) {
             auto gui = NodeEditor::toGui(n);
             if (gui==NULL) continue;
-            //if (! gui->isInContext(getContextId())) continue;
+            
             gui->get_links(m_links);
         }
 
@@ -530,7 +528,7 @@ public:
         // Then draw nodes
         for (auto n : core::Context::getRootContext()->getNodes()) {
             auto gui = NodeEditor::toGui(n);
-            if (! gui->isInContext(getContextId())) continue;
+            
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
         }
 
@@ -623,17 +621,24 @@ public:
     }
 
     void processActions() {
+        static ImVec2 last_drag_pos = {0, 0};
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
-        if (action == NULL) return;
-
-
+        if (action == NULL) {
+            last_drag_pos = {0, 0};
+            return;
+        }
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+            auto delta = ImGui::GetMouseDragDelta();
+            auto displacement = delta - last_drag_pos;
+            last_drag_pos = delta;
+            
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
                 auto obj = node->m_ID.AsPointer<NodeActionGui>();
-                obj->dragAction(this);
+                
+                obj->dragAction(this, {displacement.x, displacement.y});
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
                     try_group_or_ungroup(obj->getId());
@@ -653,7 +658,6 @@ public:
             }
         }*/
 
-
         if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             const ImGuiIO& io = ImGui::GetIO();
             if (io.MouseReleased[ImGuiMouseButton_Left]) {
@@ -665,10 +669,6 @@ public:
     }
 
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
-
-    inline void setCid(const std::string & cid) { m_context_id = cid; }
-
-    inline const std::string & getContextId() const { return m_context_id; }
 
     inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
         return (ax::NodeEditor::Detail::EditorContext*) m_Editor;
@@ -717,8 +717,6 @@ private:
     BaseSocket * m_endLinkPin;
 
     ax::NodeEditor::EditorContext* m_Editor;
-
-    std::string m_context_id;
 
     unsigned m_reset_view_later;
     bool m_save_view;

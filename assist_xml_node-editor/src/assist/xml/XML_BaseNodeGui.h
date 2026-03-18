@@ -13,19 +13,19 @@ namespace XML_BaseNodeGui {
     bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
         XML_ParamsContainer::save(gui,baseNodeGui);
 
-        const auto & default_params = gui->getContextParams()[""];
-        baseNodeGui->writeAttribute("position",default_params.position);
-        baseNodeGui->writeAttribute("size",default_params.size);
+        // const auto & default_params = gui->getContextParams()[""];
+        // baseNodeGui->writeAttribute("position",default_params.position);
+        // baseNodeGui->writeAttribute("size",default_params.size);
 
-        const auto & params = gui->getContextParams();
-        for (auto it=params.cbegin();it!=params.cend();it++) {
-           if (it->first.empty()) continue;
+        // const auto & params = gui->getContextParams();
+        // for (auto it=params.cbegin();it!=params.cend();it++) {
+        //    if (it->first.empty()) continue;
 
-           auto view_node = baseNodeGui->addChild("Param");
-           view_node->writeAttribute("context",it->first);
-           view_node->writeAttribute("position",it->second.position);
-           view_node->writeAttribute("size",it->second.size);
-        }
+        //    auto view_node = baseNodeGui->addChild("Param");
+        //    view_node->writeAttribute("context",it->first);
+        //    view_node->writeAttribute("position",it->second.position);
+        //    view_node->writeAttribute("size",it->second.size);
+        // }
 
     //    save_pin_export(baseNodeGui);
 
@@ -56,23 +56,23 @@ namespace XML_BaseNodeGui {
         }
 
 //        auto & p = gui->getContextParams()[""];
-        Vec2d position;
-        loadedInternalData->readAttribute("position",position);
-        gui->setPosition("",position);
+        // Vec2d position;
+        // loadedInternalData->readAttribute("position",position);
+        // gui->setPosition("",position);
 
-        Vec2d size;
-        loadedInternalData->readAttribute("size",size);
-        gui->resize("",size[0],size[1]);
+        // Vec2d size;
+        // loadedInternalData->readAttribute("size",size);
+        // gui->resize("",size[0],size[1]);
 
-        for (auto c : loadedInternalData->childs()) {
-            if (c->Value() == "Param") {
-                std::string cid("");
-                c->readAttribute("context",cid);
-                auto & param = gui->getContextParams()[cid];
-                c->readAttribute("position",param.position);
-                c->readAttribute("size",param.size);
-            }
-        }
+        // for (auto c : loadedInternalData->childs()) {
+        //     if (c->Value() == "Param") {
+        //         std::string cid("");
+        //         c->readAttribute("context",cid);
+        //         auto & param = gui->getContextParams()[cid];
+        //         c->readAttribute("position",param.position);
+        //         c->readAttribute("size",param.size);
+        //     }
+        // }
 
         loadedInternalData->bind(gui);
         return true;

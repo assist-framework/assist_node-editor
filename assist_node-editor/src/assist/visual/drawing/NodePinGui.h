@@ -747,12 +747,12 @@ public:
         , m_pin(pin)
         {}
 
-        void dragAction(NodeView * ) {}
-        void resizeAction(NodeView * /*fw*/) {}
-        void doubleClickAction(NodeView * /*fw*/) {}
-        void drawTreeMenu(NodeView * ) {}
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
-        ed::NodeId getId() const { return m_id;}
+        void dragAction(NodeView *, Vec2d) override {}
+        void resizeAction(NodeView * /*fw*/) override {}
+        void doubleClickAction(NodeView * /*fw*/) override {}
+        void drawTreeMenu(NodeView * ) override {}
+        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+        ed::NodeId getId() const override { return m_id;}
         void deleteNode() override { m_pin->deletePin(); }
 
     private:

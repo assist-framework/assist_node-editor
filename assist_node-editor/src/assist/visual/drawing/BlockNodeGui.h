@@ -18,11 +18,8 @@ public:
 
     typedef std::shared_ptr<BlockNodeGui> SPtr;
 
-    // Params<bool> p_expanded;
-
     BlockNodeGui(core::BlockNode * node)
     : GeneralNodeGui(node)
-    // , is_expanded(_init(false,"expanded",""))
     , m_ID(this)
     , m_node(node)
     {
@@ -47,8 +44,6 @@ public:
 
     void show_nodes(NodeView * fw);
 
-    // bool isExpanded() const { return p_expanded.getValue(); }
-
     void drawTreeMenu(NodeView * fw) override;
 
     const char * getName() const override { return m_node->getName(); }
@@ -57,35 +52,18 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    inline bool isInContext(const std::string & cid) const {
-        if (cid.empty()) return true;
+    // inline bool isInContext(const std::string & cid) const {
+    //     if (cid.empty()) return true;
 
-        auto it=m_params.find(cid);
-        return it!=m_params.cend();
-    }
-
-    // void group() { p_expanded.setValue(false); }
-
-    // void expand() { p_expanded.setValue(true); }
+    //     auto it=m_params.find(cid);
+    //     return it!=m_params.cend();
+    // }
 
     inline ed::NodeId getId() const override{ return m_ID; }
 
-    void translate(const std::string & cid,const Vec2d & t) override;
-
-    void resize(const std::string & cid,double w,double h) {
-        if (w<m_header_size[0]) w = m_header_size[0];
-        if (h<m_header_size[1]) h = m_header_size[1];
-
-        m_params[cid].size = Vec2d(w,h);
-    }
-
-    void resize(const std::string & cid,ImVec2 size) {
-        resize(cid,size.x,size.y);
-    }
-
     void draw_resize(NodeView * fw);
 
-    BlockNodeGui * can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw);
+    BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
 
     void fit_size_to_childs(NodeView *fw);
 
@@ -98,7 +76,7 @@ public:
 
     std::vector<BaseNodeGui *> getChilds();
 
-    Iterable<BaseSocket> input_sockets() {
+    Iterable<BaseSocket> input_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for(auto input : m_node->inputProxies()) {
@@ -109,7 +87,7 @@ public:
         return res;
     }
 
-    Iterable<BaseSocket> output_sockets() {
+    Iterable<BaseSocket> output_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for(auto output : m_node->outputProxies()) {
@@ -118,15 +96,6 @@ public:
         }
 
         return res;
-    }
-
-    void setPosition(const std::string & cid,double x,double y) override {
-        BaseNodeGui::setPosition(cid,x,y);
-        const auto & model_grouped_nodes = getChilds();
-        for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-            auto p = (*it)->getPosition(cid);
-            (*it)->setPosition(cid,p[0] + x,p[1] + y);
-        }
     }
 
     const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }

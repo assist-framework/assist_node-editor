@@ -17,7 +17,7 @@ public:
     ResizeAreaGui(BaseNodeGui * node)
     : m_node(node) {}
 
-    void dragAction(NodeView * fw) override { m_node->dragAction(fw); }
+    void dragAction(NodeView * fw, Vec2d displacement) override { m_node->dragAction(fw, displacement); }
 
     void resizeAction(NodeView * fw) override {
         ImGuiIO& io = ImGui::GetIO();

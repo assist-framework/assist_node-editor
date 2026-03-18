@@ -1,0 +1,26 @@
+#pragma once
+
+#include <assist/visual/drawing/GeneralNodeGui.h>
+
+namespace assist::visual {
+
+class ContextNodeGui
+    : public GeneralNodeGui
+    , public ExpandableNodeGui
+{
+    core::BaseNodeContext * m_context;
+
+public:
+    ContextNodeGui(core::BaseNode * node);
+
+    void draw(NodeView* fw) override;
+    void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
+    void fit_size_to_childs(NodeView * fw);
+
+private:
+    void draw_external_pins(NodeView * fw);
+    void drawExportedFakeNodes(NodeView* fw);
+    std::pair<Vec2d, Vec2d> compute_child_bounding_box();
+};
+
+} // namespace assist::visual

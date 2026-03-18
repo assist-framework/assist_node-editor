@@ -188,48 +188,6 @@ void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
     is_expanded.setValue(! isExpanded());
 }
 
-void GroupNodeGui::fit_size_to_childs(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
-    Vec2d g_pos = node_param.position;
-    Vec2d max_pos = node_param.position;
-
-    // node_param.size = m_header_size;
-
-    float border_left = /*ed::GetNodeSize(m_input.getId()).x + */size_padding_x() + 40;
-    float border_right = /*ed::GetNodeSize(m_output.getId()).x + */size_padding_x() + 40;
-
-    for (auto child : getGroup()->getNodes()) {
-        auto gui = NodeEditor::toGui(child);
-        if (! gui) continue;
-
-        auto pos = gui->getPosition(fw->getContextId());
-        auto sz = gui->getSize(fw->getContextId());
-
-        if (g_pos[0]>pos[0]-border_left) g_pos[0] = pos[0]-border_left;
-        if (g_pos[1]>pos[1]-m_header_size[1]-15) g_pos[1] = pos[1] - m_header_size[1] -15;
-        if (max_pos[0] < pos[0]+sz[0]+border_right) max_pos[0] = pos[0]+sz[0]+border_right;
-        if (max_pos[1] < pos[1]+sz[1]+15) max_pos[1] = pos[1]+sz[1]+15;
-    }
-
-    node_param.position = g_pos;
-    if (isExpanded()) node_param.size = max_pos - g_pos;
-    // node_param.size[0] += 40;
-
-    if (node_param.size[0] < m_header_size[0]) node_param.size[0] = m_header_size[0];
-    if (node_param.size[1] < m_header_size[1]) node_param.size[1] = m_header_size[1];
-}
-
-void GroupNodeGui::translate(const std::string & cid,const Vec2d & t) {
-    auto & params = m_params[cid];
-    params.position += t;
-
-    for (auto child : getGroup()->getNodes()) {
-        auto gui = NodeEditor::toGui(child);
-        if (gui) gui->translate(cid,t);
-    }
-
-}
-
 Vec4f GroupNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
@@ -240,124 +198,15 @@ Vec4f GroupNodeGui::getColor(NodeView * fw) {
     return fw->get_group_color();
 }
 
-void GroupNodeGui::draw_external_pins(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
 
-    auto p = ImGui::GetCursorPos();
-    for (auto node : getGroup()->inputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,0);
-    }
-
-    for (auto node : getGroup()->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,0);
-    }
-
-    ImGui::SetCursorPosY(p.y);
-    for (auto node : getGroup()->outputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
-    }
-
-    for (auto node : getGroup()->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
-    }
-    ImGui::Dummy(ImVec2(0,0));
-}
-
-void GroupNodeGui::drawExportedFakeNodes(NodeView* fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
-    float x0 = node_param.position[0] + size_padding_x(); // bord gauche du groupe
-    float y0 = node_param.position[1] + m_header_size[1] + 5; // juste sous le header
-
-    float spacing_y = 25.0f; // espace vertical entre les nœuds
-
-    float y = y0;
-    for (auto node : getGroup()->inputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0,y);
-        y += spacing_y;
-    }
-
-    for (auto node : getGroup()->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0,y);
-        y += spacing_y;
-    }
-
-    y = y0;
-    for (auto node : getGroup()->outputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
-        y += spacing_y;
-    }
-
-    for (auto node : getGroup()->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+node_param.size[0]-55,y);
-        y += spacing_y;
-    }
-}
-
-void GroupNodeGui::draw(NodeView * fw) {
-    Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-
-    ContextParam & node_param = m_params[fw->getContextId()];
-
-    ed::BeginNode(getId());
-
-    ed::SetNodePosition(getId(), ImVec2(node_param.position[0],node_param.position[1]));
-
-    ImVec2 posc = ImGui::GetCursorPos();
-
-    m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
-    m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
-
-    if (!isExpanded()) {
-        draw_external_pins(fw);
-        node_param.size = { m_header_size[0], m_header_size[1]};
-    } else {
-        if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-            fit_size_to_childs(fw);
-        }
-        ImGui::Dummy(ImVec2(node_param.size[0]-size_padding_x(),0));
-    }
-
-    ImVec2 p0 = ImVec2(node_param.position[0],node_param.position[1]);
-    ImVec2 p1 = p0 + ImVec2(node_param.size[0],node_param.size[1]);
-    ImGui::GetWindowDrawList()->AddRectFilled(
-                p0,p1,
-                ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
-
-    ed::EndNode();
-
-    ed::PopStyleColor();
-
-    if (isExpanded()) {
-        show_nodes(fw);
-        drawExportedFakeNodes(fw);
-    }
-}
-
-GroupNodeGui * GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::NodeId id,  NodeView * fw) {
-    if (! isInContext(cid)) return NULL;
+GroupNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (getId() == id) return NULL;
 
-    ContextParam & node_param = m_params[fw->getContextId()];
+    ContextParam const& node_param = p_params.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto g_pos = ImVec2(node_param.position[0],node_param.position[1]);
+    auto ap = get_absolute_position();
+    auto g_pos = ImVec2(ap[0], ap[1] - getHeaderSize()[1]);
     auto g_sz = ImVec2(node_param.size[0],node_param.size[1]);
 
     if (pos[0]<g_pos.x) return NULL;
@@ -368,7 +217,7 @@ GroupNodeGui * GroupNodeGui::can_group(const std::string & cid, ax::NodeEditor::
     for (auto n : getGroup()->getNodes()) {
         auto gui = NodeEditor::toGui(n);
         if (GroupNodeGui* g = dynamic_cast<GroupNodeGui*>(gui)) {
-            auto res = g->can_group(cid,id,fw);
+            auto res = g->can_group(id,fw);
             if (res) return res;
         }
     }
@@ -469,34 +318,6 @@ void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
         if (pin) pin->get_links(links);
     }
 
-}
-
-void GroupNodeGui::show_nodes(NodeView * fw) {
-    ContextParam & node_param = m_params[fw->getContextId()];
-    auto z_group = ed::GetNodeZPosition(getId());
-
-    for (auto n : getGroup()->getNodes()) {
-        auto gui = NodeEditor::toGui(n);
-        if (!gui)  continue;
-
-        if (!gui->hasParam(fw->getContextId())) {
-            //Automatic created nodes !
-            gui->setPosition(fw->getContextId(),Vec2d(node_param.position[0]+10,
-                             node_param.position[1]+m_header_size[1]+20));
-
-        }
-
-        if (fw->getContextId().empty() || gui->isInContext(fw->getContextId())) {
-            ed::SetNodeZPosition(gui->getId(),z_group+1);
-
-            auto c = this->getColor(fw);
-            ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(c[0],c[1],c[2],255));
-            ed::PushStyleVar(ed::StyleVar_NodeBorderWidth,3);
-            gui->draw(fw);
-            ed::PopStyleColor();
-            ed::PopStyleVar();
-        }
-    }
 }
 
 float GroupNodeGui::drawHeader(float size) {
