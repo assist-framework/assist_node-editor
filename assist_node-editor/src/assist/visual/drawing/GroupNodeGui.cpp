@@ -24,247 +24,108 @@ void GroupNodeGui::deleteNode() {
     m_group->setContainerContext(NULL);
 }
 
-
-// inline std::vector<std::shared_ptr<core::BlockOutput>>::iterator findOutputExported(BaseSocket * s,std::vector<std::shared_ptr<core::BlockOutput>> & vec) {
-//     for (auto it = vec.begin();it!=vec.end();it++) {
-//         if (s->getConnectable() == (*it)->getOutput()) {
-//             return it;
-//         }
-//     }
-//     return vec.end();
-// }
-
-struct GroupMultiplexorCreator {
-
-    template<class MULTIPLEX, class... SOCKET_TYPE>
-    static inline void draw_creation_socket(const char * name,GroupNodeGui * group) {
-        if (ImGui::BeginMenu(name)) {
-            if (group->m_mux_menu_type != &typeid(MULTIPLEX)) {
-                group->m_mux_selected_sockets.clear();
-                group->m_mux_creation_name.clear();
-                group->m_mux_selected_type = NULL;
+// ------------------------------------------------------------
+// Check if a name already exists among exported pins + mux
+// ------------------------------------------------------------
+template<class ITERABLE>
+static BaseExternalNodePin * findExportedSocket(BaseSocket * s,ITERABLE vec) {
+    for (auto it = vec.begin();it!=vec.end();++it) {
+        if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
+            if (s->getConnectable() == acc->getConnectable()) {
+                return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
             }
-            group->m_mux_menu_type = &typeid(MULTIPLEX);
-
-            // === Étape 1 : collecter tous les LinkInput ===
-            // std::map<std::type_index, std::vector<BaseSocket*>> linkInputByType;
-            std::map<core::BaseProxy*,std::string> display_name;
-
-            // for (auto node : group->getGroup()->getNodes()) {
-            //     auto child = NodeEditor::toGui(node);
-            //     if (! child) continue;
-
-            //     std::vector<BaseSocket*> sockets;
-            //     for (auto s : child->input_sockets()) sockets.push_back(s);
-            //     for (auto s : child->output_sockets()) sockets.push_back(s);
-
-            //     // helper : vérifie si s est de type SOCKET_TYPE... (dynamiquement)
-            //     auto isAcceptedType = [](BaseSocket* s) {
-            //         return (dynamic_cast<SOCKET_TYPE*>(s) || ...);
-            //     };
-
-            //     for (auto* s : sockets) {
-            //         if (isAcceptedType(s)) {
-            //             display_name[s] = std::string(child->getName()) + "::" + s->getName();
-            //         }
-            //     }
-            // }
-
-            for (auto prox : group->getGroup()->inputProxies()) {
-                auto isAcceptedType = [](core::BaseProxy * s) {
-                    return (dynamic_cast<SOCKET_TYPE*>(s->getConnectable()) || ...);
-                };
-
-                if (isAcceptedType(prox)) {
-                    display_name[prox] = std::string(prox->getName());
-                }
-            }
-
-            // reset name and type
-            if (group->m_mux_creation_name.empty())
-                group->m_mux_creation_name = group->getGroup()->makeUniqueName("multiplex_in");
-            if (group->m_mux_selected_sockets.empty())
-                group->m_mux_selected_type = NULL;
-
-            // === Étape 2 : afficher les checkboxes par type ===
-            for (auto& [p, name] : display_name) {
-                bool checked = group->m_mux_selected_sockets.count(p);
-
-                // Si aucun n'est sélectionné encore, tout est enabled
-                bool disabled = (!checked) && (group->m_mux_selected_type != NULL);
-                if (disabled) {
-                    // désactiver si un autre type est déjà sélectionné
-                    disabled = &p->getTypeInfo() != group->m_mux_selected_type;
-                    // for (auto& type : selected_types) {
-                    //     if (core::helper::AbiCast::can_dynamic_cast())
-                    // }
-                }
-
-                if (disabled) ImGui::BeginDisabled();
-                if (ImGui::Checkbox(name.c_str(), &checked)) {
-                    if (checked) {
-                        group->m_mux_selected_sockets.insert(p);
-                        group->m_mux_selected_type = &p->getTypeInfo();
-                    } else group->m_mux_selected_sockets.erase(p);
-                }
-                if (disabled) ImGui::EndDisabled();
-            }
-
-            // === Étape 3 : bouton Create ===
-            ImGui::Separator();
-
-            ImGui::InputText("##muxname", &group->m_mux_creation_name);
-
-            if (group->m_mux_selected_type && ImGui::Button("Create Multiplexer")) {
-                // récupérer les types cochés
-                auto pin = std::make_shared<MULTIPLEX>(group->getGroup(), group->m_mux_creation_name.c_str(), *group->m_mux_selected_type);
-
-                for (auto & s : group->m_mux_selected_sockets) {
-                    if (display_name.count(s)) {
-                        pin->add_proxy(s);
-                    }
-                }
-
-                if constexpr(std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkInputMultiplexor>) {
-                    group->getGroup()->addMultiplexInput(pin);
-                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalInputMultiplexor>) {
-                    group->getGroup()->addMultiplexInput(pin);
-                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupLinkOutputMultiplexor>) {
-                    group->getGroup()->addMultiplexOutput(pin);
-                } else if constexpr (std::is_same_v<MULTIPLEX, core::GroupNode::GroupSignalOutputMultiplexor>) {
-                    group->getGroup()->addMultiplexOutput(pin);
-                }
-                // // réinitialiser la sélection
-                group->m_mux_selected_sockets.clear();
-                group->m_mux_creation_name.clear();
-                group->m_mux_selected_type = NULL;
-            }
-
-            ImGui::EndMenu();
-        }
-    }
-
-    // ------------------------------------------------------------
-    // Check if a name already exists among exported pins + mux
-    // ------------------------------------------------------------
-    template<class ITERABLE>
-    static BaseExternalNodePin * findExportedSocket(BaseSocket * s,ITERABLE vec) {
-        for (auto it = vec.begin();it!=vec.end();++it) {
-            if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
-                if (s->getConnectable() == acc->getConnectable()) {
-                    return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
-                }
-            } else if (auto acc = dynamic_cast<core::OutputProxy*>(*it)) {
-                if (s->getConnectable() == acc->getConnectable()) {
-                    return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
-                }
+        } else if (auto acc = dynamic_cast<core::OutputProxy*>(*it)) {
+            if (s->getConnectable() == acc->getConnectable()) {
+                return NodeEditor::toPinGui<BaseExternalNodePin>(acc);
             }
         }
-        return NULL;
     }
+    return NULL;
+}
 
-    static inline void draw_external_pins_menu(GroupNodeGui * group) {
-        // =====================================================
-        // EXPORT PINS
-        // =====================================================
+static inline void draw_external_pins_menu(GroupNodeGui * group) {
+    // =====================================================
+    // EXPORT PINS
+    // =====================================================
 
-        const float arrowWidth  = ImGui::GetFrameHeight();
+    const float arrowWidth  = ImGui::GetFrameHeight();
 
-        for (auto node : group->getGroup()->getNodes()) {
-            auto child = NodeEditor::toGui(node);
-            if (! child) continue;
+    for (auto node : group->getGroup()->getNodes()) {
+        auto child = NodeEditor::toGui(node);
+        if (! child) continue;
 
-            if (!ImGui::BeginMenu(child->getName())) continue;
+        if (!ImGui::BeginMenu(child->getName())) continue;
 
-            std::vector<BaseSocket*> sockets;
-            for (auto s : child->input_sockets()) sockets.push_back(s);
-            for (auto s : child->output_sockets()) sockets.push_back(s);
+        std::vector<BaseSocket*> sockets;
+        for (auto s : child->input_sockets()) sockets.push_back(s);
+        for (auto s : child->output_sockets()) sockets.push_back(s);
 
-            float maxNameWidth = 0.0f;
-            for (auto s : sockets) {
-                float w = ImGui::CalcTextSize(s->getName()).x + 10;
-                if (w > maxNameWidth) maxNameWidth = w;
+        float maxNameWidth = 0.0f;
+        for (auto s : sockets) {
+            float w = ImGui::CalcTextSize(s->getName()).x + 10;
+            if (w > maxNameWidth) maxNameWidth = w;
+        }
+
+        std::map<NodePinGui*,std::pair<BaseSocket*,BaseSocket*>> pins;
+        for (auto s : sockets) {
+            if (! s->type()) pins[s->get_pin()].first = s;
+            else pins[s->get_pin()].second = s;
+        }
+
+
+        for (auto & [pin, pair] : pins) {
+            ImGui::PushID(pin);
+
+            if (pair.first) {
+                auto s = pair.first;
+                auto input = group->getGroup()->inputProxies();
+                BaseExternalNodePin * node_export = findExportedSocket(s,input);
+                bool exported = node_export != NULL;
+
+                ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
+                if (ImGui::ArrowButton("##in", dir)) {
+                    if (exported) node_export->querry_deletePin();
+                    else s->getConnectable()->exportInput(group->getGroup());
+                }
+            } else {
+                ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
             }
 
-            std::map<NodePinGui*,std::pair<BaseSocket*,BaseSocket*>> pins;
-            for (auto s : sockets) {
-                if (! s->type()) pins[s->get_pin()].first = s;
-                else pins[s->get_pin()].second = s;
-            }
 
+            ImGui::SameLine();
+            ImGui::PushItemWidth(maxNameWidth);
 
-            for (auto & [pin, pair] : pins) {
-                ImGui::PushID(pin);
+            ImGui::BeginDisabled();
+            std::string originalName = pin->getName();
+            ImGui::InputText("##readonly", &originalName,ImGuiInputTextFlags_ReadOnly);
+            ImGui::EndDisabled();
 
-                if (pair.first) {
-                    auto s = pair.first;
-                    auto input = group->getGroup()->inputProxies();
-                    BaseExternalNodePin * node_export = findExportedSocket(s,input);
-                    bool exported = node_export != NULL;
+            ImGui::PopItemWidth();
+            ImGui::SameLine();
 
-                    ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
-                    if (ImGui::ArrowButton("##in", dir)) {
-                        if (exported) node_export->querry_deletePin();
-                        else s->getConnectable()->exportInput(group->getGroup());
-                    }
-                } else {
-                    ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
+            if (pair.second) {
+                auto s = pair.second;
+                ImGui::PushID(s);
+                auto output = group->getGroup()->outputProxies();
+                BaseExternalNodePin * node_export = findExportedSocket(s,output);
+                bool exported = node_export != NULL;
+
+                ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
+                if (ImGui::ArrowButton("##out", dir)) {
+                    if (exported) node_export->querry_deletePin();
+                    else s->getConnectable()->exportOutput(group->getGroup());
                 }
-
-
-                ImGui::SameLine();
-                ImGui::PushItemWidth(maxNameWidth);
-
-                ImGui::BeginDisabled();
-                std::string originalName = pin->getName();
-                ImGui::InputText("##readonly", &originalName,ImGuiInputTextFlags_ReadOnly);
-                ImGui::EndDisabled();
-
-                ImGui::PopItemWidth();
-                ImGui::SameLine();
-
-                if (pair.second) {
-                    auto s = pair.second;
-                    ImGui::PushID(s);
-                    auto output = group->getGroup()->outputProxies();
-                    BaseExternalNodePin * node_export = findExportedSocket(s,output);
-                    bool exported = node_export != NULL;
-
-                    ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
-                    if (ImGui::ArrowButton("##out", dir)) {
-                        if (exported) node_export->querry_deletePin();
-                        else s->getConnectable()->exportOutput(group->getGroup());
-                    }
-                    ImGui::PopID();
-                } else {
-                    ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
-                }
-
                 ImGui::PopID();
+            } else {
+                ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
             }
 
-            ImGui::EndMenu();
+            ImGui::PopID();
         }
+
+        ImGui::EndMenu();
     }
-
-    static inline void draw_link_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupLinkInputMultiplexor,core::BaseDataLinkIn,core::BaseDataListInput,core::BaseDataSignal>("Link Input",group);
-    }
-
-    static inline void draw_link_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupLinkOutputMultiplexor,core::BaseDataLinkOut>("Link Output",group);
-    }
-
-    static inline void draw_signal_in_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupSignalInputMultiplexor,core::TaskInput_BaseConnectable>("Signal Input",group);
-    }
-
-    static inline void draw_signal_out_menu(GroupNodeGui * group) {
-        draw_creation_socket<core::GroupNode::GroupSignalOutputMultiplexor,core::BaseSignalOut>("Signal Output",group);
-    }
-};
-
-
+}
 
 void GroupNodeGui::menuAction(NodeView* /*fw*/)
 {
@@ -272,17 +133,35 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
         return;
 
     if (ImGui::BeginMenu("Export Pins")) {
-        GroupMultiplexorCreator::draw_external_pins_menu(this);
+        draw_external_pins_menu(this);
         ImGui::EndMenu();
     }
 
     if (ImGui::BeginMenu("Create Multiplexer")) {
-        GroupMultiplexorCreator::draw_link_in_menu(this);
-        GroupMultiplexorCreator::draw_link_out_menu(this);
-        GroupMultiplexorCreator::draw_signal_in_menu(this);
-        GroupMultiplexorCreator::draw_signal_out_menu(this);
+        ImGui::InputText("##muxname", &m_mux_creation_name);
+
+        if (ImGui::Button("Create Input Link Multiplexer")) {
+            getGroup()->addMultiplexInput(std::make_shared<core::GroupNode::GroupLinkInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            m_mux_creation_name.clear();
+        }
+
+        if (ImGui::Button("Create Input Signal Multiplexer")) {
+            getGroup()->addMultiplexInput(std::make_shared<core::GroupNode::GroupSignalInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            m_mux_creation_name.clear();
+        }
+
+        if (ImGui::Button("Create Output Link Multiplexer")) {
+            getGroup()->addMultiplexOutput(std::make_shared<core::GroupNode::GroupLinkOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            m_mux_creation_name.clear();
+        }
+
+        if (ImGui::Button("Create Output Signal Multiplexer")) {
+            getGroup()->addMultiplexOutput(std::make_shared<core::GroupNode::GroupSignalOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            m_mux_creation_name.clear();
+        }
+
         ImGui::EndMenu();
-    } else m_mux_menu_type = 0;
+    }
 
     ImGui::EndPopup();
 }
