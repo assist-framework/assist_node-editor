@@ -33,20 +33,18 @@ public:
     virtual BaseSocket * getOutSocket() = 0;
 };
 
- class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
+ class ParamsNodePin : public NodePinGui, public OutputPin {
  public:
 
      ParamsNodePin(core::BaseConnectableParam * node)
      : m_node(node)
-     , m_pin_in(node, this)
      , m_pin_out(node, this) {}
 
      bool isVisible() const override {
-         return m_pin_in.isVisible() || m_pin_out.isVisible();
+         return m_pin_out.isVisible();
      }
 
      void setVisible(bool b) override {
-         m_pin_in.setVisibility(b);
          m_pin_out.setVisibility(b);
      }
 
@@ -58,9 +56,6 @@ public:
          float posY = ImGui::GetCursorPosY();
          auto name_size = ImGui::CalcTextSize(owner->getName());
 
-         m_pin_in.draw(fw);
-
-         ImGui::SameLine(0);
          ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
          ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
 
@@ -78,16 +73,13 @@ public:
      const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
      void get_links(std::vector<LinkGui*> & links) override {
-         m_pin_in.get_links(links);
          m_pin_out.get_links(links);
      }
 
-     BaseSocket * getInSocket() { return &m_pin_in; }
-
-     BaseSocket * getOutSocket() { return &m_pin_out; }
+     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
      Iterable<BaseSocket> input_sockets() override {
-        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeEmptyIterable<BaseSocket>();
      }
 
      Iterable<BaseSocket> output_sockets() override {
@@ -98,7 +90,6 @@ public:
 
  private:
      core::BaseConnectableParam * m_node;
-     SocketData_In m_pin_in;
      SocketData_Out m_pin_out;
  };
 
