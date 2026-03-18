@@ -57,11 +57,7 @@ public:
     }
 
     void extenral_disconnect(BaseSocket * p) override {
-        auto s = real_socket();
-        if (s == NULL) return;
-
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
-        else return s->connect(p);
+        real_socket()->disconnect(p);
     }
 
     bool internal_canConnect(BaseSocket * p) override {
@@ -227,11 +223,7 @@ public:
     }
 
     void extenral_disconnect(BaseSocket * p) override {
-        auto s = real_socket();
-        if (s == NULL) return;
-
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->disconnect(e->real_socket());
-        else return s->connect(p);
+        real_socket()->disconnect(p);
     }
 
     bool internal_canConnect(BaseSocket * ) override { return false; }
