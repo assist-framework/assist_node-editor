@@ -64,8 +64,51 @@ public:
         else return s->connect(p);
     }
 
-    bool internal_canConnect(BaseSocket * ) override { return false; }
-    void internal_connect(BaseSocket * ) override {}
+    bool internal_canConnect(BaseSocket * p) override {
+        if (p->getContainerContext() != internal_ContainerContext()) return false;
+
+        auto r = real_socket();
+        if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
+            core::GroupNode::GroupLinkInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            if (auto s = dynamic_cast<SocketData_In*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            } else if (auto s = dynamic_cast<SocketList*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            }
+        } else if (dynamic_cast<SocketSignal_In*>(r)) {
+            core::GroupNode::GroupSignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            }
+        }
+
+        return false;
+    }
+
+    void internal_connect(BaseSocket * p) override {
+        // auto r = real_socket();
+        // if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
+        //     if (auto s = dynamic_cast<SocketData_In*>(p)) {
+        //         std::shared_ptr<core::GroupNode::GroupLinkInputMultiplexor> sptr(new core::GroupNode::GroupLinkInputMultiplexor(this->m_owner->getNodeContext(),"tmp_multiplex"));
+        //         m_owner->getNodeContext()->addMultiplexInput(sptr);
+        //         sptr->addMultiplex(m_owner);
+
+        //         return m.canMultiplex(s->getOwner());
+        //     } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
+        //         return m.canMultiplex(s->getOwner());
+        //     } else if (auto s = dynamic_cast<SocketList*>(p)) {
+        //         return m.canMultiplex(s->getOwner());
+        //     }
+        // } else if (dynamic_cast<SocketSignal_In*>(r)) {
+        //     core::GroupNode::GroupSignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+        //     if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
+        //         return m.canMultiplex(s->getOwner());
+        //     }
+        // }
+    }
+
     void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
@@ -475,7 +518,7 @@ protected:
         return 40.0;
     }
 
-    void deletePin() override { }
+    void deletePin() override { m_owner->unexport(); }
 };
 
 class MultiplexLinkPinOutput : public BaseExternalNodePin {
@@ -663,7 +706,7 @@ protected:
         return 40.0;
     }
 
-    void deletePin() override { }
+    void deletePin() override { m_owner->unexport(); }
 };
 
 class MultiplexSignalPinInput : public BaseExternalNodePin {
@@ -864,7 +907,7 @@ protected:
         return 40.0;
     }
 
-    void deletePin() override { }
+    void deletePin() override { m_owner->unexport(); }
 };
 
 class MultiplexSignalPinOutput : public BaseExternalNodePin {
@@ -1052,7 +1095,7 @@ protected:
         return 40.0;
     }
 
-    void deletePin() override { }
+    void deletePin() override { m_owner->unexport(); }
 };
 
 }
