@@ -629,8 +629,9 @@ public:
         }
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+            float zoom = ax::NodeEditor::GetCurrentZoom();
             auto delta = ImGui::GetMouseDragDelta();
-            auto displacement = delta - last_drag_pos;
+            auto displacement = zoom * (delta - last_drag_pos);
             last_drag_pos = delta;
             
             for (unsigned i=0;i<a->m_Objects.size();i++) {
