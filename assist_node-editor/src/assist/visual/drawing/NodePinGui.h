@@ -861,6 +861,10 @@ public:
         draw(fw,x);
     }
 
+    InternalSocket * getInternalSocket() { return &m_socket_internal; }
+
+    ExternalSocket * getExternalSocket() { return &m_socket_external; }
+
 protected:
     virtual void deletePin() = 0; // only call by node
 

@@ -144,22 +144,22 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
             ImGui::BeginDisabled();
 
         if (ImGui::MenuItem("Input Link")) {
-            getGroup()->addMultiplexInput(std::make_shared<core::GroupNode::GroupLinkInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->addMultiplexInput(std::make_shared<core::LinkInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Input Signal")) {
-            getGroup()->addMultiplexInput(std::make_shared<core::GroupNode::GroupSignalInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->addMultiplexInput(std::make_shared<core::SignalInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Link")) {
-            getGroup()->addMultiplexOutput(std::make_shared<core::GroupNode::GroupLinkOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->addMultiplexOutput(std::make_shared<core::LinkOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Signal")) {
-            getGroup()->addMultiplexOutput(std::make_shared<core::GroupNode::GroupSignalOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->addMultiplexOutput(std::make_shared<core::SignalOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
             m_mux_creation_name = "multiplex";
         }
 

@@ -69,7 +69,7 @@ public:
 
         auto r = real_socket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
-            core::GroupNode::GroupLinkInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
             if (auto s = dynamic_cast<SocketData_In*>(p)) {
                 return m.canMultiplex(s->getOwner());
             } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
@@ -78,7 +78,7 @@ public:
                 return m.canMultiplex(s->getOwner());
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
-            core::GroupNode::GroupSignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            core::SignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
             if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
                 return m.canMultiplex(s->getOwner());
             }
@@ -315,6 +315,8 @@ protected:
     void deletePin() override { m_owner->unExport(); }
 
 };
+
+
 
 class MultiplexLinkPinInput : public BaseExternalNodePin {
 public:

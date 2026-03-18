@@ -1,7 +1,8 @@
-#include "assist/visual/drawing/Links.h"
+#include <assist/visual/drawing/Links.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
+#include <assist/visual/drawing/ExportedPins.h>
 #include <assist/visual/NodeView.h>
 #include <imgui_node_editor.h>
 #include <imgui_node_editor_internal.h>
@@ -34,17 +35,23 @@ static BaseSocket * findSocketInContext(BaseSocket* socket, core::BaseNodeContex
     if (type == INPUT) {
         auto proxy = n_ctx->findExportedAsInput(socket->getConnectable());
 
-        if (auto pin = NodeEditor::toPinGui(proxy)) {
-            for (auto s : pin->input_sockets()) {
-                if (s->type() == INPUT) return s;
+        if (auto pin = NodeEditor::toPinGui<ProxyInputPin>(proxy)) {
+            if (pin->get_proxy()->isMultiplex()) {
+                auto m_plex = NodeEditor::toPinGui<BaseExternalNodePin>(pin->get_proxy()->getMultiplex());
+                return m_plex->getExternalSocket();
+            } else {
+                return pin->getExternalSocket();
             }
         }
     } else {
         auto proxy = n_ctx->findExportedAsOutput(socket->getConnectable());
 
-        if (auto pin = NodeEditor::toPinGui(proxy)) {
-            for (auto s : pin->output_sockets()) {
-                if (s->type() == OUTPUT) return s;
+        if (auto pin = NodeEditor::toPinGui<ProxyOutputPin>(proxy)) {
+            if (pin->get_proxy()->isMultiplex()) {
+                auto m_plex = NodeEditor::toPinGui<BaseExternalNodePin>(pin->get_proxy()->getMultiplex());
+                return m_plex->getExternalSocket();
+            } else {
+                return pin->getExternalSocket();
             }
         }
     }
