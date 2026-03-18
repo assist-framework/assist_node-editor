@@ -23,7 +23,7 @@ void ContextNodeGui::draw(NodeView* fw) {
 
     ImVec2 posc = ImGui::GetCursorPos();
 
-    m_header_size[0] = drawHeader(node_param.size[0]) + 30 + size_padding_x();
+    m_header_size[0] = drawHeader(node_param.size[0]) + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
@@ -104,7 +104,6 @@ void ContextNodeGui::draw_external_pins(NodeView * fw) {
         if (pin) pin->draw_grouped(fw,node_param.size[0]-55);
     }
     ImGui::Dummy(ImVec2(0,0));
-
 }
 
 void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
