@@ -54,7 +54,7 @@ struct ContextParam {
     Vec2d size;
 
     friend std::ostream& operator<<(std::ostream& stream, ContextParam const& param) {
-        stream << param.position << param.size;
+        stream << param.position << ' ' << param.size;
         return stream;
     }
 
