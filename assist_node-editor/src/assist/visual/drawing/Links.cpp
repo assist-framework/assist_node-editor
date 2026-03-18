@@ -17,20 +17,6 @@ LinkGui::LinkGui(BaseSocket * in,BaseSocket * out)
     , m_color(1,1,1,1)
 {}
 
-void LinkGui::disconnect() {
-    if (m_pinIn == NULL || m_pinOut==NULL) return;
-
-    m_pinIn->disconnect(m_pinOut);
-    m_pinOut->disconnect(m_pinIn);
-}
-
-void LinkGui::notify_connection_to_sockets() {
-    if (m_pinIn == NULL || m_pinOut==NULL) return;
-
-    m_pinIn->notify_connected(m_pinOut);
-    m_pinOut->notify_connected(m_pinIn);
-}
-
 static BaseSocket * findSocketInContext(BaseSocket* socket, core::BaseNodeContext* n_ctx, SocketType type) {
     if (type == INPUT) {
         auto proxy = n_ctx->findExportedAsInput(socket->getConnectable());
@@ -71,6 +57,34 @@ static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca,
     auto n_ctx = dynamic_cast<core::BaseNodeContext*>(context);
     if (n_ctx == NULL) return NULL;
     return findSocketInContext(socket,n_ctx,type);
+}
+
+void LinkGui::disconnect() {
+    if (m_pinIn == NULL || m_pinOut==NULL) return;
+
+    if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
+        auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+        if (lca) {
+            auto socket_input = findSocket(m_pinIn, lca, INPUT);
+            auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
+
+            if (socket_input && socket_output) {
+                socket_input->disconnect(m_pinOut);
+                socket_output->disconnect(m_pinIn);
+                return;
+            }
+        }
+    }
+
+    m_pinIn->disconnect(m_pinOut);
+    m_pinOut->disconnect(m_pinIn);
+}
+
+void LinkGui::notify_connection_to_sockets() {
+    if (m_pinIn == NULL || m_pinOut==NULL) return;
+
+    m_pinIn->notify_connected(m_pinOut);
+    m_pinOut->notify_connected(m_pinIn);
 }
 
 void LinkGui::draw_link(NodeView * /*fw*/) {
