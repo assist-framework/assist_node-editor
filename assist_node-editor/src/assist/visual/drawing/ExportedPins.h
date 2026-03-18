@@ -121,6 +121,8 @@ public:
         if(s) s->drawIcon();
     }
 
+    core::InputProxy * get_proxy() { return m_owner; }
+
 protected:
     core::InputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
@@ -244,6 +246,8 @@ public:
         auto s = real_socket();
         if(s) s->drawIcon();
     }
+
+    core::OutputProxy* get_proxy() { return m_owner; }
 
 protected:
     core::OutputProxy * m_owner;

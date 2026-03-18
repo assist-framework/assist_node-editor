@@ -18,14 +18,54 @@ void BlockNodeGui::deleteNode() {
 
 
 void BlockNodeGui::menuAction(NodeView * /*fw*/) {
-    // if (ImGui::BeginPopup("Node Menu")) {
-    //     ImGui::Text("%s",m_node.lock()->getName().c_str());
-    //     ImGui::Separator();
+    if(!m_node) return;
+    if (ImGui::BeginPopup("Node Menu")) {
+        ImGui::Text("%s", m_node->getName());
+        ImGui::Separator();
 
-    //     ActionMenuFactory::draw_as_tree(m_node);
+        if(ImGui::Button("Edit")) {
+            auto group = std::make_shared<core::GroupNode>();
+            auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
+            auto group_gui = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(group));
+            auto parent_context = m_node->getContainerContext();
+            
+            group_gui->p_params.beginEdit().position = p_params.getValue().position;
+            group_gui->is_expanded = is_expanded;
 
-    //     ImGui::EndPopup();
-    // }
+            std::vector<core::BaseConnectable*> to_export_in;
+            std::vector<core::BaseConnectable*> to_export_out;
+
+            for(auto socket : this->input_sockets()) {
+                auto pin = dynamic_cast<ProxyInputPin*>(socket->get_pin());
+                if(!pin) continue;
+                to_export_in.push_back(pin->get_proxy()->getConnectable());
+            }
+            for(auto socket : this->output_sockets()) {
+                auto pin = dynamic_cast<ProxyOutputPin*>(socket->get_pin());
+                if(!pin) continue;
+                to_export_out.push_back(pin->get_proxy()->getConnectable());
+            }
+
+            auto range = m_node->getNodes();
+            std::vector<core::BaseNode*> to_move(range.begin(), range.end());
+            for(auto n : to_move)
+                n->setContainerContext(group_context.get());
+
+            parent_context->moveNode(group);
+            group->setName(m_node->getName());
+
+            for(auto c : to_export_in)
+                c->exportInput(group.get());
+            for(auto c : to_export_out)
+                c->exportOutput(group.get());
+            
+            // ed::DeleteNode(m_ID); // TODO : Segfault I don't know why
+
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
 }
 
 
