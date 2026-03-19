@@ -309,7 +309,7 @@ protected:
 class MultiplexLinkPinInput : public BaseExternalNodePin {
 public:
 
-    MultiplexLinkPinInput(core::BaseMultiplexorLinkInputAccessor * s)
+    MultiplexLinkPinInput(core::LinkInputMultiplexor * s)
     : m_owner(s)
     {}
 
@@ -488,7 +488,7 @@ public:
     BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
-    core::BaseMultiplexorLinkInputAccessor * m_owner;
+    core::LinkInputMultiplexor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
     float do_draw(NodeView * fw,unsigned ) {
@@ -514,7 +514,7 @@ protected:
 class MultiplexLinkPinOutput : public BaseExternalNodePin {
 public:
 
-    MultiplexLinkPinOutput(core::BaseMultiplexorLinkOutputAccessor * s)
+    MultiplexLinkPinOutput(core::LinkOutputMultiplexor * s)
     : m_owner(s)
     {}
 
@@ -677,7 +677,7 @@ public:
     BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
-    core::BaseMultiplexorLinkOutputAccessor * m_owner;
+    core::LinkOutputMultiplexor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
     float do_draw(NodeView * fw,unsigned x) {
@@ -702,7 +702,7 @@ protected:
 class MultiplexSignalPinInput : public BaseExternalNodePin {
 public:
 
-    MultiplexSignalPinInput(core::BaseMultiplexorSignalInputAccessor * s)
+    MultiplexSignalPinInput(core::SignalInputMultiplexor * s)
     : m_owner(s)
     {}
 
@@ -877,7 +877,7 @@ public:
     BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
-    core::BaseMultiplexorSignalInputAccessor * m_owner;
+    core::SignalInputMultiplexor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
     float do_draw(NodeView * fw,unsigned ) {
@@ -903,7 +903,7 @@ protected:
 class MultiplexSignalPinOutput : public BaseExternalNodePin {
 public:
 
-    MultiplexSignalPinOutput(core::BaseMultiplexorSignalOutputAccessor * s)
+    MultiplexSignalPinOutput(core::SignalOutputMultiplexor * s)
     : m_owner(s)
     {}
 
@@ -1066,7 +1066,7 @@ public:
     BaseSocket * real_socket() override { return &m_socket_external; }
 
 protected:
-    core::BaseMultiplexorSignalOutputAccessor * m_owner;
+    core::SignalOutputMultiplexor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
     float do_draw(NodeView * fw,unsigned x) {
