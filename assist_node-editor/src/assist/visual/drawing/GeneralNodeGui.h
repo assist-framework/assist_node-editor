@@ -18,7 +18,7 @@ public:
     : m_resize(this)
     , m_node(node) {}
 
-    virtual core::BaseNode * getNode() const { return m_node; }
+    core::BaseNode * getNode() const override { return m_node; }
 
     float drawHeader(float size) override;
 
@@ -41,8 +41,6 @@ public:
     void deleteNode() override;
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
-
-    void draw_resize(NodeView * fw);
 
     void renderWidget(int , NodeView * ) override;
 
@@ -70,9 +68,8 @@ public:
 
     const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
-    Vec2d get_absolute_position() {
+    Vec2d get_absolute_position() const override {
         auto pos = p_position.getValue();
-        pos[1] += getHeaderSize()[1];
         auto current_context = m_node;
 
         while(auto parent_context = dynamic_cast<core::BaseNode*>(current_context->getContainerContext())) {

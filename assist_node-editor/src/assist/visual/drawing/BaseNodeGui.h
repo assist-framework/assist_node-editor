@@ -171,6 +171,10 @@ public:
 
     Vec2d const& getHeaderSize() const { return m_header_size; }
 
+    virtual core::BaseNode* getNode() const { return nullptr; }
+
+    virtual Vec2d get_absolute_position() const { return {}; }
+
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;

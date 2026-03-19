@@ -9,7 +9,6 @@ class ContextNodeGui
     , public ExpandableNodeGui
 {
     core::BaseNodeContext * m_context;
-
 public:
     ContextNodeGui(core::BaseNode * node);
 

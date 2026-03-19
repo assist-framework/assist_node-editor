@@ -1,6 +1,5 @@
 #pragma once
 
-#include <assist/visual/drawing/ResizeAreaGui.h>
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
@@ -47,8 +46,6 @@ public:
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
     inline ed::NodeId getId() const override{ return m_ID; }
-
-    void draw_resize(NodeView * fw);
 
     BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
 

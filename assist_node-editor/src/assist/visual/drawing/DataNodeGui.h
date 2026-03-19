@@ -9,7 +9,6 @@
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
-#include <assist/visual/drawing/ResizeAreaGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
@@ -24,7 +23,6 @@ public:
     DataNodeGui(core::BaseDataNode * node)
     : GeneralNodeGui(node)
     , m_data(node)
-    , m_resize(this)
     , m_show_widget(true)
     {}
 
@@ -32,15 +30,11 @@ public:
 
     void get_links(std::vector<LinkGui*> & links) override;
 
-    // void resizeAction(NodeView * fw) override;
-
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
     core::BaseNode * getNode() const override { return m_data; }
-
-//    float drawHeader(float size) override;
 
     void drawTreeMenu(NodeView * fw) override;
 
@@ -71,7 +65,6 @@ public:
 
 private:
     core::BaseDataNode * m_data;
-    ResizeAreaGui m_resize;
     bool m_show_widget;
 
     void showDataNodeInsights(core::BaseNode * node);

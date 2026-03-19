@@ -5,7 +5,6 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
-#include <assist/visual/drawing/ResizeAreaGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
@@ -36,8 +35,6 @@ public:
     core::BaseNode * getNode() const override { return m_node; }
 
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
-
-    void draw_resize(NodeView * fw);
 
     core::TaskNode * getTask() { return m_node; }
 

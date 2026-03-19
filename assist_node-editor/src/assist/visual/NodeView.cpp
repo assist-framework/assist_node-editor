@@ -34,56 +34,50 @@ void NodeView::do_group_or_ungroup() {
         }
     }
 
-    if (m_grouping_group) {
-        bool move_back_nodes = m_grouping_group->getGroup()->getNodes().empty();
-        Vec2d move_back_displacement(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity());
 
-        for (auto n : selectedNodes) {
-            if(auto gui = NodeEditor::toGui(n)) {
-                auto new_relative_coord = m_grouping_group->get_absolute_position();
-                
-                Vec2d prev_relative_coord(0, 0); // I don't know why the headersize have to be accounted for, but else the node jumps when going to the root context
-                if(auto prev_context = dynamic_cast<core::BaseNode*>(n->getContainerContext())) {
-                    if(auto node = dynamic_cast<GeneralNodeGui*>(NodeEditor::toGui(prev_context))) // TODO : should BaseNodeGui contain a core::BaseNode ? 
-                        prev_relative_coord = node->get_absolute_position();
-                }
+    core::ContainerContext* new_context;
+    ImVec2 new_context_pos = {0, 0};
 
-                gui->translate(prev_relative_coord - new_relative_coord);
+    // move_back related stuff is meant to move nodes inside empty group, instead of moving the empty group around the nodes
+    bool move_back_nodes = false;
+    Vec2d move_back_displacement(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity());
 
-                if(move_back_nodes) {
-                    move_back_displacement[0] = std::min(move_back_displacement[0], gui->getPosition()[0]);
-                    move_back_displacement[1] = std::min(move_back_displacement[1], gui->getPosition()[1]);
-                }
+    if(m_grouping_group) {
+        new_context = m_grouping_group->getGroup();
+        move_back_nodes = m_grouping_group->getGroup()->getNodes().empty();
+        new_context_pos = ed::GetNodePosition(m_grouping_group->getId());
+        new_context_pos.y += m_grouping_group->getHeaderSize()[1];
+    } else
+        new_context = core::Context::getRootContext();
+    
+    for (auto n : selectedNodes) {
+        n->setContainerContext(new_context);
+        if(n->getContainerContext() != new_context) continue; // failed to group
+
+        if(auto gui = NodeEditor::toGui(n)) {
+            auto abs_pos = ed::GetNodePosition(gui->getId());
+            
+            auto offset = abs_pos - new_context_pos;
+
+            gui->setPosition(offset.x, offset.y);
+
+            if(move_back_nodes) {
+                move_back_displacement[0] = std::min(move_back_displacement[0], gui->getPosition()[0]);
+                move_back_displacement[1] = std::min(move_back_displacement[1], gui->getPosition()[1]);
             }
-
-            n->setContainerContext(m_grouping_group->getGroup());
-        }
-
-        // Move nodes to the (0, 0) of the new context, instead of moving the context to the nodes position
-        if(move_back_nodes) {
-            move_back_displacement -= Vec2d{ m_grouping_group->size_padding_x() + 40, 15};
-            for(auto n : selectedNodes) {
-                if(auto gui = NodeEditor::toGui(n)) {
-                    gui->translate(-move_back_displacement);
-                }
-            }
-        }
-    } else {
-        for (auto n : selectedNodes) {
-            if(auto gui = NodeEditor::toGui(n)) {
-                Vec2d prev_relative_coord(0, 0);
-                if(auto prev_context = dynamic_cast<core::BaseNode*>(n->getContainerContext())) {
-                    if(auto node = dynamic_cast<GeneralNodeGui*>(NodeEditor::toGui(prev_context))) // TODO : should BaseNodeGui contain a core::BaseNode ? 
-                        prev_relative_coord = node->get_absolute_position();
-                }
-                
-                gui->translate(prev_relative_coord);
-            }
-
-            n->setContainerContext(core::Context::getRootContext());
         }
     }
 
+    if(move_back_nodes) {
+        move_back_displacement -= Vec2d{ m_grouping_group->size_padding_x() + 40, 15};
+        for(auto n : selectedNodes) {
+            if(n->getContainerContext() != new_context) continue; // failed to group, do not move
+            if(auto gui = NodeEditor::toGui(n)) {
+                gui->translate(-move_back_displacement);
+            }
+        }
+    }
+    
     m_grouping_group=NULL;
 }
 

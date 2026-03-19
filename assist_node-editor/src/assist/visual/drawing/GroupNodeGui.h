@@ -32,8 +32,6 @@ public:
 
     float drawHeader(float size) override;
 
-    void resizeAction(NodeView * /*fw*/) override {}
-
     void menuAction(NodeView * fw) override;
 
     void doubleClickAction(NodeView * /*fw*/) override;
@@ -54,8 +52,6 @@ public:
     // }
 
     inline ed::NodeId getId() const override{ return m_ID; }
-
-    void draw_resize(NodeView * fw);
 
     GroupNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
 

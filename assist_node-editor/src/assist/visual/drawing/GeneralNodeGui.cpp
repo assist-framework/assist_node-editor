@@ -50,18 +50,19 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {
 }
 
 void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
-    Vec2d & pos = p_position.beginEdit();
+    auto pos = ed::GetNodePosition(m_ID);
+    Vec2d & new_pos = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
     if (m_resize.m_resizing[0]) {
         size[0] = pos[0] - mouse_pos[0]  + size[0];
-        pos = Vec2d(mouse_pos[0],pos[1]);
+        new_pos[0] += mouse_pos[0] - pos[0];
     }
 
     if (m_resize.m_resizing[1]) {
         size[1] = pos[1] - mouse_pos[1] + size[1];
-        pos = Vec2d(pos[0],mouse_pos[1]);
+        new_pos[1] += mouse_pos[1] - pos[1];
     }
 
     if (m_resize.m_resizing[2]) {

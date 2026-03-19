@@ -156,6 +156,7 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
 
+    // min and max are expressed in the context's reference frame
     auto [min_child, max_child] = compute_child_bounding_box();
 
     // add padding around children
@@ -167,6 +168,18 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
         size_padding_x() + 40,
         15 + m_header_size[1]
     };
+
+    // disallow the context to shrink
+    if(min_child[0] > 0)
+        min_child[0] = 0;
+    if(min_child[1] > 0)
+        min_child[1] = 0;
+    
+    if(max_child[0] < size[0])
+        max_child[0] = size[0];
+    if(max_child[1] < size[1])
+        max_child[1] = size[1];
+
 
     size = max_child - min_child;
     position += min_child;

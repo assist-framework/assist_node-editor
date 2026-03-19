@@ -206,7 +206,7 @@ GroupNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
     auto ap = get_absolute_position();
-    auto g_pos = ImVec2(ap[0], ap[1] - getHeaderSize()[1]);
+    auto g_pos = ImVec2(ap[0], ap[1]);
     auto g_sz = ImVec2(size[0],size[1]);
 
     if (pos[0]<g_pos.x) return NULL;
