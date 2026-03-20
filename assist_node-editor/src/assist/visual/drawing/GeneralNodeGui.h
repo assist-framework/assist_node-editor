@@ -28,7 +28,9 @@ public:
 
     void get_links(std::vector<LinkGui*> & links) override;
 
-    void resizeAction(NodeView * /*fw*/) override;
+    void resizeAction(NodeView * fw) override;
+
+    void doResizeAction(NodeView * fw, Vec2d min_box, Vec2d max_box);
 
     void menuAction(NodeView * fw) override;
 

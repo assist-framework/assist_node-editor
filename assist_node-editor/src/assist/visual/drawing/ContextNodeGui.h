@@ -15,6 +15,7 @@ public:
     void draw(NodeView* fw) override;
     void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
     void fit_size_to_childs(NodeView * fw);
+    void resizeAction(NodeView * fw) override;
 
 private:
     void draw_external_pins(NodeView * fw);

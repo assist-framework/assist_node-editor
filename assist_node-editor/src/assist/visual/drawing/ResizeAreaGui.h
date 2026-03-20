@@ -60,7 +60,8 @@ public:
         auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
         ImVec2 padding(size_padding,size_padding);
         auto pos = ed::GetNodePosition(m_node->getId());
-        auto size = ed::GetNodeSize(m_node->getId()) - ImVec2(ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
+        auto s = m_node->p_size.getValue();
+        auto size = ImVec2(s[0], s[1]) - ImVec2(ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
                                                               ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w);
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));

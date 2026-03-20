@@ -635,10 +635,13 @@ public:
             // last_drag_pos = delta;
 
             auto node = a->m_Objects[0]->AsNode();
+            if(!node) goto fail;
             auto cur_pos = ed::GetNodePosition(node->m_ID);
 
-            auto gui = node->m_ID.AsPointer<BaseNodeGui>();
-            auto prev_pos = gui->get_absolute_position();
+            auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
+            if(!gui) goto fail;
+
+            auto prev_pos = gui->get_absolute_position();           
 
             Vec2d displacement = {
                 cur_pos.x - prev_pos[0],
@@ -669,7 +672,7 @@ public:
                 obj->selectAction(this);
             }
         }*/
-
+fail:
         if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             const ImGuiIO& io = ImGui::GetIO();
             if (io.MouseReleased[ImGuiMouseButton_Left]) {

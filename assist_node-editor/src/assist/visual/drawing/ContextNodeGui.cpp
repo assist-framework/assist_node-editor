@@ -55,6 +55,9 @@ void ContextNodeGui::draw(NodeView* fw) {
         draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
     }
+
+    if(isExpanded())
+        m_resize.draw_resize(fw->get_resizePadding());
 }
 
 void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
@@ -226,6 +229,41 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
     }
 
     return {min, max};
+}
+
+void ContextNodeGui::resizeAction(NodeView * fw) {
+    Vec2d pos = {ed::GetNodePosition(m_ID).x, ed::GetNodePosition(m_ID).y};
+    Vec2d max_pos;
+    Vec2d min_pos;
+
+    if(!isExpanded()) {
+        max_pos = pos + m_header_size;
+        min_pos = pos + p_size.getValue() - m_header_size;
+
+        doResizeAction(fw, min_pos, max_pos);
+    } else {
+        auto [min_child, max_child] = compute_child_bounding_box();
+        min_child -= Vec2d{size_padding_x() + 40, 15};
+        max_child += Vec2d{size_padding_x() + 40, 15};
+
+        Vec2d size = max_child - min_child;
+        size[1] += m_header_size[1];
+        max_pos = pos + min_child + size;
+        min_pos = pos + max_child - size;
+        min_pos[1] += m_header_size[1];
+
+        doResizeAction(fw, min_pos, max_pos);
+
+        Vec2d new_pos = get_absolute_position();
+        Vec2d displacement = new_pos - pos;
+
+        for(auto n : m_context->getNodes()) {
+            auto gui = NodeEditor::toGui(n);
+            if(!gui) continue;
+
+            gui->translate(-displacement);
+        }
+    }
 }
 
 } // namespace assist::visual
