@@ -91,32 +91,6 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
     return fw->get_block_color();
 }
 
-BlockNodeGui * BlockNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
-    if (getId() == id) return NULL;
-
-    Vec2d position = p_position.getValue();
-    Vec2d size = p_size.getValue();
-
-    auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto g_pos = ImVec2(position[0],position[1]);
-    auto g_sz = ImVec2(size[0],size[1]);
-
-    if (pos[0]<g_pos.x) return NULL;
-    if (pos[0]>g_pos.x+g_sz.x) return NULL;
-    if (pos[1]<g_pos.y) return NULL;
-    if (pos[1]>g_pos.y+g_sz.y) return NULL;
-
-    for (auto * c : getChilds()) {
-        if (BlockNodeGui * g = dynamic_cast<BlockNodeGui*>(c)) {
-            auto res = g->can_group(id,fw);
-            if (res) return res;
-        }
-    }
-
-    return this;
-}
-
-
 std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
     std::vector<BaseNodeGui *> res;
 

@@ -49,32 +49,48 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * fw) {
     return res;
 }
 
-void GeneralNodeGui::resizeAction(NodeView * /*fw*/) {
-    auto pos = ed::GetNodePosition(m_ID);
-    Vec2d & new_pos = p_position.beginEdit();
+void GeneralNodeGui::resizeAction(NodeView * fw) {
+    Vec2d pos = {ed::GetNodePosition(m_ID).x, ed::GetNodePosition(m_ID).y};
+    Vec2d max_pos = pos + m_header_size;
+    Vec2d min_pos = pos + p_size.getValue() - m_header_size;
+    doResizeAction(fw, min_pos, max_pos);
+}
+
+void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
+    auto cur_pos = ed::GetNodePosition(m_ID);
+    Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
     if (m_resize.m_resizing[0]) {
-        size[0] = pos[0] - mouse_pos[0]  + size[0];
-        new_pos[0] += mouse_pos[0] - pos[0];
+        float max_displacement = min_box[0] - cur_pos[0];
+        float displacement = std::min(mouse_pos[0] - cur_pos[0], max_displacement);
+        
+        size[0] -= displacement;
+        position[0] += displacement;
     }
 
     if (m_resize.m_resizing[1]) {
-        size[1] = pos[1] - mouse_pos[1] + size[1];
-        new_pos[1] += mouse_pos[1] - pos[1];
+        float max_displacement = min_box[1] - cur_pos[1];
+        float displacement = std::min(mouse_pos[1] - cur_pos[1], max_displacement);
+        
+        size[1] -= displacement;
+        position[1] += displacement;
     }
 
     if (m_resize.m_resizing[2]) {
-        size[0] = mouse_pos[0] - pos[0];
+        float min_displacement = max_box[0] - (cur_pos[0] + size[0]);
+        float displacement = std::max(mouse_pos[0] - (cur_pos[0] + (float)size[0]), min_displacement);
+        
+        size[0] += displacement;
     }
 
     if (m_resize.m_resizing[3]) {
-        size[1] = mouse_pos[1] - pos[1];
+        float min_displacement = max_box[1] - (cur_pos[1] + size[1]);
+        float displacement = std::max(mouse_pos[1] - (cur_pos[1] + (float)size[1]), min_displacement);
+        
+        size[1] += displacement;
     }
-
-    if (size[0] < m_header_size[0]) size[0] = m_header_size[0];
-    if (size[1] < m_header_size[1]) size[1] = m_header_size[1];
     
     p_position.endEdit();
     p_size.endEdit();

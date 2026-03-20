@@ -27,10 +27,11 @@ void NodeView::do_group_or_ungroup() {
     std::unordered_set<core::BaseNode*> selectedNodes;
     for (unsigned i=0;i<selectedNodesId.size();i++) {
         NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
+        if(act == m_grouping_group) continue;
         if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
             selectedNodes.insert(nodegui->getNode());
-        } else if (GroupNodeGui * nodegui = dynamic_cast<GroupNodeGui*>(act)) {
-            selectedNodes.insert(nodegui->getGroup());
+        } else if (ContextNodeGui * nodegui = dynamic_cast<ContextNodeGui*>(act)) {
+            selectedNodes.insert(nodegui->getNode());
         }
     }
 
@@ -43,8 +44,8 @@ void NodeView::do_group_or_ungroup() {
     Vec2d move_back_displacement(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity());
 
     if(m_grouping_group) {
-        new_context = m_grouping_group->getGroup();
-        move_back_nodes = m_grouping_group->getGroup()->getNodes().empty();
+        new_context = m_grouping_group->getNodeContext();
+        move_back_nodes = m_grouping_group->getNodeContext()->getNodes().empty();
         new_context_pos = ed::GetNodePosition(m_grouping_group->getId());
         new_context_pos.y += m_grouping_group->getHeaderSize()[1];
     } else
@@ -83,13 +84,77 @@ void NodeView::do_group_or_ungroup() {
 
 void NodeView::try_group_or_ungroup(ed::NodeId id) {
     for (auto & g : core::Context::getRootContext()->getGroups()) {
-        GroupNodeGui * group_gui = NodeEditor::toGui<GroupNodeGui>(g);
+        ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
 
         m_grouping_group = group_gui->can_group(id, this);
         if (m_grouping_group) return; //already find in childs of the group
     }
 }
 
+
+void NodeView::actionContextMenu() {
+    bool open = false;
+    ed::Suspend();
+
+    if (ed::ShowBackgroundContextMenu()) {
+        open = true;
+        memset(m_buffer,0,256);
+        ImGui::OpenPopup("Create New Node");
+    }
+
+    ed::Resume();
+
+    if(open) {
+        openPopupPosition = ImGui::GetMousePos();
+    }
+
+    ed::Suspend();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
+    if (ImGui::BeginPopup("Create New Node")) {
+        ImGui::InputText("##edit", m_buffer, 256);
+        auto filter = to_lower(m_buffer);
+
+        for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
+            const core::ObjectFactory * factory = it->second;
+
+            NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->iterator());
+
+            if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
+                core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
+                if (node) {
+
+                    auto root_context = core::Context::getRootContext();
+                    root_context->moveNode(node);
+                    node->init();
+
+                    auto gui = NodeEditor::toGui(node.get());
+                    Vec2d position(openPopupPosition.x,openPopupPosition.y);
+
+                    for(auto n : root_context->getNodes()) {
+                        auto context_gui = NodeEditor::toGui<ContextNodeGui>(n);
+                        if(!context_gui) continue;
+
+                        if(auto new_context = context_gui->can_group(gui->getId(), this)) {
+                            auto new_node_context = dynamic_cast<core::BaseNodeContext*>(new_context->getNodeContext());
+                            node->setContainerContext(new_node_context);
+                            auto pos = openPopupPosition - ed::GetNodePosition(new_context->getId());
+                            position = Vec2d(pos.x, pos.y) - Vec2d(0, new_context->getHeaderSize()[1]);
+                            break;
+                        }
+                    }
+
+                    if (gui) gui->setPosition(position);
+                }
+            }
+        }
+
+        ImGui::EndPopup();
+    }
+
+    ImGui::PopStyleVar();
+    ed::Resume();
+}
 
 int ContextInspectorInt = CustomGUIFactory::RegisterClass()
 .add<NodeView>("NodeView");

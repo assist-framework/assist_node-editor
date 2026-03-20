@@ -19,7 +19,6 @@ public:
     GroupNodeGui(core::GroupNode * node)
     : ContextNodeGui(node)
     , m_ID(this)
-    , m_group(node)
     {
         m_mux_creation_name = "multiplex";
     }
@@ -38,7 +37,7 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() const override { return m_group->getName(); }
+    const char * getName() const override { return getNodeContext()->getName(); }
 
     void deleteNode() override;
 
@@ -53,7 +52,7 @@ public:
 
     inline ed::NodeId getId() const override{ return m_ID; }
 
-    GroupNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
+    ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) override;
 
     void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
@@ -69,15 +68,8 @@ public:
 
     const std::type_info & getOwnerType() override { return typeid(*this); }
 
-    core::GroupNode * getGroup() { return m_group; }
-
-    virtual void group(BaseNodeGui *) {}
-
-    virtual void ungroup() {}
-
 private:
     ed::NodeId m_ID;
-    core::GroupNode * m_group;
 
     std::string m_mux_creation_name;
 

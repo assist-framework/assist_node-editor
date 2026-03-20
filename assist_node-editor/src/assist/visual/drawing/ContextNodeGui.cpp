@@ -6,9 +6,8 @@
 
 namespace assist::visual {
 
-ContextNodeGui::ContextNodeGui(core::BaseNode * node)
-    : GeneralNodeGui(node)
-    , m_context(dynamic_cast<core::BaseNodeContext*>(node))
+ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
+    : GeneralNodeGui(dynamic_cast<core::BaseNode*>(node))
 {}
 
 void ContextNodeGui::draw(NodeView* fw) {
@@ -55,13 +54,16 @@ void ContextNodeGui::draw(NodeView* fw) {
         draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
     }
+
+    if(isExpanded())
+        m_resize.draw_resize(fw->get_resizePadding());
 }
 
 void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
 {
     auto z_group = ed::GetNodeZPosition(getId());
 
-    for (auto n : m_context->getNodes()) {
+    for (auto n : getNodeContext()->getNodes()) {
         auto gui = NodeEditor::toGui(n);
         if (!gui)  continue;
 
@@ -81,28 +83,30 @@ void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
 void ContextNodeGui::draw_external_pins(NodeView * fw) {
     double width = p_size.getValue()[0];
 
+    auto context = getNodeContext();
+
     auto p = ImGui::GetCursorPos();
-    for (auto node : m_context->inputProxies()) {
+    for (auto node : context->inputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,0);
     }
 
-    for (auto node : m_context->inputMultiplex()) {
+    for (auto node : context->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,0);
     }
 
     ImGui::SetCursorPosY(p.y);
-    for (auto node : m_context->outputProxies()) {
+    for (auto node : context->outputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,width-55);
     }
 
-    for (auto node : m_context->outputMultiplex()) {
+    for (auto node : context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_grouped(fw,width-55);
     }
@@ -110,6 +114,8 @@ void ContextNodeGui::draw_external_pins(NodeView * fw) {
 }
 
 void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
+    auto context = getNodeContext();
+    
     double width = p_size.getValue()[0];
 
     float x0 = p_position.getValue()[0] + size_padding_x(); // bord gauche du groupe
@@ -118,7 +124,7 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
     float spacing_y = 25.0f; // espace vertical entre les nœuds
 
     float y = y0;
-    for (auto node : m_context->inputProxies()) {
+    for (auto node : context->inputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
@@ -126,14 +132,14 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
         y += spacing_y;
     }
 
-    for (auto node : m_context->inputMultiplex()) {
+    for (auto node : context->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0,y);
         y += spacing_y;
     }
 
     y = y0;
-    for (auto node : m_context->outputProxies()) {
+    for (auto node : context->outputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
@@ -141,7 +147,7 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
         y += spacing_y;
     }
 
-    for (auto node : m_context->outputMultiplex()) {
+    for (auto node : context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
         if (pin) pin->draw_expanded(fw,x0+width-55,y);
         y += spacing_y;
@@ -151,7 +157,7 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
 
 
 void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
-    if(m_context->getNodes().empty()) return;
+    if(getNodeContext()->getNodes().empty()) return;
 
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
@@ -184,7 +190,7 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
     size = max_child - min_child;
     position += min_child;
     // apply origin displacement to all children, so they stay at the same absolute position
-    for(auto child : m_context->getNodes()) { 
+    for(auto child : getNodeContext()->getNodes()) { 
         auto gui = NodeEditor::toGui(child);
         if (! gui) continue;
         gui->translate(-min_child); 
@@ -199,7 +205,7 @@ void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
 
 std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
 {
-    if(m_context->getNodes().empty()) {
+    if(getNodeContext()->getNodes().empty()) {
         return {Vec2d(0, 0), Vec2d(m_header_size.x(), m_header_size.y())};
     }
 
@@ -212,7 +218,7 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
        -std::numeric_limits<double>::infinity()
     };
 
-    for (auto child : m_context->getNodes()) {
+    for (auto child : getNodeContext()->getNodes()) {
         auto gui = NodeEditor::toGui(child);
         if (! gui) continue;
 
@@ -226,6 +232,41 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
     }
 
     return {min, max};
+}
+
+void ContextNodeGui::resizeAction(NodeView * fw) {
+    Vec2d pos = {ed::GetNodePosition(m_ID).x, ed::GetNodePosition(m_ID).y};
+    Vec2d max_pos;
+    Vec2d min_pos;
+
+    if(!isExpanded()) {
+        max_pos = pos + m_header_size;
+        min_pos = pos + p_size.getValue() - m_header_size;
+
+        doResizeAction(fw, min_pos, max_pos);
+    } else {
+        auto [min_child, max_child] = compute_child_bounding_box();
+        min_child -= Vec2d{size_padding_x() + 40, 15};
+        max_child += Vec2d{size_padding_x() + 40, 15};
+
+        Vec2d size = max_child - min_child;
+        size[1] += m_header_size[1];
+        max_pos = pos + min_child + size;
+        min_pos = pos + max_child - size;
+        min_pos[1] += m_header_size[1];
+
+        doResizeAction(fw, min_pos, max_pos);
+
+        Vec2d new_pos = get_absolute_position();
+        Vec2d displacement = new_pos - pos;
+
+        for(auto n : getNodeContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(n);
+            if(!gui) continue;
+
+            gui->translate(-displacement);
+        }
+    }
 }
 
 } // namespace assist::visual
