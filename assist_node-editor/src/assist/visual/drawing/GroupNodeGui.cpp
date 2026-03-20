@@ -21,7 +21,7 @@ void GroupNodeGui::drawTreeMenu(NodeView * ) {
 }
 
 void GroupNodeGui::deleteNode() {
-    getNode()->setContainerContext(NULL);
+    m_group->setContainerContext(NULL);
 }
 
 // ------------------------------------------------------------
@@ -50,7 +50,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
 
     const float arrowWidth  = ImGui::GetFrameHeight();
 
-    for (auto node : group->getNodeContext()->getNodes()) {
+    for (auto node : group->getGroup()->getNodes()) {
         auto child = NodeEditor::toGui(node);
         if (! child) continue;
 
@@ -78,14 +78,14 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
 
             if (pair.first) {
                 auto s = pair.first;
-                auto input = group->getNodeContext()->inputProxies();
+                auto input = group->getGroup()->inputProxies();
                 BaseExternalNodePin * node_export = findExportedSocket(s,input);
                 bool exported = node_export != NULL;
 
                 ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                 if (ImGui::ArrowButton("##in", dir)) {
                     if (exported) node_export->querry_deletePin();
-                    else s->getConnectable()->exportInput(group->getNodeContext());
+                    else s->getConnectable()->exportInputToContext(group->getGroup());
                 }
             } else {
                 ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
@@ -106,14 +106,14 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
             if (pair.second) {
                 auto s = pair.second;
                 ImGui::PushID(s);
-                auto output = group->getNodeContext()->outputProxies();
+                auto output = group->getGroup()->outputProxies();
                 BaseExternalNodePin * node_export = findExportedSocket(s,output);
                 bool exported = node_export != NULL;
 
                 ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                 if (ImGui::ArrowButton("##out", dir)) {
                     if (exported) node_export->querry_deletePin();
-                    else s->getConnectable()->exportOutput(group->getNodeContext());
+                    else s->getConnectable()->exportOutputToContext(group->getGroup());
                 }
                 ImGui::PopID();
             } else {
@@ -138,29 +138,28 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
     }
 
     if (ImGui::BeginMenu("Create Multiplexer")) {
-        auto context = getNodeContext();
         ImGui::InputText("##muxname", &m_mux_creation_name);
 
         if (m_mux_creation_name.empty())
             ImGui::BeginDisabled();
 
         if (ImGui::MenuItem("Input Link")) {
-            context->addMultiplexInput(std::make_shared<core::LinkInputMultiplexor>(context, m_mux_creation_name.c_str()));
+            getGroup()->createLinkInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Input Signal")) {
-            context->addMultiplexInput(std::make_shared<core::SignalInputMultiplexor>(context, m_mux_creation_name.c_str()));
+            getGroup()->createSignalInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Link")) {
-            context->addMultiplexOutput(std::make_shared<core::LinkOutputMultiplexor>(context, m_mux_creation_name.c_str()));
+            getGroup()->createLinkOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Signal")) {
-            context->addMultiplexOutput(std::make_shared<core::SignalOutputMultiplexor>(context, m_mux_creation_name.c_str()));
+            getGroup()->createSignalOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
@@ -200,23 +199,22 @@ Vec4f GroupNodeGui::getColor(NodeView * fw) {
 }
 
 
-ContextNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
+GroupNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
     if (getId() == id) return NULL;
 
     Vec2d const& size = p_size.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto ap = ed::GetNodePosition(m_ID);
+    auto ap = get_absolute_position();
     auto g_pos = ImVec2(ap[0], ap[1]);
     auto g_sz = ImVec2(size[0],size[1]);
 
-    if (pos[0] < g_pos.x
-     || pos[0] > g_pos.x+g_sz.x
-     || pos[1] < g_pos.y
-     || pos[1] > g_pos.y+g_sz.y)
-        return NULL;
+    if (pos[0]<g_pos.x) return NULL;
+    if (pos[0]>g_pos.x+g_sz.x) return NULL;
+    if (pos[1]<g_pos.y) return NULL;
+    if (pos[1]>g_pos.y+g_sz.y) return NULL;
 
-    for (auto n : getNodeContext()->getNodes()) {
+    for (auto n : getGroup()->getNodes()) {
         auto gui = NodeEditor::toGui(n);
         if (GroupNodeGui* g = dynamic_cast<GroupNodeGui*>(gui)) {
             auto res = g->can_group(id,fw);
@@ -229,7 +227,7 @@ ContextNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * 
 
 void GroupNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     if (!isExpanded()) return;
-    for (auto node : getNodeContext()->getNodes()) {
+    for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         gui->renderWidget(tabs_y,fw);
     }
@@ -238,13 +236,13 @@ void GroupNodeGui::renderWidget(int tabs_y, NodeView * fw) {
 Iterable<BaseSocket> GroupNodeGui::input_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
 
-    for (auto a : getNodeContext()->inputProxies()) {
+    for (auto a : m_group->inputProxies()) {
         if (a->isMultiplex()) continue;
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->input_sockets());
     }
 
-    for (auto a : getNodeContext()->inputMultiplex()) {
+    for (auto a : m_group->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->input_sockets());
     }
@@ -255,13 +253,13 @@ Iterable<BaseSocket> GroupNodeGui::input_sockets() {
 Iterable<BaseSocket> GroupNodeGui::output_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
 
-    for (auto a : getNodeContext()->outputProxies()) {
+    for (auto a : m_group->outputProxies()) {
         if (a->isMultiplex()) continue;
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->output_sockets());
     }
 
-    for (auto a : getNodeContext()->outputMultiplex()) {
+    for (auto a : m_group->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) res.add(pin->output_sockets());
     }
@@ -271,7 +269,7 @@ Iterable<BaseSocket> GroupNodeGui::output_sockets() {
 
 Iterable<BaseSocket> GroupNodeGui::all_input_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
+    for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         res.add(gui->input_sockets());
     }
@@ -283,7 +281,7 @@ Iterable<BaseSocket> GroupNodeGui::all_input_sockets() {
 
 Iterable<BaseSocket> GroupNodeGui::all_output_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
+    for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         res.add(gui->output_sockets());
     }
@@ -295,28 +293,27 @@ Iterable<BaseSocket> GroupNodeGui::all_output_sockets() {
 
 
 void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
-    auto context = getNodeContext();
-    for (auto node : context->getNodes()) {
+    for (auto node : m_group->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         gui->get_links(links);
     }
 
-    for (auto a : context->inputProxies()) {
+    for (auto a : m_group->inputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }
 
-    for (auto a : context->outputProxies()) {
+    for (auto a : m_group->outputProxies()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }
 
-    for (auto a : context->inputMultiplex()) {
+    for (auto a : m_group->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }
 
-    for (auto a : context->outputMultiplex()) {
+    for (auto a : m_group->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui(a);
         if (pin) pin->get_links(links);
     }
