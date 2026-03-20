@@ -86,17 +86,18 @@ public:
     void internal_connect(BaseSocket * p) override {
         auto r = real_socket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
-            if (! p->getConnectable()->exportInput(m_owner->getNodeContext())) return;
-            if (auto prox = m_owner->getNodeContext()->findExportedAsInput(p->getConnectable())) {
-                std::shared_ptr<core::LinkInputMultiplexor> sptr(new core::LinkInputMultiplexor(this->m_owner->getNodeContext(),"tmp_multiplex"));
-                m_owner->getNodeContext()->addMultiplexInput(sptr);
-                m_owner->setMultiplex(sptr.get());
-                prox->setMultiplex(sptr.get());
+            if (auto prox =  p->getConnectable()->exportInputToContext(m_owner->getNodeContext())) {
+                if (auto plex = m_owner->getNodeContext()->createLinkInputMultiplex("multiplex")) {
+                    m_owner->setMultiplex(plex);
+                    prox->setMultiplex(plex);
+                }
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
-            // core::GroupNode::GroupSignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
-            if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
-
+            if (auto prox =  p->getConnectable()->exportInputToContext(m_owner->getNodeContext())) {
+                if (auto plex = m_owner->getNodeContext()->createSignalInputMultiplex("multiplex")) {
+                    m_owner->setMultiplex(plex);
+                    prox->setMultiplex(plex);
+                }
             }
         }
     }
@@ -387,7 +388,7 @@ public:
 
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
 
-    core::BaseMultiplexAccessorInput * getMultiplex() const { return m_owner; }
+    core::BaseMultiplexorLinkInputAccessor * getMultiplex() const { return m_owner; }
 
     Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
@@ -576,7 +577,7 @@ public:
 
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
 
-    core::BaseMultiplexAccessorOutput * getMultiplex() const { return m_owner; }
+    core::BaseMultiplexorLinkOutputAccessor * getMultiplex() const { return m_owner; }
 
     Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
@@ -776,7 +777,7 @@ public:
 
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
 
-    core::BaseMultiplexAccessorInput * getMultiplex() const { return m_owner; }
+    core::BaseMultiplexorSignalInputAccessor * getMultiplex() const { return m_owner; }
 
     Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
@@ -965,7 +966,7 @@ public:
 
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
 
-    core::BaseMultiplexAccessorOutput * getMultiplex() const { return m_owner; }
+    core::BaseMultiplexorSignalOutputAccessor * getMultiplex() const { return m_owner; }
 
     Iterable<BaseSocket> input_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 

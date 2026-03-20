@@ -85,7 +85,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
                 ImGuiDir dir = exported ? ImGuiDir_Left : ImGuiDir_None;
                 if (ImGui::ArrowButton("##in", dir)) {
                     if (exported) node_export->querry_deletePin();
-                    else s->getConnectable()->exportInput(group->getGroup());
+                    else s->getConnectable()->exportInputToContext(group->getGroup());
                 }
             } else {
                 ImGui::Dummy(ImVec2(arrowWidth, arrowWidth));
@@ -113,7 +113,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
                 ImGuiDir dir = exported ? ImGuiDir_Right : ImGuiDir_None;
                 if (ImGui::ArrowButton("##out", dir)) {
                     if (exported) node_export->querry_deletePin();
-                    else s->getConnectable()->exportOutput(group->getGroup());
+                    else s->getConnectable()->exportOutputToContext(group->getGroup());
                 }
                 ImGui::PopID();
             } else {
@@ -144,22 +144,22 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
             ImGui::BeginDisabled();
 
         if (ImGui::MenuItem("Input Link")) {
-            getGroup()->addMultiplexInput(std::make_shared<core::LinkInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->createLinkInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Input Signal")) {
-            getGroup()->addMultiplexInput(std::make_shared<core::SignalInputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->createSignalInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Link")) {
-            getGroup()->addMultiplexOutput(std::make_shared<core::LinkOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->createLinkOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
         if (ImGui::MenuItem("Output Signal")) {
-            getGroup()->addMultiplexOutput(std::make_shared<core::SignalOutputMultiplexor>(getGroup(), m_mux_creation_name.c_str()));
+            getGroup()->createSignalOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 

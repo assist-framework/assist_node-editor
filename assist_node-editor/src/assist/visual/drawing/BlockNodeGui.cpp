@@ -56,9 +56,9 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
             group->setName(m_node->getName());
 
             for(auto c : to_export_in)
-                c->exportInput(group.get());
+                c->exportInputToContext(group.get());
             for(auto c : to_export_out)
-                c->exportOutput(group.get());
+                c->exportOutputToContext(group.get());
             
             // ed::DeleteNode(m_ID); // TODO : Segfault I don't know why
 
