@@ -13,7 +13,7 @@ namespace XML_GroupNodeGui {
         XML_BaseNodeGui::save(gui,c);
         c->bind(gui);
 
-        for (auto n : gui->getGroup()->getNodes()) {
+        for (auto n : gui->getNodeContext()->getNodes()) {
             TreeElement * _elem = c->addChild(n->getClassName());
             _elem->writeAttribute("name",n->getName())->bind(n);
             auto ngui = visual::NodeEditor::toGui(n);
@@ -25,7 +25,7 @@ namespace XML_GroupNodeGui {
 
     core::BaseNode * findNode(visual::GroupNodeGui * gui, TreeElement * c) {
         if (auto attr = c->Attribute("name")) {
-            for (auto n : gui->getGroup()->getNodes()) {
+            for (auto n : gui->getNodeContext()->getNodes()) {
                 if (n->getName() == attr->get()) {
                     attr->bind(n);
                     return n;

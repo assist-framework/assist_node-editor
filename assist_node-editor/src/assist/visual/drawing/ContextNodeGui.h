@@ -8,15 +8,18 @@ class ContextNodeGui
     : public GeneralNodeGui
     , public ExpandableNodeGui
 {
-    core::BaseNodeContext * m_context;
 public:
-    ContextNodeGui(core::BaseNode * node);
+    ContextNodeGui(core::BaseNodeContext * node);
 
     void draw(NodeView* fw) override;
     void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
     void fit_size_to_childs(NodeView * fw);
     void resizeAction(NodeView * fw) override;
 
+    virtual ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) = 0;
+
+    inline core::BaseNodeContext * getNodeContext() const { return dynamic_cast<core::BaseNodeContext*>(m_node); }
+    
 private:
     void draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);

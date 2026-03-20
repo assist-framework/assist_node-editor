@@ -39,6 +39,7 @@ inline std::ostream& operator<<(std::ostream& out ,const ImRect& cam) {
 namespace assist::visual {
 
 class GroupNodeGui;
+class ContextNodeGui;
 
 class NodeView : public BaseCustomGUI {
     friend class MenuNodeView;
@@ -133,7 +134,8 @@ public:
 
                 core::BaseNode::SPtr newNode = nodegui->duplicate(this);
                 if (newNode) {
-                    core::Context::getRootContext()->moveNode(std::shared_ptr<core::BaseNode>(newNode));
+                    auto context = nodegui->getNode()->getContainerContext();
+                    context->moveNode(std::shared_ptr<core::BaseNode>(newNode));
                     parentChildMap[nodegui] = newNode.get();
                 }
             }
@@ -400,52 +402,7 @@ public:
     // }
 
 
-    void actionContextMenu() {
-        bool open = false;
-        ed::Suspend();
-
-        if (ed::ShowBackgroundContextMenu()) {
-            open = true;
-            memset(m_buffer,0,256);
-            ImGui::OpenPopup("Create New Node");
-        }
-
-        ed::Resume();
-
-        if(open) {
-            openPopupPosition = ImGui::GetMousePos();
-        }
-
-        ed::Suspend();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        if (ImGui::BeginPopup("Create New Node")) {
-            ImGui::InputText("##edit", m_buffer, 256);
-            auto filter = to_lower(m_buffer);
-
-            for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
-                const core::ObjectFactory * factory = it->second;
-
-                NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->iterator());
-
-                if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
-                    core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
-                    if (node) {
-                        core::Context::getRootContext()->moveNode(node);
-                        node->init();
-
-                        auto gui = NodeEditor::toGui(node.get());
-                        if (gui) gui->setPosition(openPopupPosition.x,openPopupPosition.y);
-                    }
-                }
-            }
-
-            ImGui::EndPopup();
-        }
-
-        ImGui::PopStyleVar();
-        ed::Resume();
-    }
+    void actionContextMenu();
 
     void actionDoubleClick(MainWindow * /*mw*/) {
         auto nodeid = ed::GetDoubleClickedNode();
@@ -709,7 +666,7 @@ fail:
 
     float & get_resizePadding() { return m_resizePadding; }
 
-    GroupNodeGui * getGroupingGroup() { return m_grouping_group;}
+    ContextNodeGui * getGroupingGroup() { return m_grouping_group;}
 
     MenuNodeView * getMenu() { return &m_menu; }
 
@@ -756,7 +713,7 @@ private:
     ed::NodeId m_contextNodeId;
     ed::PinId m_contextPinId;
 
-    GroupNodeGui * m_grouping_group;
+    ContextNodeGui * m_grouping_group;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
