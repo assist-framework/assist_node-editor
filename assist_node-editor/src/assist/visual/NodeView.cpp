@@ -49,7 +49,7 @@ void NodeView::do_group_or_ungroup() {
         new_context_pos = ed::GetNodePosition(m_grouping_group->getId());
         new_context_pos.y += m_grouping_group->getHeaderSize()[1];
     } else
-        new_context = core::Context::getRootContext();
+        new_context = m_context_view;
     
     for (auto n : selectedNodes) {
         n->setContainerContext(new_context);
@@ -83,11 +83,13 @@ void NodeView::do_group_or_ungroup() {
 }
 
 void NodeView::try_group_or_ungroup(ed::NodeId id) {
-    for (auto & g : core::Context::getRootContext()->getGroups()) {
-        ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
-
-        m_grouping_group = group_gui->can_group(id, this);
-        if (m_grouping_group) return; //already find in childs of the group
+    for (auto n : m_context_view->getNodes()) {
+        if(auto g = dynamic_cast<core::GroupNode*>(n)) {
+            ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
+            
+            m_grouping_group = group_gui->can_group(id, this);
+            if (m_grouping_group) return; //already find in childs of the group
+        }
     }
 }
 
@@ -124,7 +126,7 @@ void NodeView::actionContextMenu() {
                 core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                 if (node) {
 
-                    auto root_context = core::Context::getRootContext();
+                    auto root_context = m_context_view;
                     root_context->moveNode(node);
                     node->init();
 

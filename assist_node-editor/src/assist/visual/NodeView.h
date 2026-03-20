@@ -71,6 +71,7 @@ public:
     , m_show_tasks(true)
     , m_show_widget(true)
     , m_show_flow(false)
+    , m_context_view(core::Context::getRootContext())
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -379,29 +380,6 @@ public:
         ed::EndDelete();
     }
 
-    // Vec4f getColor(ed::NodeId gui) {
-    //     if (gui == m_grouping_group) return Vec4f(0,255,0,255);
-
-    //     NodeActionGui * actiongui = gui.AsPointer<NodeActionGui>();
-    //     if (!actiongui) return Vec4f(0,0,0,255);
-
-    //     BaseNodeGui * nodegui = dynamic_cast<BaseNodeGui*>(actiongui);
-    //     if (!nodegui) return Vec4f(0,0,0,255);
-
-    //     if (!nodegui->getTag().empty()) {
-    //         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
-    //         auto it = node_editor->getTagColors().find(nodegui->getTag());
-    //         if (it!=node_editor->getTagColors().cend()) return it->second;
-    //     }
-
-    //     if (dynamic_cast<DataNodeGui*>(nodegui)) return m_data_color;
-    //     else if (dynamic_cast<NodeTaskGui*>(nodegui)) return m_task_color;
-    //     else if (dynamic_cast<GroupNodeGui*>(nodegui)) return m_group_color;
-
-    //     return Vec4f(0,0,0,255);
-    // }
-
-
     void actionContextMenu();
 
     void actionDoubleClick(MainWindow * /*mw*/) {
@@ -457,7 +435,7 @@ public:
     }
 
     inline void showWidgets(int tabs_y) {
-        for (auto n : core::Context::getRootContext()->getNodes()) {
+        for (auto n : m_context_view->getNodes()) {
             BaseNodeGui * gui = NodeEditor::toGui(n);
             if (! gui) continue;
 
@@ -470,7 +448,7 @@ public:
         m_links.clear();
 
         // Gather connected links
-        for (auto n : core::Context::getRootContext()->getNodes()) {
+        for (auto n : m_context_view->getNodes()) {
             auto gui = NodeEditor::toGui(n);
             if (gui==NULL) continue;
             
@@ -483,7 +461,7 @@ public:
         }
 
         // Then draw nodes
-        for (auto n : core::Context::getRootContext()->getNodes()) {
+        for (auto n : m_context_view->getNodes()) {
             auto gui = NodeEditor::toGui(n);
             
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
@@ -684,6 +662,8 @@ fail:
         });
     }
 
+    inline void setContext(core::ContainerContext* context) { m_context_view = context; }
+
 private:
     BaseSocket * m_startLinkPin;
     BaseSocket * m_endLinkPin;
@@ -714,6 +694,7 @@ private:
     ed::PinId m_contextPinId;
 
     ContextNodeGui * m_grouping_group;
+    core::ContainerContext * m_context_view;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
