@@ -1,3 +1,7 @@
+#include "assist/core/model/Base.h"
+#include "assist/core/model/Context.h"
+#include "assist/visual/drawing/ContextNodeGui.h"
+#include "imgui.h"
 #include <assist/visual/menu/ContextTab.h>
 #include <assist/visual/NodeEditor.h>
 
@@ -5,11 +9,78 @@ namespace assist::visual::menu {
 
 ContextTab::ContextTab()
 : m_current_context(core::Context::getRootContext())
-, m_edited(false)
-, m_context_changed(false)
-{}
+{
+    m_open_tab.push_back(core::Context::getRootContext());
+}
+
+void ContextTab::change_context(NodeView * view, core::ContainerContext * new_context)
+{
+    m_current_context = new_context;
+    view->setContext(m_current_context);
+}
+
+bool ContextTab::try_open(core::ContainerContext * context)
+{
+    auto it = std::find(m_open_tab.begin(), m_open_tab.end(), context);
+    if(it == m_open_tab.end()) {
+        m_open_tab.push_back(context);
+        return true;
+    }
+    return false;
+}
 
 void ContextTab::preDraw(NodeView * view) {
+    // Update openned tab
+    for(auto n : m_current_context->getNodes()) {
+        if(auto gui = NodeEditor::toGui(n)) {
+            if(auto context_gui = dynamic_cast<ContextNodeGui*>(gui)) {
+                if(context_gui->was_double_clicked()
+                && try_open(dynamic_cast<core::ContainerContext*>(n)))
+                    change_context(view, m_open_tab.back());
+            }
+        }   
+    }
+
+    // Draw openned tab
+    if(ImGui::BeginTabBar("ChildContext", ImGuiTabBarFlags_Reorderable)) {
+        auto to_delete = m_open_tab.end();
+        for(auto it = m_open_tab.begin(); it != m_open_tab.end(); ++it) {    
+            auto context = *it;
+
+            auto name = context->getName();
+            if(strlen(name) == 0)
+                name = "root";
+        
+            bool open = true;
+            bool* open_ptr = context == m_open_tab[0] ? nullptr : &open;
+            auto flag = context == m_current_context ? ImGuiTabItemFlags_SetSelected : 0;
+
+            ImGui::PushID(context);
+            if (ImGui::BeginTabItem(name, open_ptr, flag))
+                ImGui::EndTabItem();
+            
+            if (ImGui::IsItemClicked())
+                change_context(view, context);
+            ImGui::PopID();
+
+            if(!open)
+                to_delete = it;
+        }
+        if(to_delete != m_open_tab.end() 
+        && to_delete != m_open_tab.begin() // do not delete root tab
+        ) { 
+            auto tab_index = to_delete - m_open_tab.begin();
+
+            if(*to_delete == m_current_context)
+                change_context(view, m_open_tab[tab_index - 1]);
+
+            m_open_tab.erase(to_delete);
+        }
+        
+        ImGui::EndTabBar();
+    }
+
+    // Update breadscrumb
     std::vector<core::ContainerContext*> context_stack;
     context_stack.push_back(m_current_context);
 
@@ -18,13 +89,9 @@ void ContextTab::preDraw(NodeView * view) {
         context_stack.push_back(parent);
     }
 
-    std::vector<core::ContainerContext*> child_context;
+    ImGui::Separator();
     
-    for(auto n : m_current_context->getNodes()) {
-        if(auto context = dynamic_cast<core::ContainerContext*>(n))
-            child_context.push_back(context);
-    }
-
+    // Draw breadscrumb
     for (auto it = context_stack.rbegin(); it != context_stack.rend(); ++it) {
         auto context = *it;
         ImGui::SameLine();
@@ -39,28 +106,10 @@ void ContextTab::preDraw(NodeView * view) {
         if(ImGui::IsItemHovered()) 
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         if (ImGui::IsItemClicked()) {
-            view->setContext(context);
-            m_current_context = context;
+            try_open(context);
+            change_context(view, context);
         }
     }
-
-    ImGui::BeginTabBar("ChildContext");
-    for(auto context : child_context) {
-        if (ImGui::BeginTabItem(context->getName()))
-            ImGui::EndTabItem();
-
-        auto name = context->getName();
-        if(strlen(name) == 0)
-            name = "root";
-
-        if (ImGui::IsItemClicked()) {
-            view->setContext(context);
-            m_current_context = context;
-        }
-        
-    }
-    ImGui::EndTabBar();
-
 }
 
 void ContextTab::draw(NodeView * ) {}

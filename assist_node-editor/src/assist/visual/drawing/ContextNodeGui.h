@@ -8,6 +8,8 @@ class ContextNodeGui
     : public GeneralNodeGui
     , public ExpandableNodeGui
 {
+    bool m_was_double_clicked;
+
 public:
     ContextNodeGui(core::BaseNodeContext * node);
 
@@ -20,6 +22,10 @@ public:
 
     inline core::BaseNodeContext * getNodeContext() const { return dynamic_cast<core::BaseNodeContext*>(m_node); }
     
+    inline bool was_double_clicked() { return m_was_double_clicked; }
+
+    void doubleClickAction(NodeView * /*fw*/) override { m_was_double_clicked = true; };
+
 private:
     void draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);

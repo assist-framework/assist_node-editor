@@ -1,5 +1,6 @@
 #include "assist/core/type/Vec.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
 #include <limits>
@@ -8,9 +9,12 @@ namespace assist::visual {
 
 ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
     : GeneralNodeGui(dynamic_cast<core::BaseNode*>(node))
+    , m_was_double_clicked(false)
 {}
 
 void ContextNodeGui::draw(NodeView* fw) {
+    m_was_double_clicked = false;
+
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
 

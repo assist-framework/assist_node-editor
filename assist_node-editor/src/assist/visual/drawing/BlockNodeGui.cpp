@@ -70,15 +70,6 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
 }
 
 
-
-void BlockNodeGui::doubleClickAction(NodeView * /*fw*/) {
-// //    if (isExpanded()) group();
-// //    else expand();
-//     auto backend = core::Context::getRootContext()->internalData().get_or_create<visual::Backend>();
-//     BaseWidget::SPtr widget(new WidgetNodeConfig(getNode()));
-//     backend->getActiveWindow()->addPopupWidget(widget,getNode().lock()->getName());
-}
-
 Vec4f BlockNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();

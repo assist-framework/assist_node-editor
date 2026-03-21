@@ -186,10 +186,6 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
 //     fit_size_to_childs(nullptr);
 // }
 
-void GroupNodeGui::doubleClickAction(NodeView * /*fw*/) {
-    is_expanded.setValue(! isExpanded());
-}
-
 Vec4f GroupNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();

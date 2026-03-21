@@ -35,8 +35,6 @@ public:
 
     void menuAction(NodeView * fw) override;
 
-    void doubleClickAction(NodeView * /*fw*/) override;
-
     void drawTreeMenu(NodeView * fw) override;
 
     const char * getName() const override { return m_node->getName(); }

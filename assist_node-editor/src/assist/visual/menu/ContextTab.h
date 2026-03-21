@@ -1,8 +1,8 @@
 #pragma once
 
-#include <string>
+#include "assist/core/model/Base.h"
+#include "assist/visual/NodeView.h"
 #include <vector>
-#include <map>
 
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/visual/MenuNodeView.h>
@@ -26,10 +26,10 @@ public:
 
 private:
     core::ContainerContext* m_current_context;
+    std::vector<core::ContainerContext*> m_open_tab;
 
-    char m_buffer[256];
-    bool m_edited;
-    bool m_context_changed;
+    void change_context(NodeView * view, core::ContainerContext * new_context);
+    bool try_open(core::ContainerContext * context);
 };
 
 }
