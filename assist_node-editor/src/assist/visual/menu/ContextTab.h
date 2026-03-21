@@ -29,7 +29,7 @@ private:
     std::vector<core::ContainerContext*> m_open_tab;
 
     void change_context(NodeView * view, core::ContainerContext * new_context);
-    bool try_open(core::ContainerContext * context);
+    void try_open(core::ContainerContext * context);
 };
 
 }

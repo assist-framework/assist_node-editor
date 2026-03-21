@@ -19,14 +19,11 @@ void ContextTab::change_context(NodeView * view, core::ContainerContext * new_co
     view->setContext(m_current_context);
 }
 
-bool ContextTab::try_open(core::ContainerContext * context)
+void ContextTab::try_open(core::ContainerContext * context)
 {
     auto it = std::find(m_open_tab.begin(), m_open_tab.end(), context);
-    if(it == m_open_tab.end()) {
+    if(it == m_open_tab.end())
         m_open_tab.push_back(context);
-        return true;
-    }
-    return false;
 }
 
 void ContextTab::preDraw(NodeView * view) {
@@ -34,9 +31,10 @@ void ContextTab::preDraw(NodeView * view) {
     for(auto n : m_current_context->getNodes()) {
         if(auto gui = NodeEditor::toGui(n)) {
             if(auto context_gui = dynamic_cast<ContextNodeGui*>(gui)) {
-                if(context_gui->was_double_clicked()
-                && try_open(dynamic_cast<core::ContainerContext*>(n)))
+                if(context_gui->was_double_clicked()) {
+                    try_open(dynamic_cast<core::ContainerContext*>(n));
                     change_context(view, m_open_tab.back());
+                }
             }
         }   
     }
