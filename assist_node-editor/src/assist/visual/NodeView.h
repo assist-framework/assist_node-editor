@@ -582,6 +582,13 @@ public:
                 cur_pos.x - prev_pos[0],
                 cur_pos.y - prev_pos[1]
             };
+
+            if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
+                auto context_gui = NodeEditor::toGui(context);
+                displacement += context_gui->get_absolute_position();
+                displacement[1] += context_gui->getHeaderSize()[1];
+            }
+            
             
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
@@ -663,6 +670,14 @@ fail:
     }
 
     inline void setContext(core::ContainerContext* context) { m_context_view = context; }
+    
+    inline Vec2d getOrigin() {
+        if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
+            auto gui = NodeEditor::toGui(context);
+            return gui->get_absolute_position();
+        }
+        return {0, 0};
+    }
 
 private:
     BaseSocket * m_startLinkPin;
