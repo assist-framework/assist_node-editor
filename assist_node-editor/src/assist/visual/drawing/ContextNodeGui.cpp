@@ -261,7 +261,7 @@ void ContextNodeGui::resizeAction(NodeView * fw) {
 
         doResizeAction(fw, min_pos, max_pos);
 
-        Vec2d new_pos = get_absolute_position();
+        Vec2d new_pos = get_absolute_position() - fw->getOrigin();
         Vec2d displacement = new_pos - pos;
 
         for(auto n : getNodeContext()->getNodes()) {

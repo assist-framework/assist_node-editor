@@ -24,17 +24,6 @@ void NodeView::do_group_or_ungroup() {
         }
     }
 
-    std::unordered_set<core::BaseNode*> selectedNodes;
-    for (unsigned i=0;i<selectedNodesId.size();i++) {
-        NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
-        if(act == m_grouping_group) continue;
-        if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
-            selectedNodes.insert(nodegui->getNode());
-        } else if (ContextNodeGui * nodegui = dynamic_cast<ContextNodeGui*>(act)) {
-            selectedNodes.insert(nodegui->getNode());
-        }
-    }
-
 
     core::ContainerContext* new_context;
     ImVec2 new_context_pos = {0, 0};
@@ -50,6 +39,18 @@ void NodeView::do_group_or_ungroup() {
         new_context_pos.y += m_grouping_group->getHeaderSize()[1];
     } else
         new_context = m_context_view;
+
+
+    std::unordered_set<core::BaseNode*> selectedNodes;
+    for (unsigned i=0;i<selectedNodesId.size();i++) {
+        NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
+        if(act == m_grouping_group) continue;
+        if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
+            if(nodegui->getNode()->getContainerContext() == new_context) continue; // prevent inserting a node in its current group
+            selectedNodes.insert(nodegui->getNode());
+        }
+    }
+    
     
     for (auto n : selectedNodes) {
         n->setContainerContext(new_context);

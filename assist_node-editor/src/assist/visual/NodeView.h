@@ -576,20 +576,13 @@ public:
             auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
             if(!gui) goto fail;
 
-            auto prev_pos = gui->get_absolute_position();           
+            auto prev_pos = gui->get_absolute_position();
 
-            Vec2d displacement = {
+            Vec2d displacement = Vec2d{
                 cur_pos.x - prev_pos[0],
                 cur_pos.y - prev_pos[1]
-            };
-
-            if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
-                auto context_gui = NodeEditor::toGui(context);
-                displacement += context_gui->get_absolute_position();
-                displacement[1] += context_gui->getHeaderSize()[1];
-            }
-            
-            
+            } + getOrigin();
+                        
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
@@ -674,7 +667,7 @@ fail:
     inline Vec2d getOrigin() {
         if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
             auto gui = NodeEditor::toGui(context);
-            return gui->get_absolute_position();
+            return gui->get_absolute_position() + Vec2d{0, gui->getHeaderSize()[1]};
         }
         return {0, 0};
     }

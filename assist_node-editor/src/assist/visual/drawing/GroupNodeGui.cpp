@@ -203,7 +203,7 @@ ContextNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * 
     Vec2d const& size = p_size.getValue();
 
     auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-    auto ap = get_absolute_position();
+    auto ap = get_absolute_position() - fw->getOrigin();
     auto g_pos = ImVec2(ap[0], ap[1]);
     auto g_sz = ImVec2(size[0],size[1]);
 

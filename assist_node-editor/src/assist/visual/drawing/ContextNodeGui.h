@@ -24,7 +24,10 @@ public:
     
     inline bool was_double_clicked() { return m_was_double_clicked; }
 
-    void doubleClickAction(NodeView * /*fw*/) override { m_was_double_clicked = true; };
+    void doubleClickAction(NodeView * /*fw*/) override { 
+        m_was_double_clicked = true; 
+        ed::DeselectNode(m_ID); 
+    };
 
 private:
     void draw_external_pins(NodeView * fw);
