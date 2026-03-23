@@ -8,15 +8,13 @@
 namespace assist::visual::menu {
 
 ContextTab::ContextTab()
-: m_current_context(core::Context::getRootContext())
 {
     m_open_tab.push_back(core::Context::getRootContext());
 }
 
 void ContextTab::change_context(NodeView * view, core::ContainerContext * new_context)
 {
-    m_current_context = new_context;
-    view->setContext(m_current_context);
+    view->setContext(new_context);
 }
 
 void ContextTab::try_open(core::ContainerContext * context)
@@ -27,14 +25,18 @@ void ContextTab::try_open(core::ContainerContext * context)
 }
 
 void ContextTab::preDraw(NodeView * view) {
+    std::vector<core::ContainerContext*> children;
+
+    auto current_context = view->getContext();
+
     // Update openned tab
-    for(auto n : m_current_context->getNodes()) {
-        if(auto gui = NodeEditor::toGui(n)) {
-            if(auto context_gui = dynamic_cast<ContextNodeGui*>(gui)) {
-                if(context_gui->was_double_clicked()) {
-                    try_open(dynamic_cast<core::ContainerContext*>(n));
-                    change_context(view, m_open_tab.back());
-                }
+    for(auto n : current_context->getNodes()) {
+        if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(n))) {
+            auto node = dynamic_cast<core::ContainerContext*>(n);
+            children.push_back(node);
+            if(gui->was_double_clicked()) {
+                try_open(node);
+                change_context(view, m_open_tab.back());
             }
         }   
     }
@@ -51,7 +53,7 @@ void ContextTab::preDraw(NodeView * view) {
         
             bool open = true;
             bool* open_ptr = context == m_open_tab[0] ? nullptr : &open;
-            auto flag = context == m_current_context ? ImGuiTabItemFlags_SetSelected : 0;
+            auto flag = context == current_context ? ImGuiTabItemFlags_SetSelected : 0;
 
             ImGui::PushID(context);
             if (ImGui::BeginTabItem(name, open_ptr, flag))
@@ -69,7 +71,7 @@ void ContextTab::preDraw(NodeView * view) {
         ) { 
             auto tab_index = to_delete - m_open_tab.begin();
 
-            if(*to_delete == m_current_context)
+            if(*to_delete == current_context)
                 change_context(view, m_open_tab[tab_index - 1]);
 
             m_open_tab.erase(to_delete);
@@ -78,20 +80,22 @@ void ContextTab::preDraw(NodeView * view) {
         ImGui::EndTabBar();
     }
 
+    ImGui::Separator();
+
     // Update breadscrumb
     std::vector<core::ContainerContext*> context_stack;
-    context_stack.push_back(m_current_context);
-
+    context_stack.push_back(current_context);
+    
     while(auto node = dynamic_cast<core::BaseNodeContext*>(context_stack.back())) {
         auto parent = node->getContainerContext();
         context_stack.push_back(parent);
     }
-
-    ImGui::Separator();
     
     // Draw breadscrumb
-    for (auto it = context_stack.rbegin(); it != context_stack.rend(); ++it) {
-        auto context = *it;
+    while(context_stack.size() > 0) {
+        auto context = context_stack.back();
+        context_stack.pop_back();
+
         ImGui::SameLine();
         ImGui::Text("/");
         ImGui::SameLine();
@@ -104,8 +108,46 @@ void ContextTab::preDraw(NodeView * view) {
         if(ImGui::IsItemHovered()) 
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         if (ImGui::IsItemClicked()) {
-            try_open(context);
-            change_context(view, context);
+            if(context_stack.size() == 0) { // current context
+                ImGui::OpenPopup("Go to");
+            } else {
+                try_open(context);
+                change_context(view, context);
+            }
+        }
+
+        if(context_stack.size() == 0 
+        && children.size() > 0
+        && ImGui::BeginPopup("Go to")) {
+            draw_children_menu(view, children);
+            ImGui::EndPopup();
+        }
+    }
+}
+
+void ContextTab::draw_children_menu(NodeView * view, std::vector<core::ContainerContext*> const& siblings)
+{
+    for(auto me : siblings) {
+        std::vector<core::ContainerContext*> children;
+
+        for(auto n : me->getNodes()) {
+            auto node = dynamic_cast<core::ContainerContext*>(n);
+            if(!node) continue;
+            children.push_back(node);
+        }
+        
+        if(children.size() == 0) {
+            ImGui::MenuItem(me->getName());
+        } else {
+            if(ImGui::BeginMenu(me->getName())) {
+                draw_children_menu(view, children);
+                ImGui::EndMenu();
+            }
+        }
+        if(ImGui::IsItemClicked()) {
+            try_open(me);
+            change_context(view, me);
+            ImGui::CloseCurrentPopup();
         }
     }
 }

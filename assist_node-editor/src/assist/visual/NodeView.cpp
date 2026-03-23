@@ -148,6 +148,10 @@ void NodeView::actionContextMenu() {
                     }
 
                     if (gui) gui->setPosition(position);
+                    
+                    if(auto context = std::dynamic_pointer_cast<core::ContainerContext>(node)) {
+                        setContext(context.get());
+                    }
                 }
             }
         }

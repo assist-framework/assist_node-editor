@@ -663,7 +663,8 @@ fail:
     }
 
     inline void setContext(core::ContainerContext* context) { m_context_view = context; }
-    
+    inline core::ContainerContext* getContext() { return m_context_view; }
+
     inline Vec2d getOrigin() {
         if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
             auto gui = NodeEditor::toGui(context);
