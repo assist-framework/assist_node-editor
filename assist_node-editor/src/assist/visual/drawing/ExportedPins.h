@@ -315,7 +315,7 @@ public:
     {}
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-    core::BaseConnectable * getConnectable() override { return m_owner; }
+    core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
     ed::PinKind internal_PinSide() override { return ed::PinKind::Output; }
@@ -386,7 +386,7 @@ public:
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
 
-    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getNodeContext()->getParent(); }
 
     core::BaseMultiplexorLinkInputAccessor * getMultiplex() const { return m_owner; }
 
@@ -448,7 +448,6 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
     }
 
     void menuAction(NodeView * ) {
@@ -520,7 +519,7 @@ public:
     {}
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-    core::BaseConnectable * getConnectable() override { return m_owner; }
+    core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
     ed::PinKind internal_PinSide() override { return ed::PinKind::Input; }
@@ -575,7 +574,7 @@ public:
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
 
-    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getNodeContext()->getParent(); }
 
     core::BaseMultiplexorLinkOutputAccessor * getMultiplex() const { return m_owner; }
 
@@ -639,7 +638,6 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
     }
 
     void menuAction(NodeView * ) {
@@ -708,7 +706,7 @@ public:
     {}
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-    core::BaseConnectable * getConnectable() override { return m_owner; }
+    core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
     ed::PinKind internal_PinSide() override { return ed::PinKind::Output; }
@@ -775,7 +773,7 @@ public:
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
 
-    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getNodeContext()->getParent(); }
 
     core::BaseMultiplexorSignalInputAccessor * getMultiplex() const { return m_owner; }
 
@@ -837,7 +835,6 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
     }
 
     void menuAction(NodeView * ) {
@@ -909,7 +906,7 @@ public:
     {}
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
-    core::BaseConnectable * getConnectable() override { return m_owner; }
+    core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
     ed::PinKind internal_PinSide() override { return ed::PinKind::Input; }
@@ -964,7 +961,7 @@ public:
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
 
-    core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectableOwner()->getContainerContext(); }
+    core::ContainerContext * external_ContainerContext() override { return m_owner->getNodeContext()->getParent(); }
 
     core::BaseMultiplexorSignalOutputAccessor * getMultiplex() const { return m_owner; }
 
@@ -1028,7 +1025,6 @@ public:
 
     void print_insight() {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectableOwner()->getContainerContext()->getName(), m_owner->getName());
     }
 
     void menuAction(NodeView * ) {
