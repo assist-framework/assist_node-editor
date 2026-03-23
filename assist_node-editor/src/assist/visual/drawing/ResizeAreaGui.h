@@ -72,6 +72,7 @@ public:
             ed::SetNodePosition(resize_id, pos - padding * 2);
             builder.m_IsGroup = true;
             ImGui::Dummy(size);
+            builder.m_GroupBounds = ImRect(pos, pos);
         ed::EndNode();
 
         ed::PopStyleColor();
