@@ -27,7 +27,6 @@ public:
 private:
     std::vector<core::ContainerContext*> m_open_tab;
 
-    void change_context(NodeView * view, core::ContainerContext * new_context);
     void try_open(core::ContainerContext * context);
 
     void draw_children_menu(NodeView * view, std::vector<core::ContainerContext*> const& children);

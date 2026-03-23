@@ -7,14 +7,8 @@
 
 namespace assist::visual::menu {
 
-ContextTab::ContextTab()
-{
+ContextTab::ContextTab() {
     m_open_tab.push_back(core::Context::getRootContext());
-}
-
-void ContextTab::change_context(NodeView * view, core::ContainerContext * new_context)
-{
-    view->setContext(new_context);
 }
 
 void ContextTab::try_open(core::ContainerContext * context)
@@ -36,7 +30,7 @@ void ContextTab::preDraw(NodeView * view) {
             children.push_back(node);
             if(gui->was_double_clicked()) {
                 try_open(node);
-                change_context(view, m_open_tab.back());
+                view->setContext(m_open_tab.back());
             }
         }   
     }
@@ -60,7 +54,7 @@ void ContextTab::preDraw(NodeView * view) {
                 ImGui::EndTabItem();
             
             if (ImGui::IsItemClicked())
-                change_context(view, context);
+                view->setContext(context);
             ImGui::PopID();
 
             if(!open)
@@ -72,7 +66,7 @@ void ContextTab::preDraw(NodeView * view) {
             auto tab_index = to_delete - m_open_tab.begin();
 
             if(*to_delete == current_context)
-                change_context(view, m_open_tab[tab_index - 1]);
+                view->setContext(m_open_tab[tab_index - 1]);
 
             m_open_tab.erase(to_delete);
         }
@@ -112,7 +106,7 @@ void ContextTab::preDraw(NodeView * view) {
                 ImGui::OpenPopup("Go to");
             } else {
                 try_open(context);
-                change_context(view, context);
+                view->setContext(context);
             }
         }
 
@@ -146,7 +140,7 @@ void ContextTab::draw_children_menu(NodeView * view, std::vector<core::Container
         }
         if(ImGui::IsItemClicked()) {
             try_open(me);
-            change_context(view, me);
+            view->setContext(me);
             ImGui::CloseCurrentPopup();
         }
     }

@@ -72,6 +72,7 @@ public:
     , m_show_widget(true)
     , m_show_flow(false)
     , m_context_view(core::Context::getRootContext())
+    , m_context_changed(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -454,6 +455,9 @@ public:
             
             gui->get_links(m_links);
         }
+        // Gather connected links inside context
+        if(auto gui = NodeEditor::toGui(dynamic_cast<core::BaseNode*>(m_context_view)))
+            gui->get_links(m_links);
 
         // Update visibility flags
         for(LinkGui* link : m_links) {            
@@ -466,7 +470,11 @@ public:
             
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
         }
+    }
 
+    inline void showLinks() {
+        auto & m_links = NodeEditor::getContext()->m_links;
+        
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
@@ -475,72 +483,7 @@ public:
         }
     }
 
-    void draw(MainWindow * mw) override {
-        m_tooltip = NULL;
-
-        ImGui::BeginChild("NodeView");
-
-        ed::SetCurrentEditor(m_Editor);
-
-        float width = d_menu_width.getValue();
-        float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
-
-        if (width>=MINIMUM_SPLITTER_WIDTH) {
-            if (Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH)) {
-                d_menu_width.setValue(width);
-            }
-
-            ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
-            m_menu.update();
-            m_menu.showMenu(this);
-            ImGui::EndChild();
-
-            ImGui::SameLine();
-        }
-
-        ImGui::BeginChild("NodeView",ImVec2(rightPaneWidth,0),false,ImGuiWindowFlags_NoScrollbar);
-
-        auto posTab = ImGui::GetCursorPos();
-
-        m_menu.preDraw(this);
-
-        auto posNow = ImGui::GetCursorPos();
-        if (m_show_widget) showWidgets(posNow.y - posTab.y);
-
-        ImGui::SetCursorPos(posNow);
-
-        handleViewResetPosition();
-
-
-        ed::Begin("Node editor");
-            showNodes();
-
-            actionPinMenu(mw);
-            actionNodeMenu(mw);
-            actionContextMenu();
-            actionDoubleClick(mw);
-
-            mouseClickPorts();
-
-            menuDelete();
-
-            m_menu.drawInNodeED(this);
-        ed::End();
-
-        m_menu.postDraw(this);
-
-        processActions();
-
-        ImGui::EndChild();
-        ImGui::EndChild();
-
-        if (m_tooltip) {
-            ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
-            ImGui::BeginTooltip();
-                m_draw_tool_tip();
-            ImGui::EndTooltip();
-        }
-    }
+    void draw(MainWindow * mw) override;
 
     void handleViewResetPosition() {
 //        if (m_reset_view_later == 0 && m_save_view) {
@@ -662,7 +605,10 @@ fail:
         });
     }
 
-    inline void setContext(core::ContainerContext* context) { m_context_view = context; }
+    inline void setContext(core::ContainerContext* context) { 
+        m_context_view = context; 
+        m_context_changed = true;
+    }
     inline core::ContainerContext* getContext() { return m_context_view; }
 
     inline Vec2d getOrigin() {
@@ -704,6 +650,7 @@ private:
 
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
+    bool m_context_changed;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;

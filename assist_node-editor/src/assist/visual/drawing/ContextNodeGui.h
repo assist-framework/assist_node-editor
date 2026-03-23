@@ -29,6 +29,9 @@ public:
         ed::DeselectNode(m_ID); 
     };
 
+    void draw_input_fake_nodes(NodeView* fw, Vec2d pos);
+    void draw_output_fake_nodes(NodeView* fw, Vec2d pos);
+
 private:
     void draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);

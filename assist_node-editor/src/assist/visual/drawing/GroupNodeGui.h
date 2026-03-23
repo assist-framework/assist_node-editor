@@ -33,6 +33,8 @@ public:
 
     void menuAction(NodeView * fw) override;
 
+    void insideMenuAction();
+
     void drawTreeMenu(NodeView * fw) override;
 
     const char * getName() const override { return getNodeContext()->getName(); }

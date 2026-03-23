@@ -132,6 +132,12 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
     if (!ImGui::BeginPopup("Node Menu"))
         return;
 
+    insideMenuAction();
+
+    ImGui::EndPopup();
+}
+
+void GroupNodeGui::insideMenuAction() {
     if (ImGui::BeginMenu("Export Pins")) {
         draw_external_pins_menu(this);
         ImGui::EndMenu();
@@ -170,8 +176,6 @@ void GroupNodeGui::menuAction(NodeView* /*fw*/)
 
         ImGui::EndMenu();
     }
-
-    ImGui::EndPopup();
 }
 
 // void GroupNodeGui::exposePin(BaseSocket* s) {

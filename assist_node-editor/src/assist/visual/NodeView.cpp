@@ -3,6 +3,7 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/node-editor.h>
 #include <cmath>
 #include <limits>
 
@@ -148,12 +149,12 @@ void NodeView::actionContextMenu() {
                     }
 
                     if (gui) gui->setPosition(position);
-                    
-                    if(auto context = std::dynamic_pointer_cast<core::ContainerContext>(node)) {
-                        setContext(context.get());
-                    }
                 }
             }
+        }
+
+        if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNode*>(m_context_view)))) {
+            group->insideMenuAction();
         }
 
         ImGui::EndPopup();
@@ -161,6 +162,91 @@ void NodeView::actionContextMenu() {
 
     ImGui::PopStyleVar();
     ed::Resume();
+}
+
+void NodeView::draw(MainWindow * mw) {
+    m_tooltip = NULL;
+
+    ImGui::BeginChild("NodeView");
+
+    ed::SetCurrentEditor(m_Editor);
+
+    float width = d_menu_width.getValue();
+    float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
+
+    if (width>=MINIMUM_SPLITTER_WIDTH) {
+        if (Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH)) {
+            d_menu_width.setValue(width);
+        }
+
+        ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
+        m_menu.update();
+        m_menu.showMenu(this);
+        ImGui::EndChild();
+
+        ImGui::SameLine();
+    }
+
+    ImGui::BeginChild("NodeView",ImVec2(rightPaneWidth,0),false,ImGuiWindowFlags_NoScrollbar);
+
+    auto posTab = ImGui::GetCursorPos();
+
+    m_menu.preDraw(this);
+
+    auto posNow = ImGui::GetCursorPos();
+    if (m_show_widget) showWidgets(posNow.y - posTab.y);
+
+    ImGui::SetCursorPos(posNow);
+
+    handleViewResetPosition();
+
+
+    ed::Begin("Node editor");
+        showNodes();
+
+        if(m_context_changed) {
+            m_context_changed = false;
+            ed::NavigateToContent();
+        }
+
+        if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
+            if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+                auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+                auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                gui->draw_input_fake_nodes(this, {corner[0], corner[1]});
+
+                corner = view_rect.GetTR() + ImVec2{-15 - 24.f, 15};
+                gui->draw_output_fake_nodes(this, {corner[0], corner[1]});
+            }
+        }
+
+        showLinks();
+
+        actionPinMenu(mw);
+        actionNodeMenu(mw);
+        actionContextMenu();
+        actionDoubleClick(mw);
+
+        mouseClickPorts();
+
+        menuDelete();
+
+        m_menu.drawInNodeED(this);
+    ed::End();
+
+    m_menu.postDraw(this);
+
+    processActions();
+
+    ImGui::EndChild();
+    ImGui::EndChild();
+
+    if (m_tooltip) {
+        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        ImGui::BeginTooltip();
+            m_draw_tool_tip();
+        ImGui::EndTooltip();
+    }
 }
 
 int ContextInspectorInt = CustomGUIFactory::RegisterClass()

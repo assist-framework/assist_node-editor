@@ -117,48 +117,57 @@ void ContextNodeGui::draw_external_pins(NodeView * fw) {
     ImGui::Dummy(ImVec2(0,0));
 }
 
-void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
-    auto context = getNodeContext();
-    
+void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {    
     double width = p_size.getValue()[0];
 
     float x0 = p_position.getValue()[0] + size_padding_x(); // bord gauche du groupe
     float y0 = p_position.getValue()[1] + m_header_size[1] + 5; // juste sous le header
 
-    float spacing_y = 25.0f; // espace vertical entre les nœuds
+    draw_input_fake_nodes(fw, {x0, y0});
+    draw_output_fake_nodes(fw, {x0+width-55, y0});
+}
 
-    float y = y0;
+void ContextNodeGui::draw_input_fake_nodes(NodeView* fw, Vec2d pos)
+{
+    auto context = getNodeContext();
+    constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
+
+    float y = pos[1];
     for (auto node : context->inputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0,y);
+        if (pin) pin->draw_expanded(fw, pos[0], y);
         y += spacing_y;
     }
 
     for (auto node : context->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0,y);
+        if (pin) pin->draw_expanded(fw, pos[0], y);
         y += spacing_y;
     }
+}
 
-    y = y0;
+void ContextNodeGui::draw_output_fake_nodes(NodeView* fw, Vec2d pos)
+{
+    auto context = getNodeContext();
+    constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
+
+    float y = pos[1];
     for (auto node : context->outputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+width-55,y);
+        if (pin) pin->draw_expanded(fw, pos[0],y);
         y += spacing_y;
     }
 
     for (auto node : context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_expanded(fw,x0+width-55,y);
+        if (pin) pin->draw_expanded(fw, pos[0], y);
         y += spacing_y;
     }
-
 }
-
 
 void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
     if(getNodeContext()->getNodes().empty()) return;
