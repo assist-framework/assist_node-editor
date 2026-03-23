@@ -68,12 +68,14 @@ public:
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
         ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
 
+        ImGui::PushItemFlag(ImGuiItemFlags_AllowOverlap, true);
         ed::BeginNode(resize_id);
             ed::SetNodePosition(resize_id, pos - padding * 2);
             builder.m_IsGroup = true;
             ImGui::Dummy(size);
             builder.m_GroupBounds = ImRect(pos + size*0.5, pos + size*0.5);
         ed::EndNode();
+        ImGui::PopItemFlag();
 
         ed::PopStyleColor();
         ed::PopStyleColor();
