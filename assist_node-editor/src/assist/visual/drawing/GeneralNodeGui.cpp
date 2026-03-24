@@ -274,6 +274,13 @@ void GeneralNodeGui::draw(NodeView * fw) {
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
+            ImGui::Separator();
+            // ImGui::Text("%s",m_node->getDescription());
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
+            ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255)); // gris
+            ImGui::Text("%s", m_node->getDescription());
+            ImGui::PopStyleColor();
+            ImGui::PopTextWrapPos();
         });
     }
 
