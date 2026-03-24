@@ -227,14 +227,6 @@ ContextNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * 
     return this;
 }
 
-void GroupNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    if (!isExpanded()) return;
-    for (auto node : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
-        gui->renderWidget(tabs_y,fw);
-    }
-}
-
 Iterable<BaseSocket> GroupNodeGui::input_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
 
@@ -321,10 +313,6 @@ void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
         if (pin) pin->get_links(links);
     }
 
-}
-
-float GroupNodeGui::drawHeader(float size) {
-    return doDrawHeader(size, getName());
 }
 
 }

@@ -211,12 +211,22 @@ void NodeView::draw(MainWindow * mw) {
 
         if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
             if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
-                auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-                auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                gui->draw_input_fake_nodes(this, {corner[0], corner[1]});
+                // ====== Pin fixed on canvas ====== //
+                auto [TL, BR] = gui->compute_child_bounding_box();
+                auto corner = TL + Vec2d{-PIN_ICON_SIZE - 30, -PIN_ICON_SIZE - 15};
+                gui->draw_input_fake_nodes(this, corner);
 
-                corner = view_rect.GetTR() + ImVec2{-15 - 24.f, 15};
-                gui->draw_output_fake_nodes(this, {corner[0], corner[1]});
+                corner = Vec2d{BR[0], TL[1]}  + Vec2d{PIN_ICON_SIZE + 30, -PIN_ICON_SIZE - 15};
+                gui->draw_output_fake_nodes(this, corner);
+
+                // ===== Pin fixed on screen ===== //
+
+                // auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
+                // auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                // gui->draw_input_fake_nodes(this, {corner[0], corner[1]});
+
+                // corner = view_rect.GetTR() + ImVec2{-15 - 24.f, 15};
+                // gui->draw_output_fake_nodes(this, {corner[0], corner[1]});
             }
         }
 

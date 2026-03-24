@@ -40,7 +40,7 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         auto s = real_socket();
         if (s == NULL) return false;
 
@@ -48,7 +48,7 @@ public:
         else return s->canConnect(p);
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         auto s = real_socket();
         if (s == NULL) return;
 
@@ -56,7 +56,7 @@ public:
         else return s->connect(p);
     }
 
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         real_socket()->disconnect(p);
     }
 
@@ -203,7 +203,7 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         auto s = real_socket();
         if (s == NULL) return false;
 
@@ -211,7 +211,7 @@ public:
         else return s->canConnect(p);
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         auto s = real_socket();
         if (s == NULL) return;
 
@@ -219,7 +219,7 @@ public:
         else return s->connect(p);
     }
 
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         real_socket()->disconnect(p);
     }
 
@@ -323,19 +323,19 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_Out*>(p)) {
             return m_owner->canConnect(s->getOwner());
         }
         return false;
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_Out*>(p)) {
             m_owner->connect(s->getOwner());
         }
     }
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_Out*>(p)) {
             m_owner->disconnect(s->getOwner());
         }
@@ -527,20 +527,20 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_In*>(p)) {
             return m_owner->canConnect(s->getOwner());
         }
         return false;
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_In*>(p)) {
             m_owner->connect(s->getOwner());
         }
     }
 
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketData_In*>(p)) {
             m_owner->disconnect(s->getOwner());
         }
@@ -714,7 +714,7 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             return m_owner->canConnect(s->getOwner()->getSignal());
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
@@ -725,7 +725,7 @@ public:
         return false;
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             m_owner->connect(s->getOwner()->getSignal());
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
@@ -735,7 +735,7 @@ public:
         }
     }
 
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             m_owner->disconnect(s->getOwner()->getSignal());
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
@@ -914,20 +914,20 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool extenral_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
             return m_owner->canConnect(s->getOwner());
         }
         return false;
     }
 
-    void extenral_connect(BaseSocket * p) override {
+    void external_connect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
             m_owner->connect(s->getOwner());
         }
     }
 
-    void extenral_disconnect(BaseSocket * p) override {
+    void external_disconnect(BaseSocket * p) override {
         if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
             m_owner->disconnect(s->getOwner());
         }

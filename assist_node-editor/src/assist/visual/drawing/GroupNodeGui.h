@@ -29,8 +29,6 @@ public:
 
     Vec4f getColor(NodeView * fw) override;
 
-    float drawHeader(float size) override;
-
     void menuAction(NodeView * fw) override;
 
     void insideMenuAction();
@@ -53,8 +51,6 @@ public:
     inline ed::NodeId getId() const override{ return m_ID; }
 
     ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) override;
-
-    void renderWidget(int /*tabs_y*/, NodeView * /*fw*/) override;
 
     Iterable<BaseSocket> input_sockets() override;
 

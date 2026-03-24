@@ -29,8 +29,6 @@ public:
 
     Vec4f getColor(NodeView * fw) override;
 
-    float drawHeader(float size) override;
-
     void get_links(std::vector<LinkGui*> & links) override;
 
     void menuAction(NodeView * fw) override;
@@ -47,13 +45,6 @@ public:
 
     // BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
     ContextNodeGui * can_group(ax::NodeEditor::NodeId,  NodeView *) override { return nullptr; }
-
-    inline void renderWidget(int tabs_y, NodeView * fw) override {
-        const auto & model_grouped_nodes = getChilds();
-        for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-            (*it)->renderWidget(tabs_y,fw);
-        }
-    }
 
     std::vector<BaseNodeGui *> getChilds();
 

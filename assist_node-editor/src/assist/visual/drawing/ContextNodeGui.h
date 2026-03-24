@@ -15,6 +15,16 @@ public:
 
     void draw(NodeView* fw) override;
     void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
+    inline float drawHeader(float size) override { return doDrawHeader(size, getName()); }
+    
+    void renderWidget(int tabs_y, NodeView * fw) override {
+        if (!isExpanded()) return;
+        for (auto node : getNodeContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(node);
+            gui->renderWidget(tabs_y,fw);
+        }
+}
+
     void fit_size_to_childs(NodeView * fw);
     void resizeAction(NodeView * fw) override;
 
@@ -32,10 +42,11 @@ public:
     void draw_input_fake_nodes(NodeView* fw, Vec2d pos);
     void draw_output_fake_nodes(NodeView* fw, Vec2d pos);
 
-private:
-    void draw_external_pins(NodeView * fw);
-    void drawExportedFakeNodes(NodeView* fw);
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
+private:
+    float draw_external_pins(NodeView * fw);
+    void drawExportedFakeNodes(NodeView* fw);
+    
 };
 
 } // namespace assist::visual

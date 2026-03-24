@@ -330,7 +330,7 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     if (widget_size[1]<=20) return;
 
     //these infos should not depend on the view since they may be shared byu other node editors
-    Vec2d widget_pos = p_position.getValue() + Vec2d(6, m_header_size[1] + 6);
+    Vec2d widget_pos = get_absolute_position() - fw->getOrigin() + Vec2d(6, m_header_size[1] + 6);
 
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
     if (! view_rect.Overlaps(ImRect(widget_pos[0],

@@ -69,15 +69,27 @@ void LinkGui::disconnect() {
             auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
 
             if (socket_input && socket_output) {
-                socket_input->disconnect(m_pinOut);
-                socket_output->disconnect(m_pinIn);
+                // disconnection has to be done in the right order when dealing with external pins, so they can be properly be unexported
+                if(dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) { 
+                    socket_output->disconnect(m_pinIn);
+                    socket_input->disconnect(m_pinOut);
+                } else {
+                    socket_input->disconnect(m_pinOut);
+                    socket_output->disconnect(m_pinIn);
+                }
+
                 return;
             }
         }
     }
 
-    m_pinIn->disconnect(m_pinOut);
-    m_pinOut->disconnect(m_pinIn);
+    if(dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) {
+        m_pinOut->disconnect(m_pinIn);
+        m_pinIn->disconnect(m_pinOut);
+    } else {
+        m_pinIn->disconnect(m_pinOut);
+        m_pinOut->disconnect(m_pinIn);
+    }
 }
 
 void LinkGui::notify_connection_to_sockets() {

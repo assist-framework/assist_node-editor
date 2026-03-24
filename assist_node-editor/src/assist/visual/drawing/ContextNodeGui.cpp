@@ -19,24 +19,23 @@ void ContextNodeGui::draw(NodeView* fw) {
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
 
     Vec2d const& position = p_position.getValue();
-    Vec2d size = p_size.getValue();
+    Vec2d & size = p_size.beginEdit();
 
     ed::BeginNode(getId());
 
     ed::SetNodePosition(getId(), ImVec2(position[0],position[1]));
 
     ImVec2 posc = ImGui::GetCursorPos();
-
-    m_header_size[0] = drawHeader(size[0]) + size_padding_x();
+    
+    m_header_size[0] = drawHeader(size[0]);
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
-        draw_external_pins(fw);
-        p_size.beginEdit() = { 
-            m_header_size[0], 
-            m_header_size[1]
-        }; p_size.endEdit();
-        size = p_size.getValue();
+        float height = draw_external_pins(fw);
+        size = {
+            m_header_size[0],
+            m_header_size[1] + height
+        }; 
     } else {
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
@@ -57,10 +56,10 @@ void ContextNodeGui::draw(NodeView* fw) {
     if (isExpanded()) {
         draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
+        m_resize.draw_resize(fw->get_resizePadding());
     }
 
-    if(isExpanded())
-        m_resize.draw_resize(fw->get_resizePadding());
+    p_size.endEdit();
 }
 
 void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
@@ -84,37 +83,43 @@ void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
     }
 }
 
-void ContextNodeGui::draw_external_pins(NodeView * fw) {
+float ContextNodeGui::draw_external_pins(NodeView * fw) {
     double width = p_size.getValue()[0];
 
     auto context = getNodeContext();
+    float max_y = 0;
 
     auto p = ImGui::GetCursorPos();
     for (auto node : context->inputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,0);
+        if (pin) pin->draw_grouped(fw,0, true);
     }
 
     for (auto node : context->inputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,0);
+        if (pin) pin->draw_grouped(fw,0, true);
     }
+    max_y = ImGui::GetCursorPosY();
 
     ImGui::SetCursorPosY(p.y);
+    // ImGui::SetCursorPosX(p.x + width);
     for (auto node : context->outputProxies()) {
         if (node->isMultiplex()) continue;
 
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,width-55);
+        if (pin) pin->draw_grouped(fw,width, false);
     }
 
     for (auto node : context->outputMultiplex()) {
         auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) pin->draw_grouped(fw,width-55);
+        if (pin) pin->draw_grouped(fw,width, false);
     }
+    max_y = std::max(max_y, ImGui::GetCursorPosY());
+
     ImGui::Dummy(ImVec2(0,0));
+    return max_y - p.y;
 }
 
 void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {    

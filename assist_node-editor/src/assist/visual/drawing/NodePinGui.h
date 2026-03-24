@@ -769,9 +769,9 @@ public:
         SocketType type() const override { return m_pin->external_type(); }
         unsigned getNbEvent() override { return 0; }
         void print_insight() override { m_pin->print_insight(); }
-        bool canConnect(BaseSocket * p) override { return m_pin->extenral_canConnect(p);}
-        void connect(BaseSocket * p) override { return m_pin->extenral_connect(p); }
-        void disconnect(BaseSocket * p) override { return m_pin->extenral_disconnect(p); }
+        bool canConnect(BaseSocket * p) override { return m_pin->external_canConnect(p);}
+        void connect(BaseSocket * p) override { return m_pin->external_connect(p); }
+        void disconnect(BaseSocket * p) override { return m_pin->external_disconnect(p); }
         void update_links() override {}
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
@@ -838,9 +838,9 @@ public:
     virtual SocketType external_type() = 0;
     virtual SocketType internal_type() = 0;
 
-    virtual bool extenral_canConnect(BaseSocket * p) = 0;
-    virtual void extenral_connect(BaseSocket * p) = 0;
-    virtual void extenral_disconnect(BaseSocket * p) = 0;
+    virtual bool external_canConnect(BaseSocket * p) = 0;
+    virtual void external_connect(BaseSocket * p) = 0;
+    virtual void external_disconnect(BaseSocket * p) = 0;
 
     virtual bool internal_canConnect(BaseSocket * p) = 0;
     virtual void internal_connect(BaseSocket * p) = 0;
@@ -857,8 +857,22 @@ public:
         end_draw_node();
     }
 
-    virtual void draw_grouped(NodeView * fw, float x) {
-        draw(fw,x);
+    virtual void draw_grouped(NodeView * fw, float x, bool is_input) {
+        auto text_size = ImGui::CalcTextSize(m_socket_internal.getName());
+        auto pos = ImGui::GetCursorPos();
+
+        if(!is_input) {
+            ImGui::SetCursorPos(pos + ImVec2{x, 0.5f * text_size[1]});
+            ImGui::Text("%s", m_socket_internal.getName());
+            ImGui::SameLine();
+            ImGui::SetCursorPos(pos + ImVec2{x + text_size[0], 0});
+        }
+        draw(fw,0);
+        if(is_input) {
+            ImGui::SameLine();
+            ImGui::SetCursorPos(pos + ImVec2{PIN_ICON_SIZE, 0.5f * text_size[1]});
+            ImGui::Text("%s", m_socket_internal.getName());
+        }
     }
 
     InternalSocket * getInternalSocket() { return &m_socket_internal; }

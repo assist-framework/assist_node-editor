@@ -103,8 +103,4 @@ void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
     }
 }
 
-float BlockNodeGui::drawHeader(float size) {
-    return doDrawHeader(size, getName(), m_node->getClassName().c_str());
-}
-
 }

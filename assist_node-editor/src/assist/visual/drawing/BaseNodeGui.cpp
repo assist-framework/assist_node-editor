@@ -29,11 +29,11 @@ float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subn
     ImGui::TextUnformatted(name);
 
     if(subname_size > 0) {
-        ImGui::SetCursorPosX(px + (size - subname_size) * 0.5);
+        ImGui::SetCursorPosX(px + extra_space + (size - subname_size) * 0.5);
         ImGui::TextUnformatted(subname);
     }
 
-    return std::max(name_size,subname_size) ;
+    return std::max(name_size,subname_size) + extra_space;
 }
 
 void BaseNodeGui::dragAction(NodeView * /*fw*/, Vec2d displacement) {
