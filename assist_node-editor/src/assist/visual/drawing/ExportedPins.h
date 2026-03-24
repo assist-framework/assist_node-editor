@@ -65,7 +65,7 @@ public:
 
         auto r = real_socket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
-            core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketData_In*>(p)) {
                 return m.canMultiplex(s->getOwner());
             } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
@@ -74,7 +74,7 @@ public:
                 return m.canMultiplex(s->getOwner());
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
-            core::SignalInputMultiplexor m(this->m_owner->getNodeContext(),"tmp_multiplex");
+            core::SignalInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
                 return m.canMultiplex(s->getOwner());
             }
@@ -223,9 +223,44 @@ public:
         real_socket()->disconnect(p);
     }
 
-    bool internal_canConnect(BaseSocket * ) override { return false; }
-    void internal_connect(BaseSocket * ) override {}
-    void internal_disconnect(BaseSocket * ) override { m_owner->unExport(); }
+    bool internal_canConnect(BaseSocket * p) override {
+        auto r = real_socket();
+        if (dynamic_cast<SocketLink_Out*>(r)) {
+            core::LinkOutputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
+            if (auto s = dynamic_cast<SocketLink_Out*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            }
+        } else if (dynamic_cast<SocketSignal_In*>(r)) {
+            core::SignalOutputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
+            if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
+                return m.canMultiplex(s->getOwner());
+            }
+        }
+        return false;
+    }
+
+    void internal_connect(BaseSocket * p) override {
+        auto r = real_socket();
+        if (dynamic_cast<SocketLink_Out*>(r)) {
+            if (auto prox =  p->getConnectable()->exportOutputToContext(m_owner->getNodeContext())) {
+                if (auto plex = m_owner->getNodeContext()->createLinkOutputMultiplex("multiplex")) {
+                    m_owner->setMultiplex(plex);
+                    prox->setMultiplex(plex);
+                }
+            }
+        } else if (dynamic_cast<SocketSignal_Out*>(r)) {
+            if (auto prox =  p->getConnectable()->exportOutputToContext(m_owner->getNodeContext())) {
+                if (auto plex = m_owner->getNodeContext()->createSignalOutputMultiplex("multiplex")) {
+                    m_owner->setMultiplex(plex);
+                    prox->setMultiplex(plex);
+                }
+            }
+        }
+    }
+
+    void internal_disconnect(BaseSocket * ) override {
+        m_owner->unExport();
+    }
 
     core::ContainerContext * internal_ContainerContext() override { return m_owner->getNodeContext(); }
     core::ContainerContext * external_ContainerContext() override { return m_owner->getConnectable()->getConnectableOwner()->getContainerContext(); }
