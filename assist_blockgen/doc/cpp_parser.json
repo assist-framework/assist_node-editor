@@ -1,102 +1,72 @@
 {
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/initPlugin.cpp": {
-        "file_timestamp": 1774438363,
-        "include_path": "assist/initPlugin.cpp",
-        "module": "assist_blockgen"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
-        "factory": {
-            "add": {
-                "BlockGenerationGUI": {
-                    "docs": [
-                        "Custom gui to inspect registered factories"
-                    ]
-                }
-            }
+    "dependencies": "assist_core;assist_imgui;assist_texteditor;assist_node-editor;assist_cpp_interface",
+    "module": "assist_blockgen",
+    "sources": {
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/initPlugin.cpp": {
+            "file_timestamp": 1774438363,
+            "include_path": "assist/initPlugin.cpp"
         },
-        "file_timestamp": 1771573484,
-        "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp",
-        "module": "assist_blockgen"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.h": {
-        "classes": {
-            "BlockGenerationGUI": {
-                "bases": [
-                    "visual::BaseCustomGUI"
-                ],
-                "members": {
-                    "generated": {
-                        "type": "bool"
-                    },
-                    "generatedName": {
-                        "type": "std::string"
-                    },
-                    "m_autoGenerate": {
-                        "type": "bool"
-                    },
-                    "m_blockName": {
-                        "type": "std::string"
-                    },
-                    "m_editor": {
-                        "type": "TextEditor"
-                    },
-                    "m_includeEditor": {
-                        "type": "TextEditor"
-                    },
-                    "m_namespace": {
-                        "type": "std::string"
-                    },
-                    "m_selectedGroupIndex": {
-                        "type": "int"
-                    },
-                    "m_width": {
-                        "type": "float"
-                    },
-                    "memberName": {
-                        "type": "std::string"
-                    },
-                    "nodeVarName": {
-                        "type": "std::string"
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
+            "factory": {
+                "add": {
+                    "BlockGenerationGUI": {
+                        "docs": [
+                            "Custom gui to inspect registered factories"
+                        ]
                     }
-                },
-                "methods": [
-                    "BlockGenerationGUI()",
-                    "void draw(visual::MainWindow* ) override",
-                    "void drawGroupSelection()",
-                    "void drawGroupParams()",
-                    "void drawIncludeEditor()",
-                    "void drawCodePreview()",
-                    "void drawMapPanel()",
-                    "void drawNamespace(const std::string& name, CppParser::NamespaceInfo& nsInfo)",
-                    "std::string findCppMemberForSocket(visual::BaseSocket* socket,\n                                       CppParser::ClassInfo* classInfo)",
-                    "std::string makeUniqueName(const std::string& base, std::set<std::string>& used)",
-                    "bool isConnected(const BaseSocket * socket)",
-                    "void generateCodePreview()",
-                    "bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b)",
-                    "bool need_recompute()"
-                ]
+                }
             },
-            "SocketBinding": {
-                "internal-class": "BlockGenerationGUI",
-                "members": {
-                    "generated": {
-                        "type": "bool"
+            "file_timestamp": 1771573484,
+            "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.h": {
+            "classes": {
+                "BlockGenerationGUI": {
+                    "bases": [
+                        "visual::BaseCustomGUI"
+                    ],
+                    "members": {
+                        "generated": "bool",
+                        "generatedName": "std::string",
+                        "m_autoGenerate": "bool",
+                        "m_blockName": "std::string",
+                        "m_editor": "TextEditor",
+                        "m_includeEditor": "TextEditor",
+                        "m_namespace": "std::string",
+                        "m_selectedGroupIndex": "int",
+                        "m_width": "float",
+                        "memberName": "std::string",
+                        "nodeVarName": "std::string"
                     },
-                    "generatedName": {
-                        "type": "std::string"
-                    },
-                    "memberName": {
-                        "type": "std::string"
-                    },
-                    "nodeVarName": {
-                        "type": "std::string"
+                    "methods": [
+                        "BlockGenerationGUI()",
+                        "void draw(visual::MainWindow* ) override",
+                        "void drawGroupSelection()",
+                        "void drawGroupParams()",
+                        "void drawIncludeEditor()",
+                        "void drawCodePreview()",
+                        "void drawMapPanel()",
+                        "void drawNamespace(const std::string& name, CppParser::NamespaceInfo& nsInfo)",
+                        "std::string findCppMemberForSocket(visual::BaseSocket* socket,\n                                       CppParser::ClassInfo* classInfo)",
+                        "std::string makeUniqueName(const std::string& base, std::set<std::string>& used)",
+                        "bool isConnected(const BaseSocket * socket)",
+                        "void generateCodePreview()",
+                        "bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b)",
+                        "bool need_recompute()"
+                    ]
+                },
+                "SocketBinding": {
+                    "internal-class": "BlockGenerationGUI",
+                    "members": {
+                        "generated": "bool",
+                        "generatedName": "std::string",
+                        "memberName": "std::string",
+                        "nodeVarName": "std::string"
                     }
                 }
-            }
-        },
-        "factory": null,
-        "file_timestamp": 1773217254,
-        "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h",
-        "module": "assist_blockgen"
+            },
+            "file_timestamp": 1773217254,
+            "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h"
+        }
     }
 }

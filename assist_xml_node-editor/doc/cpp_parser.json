@@ -1,27 +1,26 @@
 {
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_BaseNodeGui.h": {
-        "file_timestamp": 1773907303,
-        "include_path": "assist/xml/XML_BaseNodeGui.h",
-        "module": "assist_xml_node-editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_GroupNodeGui.h": {
-        "file_timestamp": 1774023815,
-        "include_path": "assist/xml/XML_GroupNodeGui.h",
-        "module": "assist_xml_node-editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_NodeEditor.h": {
-        "file_timestamp": 1773217254,
-        "include_path": "assist/xml/XML_NodeEditor.h",
-        "module": "assist_xml_node-editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_NodeView.h": {
-        "file_timestamp": 1773217254,
-        "include_path": "assist/xml/XML_NodeView.h",
-        "module": "assist_xml_node-editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/initPlugin.cpp": {
-        "file_timestamp": 1770710010,
-        "include_path": "assist/xml/initPlugin.cpp",
-        "module": "assist_xml_node-editor"
+    "dependencies": "assist_core;assist_xml;assist_xml_core;assist_node-editor",
+    "module": "assist_xml_node-editor",
+    "sources": {
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_BaseNodeGui.h": {
+            "file_timestamp": 1773907303,
+            "include_path": "assist/xml/XML_BaseNodeGui.h"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_GroupNodeGui.h": {
+            "file_timestamp": 1774023815,
+            "include_path": "assist/xml/XML_GroupNodeGui.h"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_NodeEditor.h": {
+            "file_timestamp": 1773217254,
+            "include_path": "assist/xml/XML_NodeEditor.h"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/XML_NodeView.h": {
+            "file_timestamp": 1773217254,
+            "include_path": "assist/xml/XML_NodeView.h"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_xml_node-editor/src/assist/xml/initPlugin.cpp": {
+            "file_timestamp": 1770710010,
+            "include_path": "assist/xml/initPlugin.cpp"
+        }
     }
 }

@@ -1,18 +1,18 @@
 {
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/assist/pylib/visual/imgui/BaseNodeGui.cpp": {
-        "factory": null,
-        "file_timestamp": 1773907303,
-        "include_path": "assist/pylib/visual/imgui/BaseNodeGui.cpp",
-        "module": "assist_pylib_node_editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/assist/pylib/visual/imgui/NodeEditor.cpp": {
-        "file_timestamp": 1752227979,
-        "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp",
-        "module": "assist_pylib_node_editor"
-    },
-    "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/initPlugin.cpp": {
-        "file_timestamp": 1772437439,
-        "include_path": "initPlugin.cpp",
-        "module": "assist_pylib_node_editor"
+    "dependencies": "assist_core;assist_node-editor;assist_pylib",
+    "module": "assist_pylib_node_editor",
+    "sources": {
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/assist/pylib/visual/imgui/BaseNodeGui.cpp": {
+            "file_timestamp": 1773907303,
+            "include_path": "assist/pylib/visual/imgui/BaseNodeGui.cpp"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/assist/pylib/visual/imgui/NodeEditor.cpp": {
+            "file_timestamp": 1752227979,
+            "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp"
+        },
+        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_pylib_node-editor/src/initPlugin.cpp": {
+            "file_timestamp": 1772437439,
+            "include_path": "initPlugin.cpp"
+        }
     }
 }
