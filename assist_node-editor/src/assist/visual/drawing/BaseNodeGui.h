@@ -181,8 +181,8 @@ protected:
     
 
     BaseNodeGui()
-    : p_position(_init("position", ""))
-    , p_size(_init("size", ""))
+    : p_position(_init(Vec2d{0, 0}, "position", ""))
+    , p_size(_init(Vec2d{0, 0}, "size", ""))
     , p_tag(_init("tag",""))
     , m_ID(this) {}
 };

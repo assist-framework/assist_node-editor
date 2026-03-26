@@ -72,7 +72,6 @@ public:
     , m_show_widget(true)
     , m_show_flow(false)
     , m_context_view(core::Context::getRootContext())
-    , m_context_changed(true)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -606,8 +605,7 @@ fail:
     }
 
     inline void setContext(core::ContainerContext* context) { 
-        m_context_view = context; 
-        m_context_changed = true;
+        m_context_view = context;
     }
     inline core::ContainerContext* getContext() { return m_context_view; }
 
@@ -650,7 +648,6 @@ private:
 
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
-    bool m_context_changed;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;

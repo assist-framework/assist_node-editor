@@ -204,11 +204,6 @@ void NodeView::draw(MainWindow * mw) {
     ed::Begin("Node editor");
         showNodes();
 
-        if(m_context_changed) {
-            m_context_changed = false;
-            ed::NavigateToContent();
-        }
-
         if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
             if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
                 // ====== Pin fixed on canvas ====== //
