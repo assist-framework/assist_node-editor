@@ -105,7 +105,7 @@
                     }
                 }
             },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774535212,
             "include_path": "assist/visual/NodeView.cpp"
         },
         "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_node-editor/src/assist/visual/NodeView.h": {
@@ -127,8 +127,7 @@
                                 "m_show_tasks(true)",
                                 "m_show_widget(true)",
                                 "m_show_flow(false)",
-                                "m_context_view(core::Context::getRootContext())",
-                                "m_context_changed(true)"
+                                "m_context_view(core::Context::getRootContext())"
                             ]
                         }
                     ],
@@ -138,7 +137,6 @@
                         "m_block_color": "Vec4f",
                         "m_contextNodeId": "ed::NodeId",
                         "m_contextPinId": "ed::PinId",
-                        "m_context_changed": "bool",
                         "m_data_color": "Vec4f",
                         "m_draw_tool_tip": "std::function<void()>",
                         "m_group_color": "Vec4f",
@@ -198,7 +196,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774535212,
             "include_path": "assist/visual/NodeView.h"
         },
         "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_node-editor/src/assist/visual/PinFactory.cpp": {
@@ -241,8 +239,8 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_position(_init(\"position\", \"\"))",
-                                "p_size(_init(\"size\", \"\"))",
+                                "p_position(_init(Vec2d{0, 0}, \"position\", \"\"))",
+                                "p_size(_init(Vec2d{0, 0}, \"size\", \"\"))",
                                 "p_tag(_init(\"tag\",\"\"))",
                                 "m_ID(this)"
                             ]
@@ -310,7 +308,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773938081,
+            "file_timestamp": 1774535212,
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_node-editor/src/assist/visual/drawing/BlockNodeGui.cpp": {

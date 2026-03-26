@@ -28,7 +28,7 @@ static void initPlugin(void) {
 
         if (trimmed.rfind("SOURCE_DIR=", 0) == 0) {
             std::string dir = trimmed.substr(strlen("SOURCE_DIR="));
-            std::string file = dir + "/doc/cpp_parser.json";
+            std::string file = dir + "/.cpp_parser.json";
             CppParser::read_cpp_map(file,getMap());
         }
     }
