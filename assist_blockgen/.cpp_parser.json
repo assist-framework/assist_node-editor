@@ -2,11 +2,11 @@
     "dependencies": "assist_core;assist_imgui;assist_texteditor;assist_node-editor;assist_cpp_interface",
     "module": "assist_blockgen",
     "sources": {
-        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/initPlugin.cpp": {
-            "file_timestamp": 1774438363,
+        "src/assist/initPlugin.cpp": {
+            "file_timestamp": 1774539654,
             "include_path": "assist/initPlugin.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
+        "src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
             "factory": {
                 "add": {
                     "BlockGenerationGUI": {
@@ -19,7 +19,7 @@
             "file_timestamp": 1771573484,
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/visual/assist_node-editor/assist_blockgen/src/assist/utils/custom_gui/BlockGenerationGUI.h": {
+        "src/assist/utils/custom_gui/BlockGenerationGUI.h": {
             "classes": {
                 "BlockGenerationGUI": {
                     "bases": [
