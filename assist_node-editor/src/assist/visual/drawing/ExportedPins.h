@@ -122,12 +122,12 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         if (ImGui::BeginPopup("Pin Menu")) {
             std::string name = m_owner->getName();
             if (ImGui::InputText("##rename",&name)) {
@@ -152,7 +152,7 @@ public:
         return NULL;
     }
 
-    void drawIcon() {
+    void drawIcon() override {
         auto s = real_socket();
         if(s) s->drawIcon();
     }
@@ -163,7 +163,7 @@ protected:
     core::InputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) {
+    float do_draw(NodeView * fw,unsigned ) override {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -280,12 +280,12 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         if (ImGui::BeginPopup("Pin Menu")) {
             std::string name = m_owner->getName();
             if (ImGui::InputText("##rename",&name)) {
@@ -309,7 +309,7 @@ public:
         return NULL;
     }
 
-    void drawIcon() {
+    void drawIcon() override {
         auto s = real_socket();
         if(s) s->drawIcon();
     }
@@ -320,7 +320,7 @@ protected:
     core::OutputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) {
+    float do_draw(NodeView * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);
@@ -481,11 +481,11 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
         if (! group_gui) return;
 
@@ -518,7 +518,7 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void drawIcon();
+    void drawIcon() override;
 
     BaseSocket * real_socket() override { return &m_socket_external; }
 
@@ -526,7 +526,7 @@ protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) {
+    float do_draw(NodeView * fw,unsigned ) override {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -671,11 +671,11 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
         if (! group_gui) return;
 
@@ -706,7 +706,7 @@ public:
         }
     }
 
-    void drawIcon();
+    void drawIcon() override;
 
     BaseSocket * real_socket() override { return &m_socket_external; }
 
@@ -714,7 +714,7 @@ protected:
     core::BaseMultiplexorLinkOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) {
+    float do_draw(NodeView * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);
@@ -868,11 +868,11 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
         if (! group_gui) return;
 
@@ -905,7 +905,7 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void drawIcon();
+    void drawIcon() override;
 
     BaseSocket * real_socket() override { return &m_socket_external; }
 
@@ -913,7 +913,7 @@ protected:
     core::BaseMultiplexorSignalInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) {
+    float do_draw(NodeView * fw,unsigned ) override{
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -1058,11 +1058,11 @@ public:
         }
     }
 
-    void print_insight() {
+    void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
     }
 
-    void menuAction(NodeView * ) {
+    void menuAction(NodeView * ) override {
         auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
         if (! group_gui) return;
 
@@ -1093,7 +1093,7 @@ public:
         }
     }
 
-    void drawIcon();
+    void drawIcon() override;
 
     BaseSocket * real_socket() override { return &m_socket_external; }
 
@@ -1101,7 +1101,7 @@ protected:
     core::BaseMultiplexorSignalOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) {
+    float do_draw(NodeView * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);

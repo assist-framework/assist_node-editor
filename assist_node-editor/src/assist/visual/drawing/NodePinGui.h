@@ -879,6 +879,8 @@ public:
 
     ExternalSocket * getExternalSocket() { return &m_socket_external; }
 
+    virtual void drawIcon() = 0;
+
 protected:
     virtual void deletePin() = 0; // only call by node
 

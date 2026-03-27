@@ -206,22 +206,11 @@ void NodeView::draw(MainWindow * mw) {
 
         if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
             if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
-                // ====== Pin fixed on canvas ====== //
-                auto [TL, BR] = gui->compute_child_bounding_box();
-                auto corner = TL + Vec2d{-PIN_ICON_SIZE - 30, -PIN_ICON_SIZE - 15};
-                gui->draw_input_fake_nodes(this, corner);
-
-                corner = Vec2d{BR[0], TL[1]}  + Vec2d{PIN_ICON_SIZE + 30, -PIN_ICON_SIZE - 15};
-                gui->draw_output_fake_nodes(this, corner);
-
-                // ===== Pin fixed on screen ===== //
-
-                // auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-                // auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                // gui->draw_input_fake_nodes(this, {corner[0], corner[1]});
-
-                // corner = view_rect.GetTR() + ImVec2{-15 - 24.f, 15};
-                // gui->draw_output_fake_nodes(this, {corner[0], corner[1]});
+                auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
+                auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                gui->draw_context_input_pin_anchor(corner);
+                corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
+                gui->draw_context_output_pin_anchor(corner);
             }
         }
 
@@ -239,6 +228,16 @@ void NodeView::draw(MainWindow * mw) {
         m_menu.drawInNodeED(this);
     ed::End();
 
+    if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
+        if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+            auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
+            auto corner = view_rect.GetTL() + ImVec2{15, 15};
+            gui->draw_context_input_pin_icons(this, corner);
+            corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
+            gui->draw_context_output_pin_icons(this, corner);
+        }
+    }
+
     m_menu.postDraw(this);
 
     processActions();
@@ -247,9 +246,19 @@ void NodeView::draw(MainWindow * mw) {
     ImGui::EndChild();
 
     if (m_tooltip) {
-        ImGui::SetNextWindowPos(ImGui::GetMousePos() + ImVec2(16,16));
+        static ImVec2 prev_tooltip_size = {0, 0};
+        auto window_size = ImGui::GetWindowSize();
+        auto draw_pos = ImGui::GetMousePos() + ImVec2(16,16);
+
+        if(draw_pos.x + prev_tooltip_size.x > window_size.x)
+            draw_pos.x -= 32 + prev_tooltip_size.x;
+        if(draw_pos.y + prev_tooltip_size.y > window_size.y)
+            draw_pos.y -= 32 + prev_tooltip_size.y;
+
+        ImGui::SetNextWindowPos(draw_pos);
         ImGui::BeginTooltip();
             m_draw_tool_tip();
+            prev_tooltip_size = ImGui::GetWindowSize();
         ImGui::EndTooltip();
     }
 }

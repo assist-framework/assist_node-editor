@@ -39,11 +39,82 @@ public:
         ed::DeselectNode(m_ID); 
     };
 
-    void draw_input_fake_nodes(NodeView* fw, Vec2d pos);
-    void draw_output_fake_nodes(NodeView* fw, Vec2d pos);
+    void draw_context_input_pin_icons(NodeView * fw, ImVec2 pos);
+    void draw_context_input_pin_anchor(ImVec2 pos);
+    void draw_context_output_pin_icons(NodeView * fw, ImVec2 pos);
+    void draw_context_output_pin_anchor(ImVec2 pos);
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
 private:
+    template<typename ProxyIterable>
+    void draw_context_pin_icons(NodeView * fw, ImVec2 & pos, ProxyIterable const& proxies) {
+        constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
+
+        for (auto node : proxies) {
+            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+            if (!pin) continue;
+            // skip over proxies which are contained in a multiplexer, multiplexer are not BaseProxy
+            if(auto prox = dynamic_cast<core::BaseProxy*>(node); prox && prox->isMultiplex()) continue;
+
+            ImGui::SetCursorScreenPos(pos);
+
+            ImGui::PushID((int)pos.x + (int)pos.y);
+            ImGui::BeginChild("", ImVec2(24.f, 24.f), ImGuiChildFlags_None, ImGuiWindowFlags_NoInputs);
+                pin->drawIcon();
+            ImGui::EndChild();
+            ImGui::PopID();
+
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+                fw->draw_tool_tip(this->getNode(),[node, pin](){
+                    ImGui::Text("%s", pin->getName());
+
+                    ImGui::SeparatorText("Externally connected to");
+
+                    BaseExternalNodePin* p;
+                    if(auto prox = dynamic_cast<core::BaseMultiplexProxy*>(node)) {
+                        ImGui::Text("Not implemented for Multiplexers");
+                        return;
+                    }
+
+                    for(auto outside_node : pin->getExternalSocket()->getConnectable()->connectedTo()) {
+                        ImGui::Text("%s", outside_node->getName());
+                    }
+                });
+            }
+
+            pos[1] += spacing_y;
+        }
+    }
+
+    template<typename ProxyIterable>
+    void draw_context_pin_anchor(ImVec2 & pos, ProxyIterable const& proxies, ed::PinKind const& pin_kind) {
+        constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
+
+        for (auto node : proxies) {
+            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+            if (!pin) continue;
+            // skip over proxies which are contained in a multiplexer, multiplexer are not BaseProxy
+            if(auto prox = dynamic_cast<core::BaseProxy*>(node); prox && prox->isMultiplex()) continue;
+
+            ed::PushStyleVar(ed::StyleVar_NodePadding,ImVec4(0, 0, 0, 0));
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.0f);
+
+            int fake_id = pos.x + pos.y;
+            ed::BeginNode(fake_id);
+                auto np = ed::ScreenToCanvas(pos);
+                ed::SetNodePosition(fake_id, np);
+                
+                ed::BeginPin(pin->getInternalSocket()->getId(), pin_kind);
+                    ImGui::Dummy({1, 1});
+                ed::EndPin();
+            ed::EndNode();
+            ImGui::PopStyleVar();
+            ed::PopStyleVar(1);
+
+            pos[1] += spacing_y;
+        }
+    }
+
     float draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);
     
