@@ -5,7 +5,7 @@
 
 namespace assist::pylib::binding {
 
-//int bind_mw = AssistPython::RegisterCommand()
+//int bind_mw = AssistPython::RegisterPyBinding()
 //.add<assist::visual::NodeEditor>("get_gui", "Get gui node view",
 //[] (PyObject * self, PyObject * args,PyObject * /*kwds*/) -> PyObject * {
 

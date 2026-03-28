@@ -3,23 +3,23 @@
     "module": "assist_xml_node-editor",
     "sources": {
         "src/assist/xml/XML_BaseNodeGui.h": {
-            "file_timestamp": 1773907303,
+            "file_timestamp": 1773848864,
             "include_path": "assist/xml/XML_BaseNodeGui.h"
         },
         "src/assist/xml/XML_GroupNodeGui.h": {
-            "file_timestamp": 1774023815,
+            "file_timestamp": 1774288568,
             "include_path": "assist/xml/XML_GroupNodeGui.h"
         },
         "src/assist/xml/XML_NodeEditor.h": {
-            "file_timestamp": 1773217254,
+            "file_timestamp": 1773146149,
             "include_path": "assist/xml/XML_NodeEditor.h"
         },
         "src/assist/xml/XML_NodeView.h": {
-            "file_timestamp": 1773217254,
+            "file_timestamp": 1773056426,
             "include_path": "assist/xml/XML_NodeView.h"
         },
         "src/assist/xml/initPlugin.cpp": {
-            "file_timestamp": 1770710010,
+            "file_timestamp": 1770736475,
             "include_path": "assist/xml/initPlugin.cpp"
         }
     }

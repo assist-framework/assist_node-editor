@@ -11,11 +11,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1770709558,
+            "file_timestamp": 1770458897,
             "include_path": "assist/visual/BlockPositionFactory.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/MenuNodeView.cpp"
         },
         "src/assist/visual/MenuNodeView.h": {
@@ -43,7 +43,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1758005248,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/MenuNodeView.h"
         },
         "src/assist/visual/NodeEditor.h": {
@@ -71,11 +71,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773217254,
+            "file_timestamp": 1772796891,
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772056427,
             "include_path": "assist/visual/NodeGuiFactory.cpp"
         },
         "src/assist/visual/NodeGuiFactory.h": {
@@ -87,25 +87,23 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1769089109,
+            "file_timestamp": 1769102208,
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
-            "factory": {
-                "AsPointer": {
-                    "NodeActionGui": {
-                        "docs": []
-                    }
-                },
-                "add": {
-                    "NodeView": {
-                        "docs": [
-                            "NodeView"
-                        ]
-                    }
+            "factories": {
+                "CustomGUIFactory": {
+                    "RegisterClass": [
+                        {
+                            "class": "NodeView",
+                            "params": [
+                                "\"NodeView\""
+                            ]
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1774617749,
+            "file_timestamp": 1774631061,
             "include_path": "assist/visual/NodeView.cpp"
         },
         "src/assist/visual/NodeView.h": {
@@ -196,11 +194,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774535212,
+            "file_timestamp": 1774552632,
             "include_path": "assist/visual/NodeView.h"
         },
         "src/assist/visual/PinFactory.cpp": {
-            "file_timestamp": 1773907303,
+            "file_timestamp": 1773834623,
             "include_path": "assist/visual/PinFactory.cpp"
         },
         "src/assist/visual/PinFactory.h": {
@@ -221,11 +219,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773234208,
+            "file_timestamp": 1773245206,
             "include_path": "assist/visual/PinFactory.h"
         },
         "src/assist/visual/drawing/BaseNodeGui.cpp": {
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/BaseNodeGui.cpp"
         },
         "src/assist/visual/drawing/BaseNodeGui.h": {
@@ -308,11 +306,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774535212,
+            "file_timestamp": 1774552632,
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -350,11 +348,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_timestamp": 1774617749,
+            "file_timestamp": 1774631061,
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -379,11 +377,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774617749,
+            "file_timestamp": 1774631061,
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
-            "file_timestamp": 1773907303,
+            "file_timestamp": 1773834792,
             "include_path": "assist/visual/drawing/DataNodeGui.cpp"
         },
         "src/assist/visual/drawing/DataNodeGui.h": {
@@ -419,11 +417,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773938081,
+            "file_timestamp": 1773939318,
             "include_path": "assist/visual/drawing/DataNodeGui.h"
         },
         "src/assist/visual/drawing/ExportedPins.cpp": {
-            "file_timestamp": 1773907303,
+            "file_timestamp": 1773834623,
             "include_path": "assist/visual/drawing/ExportedPins.cpp"
         },
         "src/assist/visual/drawing/ExportedPins.h": {
@@ -705,11 +703,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774617749,
+            "file_timestamp": 1774631061,
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774381894,
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -741,18 +739,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774023815,
+            "file_timestamp": 1774288568,
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "factory": {
-                "get_or_create": {
-                    "NodeEditor": {
-                        "docs": []
-                    }
-                }
-            },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -785,11 +776,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355592,
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -811,7 +802,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773674042,
+            "file_timestamp": 1773679288,
             "include_path": "assist/visual/drawing/Links.h"
         },
         "src/assist/visual/drawing/NodePinGui.h": {
@@ -1308,7 +1299,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774617749,
+            "file_timestamp": 1774631061,
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1341,11 +1332,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1774276045,
+            "file_timestamp": 1774288568,
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {
-            "file_timestamp": 1773675815,
+            "file_timestamp": 1773679288,
             "include_path": "assist/visual/drawing/Socket.cpp"
         },
         "src/assist/visual/drawing/Socket.h": {
@@ -1566,11 +1557,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773675818,
+            "file_timestamp": 1773679288,
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_timestamp": 1773217254,
+            "file_timestamp": 1773008797,
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -1600,15 +1591,15 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_timestamp": 1773938081,
+            "file_timestamp": 1773939318,
             "include_path": "assist/visual/drawing/TaskNodeGui.h"
         },
         "src/assist/visual/initPlugin.cpp": {
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/initPlugin.cpp"
         },
         "src/assist/visual/menu/ContextTab.cpp": {
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355257,
             "include_path": "assist/visual/menu/ContextTab.cpp"
         },
         "src/assist/visual/menu/ContextTab.h": {
@@ -1626,11 +1617,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_timestamp": 1774427727,
+            "file_timestamp": 1774355257,
             "include_path": "assist/visual/menu/ContextTab.h"
         },
         "src/assist/visual/menu/NavigationMenu.cpp": {
-            "file_timestamp": 1773907303,
+            "file_timestamp": 1773834792,
             "include_path": "assist/visual/menu/NavigationMenu.cpp"
         },
         "src/assist/visual/menu/NavigationMenu.h": {
@@ -1645,11 +1636,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_timestamp": 1765265908,
+            "file_timestamp": 1765220117,
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1771096831,
             "include_path": "assist/visual/menu/SelectionMenu.cpp"
         },
         "src/assist/visual/menu/SelectionMenu.h": {
@@ -1664,11 +1655,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/menu/SelectionMenu.h"
         },
         "src/assist/visual/menu/StyleEditor.cpp": {
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/menu/StyleEditor.cpp"
         },
         "src/assist/visual/menu/StyleEditor.h": {
@@ -1685,11 +1676,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/menu/StyleEditor.h"
         },
         "src/assist/visual/menu/TagEditor.cpp": {
-            "file_timestamp": 1750403889,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/menu/TagEditor.cpp"
         },
         "src/assist/visual/menu/TagEditor.h": {
@@ -1707,11 +1698,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_timestamp": 1762952436,
+            "file_timestamp": 1763158908,
             "include_path": "assist/visual/menu/TagEditor.h"
         },
         "src/assist/visual/node-editor.h": {
-            "file_timestamp": 1769088288,
+            "file_timestamp": 1766934228,
             "include_path": "assist/visual/node-editor.h"
         }
     }

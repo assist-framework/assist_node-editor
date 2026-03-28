@@ -5,7 +5,7 @@
 
 namespace assist::pylib::binding {
 
-int bind_ngui = AssistPython::RegisterCommand()
+int bind_ngui = AssistPython::RegisterPyBinding()
 .add<assist::visual::BaseNodeGui>("set_position", "Set position in nodeview",
 [] (PyObject * self, PyObject * args,PyObject * kwds) -> PyObject * {
     assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);

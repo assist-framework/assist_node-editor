@@ -3,20 +3,23 @@
     "module": "assist_blockgen",
     "sources": {
         "src/assist/initPlugin.cpp": {
-            "file_timestamp": 1774539654,
+            "file_timestamp": 1774552632,
             "include_path": "assist/initPlugin.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
-            "factory": {
-                "add": {
-                    "BlockGenerationGUI": {
-                        "docs": [
-                            "Custom gui to inspect registered factories"
-                        ]
-                    }
+            "factories": {
+                "visual::CustomGUIFactory": {
+                    "RegisterClass": [
+                        {
+                            "class": "BlockGenerationGUI",
+                            "params": [
+                                "\"Custom gui to inspect registered factories\""
+                            ]
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1771573484,
+            "file_timestamp": 1771520968,
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.h": {
@@ -65,7 +68,7 @@
                     }
                 }
             },
-            "file_timestamp": 1773217254,
+            "file_timestamp": 1773004451,
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h"
         }
     }

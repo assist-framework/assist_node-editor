@@ -3,15 +3,39 @@
     "module": "assist_pylib_node_editor",
     "sources": {
         "src/assist/pylib/visual/imgui/BaseNodeGui.cpp": {
-            "file_timestamp": 1773907303,
+            "factories": {
+                "AssistPython": {
+                    "RegisterPyBinding": [
+                        {
+                            "class": "BaseNodeGui",
+                            "namespace": "assist::visual",
+                            "params": [
+                                "\"set_position\"",
+                                "\"Set position in nodeview\"",
+                                "[] (PyObject * self, PyObject * args,PyObject * kwds) -> PyObject * {    assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);    auto pargs = AssistPython::parseArguments<double,double>(args);    if (!pargs->isValid()) return AssistPython::returnError(pargs->error());    std::string cid;    AssistPython::getFromKwd(cid,\"context\",kwds);    gui->setPosition(*pargs->get<0>(),*pargs->get<1>());    return AssistPython::returnNone();}"
+                            ]
+                        },
+                        {
+                            "class": "BaseNodeGui",
+                            "namespace": "assist::visual",
+                            "params": [
+                                "\"open_popup\"",
+                                "\"Set position in nodeview\"",
+                                "[] (PyObject * self, PyObject * ,PyObject * ) -> PyObject * {    assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);    gui->doubleClickAction(NULL);    return AssistPython::returnNone();}"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_timestamp": 1774702441,
             "include_path": "assist/pylib/visual/imgui/BaseNodeGui.cpp"
         },
         "src/assist/pylib/visual/imgui/NodeEditor.cpp": {
-            "file_timestamp": 1752227979,
+            "file_timestamp": 1774702441,
             "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp"
         },
         "src/initPlugin.cpp": {
-            "file_timestamp": 1772437439,
+            "file_timestamp": 1772059764,
             "include_path": "initPlugin.cpp"
         }
     }
