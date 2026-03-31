@@ -3,7 +3,7 @@
     "module": "assist_blockgen",
     "sources": {
         "src/assist/initPlugin.cpp": {
-            "file_timestamp": 1774552632,
+            "file_hash": "e2b5e15bce59417b",
             "include_path": "assist/initPlugin.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
@@ -19,7 +19,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1771520968,
+            "file_hash": "100ff3880a44abad",
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.h": {
@@ -68,7 +68,7 @@
                     }
                 }
             },
-            "file_timestamp": 1773004451,
+            "file_hash": "f1cc8bbb3ec46854",
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h"
         }
     }
