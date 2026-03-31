@@ -101,10 +101,13 @@ private:
                                    reinterpret_cast<unsigned&>(m_selectedGroupIndex),
                                    "Select Group"))
         {
-            if (m_selectedGroupIndex > 0 && m_selectedGroupIndex - 1 < (int)groups.size())
+            std::cout << "selected = "  << m_selectedGroupIndex << std::endl;
+            if (m_selectedGroupIndex > 0 && m_selectedGroupIndex - 1 < (int)groups.size()) {
                 m_selected_group = groups[m_selectedGroupIndex - 1];
-            else
+                std::cout << "sdfdsdfs" << std::endl;
+            } else {
                 m_selected_group = nullptr;
+            }
         }
         ImGui::PopItemWidth();
     }
