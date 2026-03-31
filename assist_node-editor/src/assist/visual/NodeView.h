@@ -355,14 +355,13 @@ public:
     }
 
     void menuDelete() {
-        if (ed::BeginDelete())
-        {
+        m_user_delete_link.clear();
+        if (ed::BeginDelete()) {
             ed::LinkId linkId = 0;
 
             while (ed::QueryDeletedLink(&linkId)) {
                 if (ed::AcceptDeletedItem()) {
-                    LinkGui * data = linkId.AsPointer<LinkGui>();
-                    data->disconnect();
+                    m_user_delete_link.insert(linkId.AsPointer<LinkGui>());
                 }
             }
 
@@ -478,7 +477,11 @@ public:
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
         for (unsigned i=0;i<m_links.size();i++) {
-            m_links[i]->draw_link(this);
+            if (m_user_delete_link.count(m_links[i])) {
+                m_links[i]->disconnect();
+            } else {
+                m_links[i]->draw_link(this);
+            }
         }
     }
 
@@ -630,6 +633,7 @@ private:
     bool m_show_tasks;
     bool m_show_widget;
     bool m_show_flow;
+    std::unordered_set<LinkGui*> m_user_delete_link;
 
     Vec4f m_task_color;
     Vec4f m_data_color;
@@ -651,7 +655,6 @@ private:
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
-
 };
 
 
