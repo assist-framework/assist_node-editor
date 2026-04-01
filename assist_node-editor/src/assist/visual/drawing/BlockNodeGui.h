@@ -29,8 +29,6 @@ public:
 
     Vec4f getColor(NodeView * fw) override;
 
-    void get_links(std::vector<LinkGui*> & links) override;
-
     void menuAction(NodeView * fw) override;
 
     void drawTreeMenu(NodeView * fw) override;
@@ -45,30 +43,6 @@ public:
 
     // BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
     ContextNodeGui * can_group(ax::NodeEditor::NodeId,  NodeView *) override { return nullptr; }
-
-    std::vector<BaseNodeGui *> getChilds();
-
-    Iterable<BaseSocket> input_sockets() override {
-        auto res = core::makeMultiIterable<BaseSocket>();
-
-        for(auto input : m_node->inputProxies()) {
-            if(auto pin = NodeEditor::toPinGui(input))
-                res.add(pin->input_sockets());
-        }
-
-        return res;
-    }
-
-    Iterable<BaseSocket> output_sockets() override {
-        auto res = core::makeMultiIterable<BaseSocket>();
-
-        for(auto output : m_node->outputProxies()) {
-            if(auto pin = NodeEditor::toPinGui(output))
-                res.add(pin->output_sockets());
-        }
-
-        return res;
-    }
 
     const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
 

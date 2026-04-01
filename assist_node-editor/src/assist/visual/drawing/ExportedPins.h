@@ -7,7 +7,7 @@
 #include <assist/visual/drawing/NodePinGui.h>
 
 #include <assist/visual/imgui.h>
-#include <assist/visual/drawing/GroupNodeGui.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
@@ -340,8 +340,6 @@ protected:
 
 };
 
-
-
 class MultiplexLinkPinInput : public BaseExternalNodePin {
 public:
 
@@ -430,7 +428,7 @@ public:
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         std::unordered_set<BaseSocket*> multiplexed;
@@ -486,7 +484,7 @@ public:
     }
 
     void menuAction(NodeView * ) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
@@ -618,7 +616,7 @@ public:
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         std::unordered_set<BaseSocket*> multiplexed;
@@ -676,7 +674,7 @@ public:
     }
 
     void menuAction(NodeView * ) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
@@ -817,7 +815,7 @@ public:
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         std::unordered_set<BaseSocket*> multiplexed;
@@ -873,7 +871,7 @@ public:
     }
 
     void menuAction(NodeView * ) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {
@@ -1005,7 +1003,7 @@ public:
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
     void get_links(std::vector<LinkGui*> & links) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         std::unordered_set<BaseSocket*> multiplexed;
@@ -1063,7 +1061,7 @@ public:
     }
 
     void menuAction(NodeView * ) override {
-        auto group_gui = NodeEditor::toGui<GroupNodeGui>(dynamic_cast<core::GroupNode*>(m_owner->getNodeContext()));
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
         if (ImGui::BeginPopup("Pin Menu")) {

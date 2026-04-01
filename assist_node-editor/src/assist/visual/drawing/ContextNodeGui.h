@@ -4,12 +4,7 @@
 
 namespace assist::visual {
 
-class ContextNodeGui
-    : public GeneralNodeGui
-    , public ExpandableNodeGui
-{
-    bool m_was_double_clicked;
-
+class ContextNodeGui : public GeneralNodeGui, public ExpandableNodeGui {
 public:
     ContextNodeGui(core::BaseNodeContext * node);
 
@@ -28,6 +23,16 @@ public:
     void fit_size_to_childs(NodeView * fw);
     void resizeAction(NodeView * fw) override;
 
+    void get_links(std::vector<LinkGui*> & links) override;
+
+    Iterable<BaseSocket> input_sockets() override;
+
+    Iterable<BaseSocket> output_sockets() override;
+
+    Iterable<BaseSocket> all_input_sockets();
+
+    Iterable<BaseSocket> all_output_sockets();
+
     virtual ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) = 0;
 
     inline core::BaseNodeContext * getNodeContext() const { return dynamic_cast<core::BaseNodeContext*>(m_node); }
@@ -37,7 +42,7 @@ public:
     void doubleClickAction(NodeView * /*fw*/) override { 
         m_was_double_clicked = true; 
         ed::DeselectNode(m_ID); 
-    };
+    }
 
     void draw_context_input_pin_icons(NodeView * fw, ImVec2 pos);
     void draw_context_input_pin_anchor(ImVec2 pos);
@@ -46,6 +51,7 @@ public:
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
 private:
+
     template<typename ProxyIterable>
     void draw_context_pin_icons(NodeView * fw, ImVec2 & pos, ProxyIterable const& proxies) {
         constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
@@ -70,7 +76,6 @@ private:
 
                     ImGui::SeparatorText("Externally connected to");
 
-                    BaseExternalNodePin* p;
                     if(auto prox = dynamic_cast<core::BaseMultiplexProxy*>(node)) {
                         ImGui::Text("Not implemented for Multiplexers");
                         return;
@@ -118,6 +123,8 @@ private:
     float draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);
     
+private:
+    bool m_was_double_clicked;
 };
 
 } // namespace assist::visual

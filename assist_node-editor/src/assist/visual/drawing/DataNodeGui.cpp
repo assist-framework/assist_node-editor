@@ -29,7 +29,7 @@ void DataNodeGui::deleteNode() {
     m_node->setContainerContext(NULL);
 }
 
-core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * fw) {
+core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * ) {
     auto n = getNode();
     if (!n) return NULL;
 

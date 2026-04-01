@@ -23,10 +23,6 @@ public:
         m_mux_creation_name = "multiplex";
     }
 
-    // virtual ~GroupNodeGui();
-
-    // void draw(NodeView * fw) override;
-
     Vec4f getColor(NodeView * fw) override;
 
     void menuAction(NodeView * fw) override;
@@ -41,26 +37,10 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    // inline bool isInContext(const std::string & cid) const {
-    //     if (cid.empty()) return true;
-
-    //     auto it=m_params.find(cid);
-    //     return it!=m_params.cend();
-    // }
-
     inline ed::NodeId getId() const override{ return m_ID; }
 
     ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) override;
 
-    Iterable<BaseSocket> input_sockets() override;
-
-    Iterable<BaseSocket> output_sockets() override;
-
-    Iterable<BaseSocket> all_input_sockets();
-
-    Iterable<BaseSocket> all_output_sockets();
-
-    void get_links(std::vector<LinkGui*> & ) override;
 
     const std::type_info & getOwnerType() override { return typeid(*this); }
 

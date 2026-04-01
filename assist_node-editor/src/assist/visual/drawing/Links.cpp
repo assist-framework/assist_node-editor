@@ -99,7 +99,7 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-void LinkGui::draw_link(NodeView * fw) {
+void LinkGui::draw_link(NodeView * ) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
     if (m_pinIn->getContainerContext() == m_pinOut->getContainerContext()) {

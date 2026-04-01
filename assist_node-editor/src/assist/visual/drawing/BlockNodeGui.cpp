@@ -26,7 +26,7 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
         if(ImGui::Button("Edit")) {
             auto group = std::make_shared<core::GroupNode>();
             auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
-            auto group_gui = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(group));
+            auto group_gui = NodeEditor::toGui<ContextNodeGui>(group);
             auto parent_context = m_node->getContainerContext();
             
             group_gui->p_position.beginEdit() = p_position.getValue();
@@ -80,27 +80,6 @@ Vec4f BlockNodeGui::getColor(NodeView * fw) {
     }
 
     return fw->get_block_color();
-}
-
-std::vector<BaseNodeGui *> BlockNodeGui::getChilds() {
-    std::vector<BaseNodeGui *> res;
-
-    for (auto n : m_node->getNodes()) {
-        auto gui = NodeEditor::toGui(n);
-        if (gui==NULL) continue;
-
-        res.push_back(gui);
-    }
-
-    return res;
-}
-
-void BlockNodeGui::get_links(std::vector<LinkGui*> & links) {
-    auto model_grouped_nodes = getChilds();
-    for (auto it = model_grouped_nodes.cbegin();it != model_grouped_nodes.cend();it++) {
-        auto gui = *it;
-        gui->get_links(links);
-    }
 }
 
 }

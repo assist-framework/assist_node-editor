@@ -330,4 +330,92 @@ void ContextNodeGui::resizeAction(NodeView * fw) {
     }
 }
 
+
+Iterable<BaseSocket> ContextNodeGui::input_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
+
+    for (auto a : getNodeContext()->inputProxies()) {
+        if (a->isMultiplex()) continue;
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) res.add(pin->input_sockets());
+    }
+
+    for (auto a : getNodeContext()->inputMultiplex()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) res.add(pin->input_sockets());
+    }
+
+    return res;
+}
+
+Iterable<BaseSocket> ContextNodeGui::output_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
+
+    for (auto a : getNodeContext()->outputProxies()) {
+        if (a->isMultiplex()) continue;
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) res.add(pin->output_sockets());
+    }
+
+    for (auto a : getNodeContext()->outputMultiplex()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) res.add(pin->output_sockets());
+    }
+
+    return res;
+}
+
+Iterable<BaseSocket> ContextNodeGui::all_input_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
+    for (auto node : getNodeContext()->getNodes()) {
+        auto gui = NodeEditor::toGui(node);
+        res.add(gui->input_sockets());
+    }
+
+    res.add(input_sockets());
+
+    return res;
+}
+
+Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
+    auto res = core::makeMultiIterable<BaseSocket>();
+    for (auto node : getNodeContext()->getNodes()) {
+        auto gui = NodeEditor::toGui(node);
+        res.add(gui->output_sockets());
+    }
+
+    res.add(output_sockets());
+
+    return res;
+}
+
+
+void ContextNodeGui::get_links(std::vector<LinkGui*> & links) {
+    auto context = getNodeContext();
+    for (auto node : context->getNodes()) {
+        auto gui = NodeEditor::toGui(node);
+        gui->get_links(links);
+    }
+
+    for (auto a : context->inputProxies()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
+    }
+
+    for (auto a : context->outputProxies()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
+    }
+
+    for (auto a : context->inputMultiplex()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
+    }
+
+    for (auto a : context->outputMultiplex()) {
+        auto pin = NodeEditor::toPinGui(a);
+        if (pin) pin->get_links(links);
+    }
+}
+
 } // namespace assist::visual

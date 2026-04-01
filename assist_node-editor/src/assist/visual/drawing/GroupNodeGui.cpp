@@ -9,15 +9,15 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
-
-
+#include <assist/visual/VisualFactory.h>
 
 namespace assist::visual {
 
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
-    if (ImGui::TreeNodeEx(getName(),ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TreePop();
-    }
+    auto node = getNode();
+    if (!node) return;
+
+    TreeViewFactory::invoke(node);
 }
 
 void GroupNodeGui::deleteNode() {
@@ -178,18 +178,6 @@ void GroupNodeGui::insideMenuAction() {
     }
 }
 
-// void GroupNodeGui::exposePin(BaseSocket* s) {
-//     s->setExternalized(true); // marque que ce pin est exposé
-//     m_exposed_sockets.insert(s); // m_exposed_sockets = std::set<BaseSocket*>
-//     fit_size_to_childs(nullptr); // recalculer la taille pour afficher le pin
-// }
-
-// void GroupNodeGui::createMultiplexer(const std::vector<BaseSocket*>& sockets) {
-//     MultiplexerSocket* mux = new MultiplexerSocket(sockets);
-//     m_exposed_sockets.insert(mux);
-//     fit_size_to_childs(nullptr);
-// }
-
 Vec4f GroupNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
@@ -227,92 +215,5 @@ ContextNodeGui * GroupNodeGui::can_group(ax::NodeEditor::NodeId id,  NodeView * 
     return this;
 }
 
-Iterable<BaseSocket> GroupNodeGui::input_sockets() {
-    auto res = core::makeMultiIterable<BaseSocket>();
-
-    for (auto a : getNodeContext()->inputProxies()) {
-        if (a->isMultiplex()) continue;
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) res.add(pin->input_sockets());
-    }
-
-    for (auto a : getNodeContext()->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) res.add(pin->input_sockets());
-    }
-
-    return res;
-}
-
-Iterable<BaseSocket> GroupNodeGui::output_sockets() {
-    auto res = core::makeMultiIterable<BaseSocket>();
-
-    for (auto a : getNodeContext()->outputProxies()) {
-        if (a->isMultiplex()) continue;
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) res.add(pin->output_sockets());
-    }
-
-    for (auto a : getNodeContext()->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) res.add(pin->output_sockets());
-    }
-
-    return res;
-}
-
-Iterable<BaseSocket> GroupNodeGui::all_input_sockets() {
-    auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
-        res.add(gui->input_sockets());
-    }
-
-    res.add(input_sockets());
-
-    return res;
-}
-
-Iterable<BaseSocket> GroupNodeGui::all_output_sockets() {
-    auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
-        res.add(gui->output_sockets());
-    }
-
-    res.add(output_sockets());
-
-    return res;
-}
-
-
-void GroupNodeGui::get_links(std::vector<LinkGui*> & links) {
-    auto context = getNodeContext();
-    for (auto node : context->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
-        gui->get_links(links);
-    }
-
-    for (auto a : context->inputProxies()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->get_links(links);
-    }
-
-    for (auto a : context->outputProxies()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->get_links(links);
-    }
-
-    for (auto a : context->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->get_links(links);
-    }
-
-    for (auto a : context->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui(a);
-        if (pin) pin->get_links(links);
-    }
-
-}
 
 }
