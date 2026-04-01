@@ -4,8 +4,8 @@
 namespace assist::visual::imgui {
 
 
-std::map<std::string, CppParser::NamespaceInfo> & getMap() {
-    static std::map<std::string, CppParser::NamespaceInfo> g_namespaces;
+std::map<std::string, cppparser::CppParser::NamespaceInfo> & getMap() {
+    static std::map<std::string, cppparser::CppParser::NamespaceInfo> g_namespaces;
     return g_namespaces;
 }
 
@@ -18,6 +18,7 @@ static void initPlugin(void) {
         return;
     }
 
+    std::vector<std::string> jsonFiles;
     std::string line;
     while (std::getline(file, line)) {
         if (line.empty()) continue;
@@ -28,10 +29,13 @@ static void initPlugin(void) {
 
         if (trimmed.rfind("SOURCE_DIR=", 0) == 0) {
             std::string dir = trimmed.substr(strlen("SOURCE_DIR="));
-            std::string file = dir + "/.cpp_parser.json";
-            CppParser::read_cpp_map(file,getMap());
+            std::string jsonFile = dir + "/.cpp_parser.json";
+            jsonFiles.push_back(jsonFile);
         }
     }
+
+    // Construire la map avec la nouvelle fonction
+    getMap() = cppparser::CppParser::create_cpp_map(jsonFiles);
 }
 
 } // namespace assist::visual::imgui

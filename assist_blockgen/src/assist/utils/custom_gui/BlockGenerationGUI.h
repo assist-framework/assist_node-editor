@@ -18,7 +18,7 @@
 
 namespace assist::visual::imgui {
 
-extern std::map<std::string, CppParser::NamespaceInfo> & getMap();
+extern std::map<std::string, cppparser::CppParser::NamespaceInfo> & getMap();
 
 class BlockGenerationGUI : public visual::BaseCustomGUI {
 public:
@@ -177,6 +177,9 @@ private:
     // =============================
     // MAP PANEL
     // =============================
+    // =============================
+    // MAP PANEL
+    // =============================
     void drawMapPanel() {
         auto& map = getMap();
         ImGui::Text("Namespace Map:");
@@ -186,82 +189,100 @@ private:
         }
     }
 
-    void drawNamespace(const std::string& name, CppParser::NamespaceInfo& nsInfo) {
-        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(100, 149, 237, 255)); // bleu
-        bool open = ImGui::TreeNode(name.c_str());
-        ImGui::PopStyleColor();
+    void drawClassWithAllBases(cppparser::CppParser::ClassInfo& clsInfo) {
+        if (ImGui::TreeNode(clsInfo.name.c_str())) {
+            ImGui::Text("Module: %s", clsInfo.module.c_str());
+            ImGui::Text("Include: %s", clsInfo.includePath.c_str());
+            ImGui::Text("File: %s", clsInfo.filePath.c_str());
+            ImGui::Separator();
 
-        if (open) {
-            for (auto& [clsName, clsInfo] : nsInfo.classes) {
-                if (ImGui::TreeNode(clsName.c_str())) {
-                    ImGui::Text("Module: %s", clsInfo.module.c_str());
-                    ImGui::Text("Include: %s", clsInfo.includePath.c_str());
-                    ImGui::Text("File: %s", clsInfo.filePath.c_str());
-                    ImGui::Separator();
+            // Bases récursives
+            if (!clsInfo.bases.empty() && ImGui::TreeNode("Bases")) {
+                std::vector<cppparser::CppParser::ClassInfo*> bases = cppparser::CppParser::getAllBases(getMap(), &clsInfo);
 
-                    if (!clsInfo.bases.empty() && ImGui::TreeNode("Bases")) {
-                        for (auto& b : clsInfo.bases) ImGui::BulletText("%s", b.c_str());
-                        ImGui::TreePop();
-                    }
-                    if (!clsInfo.constructors.empty() && ImGui::TreeNode("Constructors")) {
-                        int ctorIndex = 0;
-
-                        for (auto& ctor : clsInfo.constructors) {
-                            std::string ctorLabel = "Constructor " + std::to_string(ctorIndex++);
-
-                            if (ImGui::TreeNode(ctorLabel.c_str())) {
-                                // --- Base calls ---
-                                if (!ctor.base_calls.empty() && ImGui::TreeNode("Base Calls")) {
-                                    for (auto& base : ctor.base_calls)
-                                        ImGui::BulletText("%s", base.c_str());
-
-                                    ImGui::TreePop();
-                                }
-
-                                // --- Initializers ---
-                                if (!ctor.initializers.empty() && ImGui::TreeNode("Initializers")) {
-                                    for (auto& init : ctor.initializers)
-                                        ImGui::BulletText("%s", init.c_str());
-
-                                    ImGui::TreePop();
-                                }
-
-                                ImGui::TreePop();
-                            }
-                        }
-
-                        ImGui::TreePop();
-                    }
-                    if (!clsInfo.members.empty() && ImGui::TreeNode("Members")) {
-                        for (auto& [mName, mInfo] : clsInfo.members) {
-                            if (ImGui::TreeNode(mName.c_str())) {
-                                ImGui::Text("Type: %s", mInfo.type.c_str());
-                                if (!mInfo.initializers.empty()) {
-                                    ImGui::Text("Initializers:");
-                                    for (auto& init : mInfo.initializers)
-                                        ImGui::BulletText("%s", init.c_str());
-                                }
-                                ImGui::TreePop();
-                            }
-                        }
-                        ImGui::TreePop();
-                    }
-                    if (!clsInfo.methods.empty() && ImGui::TreeNode("Methods")) {
-                        for (auto& m : clsInfo.methods) ImGui::BulletText("%s", m.c_str());
-                        ImGui::TreePop();
-                    }
-                    ImGui::TreePop();
+                for (auto& baseName : bases) {
+                    ImGui::BulletText("%s", baseName->name.c_str());
                 }
+                ImGui::TreePop();
             }
 
-            for (auto& [subName, subNs] : nsInfo.subNamespaces) {
-                drawNamespace(subName, subNs);
+            // Tous les membres (inclut hérités)
+            auto allMembers = cppparser::CppParser::getAllMembers(getMap(), &clsInfo);
+            if (!allMembers.empty() && ImGui::TreeNode("Members")) {
+                for (auto& [mName, mInfo] : allMembers) {
+                    auto initializers = cppparser::CppParser::memberFindInitializer(getMap(), &clsInfo, mName);
+
+                    if (initializers.empty())
+                        continue;
+
+                    if (ImGui::TreeNode(mName.c_str())) {
+                        ImGui::Text("Type: %s", mInfo.type.c_str());
+                        ImGui::Text("Initializers:");
+                        for (auto& i : initializers) {
+                            ImGui::BulletText("%s (%s)", i.name.c_str(), i.description.c_str());
+                        }
+
+                        ImGui::TreePop();
+                    }
+                }
+                ImGui::TreePop();
+            }
+
+            // Méthodes
+            if (!clsInfo.methods.empty() && ImGui::TreeNode("Methods")) {
+                for (auto& m : clsInfo.methods)
+                    ImGui::BulletText("%s", m.c_str());
+                ImGui::TreePop();
             }
 
             ImGui::TreePop();
         }
     }
 
+    void drawNamespace(const std::string& name, cppparser::CppParser::NamespaceInfo& nsInfo) {
+        if (!namespaceHasFactoryClass(nsInfo))
+            return;
+
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(100, 149, 237, 255)); // bleu
+        bool open = ImGui::TreeNode(name.c_str());
+        ImGui::PopStyleColor();
+
+        if (!open) return;
+
+        for (auto& [clsName, clsInfo] : nsInfo.classes) {
+            if (!cppparser::CppParser::isFactoryObject(clsInfo) &&
+                !cppparser::CppParser::isFactoryData(clsInfo))
+                continue;
+
+            drawClassWithAllBases(clsInfo);
+        }
+
+        for (auto& [subName, subNs] : nsInfo.subNamespaces) {
+            drawNamespace(subName, subNs);
+        }
+
+        ImGui::TreePop();
+    }
+
+    bool namespaceHasFactoryClass(cppparser::CppParser::NamespaceInfo& nsInfo)
+    {
+        // classes locales
+        for (auto& [clsName, clsInfo] : nsInfo.classes)
+        {
+            if (cppparser::CppParser::isFactoryObject(clsInfo) ||
+                cppparser::CppParser::isFactoryData(clsInfo))
+                return true;
+        }
+
+        // sous namespaces
+        for (auto& [subName, subNs] : nsInfo.subNamespaces)
+        {
+            if (namespaceHasFactoryClass(subNs))
+                return true;
+        }
+
+        return false;
+    }
 
     // std::string findCppMemberForSocket(visual::BaseSocket* socket,CppParser::ClassInfo* classInfo) {
     //     if (!socket || !classInfo) return "";
@@ -338,7 +359,7 @@ private:
     // }
 
     std::string findCppMemberForSocket(visual::BaseSocket* socket,
-                                       CppParser::ClassInfo* classInfo)
+                                       cppparser::CppParser::ClassInfo* classInfo)
     {
         if (!socket || !classInfo)
             return "";
@@ -357,7 +378,7 @@ private:
                 if (memberEnd == std::string::npos)
                     continue;
 
-                std::string memberName = CppParser::trim(init.substr(0, memberEnd));
+                std::string memberName = cppparser::CppParser::trim(init.substr(0, memberEnd));
 
                 if (init.find("_init") == std::string::npos)
                     continue;
@@ -459,13 +480,13 @@ private:
         if (!m_selected_group) return;
         if (! need_recompute()) return;
 
-        std::vector<CppParser::ClassInfo*> parsed_classes;
+        std::vector<cppparser::CppParser::ClassInfo*> parsed_classes;
         for (auto* node : m_cached_nodes) {
             const std::type_info& typeInfo = node->getTypeInfo();
             std::string class_name = assist::core::helper::NameDecoder::decodeClassName(typeInfo);
             std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(typeInfo);
 
-            CppParser::ClassInfo* classPtr = CppParser::findClassInNamespace(getMap(), namespace_name, class_name);
+            cppparser::CppParser::ClassInfo* classPtr = cppparser::CppParser::findClassInNamespace(getMap(), namespace_name, class_name);
             parsed_classes.push_back(classPtr);
         }
 
