@@ -3,7 +3,7 @@
     "module": "assist_blockgen",
     "sources": {
         "src/assist/initPlugin.cpp": {
-            "file_hash": "e2b5e15bce59417b",
+            "file_hash": "a5492bc22958d23b",
             "include_path": "assist/initPlugin.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.cpp": {
@@ -49,8 +49,10 @@
                         "void drawIncludeEditor()",
                         "void drawCodePreview()",
                         "void drawMapPanel()",
-                        "void drawNamespace(const std::string& name, CppParser::NamespaceInfo& nsInfo)",
-                        "std::string findCppMemberForSocket(visual::BaseSocket* socket,\n                                       CppParser::ClassInfo* classInfo)",
+                        "void drawClassWithAllBases(cppparser::CppParser::ClassInfo& clsInfo)",
+                        "void drawNamespace(const std::string& name, cppparser::CppParser::NamespaceInfo& nsInfo)",
+                        "bool namespaceHasFactoryClass(cppparser::CppParser::NamespaceInfo& nsInfo)",
+                        "std::string findCppMemberForSocket(visual::BaseSocket* socket,\n                                       cppparser::CppParser::ClassInfo* classInfo)",
                         "std::string makeUniqueName(const std::string& base, std::set<std::string>& used)",
                         "bool isConnected(const BaseSocket * socket)",
                         "void generateCodePreview()",
@@ -68,7 +70,7 @@
                     }
                 }
             },
-            "file_hash": "f1cc8bbb3ec46854",
+            "file_hash": "26a2e1711e1288e6",
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h"
         }
     }

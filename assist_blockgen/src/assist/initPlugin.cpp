@@ -1,5 +1,6 @@
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/CppParser.h>
+#include <assist/core/helper/FileRepository.h>
 
 namespace assist::visual::imgui {
 
@@ -12,7 +13,7 @@ std::map<std::string, cppparser::CppParser::NamespaceInfo> & getMap() {
 static void initPlugin(void) __attribute__((constructor));
 static void initPlugin(void) {
 
-    std::ifstream file("compiled_sources.txt");
+    std::ifstream file(core::helper::FileRepository::getFullPath("compiled_sources.txt"));
     if (!file.is_open()) {
         std::cerr << "[DOCGen] Cannot find compiled_sources.txt file\n";
         return;

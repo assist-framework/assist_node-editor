@@ -101,13 +101,10 @@ private:
                                    reinterpret_cast<unsigned&>(m_selectedGroupIndex),
                                    "Select Group"))
         {
-            std::cout << "selected = "  << m_selectedGroupIndex << std::endl;
-            if (m_selectedGroupIndex > 0 && m_selectedGroupIndex - 1 < (int)groups.size()) {
+            if (m_selectedGroupIndex > 0 && m_selectedGroupIndex - 1 < (int)groups.size())
                 m_selected_group = groups[m_selectedGroupIndex - 1];
-                std::cout << "sdfdsdfs" << std::endl;
-            } else {
+            else
                 m_selected_group = nullptr;
-            }
         }
         ImGui::PopItemWidth();
     }
@@ -244,7 +241,8 @@ private:
             return;
 
         ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(100, 149, 237, 255)); // bleu
-        bool open = ImGui::TreeNode(name.c_str());
+        std::string n = name + "##" + std::to_string((size_t)name.c_str()); // prevent empty name to crash the program
+        bool open = ImGui::TreeNode(n.c_str());
         ImGui::PopStyleColor();
 
         if (!open) return;

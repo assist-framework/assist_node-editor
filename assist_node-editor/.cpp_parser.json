@@ -311,7 +311,7 @@
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "c501adb8d60a1b74",
+            "file_hash": "ffb8695f4d314dfd",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -341,19 +341,17 @@
                         "core::BaseNode::SPtr duplicate(NodeView * ) override",
                         "ed::NodeId getId() const override",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId,  NodeView *) override",
-                        "Iterable<BaseSocket> input_sockets() override",
-                        "Iterable<BaseSocket> output_sockets() override",
                         "std::type_info & getOwnerType() override",
                         "core::BaseNode * getNode() const override"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "6cfb6e69b74b96d5",
+            "file_hash": "d56c69767fe8704a",
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "b416fe708fed0a03",
+            "file_hash": "6976d48e70fafd8b",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -378,11 +376,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "9b55ddaa69c9a44e",
+            "file_hash": "b85b9df05ca0eb3b",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
-            "file_hash": "878b0f1885920be9",
+            "file_hash": "5f04ee3c100b4348",
             "include_path": "assist/visual/drawing/DataNodeGui.cpp"
         },
         "src/assist/visual/drawing/DataNodeGui.h": {
@@ -704,11 +702,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "a7d876037a994762",
+            "file_hash": "196be9de00a6ef54",
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "5a10e321b5c0f768",
+            "file_hash": "49befc81c5439eb1",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -744,7 +742,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "9045f0bfc918623f",
+            "file_hash": "a9be651c76867b3b",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -777,11 +775,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "8bd2a67e3163973e",
+            "file_hash": "24a9c86ed83d9ce5",
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "ee8185cce3575f77",
+            "file_hash": "5134078109c5bd8e",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
