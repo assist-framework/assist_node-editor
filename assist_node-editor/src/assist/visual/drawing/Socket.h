@@ -37,7 +37,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
     ImGui::Text("**********SIGNALS******************");
     for (auto it = sig_container->getSignals().cbegin();it!=sig_container->getSignals().cend();it++) {
         auto sig = *it;
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(sig->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(sig->getTypeInfo()).c_str());
 
         const auto & requirements = sig->getInstalledRequirements();
         if (! requirements.empty()) {
@@ -319,7 +319,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
 
         ImGui::Separator();
@@ -414,7 +414,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
     void print_insight() override {
-         ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
          ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
          ImGui::Separator();
          if (! std::string(getOwner()->getHelp()).empty()) {
@@ -471,7 +471,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -525,7 +525,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -570,7 +570,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -632,7 +632,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -683,7 +683,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeClassName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());

@@ -86,18 +86,19 @@ public:
     void internal_connect(BaseSocket * p) override {
         auto r = real_socket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
-            if (auto prox =  p->getConnectable()->exportInputToContext(m_owner->getNodeContext())) {
-                if (auto plex = m_owner->getNodeContext()->createLinkInputMultiplex("multiplex")) {
-                    m_owner->setMultiplex(plex);
-                    prox->setMultiplex(plex);
-                }
+            if (auto plex = m_owner->getNodeContext()->createLinkInputMultiplex("multiplex")) {
+                if (auto l = dynamic_cast<core::BaseDataLinkIn*>(getConnectable())) plex->addMultiplex(l);
+                else if (auto l = dynamic_cast<core::BaseDataSignal*>(getConnectable())) plex->addMultiplex(l);
+                else if (auto l = dynamic_cast<core::BaseDataListInput*>(getConnectable())) plex->addMultiplex(l);
+
+                if (auto l = dynamic_cast<core::BaseDataLinkIn*>(p->getConnectable())) plex->addMultiplex(l);
+                else if (auto l = dynamic_cast<core::BaseDataSignal*>(p->getConnectable())) plex->addMultiplex(l);
+                else if (auto l = dynamic_cast<core::BaseDataListInput*>(p->getConnectable())) plex->addMultiplex(l);
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
-            if (auto prox =  p->getConnectable()->exportInputToContext(m_owner->getNodeContext())) {
-                if (auto plex = m_owner->getNodeContext()->createSignalInputMultiplex("multiplex")) {
-                    m_owner->setMultiplex(plex);
-                    prox->setMultiplex(plex);
-                }
+            if (auto plex = m_owner->getNodeContext()->createSignalInputMultiplex("multiplex")) {
+                if (auto l = dynamic_cast<core::TaskInput_BaseConnectable*>(getConnectable())) plex->addMultiplex(l);
+                if (auto l = dynamic_cast<core::TaskInput_BaseConnectable*>(p->getConnectable())) plex->addMultiplex(l);
             }
         }
     }
@@ -242,18 +243,14 @@ public:
     void internal_connect(BaseSocket * p) override {
         auto r = real_socket();
         if (dynamic_cast<SocketLink_Out*>(r)) {
-            if (auto prox =  p->getConnectable()->exportOutputToContext(m_owner->getNodeContext())) {
-                if (auto plex = m_owner->getNodeContext()->createLinkOutputMultiplex("multiplex")) {
-                    m_owner->setMultiplex(plex);
-                    prox->setMultiplex(plex);
-                }
+            if (auto plex = m_owner->getNodeContext()->createLinkOutputMultiplex("multiplex")) {
+                if (auto l = dynamic_cast<core::BaseDataLinkOut*>(getConnectable())) plex->addMultiplex(l);
+                if (auto l = dynamic_cast<core::BaseDataLinkOut*>(p->getConnectable())) plex->addMultiplex(l);
             }
         } else if (dynamic_cast<SocketSignal_Out*>(r)) {
-            if (auto prox =  p->getConnectable()->exportOutputToContext(m_owner->getNodeContext())) {
-                if (auto plex = m_owner->getNodeContext()->createSignalOutputMultiplex("multiplex")) {
-                    m_owner->setMultiplex(plex);
-                    prox->setMultiplex(plex);
-                }
+            if (auto plex = m_owner->getNodeContext()->createSignalOutputMultiplex("multiplex")) {
+                if (auto l = dynamic_cast<core::BaseSignalOut*>(getConnectable())) plex->addMultiplex(l);
+                if (auto l = dynamic_cast<core::BaseSignalOut*>(p->getConnectable())) plex->addMultiplex(l);
             }
         }
     }
