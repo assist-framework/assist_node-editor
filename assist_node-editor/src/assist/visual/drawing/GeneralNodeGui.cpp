@@ -358,9 +358,32 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ImGuiID id((long) widget.get());
     ImGui::BeginChild(id, ImVec2(width,height));
-        ImGui::SetWindowFontScale(1/ed::GetCurrentZoom());
+        float zoom = 1.0/ed::GetCurrentZoom();
+
+        // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
+        // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
+        // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
+        // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
+        // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
+
+        auto s = ImGui::GetStyle().FontScaleDpi;
+        auto b = ImGui::GetStyle().FontSizeBase;
+        auto m = ImGui::GetStyle().FontScaleMain;
+
+        // ImGui::GetStyle().FontScaleDpi *= zoom;
+        ImGui::GetStyle().FontScaleMain *= zoom;
+        ImGui::GetStyle().FontSizeBase *= zoom;
+
+        ImGui::SetWindowFontScale(zoom);
+
         widget->draw();
+
+        ImGui::GetStyle().FontScaleDpi = s;
+        ImGui::GetStyle().FontScaleMain = m;
+        ImGui::GetStyle().FontSizeBase = b;
+
         ImGui::SetWindowFontScale(1);
+        // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
     ImGui::EndChild();
 }
 
