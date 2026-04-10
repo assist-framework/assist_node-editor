@@ -88,7 +88,7 @@ public:
 
     virtual const std::type_info& getTypeInfo() const = 0;
 
-    virtual bool canConnect(BaseSocket * p) = 0;
+    virtual bool canConnect(BaseSocket * p, std::stringstream *err) = 0;
 
     virtual void connect(BaseSocket * p)  = 0;
 
@@ -335,7 +335,7 @@ public:
 
     core::BaseDataSignal * getOwner() const { return m_owner; }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -401,7 +401,7 @@ public:
         // }
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -458,7 +458,7 @@ public:
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -512,7 +512,7 @@ public:
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -585,7 +585,7 @@ public:
         ImGui::Text("%s",m_owner->toString().c_str());
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -619,7 +619,7 @@ public:
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 
@@ -670,7 +670,7 @@ public:
         ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
     }
 
-    bool canConnect(BaseSocket * p) override;
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
 

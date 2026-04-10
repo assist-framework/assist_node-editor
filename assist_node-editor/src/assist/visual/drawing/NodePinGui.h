@@ -769,7 +769,9 @@ public:
         SocketType type() const override { return m_pin->external_type(); }
         unsigned getNbEvent() override { return 0; }
         void print_insight() override { m_pin->print_insight(); }
-        bool canConnect(BaseSocket * p) override { return m_pin->external_canConnect(p);}
+
+        bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->external_canConnect(p,err);}
+
         void connect(BaseSocket * p) override { return m_pin->external_connect(p); }
         void disconnect(BaseSocket * p) override { return m_pin->external_disconnect(p); }
         void update_links() override {}
@@ -801,7 +803,7 @@ public:
         SocketType type() const override { return m_pin->internal_type(); }
         unsigned getNbEvent() override { return 0; }
         void print_insight() override { m_pin->print_insight(); }
-        bool canConnect(BaseSocket * p) override { return m_pin->internal_canConnect(p);}
+        bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->internal_canConnect(p,err);}
         void connect(BaseSocket * p) override { return m_pin->internal_connect(p); }
         void disconnect(BaseSocket * p) override { return m_pin->internal_disconnect(p); }
         void update_links() override {}
@@ -838,11 +840,11 @@ public:
     virtual SocketType external_type() = 0;
     virtual SocketType internal_type() = 0;
 
-    virtual bool external_canConnect(BaseSocket * p) = 0;
+    virtual bool external_canConnect(BaseSocket * p,std::stringstream* err) = 0;
     virtual void external_connect(BaseSocket * p) = 0;
     virtual void external_disconnect(BaseSocket * p) = 0;
 
-    virtual bool internal_canConnect(BaseSocket * p) = 0;
+    virtual bool internal_canConnect(BaseSocket * p,std::stringstream* err) = 0;
     virtual void internal_connect(BaseSocket * p) = 0;
     virtual void internal_disconnect(BaseSocket * p) = 0;
 

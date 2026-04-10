@@ -313,25 +313,33 @@ public:
                 BaseSocket * endPin   = endPinId.AsPointer<BaseSocket>(); //cast pointer address to basedata
 
                 if (startPin && endPin) {
-                    if (startPin!=endPin && (startPin->canConnect(endPin) || endPin->canConnect(startPin))) {
+                    std::stringstream srdtodst;
+                    std::stringstream dsttosrc;
+                    if (startPin!=endPin && (startPin->canConnect(endPin,&srdtodst) || endPin->canConnect(startPin,&dsttosrc))) {
                         showLabel("+ Create Link", ImColor(32, 45, 32, 180));
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
                         m_startLinkPin = startPin;
                         m_endLinkPin = endPin;
                     } else {
-                        std::string error_msg("x Incompatible Pin Type :\n");
+                        std::string error_msg;
+                        if (srdtodst.str().size() && dsttosrc.str().empty())  {
+                            error_msg = srdtodst.str();
+                        } else if (srdtodst.str().empty() && dsttosrc.str().size())  {
+                            error_msg = dsttosrc.str();
+                        } else if (srdtodst.str().size() && dsttosrc.str().size())  {
+                            error_msg = std::string("src:") + srdtodst.str() + "\ndst:" + dsttosrc.str();
+                        } else {
+                            error_msg = std::string("x Incompatible Pin Type :\n");
 
-                        if (startPin->type())
-                            error_msg+="src:";
-                        else
-                            error_msg+="dst:";
-                        error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
+                            if (! startPin->type()) error_msg+="src:";
+                            else error_msg+="dst:";
+                            error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
 
-                        if (endPin->type())
-                            error_msg+="src:";
-                        else
-                            error_msg+="dst:";
-                        error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
+                            if (! endPin->type()) error_msg+="src:";
+                            else error_msg+="dst:";
+                            error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
+                        }
+
                         showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;

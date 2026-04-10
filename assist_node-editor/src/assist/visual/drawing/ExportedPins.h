@@ -25,7 +25,7 @@ public:
     ProxyInputPin(core::InputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(real_socket(),&m_socket_internal));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(ProxyInputPin::real_socket(),&m_socket_internal));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -40,12 +40,12 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         auto s = real_socket();
         if (s == NULL) return false;
 
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
-        else return s->canConnect(p);
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket(),err);
+        else return s->canConnect(p,err);
     }
 
     void external_connect(BaseSocket * p) override {
@@ -60,23 +60,23 @@ public:
         real_socket()->disconnect(p);
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (p->getContainerContext() != internal_ContainerContext()) return false;
 
         auto r = real_socket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
             core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketData_In*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             } else if (auto s = dynamic_cast<SocketList*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
             core::SignalInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             }
         }
 
@@ -190,7 +190,7 @@ public:
     ProxyOutputPin(core::OutputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,real_socket()));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,ProxyOutputPin::real_socket()));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -204,37 +204,37 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         auto s = real_socket();
         if (s == NULL) return false;
 
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket());
-        else return s->canConnect(p);
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return e->real_socket()->canConnect(s,err);
+        else return p->canConnect(s,err);
     }
 
     void external_connect(BaseSocket * p) override {
         auto s = real_socket();
         if (s == NULL) return;
 
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
-        else return s->connect(p);
+        if (auto e = dynamic_cast<ExternalSocket*>(p)) return e->real_socket()->connect(s);
+        else return p->connect(s);
     }
 
     void external_disconnect(BaseSocket * p) override {
-        real_socket()->disconnect(p);
+        p->disconnect(real_socket());
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         auto r = real_socket();
         if (dynamic_cast<SocketLink_Out*>(r)) {
             core::LinkOutputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketLink_Out*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
             core::SignalOutputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
-                return m.canMultiplex(s->getOwner());
+                return m.canMultiplex(s->getOwner(),err);
             }
         }
         return false;
@@ -353,9 +353,9 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketData_Out*>(p)) {
-            return m_owner->canConnect(s->getOwner());
+            return m_owner->canConnect(s->getOwner(),err);
         }
         return false;
     }
@@ -371,13 +371,13 @@ public:
         }
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketData_In*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         } else if (auto s = dynamic_cast<SocketList*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         }
 
         return false;
@@ -495,7 +495,7 @@ public:
 
             if (ImGui::BeginMenu("Multiplex")) {
                 for (auto s : group_gui->all_input_sockets()) {
-                    if (!internal_canConnect(s)) continue;
+                    if (!internal_canConnect(s,NULL)) continue;
 
                     bool ismultiplex = isMultiplexed(s);
                     std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
@@ -557,9 +557,9 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketData_In*>(p)) {
-            return m_owner->canConnect(s->getOwner());
+            return m_owner->canConnect(s->getOwner(),err);
         }
         return false;
     }
@@ -576,9 +576,9 @@ public:
         }
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketLink_Out*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         }
         return false;
     }
@@ -685,7 +685,7 @@ public:
 
             if (ImGui::BeginMenu("Multiplex")) {
                 for (auto s : group_gui->all_output_sockets()) {
-                    if (!internal_canConnect(s)) continue;
+                    if (!internal_canConnect(s,NULL)) continue;
 
                     bool ismultiplex = isMultiplexed(s);
                     std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
@@ -744,13 +744,13 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
-            return m_owner->canConnect(s->getOwner()->getSignal());
+            return m_owner->canConnect(s->getOwner()->getSignal(),err);
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
-            return m_owner->canConnect(&s->getOwner()->signal_modification) &&
-                   m_owner->canConnect(&s->getOwner()->signal_validation) &&
-                   m_owner->canConnect(&s->getOwner()->signal_invalidation);
+            return m_owner->canConnect(&s->getOwner()->signal_modification,err) &&
+                   m_owner->canConnect(&s->getOwner()->signal_validation,err) &&
+                   m_owner->canConnect(&s->getOwner()->signal_invalidation,err);
         }
         return false;
     }
@@ -775,9 +775,9 @@ public:
         }
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         }
         return false;
     }
@@ -882,7 +882,7 @@ public:
 
             if (ImGui::BeginMenu("Multiplex")) {
                 for (auto s : group_gui->all_input_sockets()) {
-                    if (!internal_canConnect(s)) continue;
+                    if (!internal_canConnect(s,NULL)) continue;
 
                     bool ismultiplex = isMultiplexed(s);
                     std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
@@ -944,9 +944,9 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool external_canConnect(BaseSocket * p) override {
+    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketSignal_In*>(p)) {
-            return m_owner->canConnect(s->getOwner());
+            return m_owner->canConnect(s->getOwner(),err);
         }
         return false;
     }
@@ -963,9 +963,9 @@ public:
         }
     }
 
-    bool internal_canConnect(BaseSocket * p) override {
+    bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
-            return m_owner->canMultiplex(s->getOwner());
+            return m_owner->canMultiplex(s->getOwner(),err);
         }
         return false;
     }
@@ -1072,7 +1072,7 @@ public:
 
             if (ImGui::BeginMenu("Multiplex")) {
                 for (auto s : group_gui->all_output_sockets()) {
-                    if (!internal_canConnect(s)) continue;
+                    if (!internal_canConnect(s,NULL)) continue;
 
                     bool ismultiplex = isMultiplexed(s);
                     std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();

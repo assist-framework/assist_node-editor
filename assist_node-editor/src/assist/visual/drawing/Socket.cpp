@@ -90,9 +90,9 @@ static void updateLinkTo(BaseSocket* source, NodePinGui * pin_dst) {
     }
 }
 
-bool SocketData_In::canConnect(BaseSocket * p) {
+bool SocketData_In::canConnect(BaseSocket * p, std::stringstream* err) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        return m_owner->canConnect(socket->getOwner());
+        return m_owner->canConnect(socket->getOwner(),err);
     return false;
 }
 void SocketData_In::connect(BaseSocket * p) {
@@ -111,9 +111,9 @@ void SocketData_In::update_links() {
         m_links.clear();
 }
 
-bool SocketData_Out::canConnect(BaseSocket * p ) {
+bool SocketData_Out::canConnect(BaseSocket * p, std::stringstream* err) {
     if(auto socket = dynamic_cast<SocketSignal_In*>(p)) {
-        return getOwner()->canConnect(socket->getOwner());
+        return getOwner()->canConnect(socket->getOwner(),err);
     }
     return false;
 }
@@ -131,9 +131,9 @@ void SocketData_Out::disconnect(BaseSocket * p ) {
 
 void SocketData_Out::update_links() {}
 
-bool SocketLink_In::canConnect(BaseSocket * p) {
+bool SocketLink_In::canConnect(BaseSocket * p, std::stringstream *err) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        return m_owner->canConnect(socket->getOwner());
+        return m_owner->canConnect(socket->getOwner(),err);
     return false;
 }
 void SocketLink_In::connect(BaseSocket * p) {
@@ -152,9 +152,9 @@ void SocketLink_In::update_links() {
         m_links.clear();
 }
 
-bool SocketLink_Out::canConnect(BaseSocket * p) {
+bool SocketLink_Out::canConnect(BaseSocket * p, std::stringstream *err) {
     if(auto * socket = dynamic_cast<SocketData_In*>(p))
-        return m_owner->canConnect(socket->getOwner());
+        return m_owner->canConnect(socket->getOwner(),err);
     return false;
 }
 void SocketLink_Out::connect(BaseSocket * p) {
@@ -183,7 +183,7 @@ core::BaseConnectable* get_socket_owner(BaseSocket * socket) {
     return res;
 }
 
-bool SocketSignal_In::canConnect(BaseSocket * ) {
+bool SocketSignal_In::canConnect(BaseSocket* , std::stringstream* /*err*/) {
     // if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
     //     return input->canConnect(socket->getOwner());
@@ -191,8 +191,10 @@ bool SocketSignal_In::canConnect(BaseSocket * ) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
     //     return input->canConnect(socket->getOwner());
     // }
+//    if (err) *err << "Connection failed: input socket type is not supported.";
     return false;
 }
+
 void SocketSignal_In::connect(BaseSocket * ) {
     // if(auto socket = dynamic_cast<SocketSignal_Out*>(p)) {
     //     auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(m_owner);
@@ -268,9 +270,9 @@ void SocketSignal_In::update_links() {
     }
 }
 
-bool SocketSignal_Out::canConnect(BaseSocket * p) {
+bool SocketSignal_Out::canConnect(BaseSocket * p, std::stringstream *err) {
     if(auto socket = dynamic_cast<SocketSignal_In*>(p)) {
-        return getOwner()->canConnect(socket->getOwner());
+        return getOwner()->canConnect(socket->getOwner(),err);
     }
     return false;
 }
@@ -289,9 +291,9 @@ void SocketSignal_Out::disconnect(BaseSocket * p) {
 
 void SocketSignal_Out::update_links() {}
 
-bool SocketList::canConnect(BaseSocket * p) {
+bool SocketList::canConnect(BaseSocket * p, std::stringstream *err) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
-        return m_owner->canConnect(socket->getOwner());
+        return m_owner->canConnect(socket->getOwner(),err);
     return false;
 }
 void SocketList::connect(BaseSocket * p) {
