@@ -176,7 +176,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
-            
+
             sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
         }
     }
@@ -197,7 +197,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
-            
+
             sz_in = std::max(sz_in, data_link->draw(fw, size.x));
         }
     }
@@ -223,7 +223,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 
             auto data_link = NodeEditor::toPinGui(link);
             if(!data_link) continue;
-            
+
             sz_out = std::max(sz_out, data_link->draw(fw,size.x));
         }
     }
