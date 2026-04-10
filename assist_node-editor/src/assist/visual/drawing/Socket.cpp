@@ -250,10 +250,16 @@ void SocketSignal_In::update_links() {
             }
         }
         if(!found) {
-            (*registered_link) = m_links.back(); // O(1) deletion since order is not important
-            m_links.pop_back();                  //
-        } else
+            if (registered_link == m_links.end() - 1) {
+                m_links.pop_back();
+                registered_link = m_links.end();
+            } else {
+                (*registered_link) = m_links.back();
+                m_links.pop_back();
+            }
+        } else {
             ++registered_link;
+        }
     }
 
     if(m_links.size() != incoming_links.size()) { // some links have to be added
@@ -264,7 +270,7 @@ void SocketSignal_In::update_links() {
             if(!pin) continue;
             auto* socket = pin->getOutSocket();
             if(!socket) continue;
-            
+
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));
         }
     }
