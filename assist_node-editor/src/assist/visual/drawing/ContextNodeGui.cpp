@@ -8,8 +8,10 @@
 namespace assist::visual {
 
 ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
-    : GeneralNodeGui(dynamic_cast<core::BaseNode*>(node))
-    , m_was_double_clicked(false)
+: m_ID(this)
+, m_was_double_clicked(false)
+, m_node(node)
+, m_resize(this)
 {}
 
 void ContextNodeGui::draw(NodeView* fw) {
@@ -330,6 +332,45 @@ void ContextNodeGui::resizeAction(NodeView * fw) {
     }
 }
 
+void ContextNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
+    auto cur_pos = ed::GetNodePosition(m_ID);
+    Vec2d & position = p_position.beginEdit();
+    Vec2d & size = p_size.beginEdit();
+    ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+    if (m_resize.m_resizing[0]) {
+        float max_displacement = min_box[0] - cur_pos[0];
+        float displacement = std::min(mouse_pos[0] - cur_pos[0], max_displacement);
+
+        size[0] -= displacement;
+        position[0] += displacement;
+    }
+
+    if (m_resize.m_resizing[1]) {
+        float max_displacement = min_box[1] - cur_pos[1];
+        float displacement = std::min(mouse_pos[1] - cur_pos[1], max_displacement);
+
+        size[1] -= displacement;
+        position[1] += displacement;
+    }
+
+    if (m_resize.m_resizing[2]) {
+        float min_displacement = max_box[0] - (cur_pos[0] + size[0]);
+        float displacement = std::max(mouse_pos[0] - (cur_pos[0] + (float)size[0]), min_displacement);
+
+        size[0] += displacement;
+    }
+
+    if (m_resize.m_resizing[3]) {
+        float min_displacement = max_box[1] - (cur_pos[1] + size[1]);
+        float displacement = std::max(mouse_pos[1] - (cur_pos[1] + (float)size[1]), min_displacement);
+
+        size[1] += displacement;
+    }
+
+    p_position.endEdit();
+    p_size.endEdit();
+}
 
 Iterable<BaseSocket> ContextNodeGui::input_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();

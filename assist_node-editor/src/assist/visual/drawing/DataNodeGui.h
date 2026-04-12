@@ -34,8 +34,6 @@ public:
 
     void doubleClickAction(NodeView * /*fw*/) override;
 
-    core::BaseNode * getNode() const override { return m_data; }
-
     void drawTreeMenu(NodeView * fw) override;
 
     const char * getName() const override;
@@ -58,8 +56,6 @@ public:
 
         return n->isLocalValid();
     }
-
-
 
     const std::type_info & getOwnerType() override { return m_data->getTypeInfo(); }
 

@@ -14,14 +14,11 @@
 namespace assist::visual {
 
 void GroupNodeGui::drawTreeMenu(NodeView * ) {
-    auto node = getNode();
-    if (!node) return;
-
-    TreeViewFactory::invoke(node);
+    TreeViewFactory::invoke(m_group);
 }
 
 void GroupNodeGui::deleteNode() {
-    getNode()->setContainerContext(NULL);
+    m_group->setContainerContext(NULL);
 }
 
 // ------------------------------------------------------------

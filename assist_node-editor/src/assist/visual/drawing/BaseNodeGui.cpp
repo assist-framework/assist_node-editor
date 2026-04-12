@@ -4,6 +4,22 @@
 
 namespace assist::visual {
 
+// Vec2d BaseNodeGui::get_absolute_position() const {
+//     auto pos = p_position.getValue();
+//     auto current_context = getContext();
+
+//     while(auto parent_context = dynamic_cast<core::BaseNodeContext*>(current_context)) {
+//         if(auto gui = NodeEditor::toGui(parent_context)) {
+//             pos += gui->p_position.getValue();
+//             pos[1] += gui->getHeaderSize()[1];
+//         }
+
+//         current_context = current_context->getParent();
+//     }
+
+//     return pos;
+// }
+
 float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subname) {
     double name_size = ImGui::CalcTextSize(name).x;
     double subname_size = ImGui::CalcTextSize(subname).x;

@@ -18,7 +18,7 @@ public:
     : m_resize(this)
     , m_node(node) {}
 
-    core::BaseNode * getNode() const override { return m_node; }
+    core::BaseNode * getNode() const { return m_node; }
 
     float drawHeader(float size) override;
 
@@ -70,21 +70,7 @@ public:
 
     const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
 
-    Vec2d get_absolute_position() const override {
-        auto pos = p_position.getValue();
-        auto current_context = m_node;
-
-        while(auto parent_context = dynamic_cast<core::BaseNode*>(current_context->getContainerContext())) {
-            if(auto gui = NodeEditor::toGui(parent_context)) {
-                pos += gui->p_position.getValue();
-                pos[1] += gui->getHeaderSize()[1];
-            }
-
-            current_context = parent_context;
-        }
-
-        return pos;
-    }
+    core::ContainerContext * getContext() const override { return m_node->getContainerContext(); }
 
 protected:
     ResizeAreaGui m_resize;

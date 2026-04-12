@@ -19,10 +19,8 @@ public:
 
     BlockNodeGui(core::BlockNode * node)
     : ContextNodeGui(node)
-    , m_ID(this)
-    , m_node(node)
-    {
-        visual::BlockPositionFactory::invoke(m_node);
+    , m_block(node) {
+        visual::BlockPositionFactory::invoke(m_block);
     }
 
     virtual ~BlockNodeGui() { }
@@ -33,24 +31,14 @@ public:
 
     void drawTreeMenu(NodeView * fw) override;
 
-    const char * getName() const override { return m_node->getName(); }
-
     void deleteNode() override;
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    inline ed::NodeId getId() const override{ return m_ID; }
-
-    // BlockNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw);
     ContextNodeGui * can_group(ax::NodeEditor::NodeId,  NodeView *) override { return nullptr; }
 
-    const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
-
-    core::BaseNode* getNode() const override { return m_node; }
-
 private:
-    ed::NodeId m_ID;
-    core::BlockNode * m_node;
+    core::BlockNode * m_block;
 
 };
 

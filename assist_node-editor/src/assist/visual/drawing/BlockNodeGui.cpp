@@ -8,26 +8,26 @@
 namespace assist::visual {
 
 void BlockNodeGui::drawTreeMenu(NodeView * ) {
-    if(!m_node) return;
-    TreeViewFactory::invoke(m_node);
+    if(!m_block) return;
+    TreeViewFactory::invoke(m_block);
 }
 
 void BlockNodeGui::deleteNode() {
-    m_node->setContainerContext(NULL);
+    m_block->setContainerContext(NULL);
 }
 
 
 void BlockNodeGui::menuAction(NodeView * /*fw*/) {
-    if(!m_node) return;
+    if(!m_block) return;
     if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s", m_node->getName());
+        ImGui::Text("%s", m_block->getName());
         ImGui::Separator();
 
         if(ImGui::Button("Edit")) {
             auto group = std::make_shared<core::GroupNode>();
             auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
             auto group_gui = NodeEditor::toGui<ContextNodeGui>(group);
-            auto parent_context = m_node->getContainerContext();
+            auto parent_context = m_block->getContainerContext();
             
             group_gui->p_position.beginEdit() = p_position.getValue();
             group_gui->p_position.endEdit();
@@ -47,13 +47,13 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
                 to_export_out.push_back(pin->get_proxy()->getConnectable());
             }
 
-            auto range = m_node->getNodes();
+            auto range = m_block->getNodes();
             std::vector<core::BaseNode*> to_move(range.begin(), range.end());
             for(auto n : to_move)
                 n->setContainerContext(group_context.get());
 
             parent_context->moveNode(group);
-            group->setName(m_node->getName());
+            group->setName(m_block->getName());
 
             for(auto c : to_export_in)
                 c->exportInputToContext(group.get());

@@ -135,7 +135,7 @@ public:
 
                 core::BaseNode::SPtr newNode = nodegui->duplicate(this);
                 if (newNode) {
-                    auto context = nodegui->getNode()->getContainerContext();
+                    auto context = nodegui->getContext();
                     context->moveNode(std::shared_ptr<core::BaseNode>(newNode));
                     parentChildMap[nodegui] = newNode.get();
                 }
@@ -522,45 +522,43 @@ public:
             // auto displacement = zoom * (delta - last_drag_pos);
             // last_drag_pos = delta;
 
-            auto node = a->m_Objects[0]->AsNode();
-            if(!node) goto fail;
-            auto cur_pos = ed::GetNodePosition(node->m_ID);
+            // auto node = a->m_Objects[0]->AsNode();
+            // if(!node) goto fail;
 
-            auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
-            if(!gui) goto fail;
 
-            auto prev_pos = gui->get_absolute_position();
+            // auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
+            // if(!gui) goto fail;
 
-            Vec2d displacement = Vec2d{
-                cur_pos.x - prev_pos[0],
-                cur_pos.y - prev_pos[1]
-            } + getOrigin();
+
+            // std::cout << "PREV = " << prev_pos << std::endl;
+
                         
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
-                auto obj = node->m_ID.AsPointer<NodeActionGui>();
-                
-                obj->dragAction(this, displacement);
+
+                auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
+                if(!gui) continue;
+
+                auto prev_pos = gui->get_absolute_position();
+                auto cur_pos = ed::GetNodePosition(gui->getId());
+
+                Vec2d displacement = Vec2d{
+                    cur_pos.x - prev_pos[0],
+                    cur_pos.y - prev_pos[1]
+                } + getOrigin();
+
+                gui->dragAction(this, displacement);
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-                    try_group_or_ungroup(obj->getId());
+                    try_group_or_ungroup(node->m_ID);
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
             obj->resizeAction(this);
-        } /*else if (ax::NodeEditor::Detail::SelectAction * a = action->AsSelect()) {
-            std::cout << "s=" << a->m_CandidateObjects.size() << std::endl;
-            std::cout << "o=" << a->m_SelectedObjectsAtStart.size() << std::endl;
-            for (unsigned i=0;i<a->m_CandidateObjects.size();i++) {
-                if (a->m_CandidateObjects[i]->AsNode() == NULL) continue;
+        }
 
-                auto obj = a->m_CandidateObjects[i]->AsNode()->ID().AsPointer<NodeActionGui>();
-                obj->selectAction(this);
-            }
-        }*/
-fail:
         if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             const ImGuiIO& io = ImGui::GetIO();
             if (io.MouseReleased[ImGuiMouseButton_Left]) {
@@ -621,7 +619,7 @@ fail:
     inline core::ContainerContext* getContext() { return m_context_view; }
 
     inline Vec2d getOrigin() {
-        if(auto context = dynamic_cast<core::BaseNode*>(m_context_view)) {
+        if(auto context = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
             auto gui = NodeEditor::toGui(context);
             return gui->get_absolute_position() + Vec2d{0, gui->getHeaderSize()[1]};
         }

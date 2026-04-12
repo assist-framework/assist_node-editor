@@ -32,8 +32,6 @@ public:
 
     void deleteNode() override;
 
-    core::BaseNode * getNode() const override { return m_node; }
-
     std::string getInternalDataName() { return std::string("NodeTaskGui"); }
 
     core::TaskNode * getTask() { return m_node; }

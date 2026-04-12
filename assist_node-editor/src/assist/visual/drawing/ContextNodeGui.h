@@ -4,7 +4,7 @@
 
 namespace assist::visual {
 
-class ContextNodeGui : public GeneralNodeGui, public ExpandableNodeGui {
+class ContextNodeGui : public BaseNodeGui, public ExpandableNodeGui {
 public:
     ContextNodeGui(core::BaseNodeContext * node);
 
@@ -18,7 +18,9 @@ public:
             auto gui = NodeEditor::toGui(node);
             gui->renderWidget(tabs_y,fw);
         }
-}
+    }
+
+    virtual Vec4f getColor(NodeView * fw) = 0;
 
     void fit_size_to_childs(NodeView * fw);
     void resizeAction(NodeView * fw) override;
@@ -50,6 +52,16 @@ public:
     void draw_context_output_pin_anchor(ImVec2 pos);
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
+
+    ed::NodeId getId() const override { return m_ID; }
+
+    const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
+
+    const char * getName() const override { return m_node->getName(); }
+
+    core::ContainerContext * getContext() const override { return m_node->getParent(); }
+
+
 private:
 
     template<typename ProxyIterable>
@@ -71,7 +83,7 @@ private:
             ImGui::PopID();
 
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                fw->draw_tool_tip(this->getNode(),[node, pin](){
+                fw->draw_tool_tip(m_node,[node, pin](){
                     ImGui::Text("%s", pin->getName());
 
                     ImGui::SeparatorText("Externally connected to");
@@ -123,8 +135,13 @@ private:
     float draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);
     
+    void doResizeAction(NodeView * fw, Vec2d min_box, Vec2d max_box);
+
 private:
+    ed::NodeId m_ID;
     bool m_was_double_clicked;
+    core::BaseNodeContext * m_node;
+    ResizeAreaGui m_resize;
 };
 
 } // namespace assist::visual

@@ -30,6 +30,8 @@ public:
 };
 
 class NodeActionGui {
+    friend class NodeView;
+
 public:
 
     typedef std::shared_ptr<NodeActionGui> SPtr;
@@ -47,6 +49,11 @@ public:
     virtual ed::NodeId getId() const = 0;
 
     virtual void deleteNode() {}
+
+    Vec2d get_absolute_position() const { return Vec2d(m_absolute_position.x,m_absolute_position.y); }
+
+protected:
+    ImVec2 m_absolute_position;
 };
 
 /// Base class to draw a node
@@ -171,15 +178,12 @@ public:
 
     Vec2d const& getHeaderSize() const { return m_header_size; }
 
-    virtual core::BaseNode* getNode() const { return nullptr; }
-
-    virtual Vec2d get_absolute_position() const { return {}; }
+    virtual core::ContainerContext * getContext() const = 0;
 
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
     
-
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", ""))
     , p_size(_init(Vec2d{0, 0}, "size", ""))

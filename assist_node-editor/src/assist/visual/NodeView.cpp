@@ -153,7 +153,7 @@ void NodeView::actionContextMenu() {
             }
         }
 
-        if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNode*>(m_context_view)))) {
+        if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
             group->insideMenuAction();
         }
 
@@ -200,11 +200,18 @@ void NodeView::draw(MainWindow * mw) {
 
     handleViewResetPosition();
 
+    std::vector<ed::NodeId> allNodes;
+    allNodes.resize(ed::GetNodeCount());
+    reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeIds(allNodes.data(),allNodes.size());
+    for (auto n : allNodes) {
+        NodeActionGui * act = n.AsPointer<NodeActionGui>();
+        if (act) act->m_absolute_position = ed::GetNodePosition(n);
+    }
 
     ed::Begin("Node editor");
         showNodes();
 
-        if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
+        if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
             if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
                 auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                 auto corner = view_rect.GetTL() + ImVec2{15, 15};
@@ -228,7 +235,7 @@ void NodeView::draw(MainWindow * mw) {
         m_menu.drawInNodeED(this);
     ed::End();
 
-    if(auto node = dynamic_cast<core::BaseNode*>(m_context_view)) {
+    if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
         if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
             auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
             auto corner = view_rect.GetTL() + ImVec2{15, 15};
