@@ -9,7 +9,9 @@ public:
     ContextNodeGui(core::BaseNodeContext * node);
 
     void draw(NodeView* fw) override;
-    void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
+
+    virtual void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
+
     inline float drawHeader(float size) override { return doDrawHeader(size, getName()); }
     
     void renderWidget(int tabs_y, NodeView * fw) override {
