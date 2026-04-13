@@ -37,7 +37,32 @@ public:
 
     Iterable<BaseSocket> all_output_sockets();
 
-    virtual ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) = 0;
+    // provide a default behavior, override this function to disable the grouping capabilities or specifying filter.
+    virtual ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) {
+        if (getId() == id) return NULL;
+
+        Vec2d const& size = p_size.getValue();
+
+        auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+        auto ap = get_absolute_position() - fw->getOrigin();
+        auto g_pos = ImVec2(ap[0], ap[1]);
+        auto g_sz = ImVec2(size[0],size[1]);
+
+        if (pos[0]<g_pos.x) return NULL;
+        if (pos[0]>g_pos.x+g_sz.x) return NULL;
+        if (pos[1]<g_pos.y) return NULL;
+        if (pos[1]>g_pos.y+g_sz.y) return NULL;
+
+        for (auto n : getNodeContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(n);
+            if (ContextNodeGui* g = dynamic_cast<ContextNodeGui*>(gui)) {
+                auto res = g->can_group(id,fw);
+                if (res) return res;
+            }
+        }
+
+        return this;
+    }
 
     inline core::BaseNodeContext * getNodeContext() const { return dynamic_cast<core::BaseNodeContext*>(m_node); }
     

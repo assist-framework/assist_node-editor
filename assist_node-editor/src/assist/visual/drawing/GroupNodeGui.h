@@ -34,8 +34,6 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    ContextNodeGui * can_group(ax::NodeEditor::NodeId id,  NodeView * fw) override;
-
 private:
     std::string m_mux_creation_name;
     core::GroupNode * m_group;
