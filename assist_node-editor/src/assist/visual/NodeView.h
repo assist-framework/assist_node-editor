@@ -475,6 +475,8 @@ public:
             auto gui = NodeEditor::toGui(n);
             
             gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
+
+            gui->m_absolute_position = ed::GetNodePosition(gui->getId());
         }
     }
 

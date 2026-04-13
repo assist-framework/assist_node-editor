@@ -52,7 +52,6 @@ public:
 
     Vec2d get_absolute_position() const { return Vec2d(m_absolute_position.x,m_absolute_position.y); }
 
-protected:
     ImVec2 m_absolute_position;
 };
 

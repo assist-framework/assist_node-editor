@@ -330,6 +330,8 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     m_resize.draw_resize(fw->get_resizePadding());
     p_size.endEdit();
+
+    m_absolute_position = ed::GetNodePosition(getId());
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {

@@ -204,13 +204,13 @@ void NodeView::draw(MainWindow * mw) {
 
     handleViewResetPosition();
 
-    std::vector<ed::NodeId> allNodes;
-    allNodes.resize(ed::GetNodeCount());
-    reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeIds(allNodes.data(),allNodes.size());
-    for (auto n : allNodes) {
-        NodeActionGui * act = n.AsPointer<NodeActionGui>();
-        if (act) act->m_absolute_position = ed::GetNodePosition(n);
-    }
+    // std::vector<ed::NodeId> allNodes;
+    // allNodes.resize(ed::GetNodeCount());
+    // reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeIds(allNodes.data(),allNodes.size());
+    // for (auto n : allNodes) {
+    //     NodeActionGui * act = n.AsPointer<NodeActionGui>();
+    //     if (act) act->m_absolute_position = ed::GetNodePosition(n);
+    // }
 
     ed::Begin("Node editor");
         showNodes();

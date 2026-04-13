@@ -97,6 +97,8 @@ void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
         gui->translate(-offset);
         ed::PopStyleColor();
         ed::PopStyleVar();
+
+        gui->m_absolute_position = ed::GetNodePosition(gui->getId());
     }
 }
 
