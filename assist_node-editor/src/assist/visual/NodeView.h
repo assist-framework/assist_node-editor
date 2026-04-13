@@ -546,7 +546,7 @@ public:
                 Vec2d displacement = Vec2d{
                     cur_pos.x - prev_pos[0],
                     cur_pos.y - prev_pos[1]
-                } + getOrigin();
+                };
 
                 gui->dragAction(this, displacement);
 

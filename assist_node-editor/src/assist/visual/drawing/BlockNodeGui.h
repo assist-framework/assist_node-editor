@@ -35,7 +35,7 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
 
-    ContextNodeGui * can_group(ax::NodeEditor::NodeId,  NodeView *) override { return nullptr; }
+    ContextNodeGui * can_group(ax::NodeEditor::NodeId, ImVec2,  NodeView *) override { return nullptr; }
 
 private:
     core::BlockNode * m_block;

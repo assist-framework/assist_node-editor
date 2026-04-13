@@ -298,7 +298,7 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
 }
 
 void ContextNodeGui::resizeAction(NodeView * fw) {
-    Vec2d pos = {ed::GetNodePosition(m_ID).x, ed::GetNodePosition(m_ID).y};
+    Vec2d pos = get_absolute_position();
     Vec2d max_pos;
     Vec2d min_pos;
 
@@ -320,7 +320,8 @@ void ContextNodeGui::resizeAction(NodeView * fw) {
 
         doResizeAction(fw, min_pos, max_pos);
 
-        Vec2d new_pos = get_absolute_position() - fw->getOrigin();
+        auto np = ed::GetNodePosition(m_ID);
+        Vec2d new_pos = Vec2d{np.x, np.y};
         Vec2d displacement = new_pos - pos;
 
         for(auto n : getNodeContext()->getNodes()) {

@@ -57,7 +57,7 @@ void GeneralNodeGui::resizeAction(NodeView * fw) {
 }
 
 void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
-    auto cur_pos = ed::GetNodePosition(m_ID);
+    auto cur_pos = m_absolute_position;
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());

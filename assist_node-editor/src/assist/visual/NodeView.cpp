@@ -49,6 +49,9 @@ void NodeView::do_group_or_ungroup() {
         if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
             if(nodegui->getNode()->getContainerContext() == new_context) continue; // prevent inserting a node in its current group
             selectedNodes.insert(nodegui->getNode());
+        } if(ContextNodeGui* contextgui = dynamic_cast<ContextNodeGui*>(act)) {
+            if(contextgui->getNodeContext()->getContainerContext() == new_context) continue; // prevent inserting a node in its current group
+            selectedNodes.insert(contextgui->getNodeContext());
         }
     }
     
@@ -88,8 +91,9 @@ void NodeView::try_group_or_ungroup(ed::NodeId id) {
     for (auto n : m_context_view->getNodes()) {
         if(auto g = dynamic_cast<core::GroupNode*>(n)) {
             ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
-            
-            m_grouping_group = group_gui->can_group(id, this);
+
+            auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+            m_grouping_group = group_gui->can_group(id, pos, this);
             if (m_grouping_group) return; //already find in childs of the group
         }
     }
@@ -139,7 +143,7 @@ void NodeView::actionContextMenu() {
                         auto context_gui = NodeEditor::toGui<ContextNodeGui>(n);
                         if(!context_gui) continue;
 
-                        if(auto new_context = context_gui->can_group(gui->getId(), this)) {
+                        if(auto new_context = context_gui->can_group(gui->getId(), openPopupPosition, this)) {
                             auto new_node_context = dynamic_cast<core::BaseNodeContext*>(new_context->getNodeContext());
                             node->setContainerContext(new_node_context);
                             auto pos = openPopupPosition - ed::GetNodePosition(new_context->getId());
