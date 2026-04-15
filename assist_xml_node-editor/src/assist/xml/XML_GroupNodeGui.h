@@ -9,7 +9,7 @@ namespace assist::xml {
 
 namespace XML_GroupNodeGui {
 
-    bool save(visual::GroupNodeGui * gui, TreeElement * c) {
+    bool save(visual::ContextNodeGui * gui, TreeElement * c) {
         XML_BaseNodeGui::save(gui,c);
         c->bind(gui);
 
@@ -23,7 +23,7 @@ namespace XML_GroupNodeGui {
         return true;
     }
 
-    core::BaseNode * findNode(visual::GroupNodeGui * gui, TreeElement * c) {
+    core::BaseNode * findNode(visual::ContextNodeGui * gui, TreeElement * c) {
         if (auto attr = c->Attribute("name")) {
             for (auto n : gui->getNodeContext()->getNodes()) {
                 if (n->getName() == attr->get()) {
@@ -35,7 +35,7 @@ namespace XML_GroupNodeGui {
         return NULL;
     }
 
-    bool load(visual::GroupNodeGui * gui, TreeElement * parent) {
+    bool load(visual::ContextNodeGui * gui, TreeElement * parent) {
         XML_BaseNodeGui::load(gui,parent);
         parent->bind(gui);
 
@@ -52,8 +52,8 @@ namespace XML_GroupNodeGui {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        XMLLoadFactory::add<visual::GroupNodeGui>(&load);
-        XMLSaveFactory::add<visual::GroupNodeGui>(&save);
+        XMLLoadFactory::add<visual::ContextNodeGui>(&load);
+        XMLSaveFactory::add<visual::ContextNodeGui>(&save);
     }
 
 }
