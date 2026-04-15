@@ -62,34 +62,29 @@ static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca,
 void LinkGui::disconnect() {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
-    if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
-        auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
-        if (lca) {
-            auto socket_input = findSocket(m_pinIn, lca, INPUT);
-            auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
+    // if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
+    //     auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+    //     if (lca) {
+    //         auto socket_input = findSocket(m_pinIn, lca, INPUT);
+    //         auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
 
-            if (socket_input && socket_output) {
-                // disconnection has to be done in the right order when dealing with external pins, so they can be properly be unexported
-                if(dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) { 
-                    socket_output->disconnect(m_pinIn);
-                    socket_input->disconnect(m_pinOut);
-                } else {
-                    socket_input->disconnect(m_pinOut);
-                    socket_output->disconnect(m_pinIn);
-                }
+    //         if (socket_input && socket_output) {
+    //             // disconnection has to be done in the right order when dealing with external pins, so they can be properly be unexported
+    //             if(dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) {
+    //                 socket_output->disconnect(m_pinIn);
+    //                 socket_input->disconnect(m_pinOut);
+    //             } else {
+    //                 socket_input->disconnect(m_pinOut);
+    //                 socket_output->disconnect(m_pinIn);
+    //             }
 
-                return;
-            }
-        }
-    }
+    //             return;
+    //         }
+    //     }
+    // }
 
-    if(dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) {
-        m_pinOut->disconnect(m_pinIn);
-        m_pinIn->disconnect(m_pinOut);
-    } else {
-        m_pinIn->disconnect(m_pinOut);
-        m_pinOut->disconnect(m_pinIn);
-    }
+    m_pinIn->realSocket()->disconnect(m_pinOut->realSocket());
+    m_pinOut->realSocket()->disconnect(m_pinIn->realSocket());
 }
 
 void LinkGui::notify_connection_to_sockets() {

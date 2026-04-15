@@ -313,8 +313,12 @@ public:
                 BaseSocket * endPin   = endPinId.AsPointer<BaseSocket>(); //cast pointer address to basedata
 
                 if (startPin && endPin) {
+                    startPin = startPin->realSocket();
+                    endPin = endPin->realSocket();
+
                     std::stringstream srdtodst;
                     std::stringstream dsttosrc;
+
                     if (startPin!=endPin && (startPin->canConnect(endPin,&srdtodst) || endPin->canConnect(startPin,&dsttosrc))) {
                         showLabel("+ Create Link", ImColor(32, 45, 32, 180));
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);

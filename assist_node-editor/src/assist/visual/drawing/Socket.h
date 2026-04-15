@@ -135,6 +135,8 @@ public:
         return getConnectable()->getConnectableOwner()->getContainerContext();
     }
 
+    virtual BaseSocket * realSocket() { return this; }
+
 protected:
     ed::PinId m_ID;
     std::vector<std::shared_ptr<LinkGui> > m_links;

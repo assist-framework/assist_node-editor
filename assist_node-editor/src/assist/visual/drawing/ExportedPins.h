@@ -25,7 +25,7 @@ public:
     ProxyInputPin(core::InputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(ProxyInputPin::real_socket(),&m_socket_internal));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(ProxyInputPin::realSocket(),&m_socket_internal));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -40,30 +40,23 @@ public:
     SocketType external_type() override { return INPUT; }
     SocketType internal_type() override { return OUTPUT; }
 
-    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
-        auto s = real_socket();
-        if (s == NULL) return false;
-
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->canConnect(e->real_socket(),err);
-        else return s->canConnect(p,err);
+    bool external_canConnect(BaseSocket * ,std::stringstream* err) override {
+        if (err) *err << "external_canConnect should nbever be called. call realSocket() instead " << std::endl;
+        return false;
     }
 
-    void external_connect(BaseSocket * p) override {
-        auto s = real_socket();
-        if (s == NULL) return;
-
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return s->connect(e->real_socket());
-        else return s->connect(p);
+    void external_connect(BaseSocket * ) override {
+        std::cerr << "external_connect should nbever be called. call realSocket() instead" << std::endl;
     }
 
-    void external_disconnect(BaseSocket * p) override {
-        real_socket()->disconnect(p);
+    void external_disconnect(BaseSocket * ) override {
+        std::cerr << "external_disconnect should nbever be called call. realSocket() instead" << std::endl;
     }
 
     bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
         if (p->getContainerContext() != internal_ContainerContext()) return false;
 
-        auto r = real_socket();
+        auto r = realSocket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
             core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketData_In*>(p)) {
@@ -84,7 +77,7 @@ public:
     }
 
     void internal_connect(BaseSocket * p) override {
-        auto r = real_socket();
+        auto r = realSocket();
         if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
             if (auto plex = m_owner->getNodeContext()->createLinkInputMultiplex("multiplex")) {
                 if (auto l = dynamic_cast<core::BaseDataLinkIn*>(getConnectable())) plex->addMultiplex(l);
@@ -143,7 +136,7 @@ public:
         }
     }
 
-    BaseSocket * real_socket() override {
+    BaseSocket * realSocket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->input_sockets()) {
@@ -154,7 +147,7 @@ public:
     }
 
     void drawIcon() override {
-        auto s = real_socket();
+        auto s = realSocket();
         if(s) s->drawIcon();
     }
 
@@ -190,7 +183,7 @@ public:
     ProxyOutputPin(core::OutputProxy * s)
     : m_owner(s)
     {
-        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,ProxyOutputPin::real_socket()));
+        m_internal_link = std::shared_ptr<LinkGui>(new LinkGui(&m_socket_internal,ProxyOutputPin::realSocket()));
         m_internal_link->setWidth(1);
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
@@ -204,28 +197,22 @@ public:
     SocketType external_type() override { return OUTPUT; }
     SocketType internal_type() override { return INPUT; }
 
-    bool external_canConnect(BaseSocket * p,std::stringstream* err) override {
-        auto s = real_socket();
-        if (s == NULL) return false;
 
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return e->real_socket()->canConnect(s,err);
-        else return p->canConnect(s,err);
+    bool external_canConnect(BaseSocket * ,std::stringstream* err) override {
+        if (err) *err << "external_canConnect should nbever be called. call realSocket()instead" << std::endl;
+        return false;
     }
 
-    void external_connect(BaseSocket * p) override {
-        auto s = real_socket();
-        if (s == NULL) return;
-
-        if (auto e = dynamic_cast<ExternalSocket*>(p)) return e->real_socket()->connect(s);
-        else return p->connect(s);
+    void external_connect(BaseSocket * ) override {
+        std::cerr << "external_connect should nbever be called. call realSocket() instead" << std::endl;
     }
 
-    void external_disconnect(BaseSocket * p) override {
-        p->disconnect(real_socket());
+    void external_disconnect(BaseSocket * ) override {
+        std::cerr << "external_disconnect should nbever be called. call realSocket() instead " << std::endl;
     }
 
     bool internal_canConnect(BaseSocket * p,std::stringstream* err) override {
-        auto r = real_socket();
+        auto r = realSocket();
         if (dynamic_cast<SocketLink_Out*>(r)) {
             core::LinkOutputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketLink_Out*>(p)) {
@@ -241,7 +228,7 @@ public:
     }
 
     void internal_connect(BaseSocket * p) override {
-        auto r = real_socket();
+        auto r = realSocket();
         if (dynamic_cast<SocketLink_Out*>(r)) {
             if (auto plex = m_owner->getNodeContext()->createLinkOutputMultiplex("multiplex")) {
                 if (auto l = dynamic_cast<core::BaseDataLinkOut*>(getConnectable())) plex->addMultiplex(l);
@@ -296,7 +283,7 @@ public:
         }
     }
 
-    BaseSocket * real_socket() override {
+    BaseSocket * realSocket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
         if (pin) {
             for (auto s : pin->output_sockets()) {
@@ -307,7 +294,7 @@ public:
     }
 
     void drawIcon() override {
-        auto s = real_socket();
+        auto s = realSocket();
         if(s) s->drawIcon();
     }
 
@@ -515,7 +502,7 @@ public:
 
     void drawIcon() override;
 
-    BaseSocket * real_socket() override { return &m_socket_external; }
+    BaseSocket * realSocket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
@@ -703,7 +690,7 @@ public:
 
     void drawIcon() override;
 
-    BaseSocket * real_socket() override { return &m_socket_external; }
+    BaseSocket * realSocket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorLinkOutputAccessor * m_owner;
@@ -902,7 +889,7 @@ public:
 
     void drawIcon() override;
 
-    BaseSocket * real_socket() override { return &m_socket_external; }
+    BaseSocket * realSocket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorSignalInputAccessor * m_owner;
@@ -1090,7 +1077,7 @@ public:
 
     void drawIcon() override;
 
-    BaseSocket * real_socket() override { return &m_socket_external; }
+    BaseSocket * realSocket() override { return &m_socket_external; }
 
 protected:
     core::BaseMultiplexorSignalOutputAccessor * m_owner;

@@ -778,7 +778,9 @@ public:
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
         void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
         core::ContainerContext * getContainerContext() override { return m_pin->external_ContainerContext(); }
-        BaseSocket * real_socket() { return m_pin->real_socket(); }
+
+        BaseSocket * realSocket() override { return m_pin->realSocket(); }
+
     private:
         BaseExternalNodePin * m_pin;
     };
@@ -851,7 +853,7 @@ public:
     virtual core::ContainerContext * internal_ContainerContext() = 0;
     virtual core::ContainerContext * external_ContainerContext() = 0;
 
-    virtual BaseSocket * real_socket() = 0;
+    virtual BaseSocket * realSocket() = 0;
 
     virtual void draw_expanded(NodeView * fw, float x,float y) {
         begin_draw_node(x,y);
