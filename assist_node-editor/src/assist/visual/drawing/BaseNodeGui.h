@@ -50,9 +50,6 @@ public:
 
     virtual void deleteNode() {}
 
-    Vec2d get_absolute_position() const { return Vec2d(m_absolute_position.x,m_absolute_position.y); }
-
-    ImVec2 m_absolute_position;
 };
 
 /// Base class to draw a node
@@ -179,9 +176,12 @@ public:
 
     virtual core::ContainerContext * getContext() const = 0;
 
+    Vec2d get_absolute_position() const { return Vec2d(m_absolute_position.x,m_absolute_position.y); }
+
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
+    ImVec2 m_absolute_position;
     
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", ""))
