@@ -3,8 +3,7 @@ project(imgui-node-editor)
 
 set(CMAKE_CXX_STANDARD 20)
 add_compile_options(-Wall -Wextra -Wpedantic)
-add_compile_definitions(IMGUI_USER_CONFIG="config.h")
-add_compile_definitions(IMGUI_DEFINE_MATH_OPERATORS)
+# add_compile_definitions(IMGUI_USER_CONFIG="config.h")
 add_definitions(-w)
 
 include_directories(src/)
@@ -15,7 +14,9 @@ include_directories(imgui-node-editor/examples/blueprints-example/)
 
 list(APPEND NODE_EDITOR_HEADER_FILES
     imgui-node-editor/imgui_bezier_math.h
-#    imgui-node-editor/imgui_extra_math.h
+    imgui-node-editor/imgui_bezier_math.inl
+    imgui-node-editor/imgui_extra_math.h
+    imgui-node-editor/imgui_extra_math.inl
     imgui-node-editor/imgui_canvas.h
     imgui-node-editor/imgui_node_editor.h
     imgui-node-editor/imgui_node_editor_internal.h
@@ -48,4 +49,4 @@ file(GLOB_RECURSE SOURCE_FILES
 include_directories(${FREETYPE_INCLUDE_DIRS})
 
 add_library(${PROJECT_NAME} SHARED ${HEADER_FILES}  ${SOURCE_FILES} ${NODE_EDITOR_SOURCE_FILES} ${NODE_EDITOR_HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} imgui)
+target_link_libraries(${PROJECT_NAME} assist_imgui)

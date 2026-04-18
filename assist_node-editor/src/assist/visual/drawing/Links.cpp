@@ -4,8 +4,6 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
 #include <assist/visual/NodeView.h>
-#include <imgui_node_editor.h>
-#include <imgui_node_editor_internal.h>
 
 namespace assist::visual {
 

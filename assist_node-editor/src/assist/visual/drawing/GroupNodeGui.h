@@ -1,10 +1,8 @@
 #pragma once
 
+#include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
-#include <assist/visual/node-editor.h>
-#include <imgui_node_editor.h>
-#include <imgui_node_editor_internal.h>
 #include <assist/visual/drawing/ContextNodeGui.h>
 
 namespace assist::visual {

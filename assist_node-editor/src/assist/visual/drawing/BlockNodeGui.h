@@ -3,8 +3,6 @@
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/node-editor.h>
-#include <imgui_node_editor.h>
-#include <imgui_node_editor_internal.h>
 #include <assist/core/model/nodes/BlockNode.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/NodePinGui.h>

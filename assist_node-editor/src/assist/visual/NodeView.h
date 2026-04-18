@@ -1,6 +1,6 @@
 #pragma once
 
-#include "imgui_node_editor.h"
+#include <assist/visual/node-editor.h>
 #include <string>
 #include <vector>
 #include <map>
@@ -14,7 +14,6 @@
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/Utils.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/MenuNodeView.h>
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
