@@ -66,11 +66,11 @@ public:
         m_tag_color.clear();
     }
 
-    std::vector<LinkGui * > & getLinks() { return m_links; }
+    std::unordered_set<LinkGui * > & getLinks() { return m_links; }
 
 private:
     std::map<std::string,Vec4f> m_tag_color;
-    std::vector<LinkGui * > m_links;
+    std::unordered_set<LinkGui * > m_links;
 };
 
 }

@@ -104,10 +104,10 @@ public:
 
     virtual void update_links() = 0;
 
-    inline void get_links(std::vector<LinkGui*> & links) {
+    inline void get_links(std::unordered_set<LinkGui*> & links) {
         update_links();
         for (unsigned i=0;i<m_links.size();i++) {
-            links.push_back(m_links[i].get());
+            links.insert(m_links[i].get());
         }
     }
 

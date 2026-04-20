@@ -137,7 +137,7 @@ Vec4f DataNodeGui::getColor(NodeView * fw) {
 //    return name_size + 80;
 //}
 
-void DataNodeGui::get_links(std::vector<LinkGui*> & links) {
+void DataNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
     auto node = m_data;
     if (!node) return;
 

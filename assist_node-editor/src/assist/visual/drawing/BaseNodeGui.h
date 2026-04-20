@@ -73,7 +73,7 @@ public:
 
     virtual float drawHeader(float size) = 0;
 
-    virtual void get_links(std::vector<LinkGui*> & links) = 0;
+    virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 
     virtual const char * getName() const = 0;
 

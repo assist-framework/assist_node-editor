@@ -20,7 +20,7 @@ public:
     , m_node(node)
     {}
 
-    void get_links(std::vector<LinkGui*> & links) override;
+    void get_links(std::unordered_set<LinkGui*> & links) override;
 
     void menuAction(NodeView * fw) override;
 

@@ -434,7 +434,7 @@ Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
 }
 
 
-void ContextNodeGui::get_links(std::vector<LinkGui*> & links) {
+void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
     auto context = getNodeContext();
     for (auto node : context->getNodes()) {
         auto gui = NodeEditor::toGui(node);

@@ -653,8 +653,7 @@ private:
     }
 
     bool isConnected(const BaseSocket * socket) {
-        for (unsigned i=0;i<NodeEditor::getContext()->getLinks().size();i++) {
-            auto link = NodeEditor::getContext()->getLinks()[i];
+        for (auto link : NodeEditor::getContext()->getLinks()) {
             if (link->getInputSocket() == socket) return true;
             if (link->getOutputSocket() == socket) return true;
         }

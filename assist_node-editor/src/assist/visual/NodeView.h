@@ -487,12 +487,9 @@ public:
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
-        for (unsigned i=0;i<m_links.size();i++) {
-            if (m_user_delete_link.count(m_links[i])) {
-                m_links[i]->disconnect();
-            } else {
-                m_links[i]->draw_link(this);
-            }
+        for (auto l : m_links) {
+            if (m_user_delete_link.count(l)) l->disconnect();
+            else l->draw_link(this);
         }
     }
 
@@ -602,7 +599,7 @@ public:
 
     MenuNodeView * getMenu() { return &m_menu; }
 
-    const std::vector<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
+    const std::unordered_set<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
     void draw_tool_tip(core::Allocator * t,std::function<void()> d) {
         if (m_tooltip) m_tooltip->del_delete_callback(this);

@@ -22,7 +22,7 @@ public :
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
 
-    virtual void get_links(std::vector<LinkGui*> & links) = 0;
+    virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 
     virtual bool isVisible() const = 0;
 

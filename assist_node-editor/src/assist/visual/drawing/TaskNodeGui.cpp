@@ -130,7 +130,7 @@ void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
     }
 }
 
-void NodeTaskGui::get_links(std::vector<LinkGui*> & links) {
+void NodeTaskGui::get_links(std::unordered_set<LinkGui*> & links) {
     auto node = m_node;
     if (!node) return;
     

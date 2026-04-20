@@ -105,7 +105,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
-    void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get());}
+    void get_links(std::unordered_set<LinkGui*> & links) override { links.insert(m_internal_link.get());}
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -253,7 +253,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
-    void get_links(std::vector<LinkGui*> & links) override { links.push_back(m_internal_link.get()); }
+    void get_links(std::unordered_set<LinkGui*> & links) override { links.insert(m_internal_link.get()); }
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -411,7 +411,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -452,7 +452,7 @@ public:
         }
 
         for (auto & l : m_internal_link) {
-            links.push_back(l.get());
+            links.insert(l.get());
         }
     }
 
@@ -599,7 +599,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -640,7 +640,7 @@ public:
         }
 
         for (auto & l : m_internal_link) {
-            links.push_back(l.get());
+            links.insert(l.get());
         }
     }
 
@@ -798,7 +798,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_internal); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -839,7 +839,7 @@ public:
         }
 
         for (auto & l : m_internal_link) {
-            links.push_back(l.get());
+            links.insert(l.get());
         }
     }
 
@@ -986,7 +986,7 @@ public:
 
     Iterable<BaseSocket> output_sockets() override { return core::makeSingleIterable<BaseSocket>(&m_socket_external); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -1027,7 +1027,7 @@ public:
         }
 
         for (auto & l : m_internal_link) {
-            links.push_back(l.get());
+            links.insert(l.get());
         }
     }
 

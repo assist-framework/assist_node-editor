@@ -72,7 +72,7 @@ public:
 
      const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
-     void get_links(std::vector<LinkGui*> & links) override {
+     void get_links(std::unordered_set<LinkGui*> & links) override {
          m_pin_out.get_links(links);
      }
 
@@ -121,7 +121,7 @@ public:
 
     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
         m_pin_out.get_links(links);
     }
@@ -187,7 +187,7 @@ public:
         return calc;
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_out.get_links(links);
     }
 
@@ -265,7 +265,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
         m_pin_out.get_links(links);
     }
@@ -328,7 +328,7 @@ public:
         return calc;
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
     }
 
@@ -391,7 +391,7 @@ public:
         return calc;
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_out.get_links(links);
     }
 
@@ -452,7 +452,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_out.get_links(links);
     }
 
@@ -511,7 +511,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
     }
 
@@ -567,7 +567,7 @@ public:
         return m_owner->getTypeInfo();
     }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
     }
 
@@ -686,7 +686,7 @@ public:
 
     const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
 
-    void get_links(std::vector<LinkGui*> & links) override {
+    void get_links(std::unordered_set<LinkGui*> & links) override {
         for(auto* input : m_task->get_inputs()) {
             if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
                 if(auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable))

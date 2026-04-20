@@ -253,7 +253,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     m_header_size[1] += sizeY + size_padding_y();
 }
 
-void GeneralNodeGui::get_links(std::vector<LinkGui*> & /*links*/) {}
+void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & /*links*/) {}
 
 Vec4f GeneralNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
