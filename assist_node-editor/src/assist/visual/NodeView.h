@@ -20,6 +20,7 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/Links.h>
 #include <assist/visual/drawing/Socket.h>
+#include <assist/visual/AutoLayout.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;
@@ -611,9 +612,9 @@ public:
     }
 
     inline void setContext(core::ContainerContext* context) {
-        m_reset_view_later = 5;
         m_context_view = context;
     }
+
     inline core::ContainerContext* getContext() { return m_context_view; }
 
     inline Vec2d getOrigin() {

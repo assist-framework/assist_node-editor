@@ -50,6 +50,7 @@ namespace XML_NodeEditor {
 
     bool load(visual::NodeEditor * ed, TreeElement * elmt) {
         ed->clear();
+
         for (auto c : elmt->childs()) {
             if (c->Value() == "Tag") loadTagColor(ed,c);
             // else if (c->Value() == "Group") loadGroup(ed,c);

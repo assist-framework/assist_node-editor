@@ -46,6 +46,18 @@ void NavigationMenu::draw(NodeView * view) {
             ed::NavigateToSelection(true);
         }
 
+        auto* ctx = view->getContext();
+        if (ImGui::Button("Auto Layout")) {
+            AutoLayout::update_layout(ctx);
+        }
+
+        // ImGui::Separator();
+        // ImGui::Text("Layout Parameters");
+
+        // ImGui::SliderFloat("Layer spacing", &layerSpacing, 200.0f, 2000.0f);
+        // ImGui::SliderFloat("Node spacing",  &nodeSpacing, 10.0f, 200.0f);
+        // ImGui::SliderInt("Iterations", &iterations, 1, 20);
+
         auto rect = view->getClipRect();
 
         ImGui::Text("Location : %f %f %f %f",rect.Min.x

@@ -179,20 +179,16 @@ public:
 
     Vec2d get_absolute_position() const { return m_absolute_position; }
 
-    Vec2d get_layout_position() const { return m_layout_pos; }
-
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
     Vec2d m_absolute_position;
-    Vec2d m_layout_pos;
     
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", ""))
     , p_size(_init(Vec2d{0, 0}, "size", ""))
     , p_tag(_init("tag",""))
     , m_ID(this)
-    , m_layout_pos({0,0})
     {}
 };
 
