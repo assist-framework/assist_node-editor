@@ -31,8 +31,74 @@ public:
         applyAutoLayout(subgraphs,iterations);
     }
 
+    static void drawDebug(core::ContainerContext* ctx)
+    {
+        if (!ctx)
+            return;
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();;
+
+        auto subgraphs = buildPreparedSubGraphs(ctx);
+
+        for (const auto& sg : subgraphs)
+        {
+            // =========================
+            // DRAW NODES
+            // =========================
+            for (auto* n : sg.nodes)
+            {
+                if (!n) continue;
+
+                auto pos = n->getPosition();
+                ImVec2 p(pos[0], pos[1]);
+
+                ImVec2 size = getNodeSize(n);
+
+                dl->AddRect(
+                    p,
+                    ImVec2(p.x + size.x, p.y + size.y),
+                    IM_COL32(255, 0, 0, 255),
+                    0.0f,
+                    0,
+                    2.0f
+                );
+            }
+
+            // =========================
+            // DRAW EDGES
+            // =========================
+            for (auto& [src, dst] : sg.links)
+            {
+                if (!src || !dst) continue;
+
+                auto pA = src->getPosition();
+                auto pB = dst->getPosition();
+
+                ImVec2 a(pA[0], pA[1]);
+                ImVec2 b(pB[0], pB[1]);
+
+                // centre des nodes
+                ImVec2 sizeA = getNodeSize(src);
+                ImVec2 sizeB = getNodeSize(dst);
+
+                a.x += sizeA.x * 0.5f;
+                a.y += sizeA.y * 0.5f;
+
+                b.x += sizeB.x * 0.5f;
+                b.y += sizeB.y * 0.5f;
+
+                dl->AddLine(
+                    a,
+                    b,
+                    IM_COL32(255, 0, 0, 255),
+                    2.0f
+                );
+            }
+        }
+    }
+
 private:
-    constexpr static float charWidth = 10.0f;
+    constexpr static float charWidth = 8.0f;
     constexpr static float lineHeight = 40.f;
 
 
@@ -75,44 +141,101 @@ private:
         std::unordered_map<BaseNodeGui*, std::vector<BaseNodeGui*>> undirected;
         std::unordered_set<BaseNodeGui*> validNodes;
 
+        // =========================================================
+        // 1) Collect nodes
+        // =========================================================
         for (auto n : ctx->getNodes())
         {
             if (auto* gui = NodeEditor::toGui(n))
                 validNodes.insert(gui);
         }
 
-        auto& links = NodeEditor::getContext()->getLinks();
+        // =========================================================
+        // 2) Collect connections (MODEL ONLY)
+        // =========================================================
+        std::unordered_set<uint64_t> edgeDedup;
 
-        for (auto* l : links)
+        for (auto n : ctx->getNodes())
         {
-            if (!l) continue;
+            if (!n) continue;
 
-            auto* in  = l->getInputSocket();
-            auto* out = l->getOutputSocket();
+            BaseNodeGui* guiA = NodeEditor::toGui(n);
+            if (!guiA) continue;
 
-            if (!in || !out) continue;
-            if (!in->isVisible() || !out->isVisible()) continue;
+            for (auto conn : n->getConnections())
+            {
+                if (!conn) continue;
 
-            auto* srcConn = out->getConnectable();
-            auto* dstConn = in->getConnectable();
+                auto* a = conn->first;
+                auto* b = conn->second;
 
-            if (!srcConn || !dstConn) continue;
+                if (!a || !b) continue;
 
-            auto* srcNode = dynamic_cast<core::BaseNode*>(srcConn->getConnectableOwner());
-            auto* dstNode = dynamic_cast<core::BaseNode*>(dstConn->getConnectableOwner());
+                auto* nodeA = dynamic_cast<core::BaseNode*>(a->getConnectableOwner());
+                auto* nodeB = dynamic_cast<core::BaseNode*>(b->getConnectableOwner());
 
-            if (!srcNode || !dstNode) continue;
+                if (!nodeA || !nodeB || nodeA == nodeB)
+                    continue;
 
-            BaseNodeGui* src = NodeEditor::toGui(srcNode);
-            BaseNodeGui* dst = NodeEditor::toGui(dstNode);
+                BaseNodeGui* guiNodeA = NodeEditor::toGui(nodeA);
+                BaseNodeGui* guiNodeB = NodeEditor::toGui(nodeB);
 
-            if (!src || !dst || src == dst) continue;
+                if (!guiNodeA || !guiNodeB)
+                    continue;
 
-            directed[src].push_back(dst);
-            undirected[src].push_back(dst);
-            undirected[dst].push_back(src);
+                // =================================================
+                // Determine direction using model validation
+                // =================================================
+                BaseNodeGui* src = nullptr;
+                BaseNodeGui* dst = nullptr;
+
+                if (a->can_validate_output_path(b))
+                {
+                    src = guiNodeA;
+                    dst = guiNodeB;
+                }
+                else if (b->can_validate_output_path(a))
+                {
+                    src = guiNodeB;
+                    dst = guiNodeA;
+                }
+                else if (a->can_validate_input_path(b))
+                {
+                    src = guiNodeB;
+                    dst = guiNodeA;
+                }
+                else if (b->can_validate_input_path(a))
+                {
+                    src = guiNodeA;
+                    dst = guiNodeB;
+                }
+                else
+                {
+                    continue; // impossible à déterminer → skip
+                }
+
+                if (!src || !dst || src == dst)
+                    continue;
+
+                // =================================================
+                // Dedup (évite doublons car connexions vues 2 fois)
+                // =================================================
+                uint64_t key =
+                    (uint64_t)reinterpret_cast<uintptr_t>(src) ^
+                    ((uint64_t)reinterpret_cast<uintptr_t>(dst) << 32);
+
+                if (!edgeDedup.insert(key).second)
+                    continue;
+
+                directed[src].push_back(dst);
+                undirected[src].push_back(dst);
+                undirected[dst].push_back(src);
+            }
         }
 
+        // =========================================================
+        // 3) Build connected components (subgraphs)
+        // =========================================================
         std::unordered_set<BaseNodeGui*> visited;
 
         for (auto* root : validNodes)
@@ -420,7 +543,7 @@ private:
         size_t len = name ? strlen(name) : 4;
 
 
-        float headerWidth  = len * charWidth + 40.f;
+        float headerWidth  = len * charWidth;
         float headerHeight = 40.f;
 
         // =========================
@@ -466,7 +589,7 @@ private:
         // =========================
         // WIDTH (correct layout model)
         // =========================
-        float centerMinWidth = 40.f;
+        float centerMinWidth = 80.f;
 
         float width = std::max({
             headerWidth,

@@ -20,7 +20,6 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/Links.h>
 #include <assist/visual/drawing/Socket.h>
-#include <assist/visual/AutoLayout.h>
 
 inline std::istream& operator>>(std::istream& in ,ImRect& cam) {
     double mx,my,Mx,My;

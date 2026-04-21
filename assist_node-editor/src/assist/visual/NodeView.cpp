@@ -6,6 +6,7 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <cmath>
 #include <limits>
+#include <assist/visual/AutoLayout.h>
 
 namespace assist::visual {
 
@@ -237,6 +238,8 @@ void NodeView::draw(MainWindow * mw) {
         menuDelete();
 
         m_menu.drawInNodeED(this);
+
+        // AutoLayout::drawDebug(m_context_view);
     ed::End();
 
     if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {

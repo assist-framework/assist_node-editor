@@ -1,6 +1,7 @@
 #include <assist/visual/menu/NavigationMenu.h>
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/NodeView.h>
+#include <assist/visual/AutoLayout.h>
 
 namespace assist::visual::menu {
 
