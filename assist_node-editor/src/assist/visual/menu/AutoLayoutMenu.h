@@ -31,7 +31,6 @@ public:
 
     const char* name() const override { return "AutoLayout"; }
 
-    // =========================================================
     void draw(NodeView* view) override
     {
         auto* ctx = view->getContext();
@@ -39,7 +38,6 @@ public:
 
         if (ImGui::Button("Auto Layout"))
             applyAutoLayout(subgraphs);
-
 
         ImGui::Separator();
         ImGui::Text("Layout Parameters");
@@ -73,7 +71,6 @@ public:
             }
             sid++;
         }
-
     }
 
 private:
@@ -82,7 +79,6 @@ private:
     float nodeSpacing  = 60.0f;
     int iterations     = 8;
 
-    // =========================================================
     struct PreparedSubGraph
     {
         std::vector<BaseNodeGui*> nodes;
@@ -110,8 +106,7 @@ private:
     };
 
     // =========================================================
-    // PREPROCESS
-    // =========================================================
+
     std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx)
     {
         std::vector<PreparedSubGraph> result;
@@ -120,14 +115,12 @@ private:
         std::unordered_map<BaseNodeGui*, std::vector<BaseNodeGui*>> undirected;
         std::unordered_set<BaseNodeGui*> validNodes;
 
-        // Nodes
         for (auto it = ctx->getNodes().begin(); it != ctx->getNodes().end(); ++it)
         {
             if (auto* gui = NodeEditor::toGui(*it))
                 validNodes.insert(gui);
         }
 
-        // Links
         auto& links = NodeEditor::getContext()->getLinks();
 
         for (auto* l : links)
@@ -156,13 +149,10 @@ private:
             if (!src || !dst || src == dst) continue;
 
             directed[src].push_back(dst);
-
-            // pour composantes
             undirected[src].push_back(dst);
             undirected[dst].push_back(src);
         }
 
-        // Components
         std::unordered_set<BaseNodeGui*> visited;
 
         for (auto* root : validNodes)
@@ -205,6 +195,7 @@ private:
     }
 
     // =========================================================
+
     void applyAutoLayout(const std::vector<PreparedSubGraph>& subgraphs)
     {
         float globalY = 0.f;
@@ -217,7 +208,7 @@ private:
             computeLayers(graph);
             auto layers = buildLayers(graph);
 
-            // init Y stable
+            // init Y
             for (auto& [_, vec] : layers)
             {
                 float y = 0.f;
@@ -239,6 +230,7 @@ private:
     }
 
     // =========================================================
+
     Graph buildGraphFromPrepared(const PreparedSubGraph& sg)
     {
         Graph graph;
@@ -265,6 +257,7 @@ private:
     }
 
     // =========================================================
+
     void computeLayers(Graph& graph)
     {
         for (auto& [_, n] : graph)
@@ -290,6 +283,30 @@ private:
                 }
             }
         }
+
+        changed = true;
+
+        while (changed)
+        {
+            changed = false;
+
+            for (auto& [_, node] : graph)
+            {
+                if (node.outputs.empty())
+                    continue;
+
+                int minLayer = std::numeric_limits<int>::max();
+
+                for (auto* out : node.outputs)
+                    minLayer = std::min(minLayer, graph[out].layer - 1);
+
+                if (minLayer > node.layer)
+                {
+                    node.layer = minLayer;
+                    changed = true;
+                }
+            }
+        }
     }
 
     LayerMap buildLayers(Graph& graph)
@@ -302,19 +319,22 @@ private:
 
     float barycenter(LayoutNode* node, Graph& graph)
     {
-        if (node->inputs.empty())
-            return node->y;
-
         float sum = 0.f;
-        int count = 0;
+        float weight = 0.f;
 
         for (auto* p : node->inputs)
         {
             sum += graph[p].y;
-            count++;
+            weight += 1.f;
         }
 
-        return count ? sum / count : node->y;
+        for (auto* c : node->outputs)
+        {
+            sum += graph[c].y * 2.f;
+            weight += 2.f;
+        }
+
+        return weight > 0.f ? sum / weight : node->y;
     }
 
     void barycenterSweep(LayerMap& layers, Graph& graph)
@@ -326,6 +346,13 @@ private:
                 {
                     return barycenter(a, graph) < barycenter(b, graph);
                 });
+
+            float y = 0.f;
+            for (auto* n : vec)
+            {
+                n->y = y;
+                y += 100.f;
+            }
         }
 
         for (auto it = layers.rbegin(); it != layers.rend(); ++it)
@@ -337,6 +364,13 @@ private:
                 {
                     return barycenter(a, graph) < barycenter(b, graph);
                 });
+
+            float y = 0.f;
+            for (auto* n : vec)
+            {
+                n->y = y;
+                y += 100.f;
+            }
         }
     }
 
@@ -351,9 +385,26 @@ private:
         b.minX = b.minY =  std::numeric_limits<float>::max();
         b.maxX = b.maxY = -std::numeric_limits<float>::max();
 
+        std::map<int, float> layerHeights;
+        float maxHeight = 0.f;
+
         for (auto& [layerId, vec] : layers)
         {
-            float y = globalY;
+            float h = 0.f;
+
+            for (auto* n : vec)
+                h += getNodeSize(n->gui).y;
+
+            if (!vec.empty())
+                h += (vec.size() - 1) * nodeSpacing;
+
+            layerHeights[layerId] = h;
+            maxHeight = std::max(maxHeight, h);
+        }
+
+        for (auto& [layerId, vec] : layers)
+        {
+            float y = globalY + (maxHeight - layerHeights[layerId]) * 0.5f;
 
             for (auto* n : vec)
             {
