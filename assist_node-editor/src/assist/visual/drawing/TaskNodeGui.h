@@ -1,9 +1,10 @@
 #pragma once
 
+#include <node-editor.h>
+
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 

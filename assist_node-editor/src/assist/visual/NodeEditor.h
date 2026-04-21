@@ -70,9 +70,9 @@ public:
 
     std::unordered_set<LinkGui * > & getLinks() { return m_links; }
 
-    void update_layout(core::ContainerContext * ctx,float layerSpacing = 350.0f,float nodeSpacing = 60.0f,int iterations = 8) {
+    void update_layout(core::ContainerContext * ctx,int iterations = 8) {
         auto subgraphs = NodeEditor::getContext()->buildPreparedSubGraphs(ctx);
-        applyAutoLayout(subgraphs,layerSpacing,nodeSpacing,iterations);
+        applyAutoLayout(subgraphs,iterations);
     }
 
 private:
@@ -196,7 +196,7 @@ private:
 
     // =========================================================
 
-    void applyAutoLayout(const std::vector<PreparedSubGraph>& subgraphs, float layerSpacing, float nodeSpacing, int iterations)
+    void applyAutoLayout(const std::vector<PreparedSubGraph>& subgraphs, int iterations)
     {
         float globalY = 0.f;
         float baseX   = 0.f;
@@ -222,7 +222,7 @@ private:
             for (int i = 0; i < iterations; ++i)
                 barycenterSweep(layers, graph);
 
-            Bounds b = applyPositions(graph, layers, globalY, baseX,layerSpacing,nodeSpacing);
+            Bounds b = applyPositions(layers, globalY, baseX);
 
             float height = (b.maxY - b.minY);
             globalY += std::max(height, 50.f) + 120.f;
@@ -379,12 +379,46 @@ private:
         return ed::GetNodeSize(gui->getId());
     }
 
-    Bounds applyPositions(Graph& graph, LayerMap& layers, float globalY, float baseX, float layerSpacing,float nodeSpacing)
-    {
+    Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
         Bounds b;
         b.minX = b.minY =  std::numeric_limits<float>::max();
         b.maxX = b.maxY = -std::numeric_limits<float>::max();
 
+        // =====================================================
+        // 1) Calcul largeur de chaque layer
+        // =====================================================
+        std::map<int, float> layerWidths;
+
+        for (auto& [layerId, vec] : layers)
+        {
+            float maxW = 0.f;
+
+            for (auto* n : vec)
+            {
+                auto size = getNodeSize(n->gui);
+                maxW = std::max(maxW, size.x);
+            }
+
+            layerWidths[layerId] = maxW;
+        }
+
+        // =====================================================
+        // 2) Calcul X cumulatif (auto spacing)
+        // =====================================================
+        std::map<int, float> layerX;
+        float currentX = baseX;
+
+        for (auto& [layerId, _] : layers)
+        {
+            layerX[layerId] = currentX;
+
+            // 👉 spacing horizontal = largeur + marge proportionnelle
+            currentX += layerWidths[layerId] * 1.5f;
+        }
+
+        // =====================================================
+        // 3) Calcul hauteur des layers
+        // =====================================================
         std::map<int, float> layerHeights;
         float maxHeight = 0.f;
 
@@ -393,15 +427,24 @@ private:
             float h = 0.f;
 
             for (auto* n : vec)
-                h += getNodeSize(n->gui).y;
+            {
+                auto size = getNodeSize(n->gui);
+                h += size.y;
+            }
 
             if (!vec.empty())
-                h += (vec.size() - 1) * nodeSpacing;
+            {
+                float avgH = h / vec.size();
+                h += (vec.size() - 1) * (avgH * 0.3f); // spacing vertical auto
+            }
 
             layerHeights[layerId] = h;
             maxHeight = std::max(maxHeight, h);
         }
 
+        // =====================================================
+        // 4) Placement centré
+        // =====================================================
         for (auto& [layerId, vec] : layers)
         {
             float y = globalY + (maxHeight - layerHeights[layerId]) * 0.5f;
@@ -410,13 +453,14 @@ private:
             {
                 auto size = getNodeSize(n->gui);
 
-                n->x = baseX + layerId * layerSpacing;
+                n->x = layerX[layerId];
                 n->y = y;
 
-                n->gui->setPosition(n->x, n->y);
-                ed::SetNodePosition(n->gui->getId(), ImVec2(n->x, n->y));
+                n->gui->m_layout_pos = Vec2d(n->x, n->y);
 
-                y += size.y + nodeSpacing;
+                // 👉 spacing vertical dynamique
+                float spacing = size.y * 0.3f;
+                y += size.y + spacing;
 
                 b.minX = std::min(b.minX, n->x);
                 b.minY = std::min(b.minY, n->y);

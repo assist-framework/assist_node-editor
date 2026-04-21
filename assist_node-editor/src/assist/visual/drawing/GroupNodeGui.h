@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/visual/node-editor.h>
+#include <node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/ContextNodeGui.h>

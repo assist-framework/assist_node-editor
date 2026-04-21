@@ -1,5 +1,7 @@
 #pragma once
 
+#include <node-editor.h>
+
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/DataNode.h>
 #include <assist/core/model/links/DataLinks.h>
@@ -7,7 +9,6 @@
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/widget/WidgetFactory.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 

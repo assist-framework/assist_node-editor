@@ -1,9 +1,9 @@
+#include <node-editor.h>
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
-#include <assist/visual/node-editor.h>
 #include <cmath>
 #include <limits>
 

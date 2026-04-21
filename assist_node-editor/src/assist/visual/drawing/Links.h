@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/visual/node-editor.h>
+#include <node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
 #define PIN_RIGHT_SHIFT 32

@@ -1,10 +1,10 @@
 #pragma once
 
+#include <node-editor.h>
 #include <assist/core/model/Base.h>
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/window/MainWindow.h>

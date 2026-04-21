@@ -1,7 +1,7 @@
 #pragma once
 
+#include <node-editor.h>
 #include <assist/core/model/Base.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/widget/WidgetData.h>
 
 namespace assist::visual {
@@ -56,6 +56,7 @@ public:
 ///
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
+    friend class NodeEditor;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
@@ -176,18 +177,23 @@ public:
 
     virtual core::ContainerContext * getContext() const = 0;
 
-    Vec2d get_absolute_position() const { return Vec2d(m_absolute_position.x,m_absolute_position.y); }
+    Vec2d get_absolute_position() const { return m_absolute_position; }
+
+    Vec2d get_layout_position() const { return m_layout_pos; }
 
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
-    ImVec2 m_absolute_position;
+    Vec2d m_absolute_position;
+    Vec2d m_layout_pos;
     
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", ""))
     , p_size(_init(Vec2d{0, 0}, "size", ""))
     , p_tag(_init("tag",""))
-    , m_ID(this) {}
+    , m_ID(this)
+    , m_layout_pos({0,0})
+    {}
 };
 
 

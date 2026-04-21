@@ -78,7 +78,8 @@ void ContextNodeGui::draw(NodeView* fw) {
 
     p_size.endEdit();
 
-    m_absolute_position = ed::GetNodePosition(getId());
+    auto p = ed::GetNodePosition(getId());
+    m_absolute_position = Vec2d(p.x,p.y);
 }
 
 void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)

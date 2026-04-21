@@ -57,14 +57,14 @@ void GeneralNodeGui::resizeAction(NodeView * fw) {
 }
 
 void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
-    auto cur_pos = m_absolute_position;
+    Vec2d cur_pos = m_absolute_position;
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());
 
     if (m_resize.m_resizing[0]) {
         float max_displacement = min_box[0] - cur_pos[0];
-        float displacement = std::min(mouse_pos[0] - cur_pos[0], max_displacement);
+        float displacement = std::min(mouse_pos[0] - (float) cur_pos[0], max_displacement);
         
         size[0] -= displacement;
         position[0] += displacement;
@@ -72,7 +72,7 @@ void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
 
     if (m_resize.m_resizing[1]) {
         float max_displacement = min_box[1] - cur_pos[1];
-        float displacement = std::min(mouse_pos[1] - cur_pos[1], max_displacement);
+        float displacement = std::min(mouse_pos[1] - (float) cur_pos[1], max_displacement);
         
         size[1] -= displacement;
         position[1] += displacement;
@@ -80,14 +80,14 @@ void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
 
     if (m_resize.m_resizing[2]) {
         float min_displacement = max_box[0] - (cur_pos[0] + size[0]);
-        float displacement = std::max(mouse_pos[0] - (cur_pos[0] + (float)size[0]), min_displacement);
+        float displacement = std::max(mouse_pos[0] - ((float) cur_pos[0] + (float)size[0]), min_displacement);
         
         size[0] += displacement;
     }
 
     if (m_resize.m_resizing[3]) {
         float min_displacement = max_box[1] - (cur_pos[1] + size[1]);
-        float displacement = std::max(mouse_pos[1] - (cur_pos[1] + (float)size[1]), min_displacement);
+        float displacement = std::max(mouse_pos[1] - ((float) cur_pos[1] + (float)size[1]), min_displacement);
         
         size[1] += displacement;
     }
@@ -331,7 +331,8 @@ void GeneralNodeGui::draw(NodeView * fw) {
     m_resize.draw_resize(fw->get_resizePadding());
     p_size.endEdit();
 
-    m_absolute_position = ed::GetNodePosition(getId());
+    auto p = ed::GetNodePosition(getId());
+    m_absolute_position = Vec2d(p.x,p.y);
 }
 
 void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {

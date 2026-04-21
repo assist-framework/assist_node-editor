@@ -1,6 +1,6 @@
 #pragma once
 
-#include <assist/visual/node-editor.h>
+#include <node-editor.h>
 #include <string>
 #include <vector>
 #include <map>
@@ -497,6 +497,8 @@ public:
         if (m_reset_view_later==1) {
             // NodeEditor::getContext()->update_layout(getContext());
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
+            // reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(
+                        // reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetContentBounds(), false, 1.0);
         }
 
         if (m_reset_view_later>0)

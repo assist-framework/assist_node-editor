@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <utility>
 
+#include <node-editor.h>
+
 #include <assist/core/model/Base.h>
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/widget/WidgetFactory.h>
@@ -14,7 +16,6 @@
 #include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/visual/Utils.h>
-#include <assist/visual/node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>

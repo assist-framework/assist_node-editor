@@ -1,9 +1,3 @@
-#include <chrono>
-#include <mutex>
-#include <filesystem>
-#include <assist/visual/node-editor.h>
-#include <assist/core/model/InternalData.h>
-#include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/NodeEditor.h>
 
 namespace assist::visual {

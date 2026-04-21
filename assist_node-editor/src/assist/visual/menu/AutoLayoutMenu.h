@@ -35,15 +35,25 @@ public:
     {
         auto* ctx = view->getContext();
         if (ImGui::Button("Auto Layout")) {
-            NodeEditor::getContext()->update_layout(ctx,layerSpacing,nodeSpacing,iterations);
+            NodeEditor::getContext()->update_layout(ctx,iterations);
+
+            for (auto n : ctx->getNodes()) {
+                auto gui = NodeEditor::toGui(n);
+                if(!gui) continue;
+
+                gui->setPosition(gui->get_layout_position());
+            }
         }
 
         ImGui::Separator();
         ImGui::Text("Layout Parameters");
 
-        ImGui::SliderFloat("Layer spacing", &layerSpacing, 200.0f, 2000.0f);
-        ImGui::SliderFloat("Node spacing",  &nodeSpacing, 10.0f, 200.0f);
+        // ImGui::SliderFloat("Layer spacing", &layerSpacing, 200.0f, 2000.0f);
+        // ImGui::SliderFloat("Node spacing",  &nodeSpacing, 10.0f, 200.0f);
         ImGui::SliderInt("Iterations", &iterations, 1, 20);
+
+
+
 
         // ImGui::Separator();
         // ImGui::Text("SubGraphs: %zu", subgraphs.size());
