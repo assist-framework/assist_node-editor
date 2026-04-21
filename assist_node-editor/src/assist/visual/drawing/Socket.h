@@ -1,7 +1,7 @@
 #pragma once
 
-#include "assist/core/model/Base.h"
-#include "assist/core/model/BaseLinks.h"
+#include <assist/core/model/Base.h>
+#include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/links/DataLinks.h>
 #include <assist/visual/node-editor.h>

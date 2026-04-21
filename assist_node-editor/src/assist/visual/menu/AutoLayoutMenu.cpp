@@ -3,6 +3,6 @@
 namespace assist::visual::menu {
 
 // enregistrement dans ton système de menu
-int auto_layout_menu = MenuNodeView::addMenu<AutoLayoutMenu>(2);
+int auto_layout_menu = MenuNodeView::addMenu<AutoLayoutMenu>();
 
 }
