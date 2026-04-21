@@ -17,8 +17,6 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/Socket.h>
 
-// #define AUTO_LAYOUT_DEBUG 1
-
 #if AUTO_LAYOUT_DEBUG
     #define LOG_AL(x) std::cout << "[AutoLayout] " << x << std::endl;
 #else
@@ -33,10 +31,15 @@ public:
 
     const char* name() const override { return "AutoLayout"; }
 
+    // =========================================================
     void draw(NodeView* view) override
     {
+        auto* ctx = view->getContext();
+        auto subgraphs = buildPreparedSubGraphs(ctx);
+
         if (ImGui::Button("Auto Layout"))
-            applyAutoLayout(view->getContext());
+            applyAutoLayout(subgraphs);
+
 
         ImGui::Separator();
         ImGui::Text("Layout Parameters");
@@ -46,63 +49,45 @@ public:
         ImGui::SliderInt("Iterations", &iterations, 1, 20);
 
         ImGui::Separator();
-        // =========================
-       // SAFE NODE COUNT
-       // =========================
-       int nodeCount = 0;
-       for (auto it = view->getContext()->getNodes().begin(); it != view->getContext()->getNodes().end(); ++it)
-           nodeCount++;
+        ImGui::Text("SubGraphs: %zu", subgraphs.size());
 
-       ImGui::Text("Nodes: %d", nodeCount);
+        int sid = 0;
+        for (auto& sg : subgraphs)
+        {
+            if (ImGui::TreeNode((std::string("SubGraph ") + std::to_string(sid)).c_str()))
+            {
+                ImGui::Text("Nodes: %zu", sg.nodes.size());
+                ImGui::Text("Links: %zu", sg.links.size());
 
-       // =========================
-       // LINKS DEBUG (via NodeEditor ONLY)
-       // =========================
-       auto& links = NodeEditor::getContext()->getLinks();
+                ImGui::Separator();
+                ImGui::Text("Nodes:");
+                for (auto* n : sg.nodes)
+                    if (n) ImGui::BulletText("%s", n->getName());
 
-       size_t liks_sz = 0;
-       for (auto* l : links) {
-           auto* a = l->getOutputSocket();
-           auto* b = l->getInputSocket();
+                ImGui::Separator();
+                ImGui::Text("Links:");
+                for (auto& l : sg.links)
+                    ImGui::BulletText("%s -> %s", l.first->getName(), l.second->getName());
 
-           if (!a || !b) continue;
+                ImGui::TreePop();
+            }
+            sid++;
+        }
 
-           if (! a->isVisible()) continue;
-           if (! b->isVisible()) continue;
-           liks_sz++;
-       }
-
-       ImGui::Text("Links: %zu", liks_sz);
-
-       if (ImGui::TreeNode("Connections"))
-       {
-           for (auto* l : links)
-           {
-               auto* a = l->getOutputSocket();
-               auto* b = l->getInputSocket();
-
-               if (!a || !b) continue;
-
-               if (! a->isVisible()) continue;
-               if (! b->isVisible()) continue;
-
-               auto* ac = a->getConnectable();
-               auto* bc = b->getConnectable();
-
-               if (!ac || !bc) continue;
-
-               ImGui::Text("%s -> %s",ac->getName(),bc->getName());
-           }
-
-           ImGui::TreePop();
-       }
     }
 
 private:
 
-    float layerSpacing = 350.0f;     // X (depth)
+    float layerSpacing = 350.0f;
     float nodeSpacing  = 60.0f;
     int iterations     = 8;
+
+    // =========================================================
+    struct PreparedSubGraph
+    {
+        std::vector<BaseNodeGui*> nodes;
+        std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>> links;
+    };
 
     struct LayoutNode
     {
@@ -125,65 +110,24 @@ private:
     };
 
     // =========================================================
-    void applyAutoLayout(core::ContainerContext* ctx)
-    {
-        LOG_AL("========== AUTO LAYOUT START ==========");
-
-        auto graph = buildGraph(ctx);
-        auto components = splitComponents(graph);
-
-        float globalY = 0.f;
-
-        int cid = 0;
-        for (auto& comp : components)
-        {
-            LOG_AL("---- COMPONENT " << cid++ << " size=" << comp.size());
-
-            computeLayers(comp);
-
-            auto layers = buildLayers(comp);
-
-            // IMPORTANT: barycenter smoothing
-            for (int i = 0; i < iterations; ++i)
-                barycenterSweep(layers, comp);
-
-            orderLayers(layers, comp);
-
-            Bounds b = applyPositions(comp, layers, globalY);
-
-            float height = (b.maxY - b.minY);
-            if (height < 50.f) height = 50.f;
-
-            globalY += height + 120.f; // compact vertical stacking
-        }
-
-        LOG_AL("========== AUTO LAYOUT END ==========");
-    }
-
+    // PREPROCESS
     // =========================================================
-    Graph buildGraph(core::ContainerContext* ctx)
+    std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx)
     {
-        Graph graph;
+        std::vector<PreparedSubGraph> result;
 
-        LOG_AL("---- BUILD GRAPH ----");
+        std::unordered_map<BaseNodeGui*, std::vector<BaseNodeGui*>> directed;
+        std::unordered_map<BaseNodeGui*, std::vector<BaseNodeGui*>> undirected;
+        std::unordered_set<BaseNodeGui*> validNodes;
 
+        // Nodes
         for (auto it = ctx->getNodes().begin(); it != ctx->getNodes().end(); ++it)
         {
-            BaseNodeGui* gui = NodeEditor::toGui(*it);
-            if (!gui) continue;
-
-            LayoutNode node;
-            node.gui = gui;
-
-            auto p = gui->getPosition();
-            node.x = p[0];
-            node.y = p[1];
-
-            graph[gui] = node;
-
-            LOG_AL("NODE: " << gui->getName());
+            if (auto* gui = NodeEditor::toGui(*it))
+                validNodes.insert(gui);
         }
 
+        // Links
         auto& links = NodeEditor::getContext()->getLinks();
 
         for (auto* l : links)
@@ -211,25 +155,21 @@ private:
 
             if (!src || !dst || src == dst) continue;
 
-            graph[src].outputs.push_back(dst);
-            graph[dst].inputs.push_back(src);
+            directed[src].push_back(dst);
+
+            // pour composantes
+            undirected[src].push_back(dst);
+            undirected[dst].push_back(src);
         }
 
-        LOG_AL("Graph nodes=" << graph.size());
-        return graph;
-    }
-
-    // =========================================================
-    std::vector<Graph> splitComponents(Graph& graph)
-    {
-        std::vector<Graph> components;
+        // Components
         std::unordered_set<BaseNodeGui*> visited;
 
-        for (auto& [root, _] : graph)
+        for (auto* root : validNodes)
         {
             if (!root || visited.count(root)) continue;
 
-            Graph comp;
+            PreparedSubGraph sg;
             std::stack<BaseNodeGui*> st;
             st.push(root);
 
@@ -241,21 +181,87 @@ private:
                 if (!n || !visited.insert(n).second)
                     continue;
 
-                comp[n] = graph[n];
+                sg.nodes.push_back(n);
 
-                for (auto* o : graph[n].outputs)
-                    if (o) st.push(o);
-
-                for (auto* i : graph[n].inputs)
-                    if (i) st.push(i);
+                for (auto* neigh : undirected[n])
+                    st.push(neigh);
             }
 
-            LOG_AL("COMPONENT size=" << comp.size());
-            components.push_back(comp);
+            std::unordered_set<BaseNodeGui*> nodeSet(sg.nodes.begin(), sg.nodes.end());
+
+            for (auto* n : sg.nodes)
+            {
+                for (auto* out : directed[n])
+                {
+                    if (nodeSet.count(out))
+                        sg.links.emplace_back(n, out);
+                }
+            }
+
+            result.push_back(std::move(sg));
         }
 
-        LOG_AL("Components found=" << components.size());
-        return components;
+        return result;
+    }
+
+    // =========================================================
+    void applyAutoLayout(const std::vector<PreparedSubGraph>& subgraphs)
+    {
+        float globalY = 0.f;
+        float baseX   = 0.f;
+
+        for (const auto& sg : subgraphs)
+        {
+            Graph graph = buildGraphFromPrepared(sg);
+
+            computeLayers(graph);
+            auto layers = buildLayers(graph);
+
+            // init Y stable
+            for (auto& [_, vec] : layers)
+            {
+                float y = 0.f;
+                for (auto* n : vec)
+                {
+                    n->y = y;
+                    y += 100.f;
+                }
+            }
+
+            for (int i = 0; i < iterations; ++i)
+                barycenterSweep(layers, graph);
+
+            Bounds b = applyPositions(graph, layers, globalY, baseX);
+
+            float height = (b.maxY - b.minY);
+            globalY += std::max(height, 50.f) + 120.f;
+        }
+    }
+
+    // =========================================================
+    Graph buildGraphFromPrepared(const PreparedSubGraph& sg)
+    {
+        Graph graph;
+
+        for (auto* n : sg.nodes)
+        {
+            LayoutNode ln;
+            ln.gui = n;
+
+            auto p = n->getPosition();
+            ln.x = p[0];
+            ln.y = p[1];
+
+            graph[n] = ln;
+        }
+
+        for (auto& [src, dst] : sg.links)
+        {
+            graph[src].outputs.push_back(dst);
+            graph[dst].inputs.push_back(src);
+        }
+
+        return graph;
     }
 
     // =========================================================
@@ -264,23 +270,28 @@ private:
         for (auto& [_, n] : graph)
             n.layer = 0;
 
-        for (int i = 0; i < iterations; ++i)
+        bool changed = true;
+
+        while (changed)
         {
+            changed = false;
+
             for (auto& [_, node] : graph)
             {
                 for (auto* out : node.outputs)
                 {
-                    auto it = graph.find(out);
-                    if (it == graph.end()) continue;
+                    int newLayer = node.layer + 1;
 
-                    it->second.layer =
-                        std::max(it->second.layer, node.layer + 1);
+                    if (graph[out].layer < newLayer)
+                    {
+                        graph[out].layer = newLayer;
+                        changed = true;
+                    }
                 }
             }
         }
     }
 
-    // =========================================================
     LayerMap buildLayers(Graph& graph)
     {
         LayerMap layers;
@@ -289,31 +300,25 @@ private:
         return layers;
     }
 
-    // =========================================================
     float barycenter(LayoutNode* node, Graph& graph)
     {
-        if (!node || node->inputs.empty())
-            return node ? node->y : 0.f;
+        if (node->inputs.empty())
+            return node->y;
 
         float sum = 0.f;
         int count = 0;
 
         for (auto* p : node->inputs)
         {
-            auto it = graph.find(p);
-            if (it == graph.end()) continue;
-
-            sum += it->second.y;
+            sum += graph[p].y;
             count++;
         }
 
         return count ? sum / count : node->y;
     }
 
-    // IMPORTANT: bidirectional smoothing (Sugiyama core)
     void barycenterSweep(LayerMap& layers, Graph& graph)
     {
-        // top-down
         for (auto& [_, vec] : layers)
         {
             std::sort(vec.begin(), vec.end(),
@@ -323,7 +328,6 @@ private:
                 });
         }
 
-        // bottom-up (stabilise crossing reduction)
         for (auto it = layers.rbegin(); it != layers.rend(); ++it)
         {
             auto& vec = it->second;
@@ -336,22 +340,12 @@ private:
         }
     }
 
-    void orderLayers(LayerMap& layers, Graph&)
-    {
-        // déjà stabilisé dans sweep
-    }
-
-    // =========================================================
     ImVec2 getNodeSize(BaseNodeGui* gui)
     {
-        if (!gui) return ImVec2(0,0);
         return ed::GetNodeSize(gui->getId());
     }
 
-    // =========================================================
-    Bounds applyPositions(Graph& graph,
-                          LayerMap& layers,
-                          float globalY)
+    Bounds applyPositions(Graph& graph, LayerMap& layers, float globalY, float baseX)
     {
         Bounds b;
         b.minX = b.minY =  std::numeric_limits<float>::max();
@@ -363,11 +357,9 @@ private:
 
             for (auto* n : vec)
             {
-                if (!n || !n->gui) continue;
-
                 auto size = getNodeSize(n->gui);
 
-                n->x = layerId * layerSpacing;
+                n->x = baseX + layerId * layerSpacing;
                 n->y = y;
 
                 n->gui->setPosition(n->x, n->y);
