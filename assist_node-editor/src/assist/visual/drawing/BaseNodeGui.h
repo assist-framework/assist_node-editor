@@ -116,8 +116,9 @@ public:
         return p_size.getValue()[1];
     }
 
-    inline Vec2d const& getSize() const {
-        return p_size.getValue();
+    inline Vec2d getSize() {
+        if (p_size.isValid())return  p_size.getValue();
+        return estimate_size_without_draw();
     }
 
     inline Vec2d const& getPosition() const {
@@ -183,13 +184,15 @@ protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
     Vec2d m_absolute_position;
-    
+
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", ""))
     , p_size(_init(Vec2d{0, 0}, "size", ""))
     , p_tag(_init("tag",""))
     , m_ID(this)
     {}
+
+    virtual Vec2d estimate_size_without_draw();
 };
 
 

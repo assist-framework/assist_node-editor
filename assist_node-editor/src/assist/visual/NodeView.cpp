@@ -6,7 +6,6 @@
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <cmath>
 #include <limits>
-#include <assist/visual/AutoLayout.h>
 
 namespace assist::visual {
 

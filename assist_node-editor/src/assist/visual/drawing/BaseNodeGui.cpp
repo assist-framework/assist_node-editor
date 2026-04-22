@@ -20,6 +20,86 @@ namespace assist::visual {
 //     return pos;
 // }
 
+Vec2d BaseNodeGui::estimate_size_without_draw() {
+    constexpr static float charWidth = 8.0f;
+    constexpr static float lineHeight = 40.f;
+
+    // =========================
+    // HEADER
+    // =========================
+    const char* name = getName();
+    size_t len = name ? strlen(name) : 4;
+
+
+    float headerWidth  = len * charWidth;
+    float headerHeight = 40.f;
+
+    // =========================
+    // SOCKET WIDTH ESTIMATION
+    // =========================
+    auto estimateTextWidth = [&](const char* txt)
+    {
+        if (!txt) return 40.f;
+        size_t l = strlen(txt);
+        return 10.f + l * charWidth; // padding + texte
+    };
+
+    float leftWidth = 0.f;
+    float rightWidth = 0.f;
+
+    int nbInputs = 0;
+    int nbOutputs = 0;
+
+    // INPUTS
+    for (auto s : input_sockets()) {
+        if (!s) continue;
+        if (!s->isVisible()) continue;
+        nbInputs++;
+
+        leftWidth = std::max(leftWidth,
+            estimateTextWidth(s->getName()));
+    }
+
+    // OUTPUTS
+    for (auto s : output_sockets()) {
+        if (!s) continue;
+        if (!s->isVisible()) continue;
+        nbOutputs++;
+
+        rightWidth = std::max(rightWidth,
+            estimateTextWidth(s->getName()));
+    }
+
+    // fallback minimum pour éviter collapse
+    leftWidth  = std::max(leftWidth, 20.f);
+    rightWidth = std::max(rightWidth, 20.f);
+
+    // =========================
+    // WIDTH (correct layout model)
+    // =========================
+    float centerMinWidth = 80.f;
+
+    float width = std::max({
+        headerWidth,
+        leftWidth + centerMinWidth + rightWidth,
+        120.f
+    });
+
+    // =========================
+    // HEIGHT (shared rows)
+    // =========================
+    int maxPins = std::max(nbInputs, nbOutputs);
+
+
+    float pinsHeight = maxPins * lineHeight;
+
+    float height = headerHeight + pinsHeight + 10.f;
+    height = std::max(height, 60.f);
+
+    return Vec2d(width, height);
+}
+
+
 float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subname) {
     double name_size = ImGui::CalcTextSize(name).x;
     double subname_size = ImGui::CalcTextSize(subname).x;

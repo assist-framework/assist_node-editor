@@ -7,7 +7,6 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/BlockPositionFactory.h>
-#include <assist/visual/AutoLayout.h>
 
 namespace assist::visual {
 
@@ -19,7 +18,6 @@ public:
     BlockNodeGui(core::BlockNode * node)
     : ContextNodeGui(node)
     , m_block(node) {
-        AutoLayout::update_layout(node);
         visual::BlockPositionFactory::invoke(m_block);
     }
 
