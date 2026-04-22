@@ -7,11 +7,11 @@
             "include_path": "assist/xml/XML_BaseNodeGui.h"
         },
         "src/assist/xml/XML_GroupNodeGui.h": {
-            "file_hash": "954c980d13205cc4",
+            "file_hash": "1bea93a276e5b0b8",
             "include_path": "assist/xml/XML_GroupNodeGui.h"
         },
         "src/assist/xml/XML_NodeEditor.h": {
-            "file_hash": "a6534f0c058548b2",
+            "file_hash": "500c4f141ab4bd39",
             "include_path": "assist/xml/XML_NodeEditor.h"
         },
         "src/assist/xml/XML_NodeView.h": {
