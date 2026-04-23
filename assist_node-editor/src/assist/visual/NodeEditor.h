@@ -143,6 +143,32 @@ public:
                     IM_COL32(255, 0, 0, 255),
                     2.0f
                 );
+
+                // direction
+                ImVec2 dir(b.x - a.x, b.y - a.y);
+                float len = sqrtf(dir.x * dir.x + dir.y * dir.y);
+                if (len > 0.0001f)
+                {
+                    dir.x /= len;
+                    dir.y /= len;
+
+                    // perpendiculaire
+                    ImVec2 perp(-dir.y, dir.x);
+
+                    float arrowSize = 10.0f;
+
+                    ImVec2 tip = b;
+                    ImVec2 left = ImVec2(
+                        b.x - dir.x * arrowSize + perp.x * arrowSize * 0.5f,
+                        b.y - dir.y * arrowSize + perp.y * arrowSize * 0.5f
+                    );
+                    ImVec2 right = ImVec2(
+                        b.x - dir.x * arrowSize - perp.x * arrowSize * 0.5f,
+                        b.y - dir.y * arrowSize - perp.y * arrowSize * 0.5f
+                    );
+
+                    dl->AddTriangleFilled(tip, left, right, IM_COL32(255, 0, 0, 255));
+                }
             }
         }
     }
@@ -263,15 +289,15 @@ private:
                 BaseNodeGui* src = nullptr;
                 BaseNodeGui* dst = nullptr;
 
-                if (a->can_validate_output_path(b) && b->can_validate_input_path(a))
-                {
-                    src = guiNodeA;
-                    dst = guiNodeB;
-                }
-                else if (a->can_validate_input_path(b) && b->can_validate_output_path(a))
+                if (a->isInputConnectable() && b->isOutputConnectable())
                 {
                     src = guiNodeB;
                     dst = guiNodeA;
+                }
+                else if (a->isOutputConnectable() && b->isInputConnectable())
+                {
+                    src = guiNodeA;
+                    dst = guiNodeB;
                 }
                 else
                 {
