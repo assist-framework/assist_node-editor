@@ -183,6 +183,26 @@ private:
 
     // =========================================================
 
+    static core::BaseNode* projectNodeToContext(core::BaseNode* node, core::ContainerContext* targetCtx)
+    {
+        if (!node) return nullptr;
+
+        auto* ctx = node->getContainerContext();
+        if (!ctx) return nullptr;
+
+        // déjà dans le bon contexte
+        if (ctx == targetCtx) return node;
+
+        // remonter jusqu'à trouver le contexte juste sous targetCtx
+        while (ctx && ctx->getParent() && ctx->getParent() != targetCtx)
+            ctx = ctx->getParent();
+
+        if (!ctx || ctx->getParent() != targetCtx)
+            return nullptr; // pas projetable dans ce ctx
+
+        return dynamic_cast<core::BaseNode*>(ctx);
+    }
+
     static std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx)
     {
         std::vector<PreparedSubGraph> result;
@@ -224,8 +244,12 @@ private:
                 auto* nodeA = dynamic_cast<core::BaseNode*>(a->getConnectableOwner());
                 auto* nodeB = dynamic_cast<core::BaseNode*>(b->getConnectableOwner());
 
-                if (!nodeA || !nodeB || nodeA == nodeB)
-                    continue;
+                if (!nodeA || !nodeB || nodeA == nodeB) continue;
+
+                nodeA = projectNodeToContext(nodeA, ctx);
+                nodeB = projectNodeToContext(nodeB, ctx);
+
+                if (!nodeA || !nodeB || nodeA == nodeB) continue;
 
                 BaseNodeGui* guiNodeA = NodeEditor::toGui(nodeA);
                 BaseNodeGui* guiNodeB = NodeEditor::toGui(nodeB);
@@ -239,25 +263,15 @@ private:
                 BaseNodeGui* src = nullptr;
                 BaseNodeGui* dst = nullptr;
 
-                if (a->can_validate_output_path(b))
+                if (a->can_validate_output_path(b) && b->can_validate_input_path(a))
                 {
                     src = guiNodeA;
                     dst = guiNodeB;
                 }
-                else if (b->can_validate_output_path(a))
+                else if (a->can_validate_input_path(b) && b->can_validate_output_path(a))
                 {
                     src = guiNodeB;
                     dst = guiNodeA;
-                }
-                else if (a->can_validate_input_path(b))
-                {
-                    src = guiNodeB;
-                    dst = guiNodeA;
-                }
-                else if (b->can_validate_input_path(a))
-                {
-                    src = guiNodeA;
-                    dst = guiNodeB;
                 }
                 else
                 {
