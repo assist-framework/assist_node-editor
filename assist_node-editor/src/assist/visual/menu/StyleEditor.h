@@ -12,7 +12,7 @@ public:
     StyleEditor()
     {}
 
-    void draw(NodeView * view) {
+    void draw(NodeView * view) override {
         auto& editorStyle = ed::GetStyle();
 //        editorStyle.NodeRounding = view->p_nodeRounding.getValue();
 //        editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();

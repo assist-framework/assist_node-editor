@@ -30,7 +30,7 @@ public:
     NavigationMenu()
     : m_show_debug(false) {}
 
-    void draw(NodeView * view) {
+    void draw(NodeView * view) override {
         ImGui::Checkbox("Save view",&view->get_save_view());ImGui::SameLine();
         ImGui::Checkbox("Show Flow",&view->get_show_flow());
         ImGui::Checkbox("Show Signals",&view->get_show_signals());ImGui::SameLine();

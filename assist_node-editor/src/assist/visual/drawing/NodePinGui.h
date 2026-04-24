@@ -765,18 +765,27 @@ public:
         }
 
         void drawIcon() const override {}
+
         const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+
         SocketType type() const override { return m_pin->external_type(); }
+
         unsigned getNbEvent() override { return 0; }
+
         void print_insight() override { m_pin->print_insight(); }
 
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->external_canConnect(p,err);}
 
         void connect(BaseSocket * p) override { return m_pin->external_connect(p); }
+
         void disconnect(BaseSocket * p) override { return m_pin->external_disconnect(p); }
+
         void update_links() override {}
+
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+
+        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+
         core::ContainerContext * getContainerContext() override { return m_pin->external_ContainerContext(); }
 
         BaseSocket * realSocket() override { return m_pin->realSocket(); }
@@ -801,16 +810,27 @@ public:
         }
 
         void drawIcon() const override {}
+
         const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+
         SocketType type() const override { return m_pin->internal_type(); }
+
         unsigned getNbEvent() override { return 0; }
+
         void print_insight() override { m_pin->print_insight(); }
+
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->internal_canConnect(p,err);}
+
         void connect(BaseSocket * p) override { return m_pin->internal_connect(p); }
+
         void disconnect(BaseSocket * p) override { return m_pin->internal_disconnect(p); }
+
         void update_links() override {}
+
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
-        void menuAction(NodeView * fw) { m_pin->menuAction(fw); }
+
+        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+
         core::ContainerContext * getContainerContext() override { return m_pin->internal_ContainerContext(); }
     private:
         BaseExternalNodePin * m_pin;
@@ -822,7 +842,8 @@ public:
     , m_node(this)
     {}
 
-    bool isVisible() const { return true; }
+    bool isVisible() const override { return true; }
+
     void setVisible(bool ) override {}
 
     void querry_deletePin() {
@@ -830,8 +851,11 @@ public:
     }
 
     virtual void print_insight() = 0;
-    virtual const char* getName() const = 0;
-    virtual const std::type_info& getTypeInfo() const = 0;
+
+    virtual const char* getName() const override = 0;
+
+    virtual const std::type_info& getTypeInfo() const override = 0;
+
     virtual void menuAction(NodeView* fw) = 0;
 
     virtual core::BaseConnectable * getConnectable() = 0;

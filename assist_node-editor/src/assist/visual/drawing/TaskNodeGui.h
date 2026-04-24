@@ -37,7 +37,7 @@ public:
 
     core::TaskNode * getTask() { return m_node; }
 
-    Iterable<BaseSocket> input_sockets() {
+    Iterable<BaseSocket> input_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for(auto* o : m_node->getDataOuts()) {
@@ -56,7 +56,7 @@ public:
         return res;
     }
 
-    Iterable<BaseSocket> output_sockets() {
+    Iterable<BaseSocket> output_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for(auto* o : m_node->getDataOuts()) {
