@@ -37,7 +37,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
     ImGui::Text("**********SIGNALS******************");
     for (auto it = sig_container->getSignals().cbegin();it!=sig_container->getSignals().cend();it++) {
         auto sig = *it;
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(sig->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(sig->getSignalTypeInfo()).c_str());
 
         const auto & requirements = sig->getInstalledRequirements();
         if (! requirements.empty()) {
