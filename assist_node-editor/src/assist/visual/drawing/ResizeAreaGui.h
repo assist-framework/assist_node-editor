@@ -65,7 +65,8 @@ public:
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
-        ed::PushStyleVar(ed::StyleVar_GroupBorderWidth, 5);
+        ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
+        ed::PushStyleVar(ed::StyleVar_GroupBorderWidth, 10);
 
         ed::BeginNode(resize_id);
             ed::SetNodePosition(resize_id, pos - padding * 2);
@@ -76,6 +77,7 @@ public:
 
         ed::PopStyleColor();
         ed::PopStyleColor();
+        ed::PopStyleVar();
         ed::PopStyleVar();
     }
 
