@@ -246,6 +246,13 @@ private:
                 validNodes.insert(gui);
         }
 
+        std::vector<core::Connection> connections;
+        for (auto n : core::Context::getRootContext()->getNodes()) {
+            for (auto conn : n->getConnections()) {
+                connections.push_back(*conn);
+            }
+        }
+
         // =========================================================
         // 2) Collect connections (MODEL ONLY)
         // =========================================================
@@ -258,12 +265,11 @@ private:
             BaseNodeGui* guiA = NodeEditor::toGui(n);
             if (!guiA) continue;
 
-            for (auto conn : n->getConnections())
-            {
-                if (!conn) continue;
+            for (auto conn : connections) {
+                if (!n->isChild(conn.first->getConnectableOwner()) && !n->isChild(conn.second->getConnectableOwner())) continue;
 
-                auto* a = conn->first;
-                auto* b = conn->second;
+                auto* a = conn.first;
+                auto* b = conn.second;
 
                 if (!a || !b) continue;
 

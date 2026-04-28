@@ -106,7 +106,7 @@ void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
 
          if (ImGui::TreeNode("Params")) {
              for(core::BaseParams * p : node->getParams()) {
-                 auto pin = NodeEditor::toPinGui(p->getConnectable());
+                 auto pin = NodeEditor::toPinGui(p->toConnectable());
                  if (!pin) continue;
                  ImGui::PushID(p);
                  bool b = pin->isVisible();
@@ -163,7 +163,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     ///PARAMS
     if(link_container && fw->show_data_links()) {
         for (auto param : m_node->getParams()){
-            auto data_link = NodeEditor::toPinGui(param->getConnectable());
+            auto data_link = NodeEditor::toPinGui(param->toConnectable());
             if(!data_link) continue;
             sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
         }

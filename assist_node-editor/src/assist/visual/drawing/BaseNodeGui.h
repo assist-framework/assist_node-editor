@@ -147,19 +147,6 @@ public:
         return  ed::GetStyle().NodePadding.y + ed::GetStyle().NodePadding.w;
     }
 
-    // inline bool isInContext(const std::string & cid) const {
-    //     if (cid.empty()) return true;
-
-    //     auto it=m_params.find(cid);
-    //     return it!=m_params.cend();
-    // }
-
-    // void getActiveContexts(std::set<std::string> & ctx) {
-    //     for (auto it=m_params.cbegin();it!=m_params.cend();it++) {
-    //         ctx.insert(it->first);
-    //     }
-    // }
-
     void setTag(const std::string & tag) {
         p_tag.setValue(tag);
     }
@@ -194,36 +181,6 @@ protected:
 
     virtual Vec2d estimate_size_without_draw();
 };
-
-
-// class ExportedPinOwner {
-// public:
-
-
-//     // ------------------------------------------------------------
-//     // Generate unique name automatically
-//     // ------------------------------------------------------------
-//     inline std::string makeUniqueName(const std::string& base) const
-//     {
-//         if (!nameExists(base))
-//             return base;
-
-//         int i = 1;
-//         while (true)
-//         {
-//             std::string candidate = base + "_" + std::to_string(i);
-//             if (!nameExists(candidate))
-//                 return candidate;
-//             ++i;
-//         }
-//     }
-
-//     virtual bool nameExists(const std::string & n) const = 0;
-
-// };
-
-
-
 
 }
 

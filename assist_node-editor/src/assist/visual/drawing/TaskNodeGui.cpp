@@ -43,7 +43,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 
         if(ImGui::TreeNodeEx("Params",ImGuiTreeNodeFlags_DefaultOpen)) {
             for(core::BaseParams * p : node->getParams()) {
-                auto pin = NodeEditor::toPinGui(p->getConnectable());
+                auto pin = NodeEditor::toPinGui(p->toConnectable());
                 if (!pin) continue;
                 ImGui::PushID(p);
                 bool b = pin->isVisible();
