@@ -124,17 +124,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
     }
 }
 
-void GroupNodeGui::menuAction(NodeView* /*fw*/)
-{
-    if (!ImGui::BeginPopup("Node Menu"))
-        return;
-
-    insideMenuAction();
-
-    ImGui::EndPopup();
-}
-
-void GroupNodeGui::insideMenuAction() {
+void GroupNodeGui::menuAction(NodeView* /*fw*/) {
     if (ImGui::BeginMenu("Export Pins")) {
         draw_external_pins_menu(this);
         ImGui::EndMenu();

@@ -4,7 +4,7 @@
 
 namespace assist::visual {
 
-class ContextNodeGui : public BaseNodeGui, public ExpandableNodeGui {
+class ContextNodeGui : public BaseNodeGui, public virtual ExpandableNodeGui {
 public:
     ContextNodeGui(core::BaseNodeContext * node);
 
@@ -63,7 +63,7 @@ public:
         return this;
     }
 
-    inline core::BaseNodeContext * getNodeContext() const { return dynamic_cast<core::BaseNodeContext*>(m_node); }
+    inline core::BaseNodeContext * getNodeContext() const { return m_node; }
     
     inline bool was_double_clicked() { return m_was_double_clicked; }
 
@@ -158,7 +158,7 @@ private:
         }
     }
 
-    float draw_external_pins(NodeView * fw);
+    Vec2d draw_external_pins(NodeView * fw);
     void drawExportedFakeNodes(NodeView* fw);
     
     void doResizeAction(NodeView * fw, Vec2d min_box, Vec2d max_box);

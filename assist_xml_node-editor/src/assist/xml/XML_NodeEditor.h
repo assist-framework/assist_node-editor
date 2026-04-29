@@ -50,6 +50,7 @@ namespace XML_NodeEditor {
 
     bool load(visual::NodeEditor * ed, TreeElement * elmt) {
         ed->clear();
+        visual::NodeEditor::update_layout(core::Context::getRootContext());
 
         for (auto c : elmt->childs()) {
             if (c->Value() == "Tag") loadTagColor(ed,c);

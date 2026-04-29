@@ -286,20 +286,11 @@ public:
     }
 
     inline void showLabel (const char* label, ImColor color) {
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() - ImGui::GetTextLineHeight());
-        auto size = ImGui::CalcTextSize(label);
-
-        auto padding = ImGui::GetStyle().FramePadding;
-        auto spacing = ImGui::GetStyle().ItemSpacing;
-
-        ImGui::SetCursorPos(ImGui::GetCursorPos() + ImVec2(spacing.x, -spacing.y));
-
-        auto rectMin = ImGui::GetCursorScreenPos() - padding;
-        auto rectMax = ImGui::GetCursorScreenPos() + size + padding;
-
-        auto drawList = ImGui::GetWindowDrawList();
-        drawList->AddRectFilled(rectMin, rectMax, color, size.y * 0.15f);
+        ImGui::BeginTooltip();
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f); // ~35 caractères
         ImGui::TextUnformatted(label);
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
     }
 
 	void mouseClickPorts() {
@@ -342,6 +333,7 @@ public:
                         }
 
                         showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
+
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;
                         m_endLinkPin = nullptr;
@@ -410,28 +402,29 @@ public:
         NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
         if (!actiongui) return;
 
-        ed::Suspend();
+        ed::Suspend();        
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
-        actiongui->menuAction(this);
-
+        if (ImGui::BeginPopup("Node Menu")) {
+            actiongui->menuAction(this);
+            ImGui::EndPopup();
+        }
         ImGui::PopStyleVar();
         ed::Resume();
     }
 
     void actionPinMenu(MainWindow * /*mw*/) {
         ed::Suspend();
-
         if (ed::ShowPinContextMenu(&m_contextPinId)) {
             ImGui::OpenPopup("Pin Menu");
         }
-
         ed::Resume();
 
         BaseSocket * pin_gui = m_contextPinId.AsPointer<BaseSocket>();
         if (pin_gui == NULL) return;
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+
         ed::Suspend();
+
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         pin_gui->menuAction(this);
         ImGui::PopStyleVar();
 

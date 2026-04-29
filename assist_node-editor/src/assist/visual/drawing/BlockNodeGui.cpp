@@ -18,54 +18,49 @@ void BlockNodeGui::deleteNode() {
 
 
 void BlockNodeGui::menuAction(NodeView * /*fw*/) {
-    if(!m_block) return;
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s", m_block->getName());
-        ImGui::Separator();
+    ImGui::Text("%s", m_block->getName());
+    ImGui::Separator();
 
-        if(ImGui::Button("Edit")) {
-            auto group = std::make_shared<core::GroupNode>();
-            auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
-            auto group_gui = NodeEditor::toGui<ContextNodeGui>(group);
-            auto parent_context = m_block->getContainerContext();
-            
-            group_gui->p_position.beginEdit() = p_position.getValue();
-            group_gui->p_position.endEdit();
-            group_gui->is_expanded = is_expanded;
+    if(ImGui::Button("Edit")) {
+        auto group = std::make_shared<core::GroupNode>();
+        auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
+        auto group_gui = NodeEditor::toGui<ContextNodeGui>(group);
+        auto parent_context = m_block->getContainerContext();
 
-            std::vector<core::BaseConnectable*> to_export_in;
-            std::vector<core::BaseConnectable*> to_export_out;
+        group_gui->p_position.beginEdit() = p_position.getValue();
+        group_gui->p_position.endEdit();
+        group_gui->is_expanded = is_expanded;
 
-            for(auto socket : this->input_sockets()) {
-                auto pin = dynamic_cast<ProxyInputPin*>(socket->get_pin());
-                if(!pin) continue;
-                to_export_in.push_back(pin->get_proxy()->getConnectable());
-            }
-            for(auto socket : this->output_sockets()) {
-                auto pin = dynamic_cast<ProxyOutputPin*>(socket->get_pin());
-                if(!pin) continue;
-                to_export_out.push_back(pin->get_proxy()->getConnectable());
-            }
+        std::vector<core::BaseConnectable*> to_export_in;
+        std::vector<core::BaseConnectable*> to_export_out;
 
-            auto range = m_block->getNodes();
-            std::vector<core::BaseNode*> to_move(range.begin(), range.end());
-            for(auto n : to_move)
-                n->setContainerContext(group_context.get());
-
-            parent_context->moveNode(group);
-            group->setName(m_block->getName());
-
-            for(auto c : to_export_in)
-                c->exportInputToContext(group.get());
-            for(auto c : to_export_out)
-                c->exportOutputToContext(group.get());
-            
-            // ed::DeleteNode(m_ID); // TODO : Segfault I don't know why
-
-            ImGui::CloseCurrentPopup();
+        for(auto socket : this->input_sockets()) {
+            auto pin = dynamic_cast<ProxyInputPin*>(socket->get_pin());
+            if(!pin) continue;
+            to_export_in.push_back(pin->get_proxy()->getConnectable());
+        }
+        for(auto socket : this->output_sockets()) {
+            auto pin = dynamic_cast<ProxyOutputPin*>(socket->get_pin());
+            if(!pin) continue;
+            to_export_out.push_back(pin->get_proxy()->getConnectable());
         }
 
-        ImGui::EndPopup();
+        auto range = m_block->getNodes();
+        std::vector<core::BaseNode*> to_move(range.begin(), range.end());
+        for(auto n : to_move)
+            n->setContainerContext(group_context.get());
+
+        parent_context->moveNode(group);
+        group->setName(m_block->getName());
+
+        for(auto c : to_export_in)
+            c->exportInputToContext(group.get());
+        for(auto c : to_export_out)
+            c->exportOutputToContext(group.get());
+
+        // ed::DeleteNode(m_ID); // TODO : Segfault I don't know why
+
+        ImGui::CloseCurrentPopup();
     }
 }
 

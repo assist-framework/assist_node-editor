@@ -75,7 +75,7 @@ void NodeView::do_group_or_ungroup() {
     }
 
     if(move_back_nodes) {
-        move_back_displacement -= Vec2d{ m_grouping_group->size_padding_x() + 40, 15};
+        move_back_displacement -= Vec2d(size_padding_x() + 40, 15);
         for(auto n : selectedNodes) {
             if(n->getContainerContext() != new_context) continue; // failed to group, do not move
             if(auto gui = NodeEditor::toGui(n)) {
@@ -84,6 +84,10 @@ void NodeView::do_group_or_ungroup() {
         }
     }
     
+    if (m_grouping_group) {
+        NodeEditor::update_layout(m_grouping_group->getNodeContext());
+    }
+
     m_grouping_group=NULL;
 }
 
@@ -158,7 +162,7 @@ void NodeView::actionContextMenu() {
         }
 
         if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
-            group->insideMenuAction();
+            group->menuAction(this);
         }
 
         ImGui::EndPopup();

@@ -18,6 +18,7 @@ public:
     BlockNodeGui(core::BlockNode * node)
     : ContextNodeGui(node)
     , m_block(node) {
+        NodeEditor::update_layout(node);
         visual::BlockPositionFactory::invoke(m_block);
     }
 
@@ -25,7 +26,7 @@ public:
 
     Vec4f getColor(NodeView * fw) override;
 
-    void menuAction(NodeView * fw) override;
+    virtual void menuAction(NodeView * fw) override;
 
     void drawTreeMenu(NodeView * fw) override;
 

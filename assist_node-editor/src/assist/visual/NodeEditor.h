@@ -15,8 +15,18 @@ public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;
 
-    static NodeEditor::SPtr getContext() {
-        return core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    static NodeEditor * & getContext() {
+        static NodeEditor * editor = NULL;
+        if (editor == NULL) {
+            editor = new NodeEditor();
+            update_layout(core::Context::getRootContext());
+            core::Context::getRootContext()->internalData().set<NodeEditor>(editor); //place in internal_data ==> callback for load
+        }
+        return editor;
+    }
+
+    virtual ~NodeEditor() {
+        getContext() = NULL;
     }
 
     template<class T = BaseNodeGui>
@@ -24,17 +34,13 @@ public:
         if (node == NULL) return NULL;
 
 
-        BaseNodeGui::SPtr nodegui = node->internalData().get<BaseNodeGui>();
-        if (nodegui) return dynamic_cast<T*>(nodegui.get());
+        BaseNodeGui * nodegui = node->internalData().get<BaseNodeGui>();
+        if (nodegui) return dynamic_cast<T*>(nodegui);
 
         auto gui = NodeGuiFactory::invoke(node);
         if (!gui) return NULL;
 
-        node->internalData().set<BaseNodeGui>(std::shared_ptr<BaseNodeGui>(gui));
-
-        if (! getContext()->m_layout_context.count(node->getContainerContext())) {
-            update_layout(node->getContainerContext());
-        }
+        node->internalData().set<BaseNodeGui>(gui);
 
         return dynamic_cast<T*>(gui);
     }
@@ -48,13 +54,13 @@ public:
     static inline T * toPinGui(core::InternalDataOwner * n) {
         if (n == NULL) return NULL;
 
-        NodePinGui::SPtr pingui = n->internalData().get<NodePinGui>();
-        if (pingui) return dynamic_cast<T*>(pingui.get());
+        NodePinGui * pingui = n->internalData().get<NodePinGui>();
+        if (pingui) return dynamic_cast<T*>(pingui);
 
         auto pin = PinFactory::invoke(n);
         if (! pin) return NULL;
 
-        n->internalData().set<NodePinGui>(std::shared_ptr<NodePinGui>(pin));
+        n->internalData().set<NodePinGui>(pin);
         return dynamic_cast<T*>(pin);
     }
 
@@ -76,7 +82,6 @@ public:
     std::unordered_set<LinkGui * > & getLinks() { return m_links; }
 
     static void update_layout(core::ContainerContext * ctx,int iterations = 8) {
-        getContext()->m_layout_context.insert(ctx);
         auto subgraphs = buildPreparedSubGraphs(ctx);
         applyAutoLayout(subgraphs,iterations);
     }
@@ -176,7 +181,6 @@ public:
 private:
     std::map<std::string,Vec4f> m_tag_color;
     std::unordered_set<LinkGui * > m_links;
-    std::unordered_set<core::ContainerContext*> m_layout_context;
 
     constexpr static double hSpace = 1.5f;
     constexpr static double vSpace = 0.4f;
@@ -208,27 +212,6 @@ private:
     };
 
     // =========================================================
-
-    static core::BaseNode* projectNodeToContext(core::BaseNode* node, core::ContainerContext* targetCtx)
-    {
-        if (!node) return nullptr;
-
-        auto* ctx = node->getContainerContext();
-        if (!ctx) return nullptr;
-
-        // déjà dans le bon contexte
-        if (ctx == targetCtx) return node;
-
-        // remonter jusqu'à trouver le contexte juste sous targetCtx
-        while (ctx && ctx->getParent() && ctx->getParent() != targetCtx)
-            ctx = ctx->getParent();
-
-        if (!ctx || ctx->getParent() != targetCtx)
-            return nullptr; // pas projetable dans ce ctx
-
-        return dynamic_cast<core::BaseNode*>(ctx);
-    }
-
     static std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx)
     {
         std::vector<PreparedSubGraph> result;
@@ -253,80 +236,85 @@ private:
             }
         }
 
+        std::unordered_map<core::BaseConnectable*,visual::BaseNodeGui*> node_owners;
+        for (auto conn : connections) {
+            for (auto n : ctx->getNodes()) {
+                if (n->isChild(conn.first->getConnectableOwner())) {
+                    BaseNodeGui* gui = NodeEditor::toGui(n);
+                    if (gui) node_owners[conn.first] = gui;
+                }
+
+                if (n->isChild(conn.second->getConnectableOwner())) {
+                    BaseNodeGui* gui = NodeEditor::toGui(n);
+                    if (gui) node_owners[conn.second] = gui;
+                }
+
+            }
+        }
+
         // =========================================================
         // 2) Collect connections (MODEL ONLY)
         // =========================================================
         std::unordered_set<uint64_t> edgeDedup;
 
-        for (auto n : ctx->getNodes())
-        {
-            if (!n) continue;
+        for (auto conn : connections) {
 
-            BaseNodeGui* guiA = NodeEditor::toGui(n);
-            if (!guiA) continue;
+            auto* a = conn.first;
+            auto* b = conn.second;
 
-            for (auto conn : connections) {
-                if (!n->isChild(conn.first->getConnectableOwner()) && !n->isChild(conn.second->getConnectableOwner())) continue;
+            if (!a || !b) continue;
 
-                auto* a = conn.first;
-                auto* b = conn.second;
+            auto itA = node_owners.find(conn.first);
+            if (itA == node_owners.cend()) continue;
 
-                if (!a || !b) continue;
+            auto itB = node_owners.find(conn.second);
+            if (itB == node_owners.cend()) continue;
 
-                auto* nodeA = dynamic_cast<core::BaseNode*>(a->getConnectableOwner());
-                auto* nodeB = dynamic_cast<core::BaseNode*>(b->getConnectableOwner());
+            auto guiNodeA = itA->second;
+            auto guiNodeB = itB->second;
 
-                if (!nodeA || !nodeB || nodeA == nodeB) continue;
+            if (guiNodeA == guiNodeB) continue;
 
-                nodeA = projectNodeToContext(nodeA, ctx);
-                nodeB = projectNodeToContext(nodeB, ctx);
+            // nodeA = projectNodeToContext(nodeA->getNode(), ctx);
+            // nodeB = projectNodeToContext(nodeB->getNode(), ctx);
 
-                if (!nodeA || !nodeB || nodeA == nodeB) continue;
+            // =================================================
+            // Determine direction using model validation
+            // =================================================
+            BaseNodeGui* src = nullptr;
+            BaseNodeGui* dst = nullptr;
 
-                BaseNodeGui* guiNodeA = NodeEditor::toGui(nodeA);
-                BaseNodeGui* guiNodeB = NodeEditor::toGui(nodeB);
-
-                if (!guiNodeA || !guiNodeB)
-                    continue;
-
-                // =================================================
-                // Determine direction using model validation
-                // =================================================
-                BaseNodeGui* src = nullptr;
-                BaseNodeGui* dst = nullptr;
-
-                if (a->isInputConnectable() && b->isOutputConnectable())
-                {
-                    src = guiNodeB;
-                    dst = guiNodeA;
-                }
-                else if (a->isOutputConnectable() && b->isInputConnectable())
-                {
-                    src = guiNodeA;
-                    dst = guiNodeB;
-                }
-                else
-                {
-                    continue; // impossible à déterminer → skip
-                }
-
-                if (!src || !dst || src == dst)
-                    continue;
-
-                // =================================================
-                // Dedup (évite doublons car connexions vues 2 fois)
-                // =================================================
-                uint64_t key =
-                    (uint64_t)reinterpret_cast<uintptr_t>(src) ^
-                    ((uint64_t)reinterpret_cast<uintptr_t>(dst) << 32);
-
-                if (!edgeDedup.insert(key).second)
-                    continue;
-
-                directed[src].push_back(dst);
-                undirected[src].push_back(dst);
-                undirected[dst].push_back(src);
+            if (a->isInputConnectable() && b->isOutputConnectable())
+            {
+                src = guiNodeB;
+                dst = guiNodeA;
             }
+            else if (a->isOutputConnectable() && b->isInputConnectable())
+            {
+                src = guiNodeA;
+                dst = guiNodeB;
+            }
+            else
+            {
+                continue; // impossible à déterminer → skip
+            }
+
+            if (!src || !dst || src == dst)
+                continue;
+
+            // =================================================
+            // Dedup (évite doublons car connexions vues 2 fois)
+            // =================================================
+            uint64_t key =
+                (uint64_t)reinterpret_cast<uintptr_t>(src) ^
+                ((uint64_t)reinterpret_cast<uintptr_t>(dst) << 32);
+
+            if (!edgeDedup.insert(key).second)
+                continue;
+
+            directed[src].push_back(dst);
+            undirected[src].push_back(dst);
+            undirected[dst].push_back(src);
         }
 
         // =========================================================

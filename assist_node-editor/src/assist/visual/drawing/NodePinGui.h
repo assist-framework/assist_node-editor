@@ -885,15 +885,15 @@ public:
         end_draw_node();
     }
 
-    virtual void draw_grouped(NodeView * fw, float x, bool is_input) {
+    virtual float draw_grouped(NodeView * fw, float x, bool is_input) {
         auto text_size = ImGui::CalcTextSize(m_socket_internal.getName());
         auto pos = ImGui::GetCursorPos();
 
         if(!is_input) {
-            ImGui::SetCursorPos(pos + ImVec2{x, 0.5f * text_size[1]});
+            ImGui::SetCursorPos(pos + ImVec2(x - text_size.x - PIN_ICON_SIZE - size_padding_x(), 0.5f * text_size[1]));
             ImGui::Text("%s", m_socket_internal.getName());
             ImGui::SameLine();
-            ImGui::SetCursorPos(pos + ImVec2{x + text_size[0], 0});
+            // ImGui::SetCursorPos(pos + ImVec2{x + text_size[0], 0});
         }
         draw(fw,0);
         if(is_input) {
@@ -901,6 +901,8 @@ public:
             ImGui::SetCursorPos(pos + ImVec2{PIN_ICON_SIZE, 0.5f * text_size[1]});
             ImGui::Text("%s", m_socket_internal.getName());
         }
+
+        return text_size.x + PIN_ICON_SIZE + size_padding_x();
     }
 
     InternalSocket * getInternalSocket() { return &m_socket_internal; }

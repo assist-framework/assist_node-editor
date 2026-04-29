@@ -56,23 +56,15 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * ) {
 }
 
 void DataNodeGui::menuAction(NodeView * /*fw*/) {
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",m_data->getName());
-        ImGui::Separator();
+    ImGui::Text("%s",m_data->getName());
+    ImGui::Separator();
 
-        ImGui::Checkbox("Show Widget",&m_show_widget);
+    ImGui::Checkbox("Show Widget",&m_show_widget);
 
-        auto widget = get_widget(m_data);
-        if (widget) widget->draw();
-        ImGui::SameLine();
-        ImGui::Text("Value");
-
-        // ActionMenuFactory::draw_as_tree((core::BaseNode::WPtr) m_data);
-
-        ImGui::Separator();
-
-        ImGui::EndPopup();
-    }
+    auto widget = get_widget(m_data);
+    if (widget) widget->draw();
+    ImGui::SameLine();
+    ImGui::Text("Value");
 }
 
 void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {

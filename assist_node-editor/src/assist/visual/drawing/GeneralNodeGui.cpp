@@ -97,30 +97,22 @@ void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
 }
 
 void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
-    auto node = m_node;
-    if (!node) return;
+    ImGui::Text("%s",m_node->getName());
+    ImGui::Separator();
 
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",node->getName());
-        ImGui::Separator();
-
-         if (ImGui::TreeNode("Params")) {
-             for(core::BaseParams * p : node->getParams()) {
-                 auto pin = NodeEditor::toPinGui(p->toConnectable());
-                 if (!pin) continue;
-                 ImGui::PushID(p);
-                 bool b = pin->isVisible();
-                 if (ImGui::Checkbox(p->getName(), &b)) {
-                     pin->setVisible(b);
-                 }
-                 ImGui::PopID();
-             }
-             ImGui::TreePop();
-         }
-
-        ImGui::EndPopup();
+    if (ImGui::TreeNode("Params")) {
+        for(core::BaseParams * p : m_node->getParams()) {
+            auto pin = NodeEditor::toPinGui(p->toConnectable());
+            if (!pin) continue;
+            ImGui::PushID(p);
+            bool b = pin->isVisible();
+            if (ImGui::Checkbox(p->getName(), &b)) {
+                pin->setVisible(b);
+            }
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
     }
-    // visual::ActionMenuFactory::draw(m_node);
 }
 
 void GeneralNodeGui::doubleClickAction(NodeView * /*fw*/) {
@@ -359,7 +351,7 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
-    ImGuiID id((long) widget.get());
+    ImGuiID id((long) widget);
     ImGui::BeginChild(id, ImVec2(width,height));
         float zoom = 1.0/ed::GetCurrentZoom();
 

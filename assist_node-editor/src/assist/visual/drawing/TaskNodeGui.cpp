@@ -23,97 +23,79 @@ void NodeTaskGui::deleteNode() {
 }
 
 void NodeTaskGui::menuAction(NodeView * /*fw*/) {
-    auto node = m_node;
-    if (!node) return;
+    ImGui::Text("%s",m_node->getName());
+    ImGui::Separator();
 
-    if (ImGui::BeginPopup("Node Menu")) {
-        ImGui::Text("%s",node->getName());
-        ImGui::Separator();
+    std::vector<core::BaseConnectable*> connectable;
+    connectable.insert(connectable.end(), m_node->getLinks().begin(), m_node->getLinks().end());
+    connectable.insert(connectable.end(), m_node->getDataOuts().begin(), m_node->getDataOuts().end());
 
-        std::vector<core::BaseConnectable*> connectable;
-        connectable.insert(connectable.end(), node->getLinks().begin(), node->getLinks().end());
-        connectable.insert(connectable.end(), node->getDataOuts().begin(), node->getDataOuts().end());
-
-        for (unsigned i=0;i<node->getTasks().size();i++) {
-            for (auto c : node->getTasks()[i]->getOutputSignals()) {
-                connectable.push_back(c);
-            }
+    for (unsigned i=0;i<m_node->getTasks().size();i++) {
+        for (auto c : m_node->getTasks()[i]->getOutputSignals()) {
+            connectable.push_back(c);
         }
-        
-
-        if(ImGui::TreeNodeEx("Params",ImGuiTreeNodeFlags_DefaultOpen)) {
-            for(core::BaseParams * p : node->getParams()) {
-                auto pin = NodeEditor::toPinGui(p->toConnectable());
-                if (!pin) continue;
-                ImGui::PushID(p);
-                bool b = pin->isVisible();
-                if (ImGui::Checkbox(p->getName(), &b)) {
-                    pin->setVisible(b);
-                }
-                ImGui::PopID();
-            }
-            ImGui::TreePop();
-        }
-
-        if(ImGui::TreeNodeEx("Pins",ImGuiTreeNodeFlags_DefaultOpen)) {
-            for(core::BaseConnectable * link : connectable) {
-                auto pin = NodeEditor::toPinGui(link);
-                if (!pin) continue;
-
-                ImGui::PushID(pin);
-                // if(pin->is_forced_visible)
-                    // ImGui::BeginDisabled();
-
-                bool b = pin->isVisible();
-                if (ImGui::Checkbox(link->getName(), &b)) {
-                    pin->setVisible(b);
-                }
-
-                // if(pin->is_forced_visible) {
-                    // ImGui::EndDisabled();
-                // }
-                ImGui::PopID();
-            }
-
-            for(core::BaseLocalTask * task : node->getTasks()) {
-                if(ImGui::TreeNode(task->getName())) {
-                    for(core::BaseTaskInput* input : task->get_inputs()) {
-                        if(core::TaskInput_BaseConnectable* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
-                            auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable);
-                            // if(pin->is_forced_visible)
-                            //     ImGui::BeginDisabled();
-
-                            ImGui::PushID(connectable);
-                            bool b = pin->isVisible();
-                            if (ImGui::Checkbox(connectable->getName(), &b)) {
-                                pin->setVisible(b);
-                            }
-
-                            // if(pin->is_forced_visible) {
-                            //     ImGui::EndDisabled();
-                            // }
-                            ImGui::PopID();
-                        }
-                    }
-                    ImGui::TreePop();
-                }
-            }
-            ImGui::TreePop();
-        }
-
-        // if (ImGui::TreeNode("Params")) {
-        //     // for (auto it=node->getParams().cbegin();it!=node->getParams().cend();it++) {
-        //     //     ImGui::Checkbox()
-        //     // }
-        //     // ActionMenuFactory::draw_as_tree(m_node.lock());
-        //     ImGui::TreePop();
-        // }
-
-
-
-        ImGui::EndPopup();
     }
-    // visual::ActionMenuFactory::draw(m_node);
+
+
+    if(ImGui::TreeNodeEx("Params",ImGuiTreeNodeFlags_DefaultOpen)) {
+        for(core::BaseParams * p : m_node->getParams()) {
+            auto pin = NodeEditor::toPinGui(p->toConnectable());
+            if (!pin) continue;
+            ImGui::PushID(p);
+            bool b = pin->isVisible();
+            if (ImGui::Checkbox(p->getName(), &b)) {
+                pin->setVisible(b);
+            }
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
+    }
+
+    if(ImGui::TreeNodeEx("Pins",ImGuiTreeNodeFlags_DefaultOpen)) {
+        for(core::BaseConnectable * link : connectable) {
+            auto pin = NodeEditor::toPinGui(link);
+            if (!pin) continue;
+
+            ImGui::PushID(pin);
+            // if(pin->is_forced_visible)
+                // ImGui::BeginDisabled();
+
+            bool b = pin->isVisible();
+            if (ImGui::Checkbox(link->getName(), &b)) {
+                pin->setVisible(b);
+            }
+
+            // if(pin->is_forced_visible) {
+                // ImGui::EndDisabled();
+            // }
+            ImGui::PopID();
+        }
+
+        for(core::BaseLocalTask * task : m_node->getTasks()) {
+            if(ImGui::TreeNode(task->getName())) {
+                for(core::BaseTaskInput* input : task->get_inputs()) {
+                    if(core::TaskInput_BaseConnectable* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
+                        auto * pin = NodeEditor::toPinGui<SignalInPin>(connectable);
+                        // if(pin->is_forced_visible)
+                        //     ImGui::BeginDisabled();
+
+                        ImGui::PushID(connectable);
+                        bool b = pin->isVisible();
+                        if (ImGui::Checkbox(connectable->getName(), &b)) {
+                            pin->setVisible(b);
+                        }
+
+                        // if(pin->is_forced_visible) {
+                        //     ImGui::EndDisabled();
+                        // }
+                        ImGui::PopID();
+                    }
+                }
+                ImGui::TreePop();
+            }
+        }
+        ImGui::TreePop();
+    }
 }
 
 void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {

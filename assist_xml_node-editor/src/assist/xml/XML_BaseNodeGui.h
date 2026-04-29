@@ -51,7 +51,7 @@ namespace XML_BaseNodeGui {
             if (auto p = gui->getParam(attr->Value())) {
                 xml::XMLLoadFactory::invoke(p,loadedInternalData);
             } else {
-                std::cerr << "BaseNodeGui has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "[XMLLoader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 

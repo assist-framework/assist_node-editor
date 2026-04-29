@@ -24,8 +24,6 @@ public:
 
     void menuAction(NodeView * fw) override;
 
-    void insideMenuAction();
-
     void drawTreeMenu(NodeView * fw) override;
 
     void deleteNode() override;

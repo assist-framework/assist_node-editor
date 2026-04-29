@@ -15,6 +15,14 @@ class LinkGui;
 class NodePinGui;
 class BaseSocket;
 
+inline double size_padding_x() {
+    return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
+}
+
+inline double size_padding_y() {
+    return  ed::GetStyle().NodePadding.y + ed::GetStyle().NodePadding.w;
+}
+
 // Tiny class allowing to open and close node
 class ExpandableNodeGui : public virtual core::ParamsContainer {
 public:
@@ -137,14 +145,6 @@ public:
 
     void setPosition(const Vec2d & pos) {
         setPosition(pos[0], pos[1]);
-    }
-
-    inline double size_padding_x() {
-        return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
-    }
-
-    inline double size_padding_y() {
-        return  ed::GetStyle().NodePadding.y + ed::GetStyle().NodePadding.w;
     }
 
     void setTag(const std::string & tag) {
