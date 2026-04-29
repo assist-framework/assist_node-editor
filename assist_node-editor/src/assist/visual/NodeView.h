@@ -285,7 +285,7 @@ public:
         }
     }
 
-    inline void showLabel (const char* label, ImColor color) {
+    inline void showLabel (const char* label) {
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f); // ~35 caractères
         ImGui::TextUnformatted(label);
@@ -308,7 +308,7 @@ public:
                     std::stringstream dsttosrc;
 
                     if (startPin!=endPin && (startPin->canConnect(endPin,&srdtodst) || endPin->canConnect(startPin,&dsttosrc))) {
-                        showLabel("+ Create Link", ImColor(32, 45, 32, 180));
+                        showLabel("+ Create Link");
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
                         m_startLinkPin = startPin;
                         m_endLinkPin = endPin;
@@ -332,7 +332,7 @@ public:
                             error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
                         }
 
-                        showLabel(error_msg.c_str(), ImColor(45, 32, 32, 180));
+                        showLabel(error_msg.c_str());
 
                         ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
                         m_startLinkPin = nullptr;
