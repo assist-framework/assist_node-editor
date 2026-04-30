@@ -81,8 +81,13 @@ void LinkGui::disconnect() {
     //     }
     // }
 
-    m_pinIn->realSocket()->disconnect(m_pinOut->realSocket());
-    m_pinOut->realSocket()->disconnect(m_pinIn->realSocket());
+    auto s_in = m_pinIn->realSocket();
+    auto s_out = m_pinOut->realSocket();
+
+    if (s_in == NULL || s_out == NULL) return;
+
+    s_in->disconnect(s_out);
+    s_out->disconnect(s_in);
 }
 
 void LinkGui::notify_connection_to_sockets() {
