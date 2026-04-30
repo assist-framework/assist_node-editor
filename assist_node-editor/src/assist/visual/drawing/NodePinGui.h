@@ -766,7 +766,7 @@ public:
 
         void drawIcon() const override {}
 
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+        const std::type_info& getSocketTypeInfo() const override { return m_pin->getTypeInfo(); }
 
         SocketType type() const override { return m_pin->external_type(); }
 
@@ -811,7 +811,7 @@ public:
 
         void drawIcon() const override {}
 
-        const std::type_info& getTypeInfo() const override { return m_pin->getTypeInfo(); }
+        const std::type_info& getSocketTypeInfo() const override { return m_pin->getTypeInfo(); }
 
         SocketType type() const override { return m_pin->internal_type(); }
 

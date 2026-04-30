@@ -68,7 +68,7 @@ inline void fill_allocator_message(core::Allocator * allocator) {
     }
 }
 
-class BaseSocket {
+class BaseSocket : public core::Allocator {
 public:
 
     BaseSocket(NodePinGui * pin)
@@ -76,7 +76,11 @@ public:
     , m_pin(pin)
     {}
 
-    virtual ~BaseSocket() { m_ID = ed::PinId::Invalid; }
+    Sentinelle destroySentinelle() const { return Sentinelle(this); }
+    virtual ~BaseSocket() {
+        destroySentinelle();
+        m_ID = ed::PinId::Invalid;
+    }
 
     inline ed::PinId getId() const { return m_ID; }
 
@@ -86,7 +90,7 @@ public:
 
     virtual void drawIcon() const = 0;
 
-    virtual const std::type_info& getTypeInfo() const = 0;
+    virtual const std::type_info& getSocketTypeInfo() const = 0;
 
     virtual bool canConnect(BaseSocket * p, std::stringstream *err) = 0;
 
@@ -306,7 +310,7 @@ public:
 
     }
 
-    const std::type_info& getTypeInfo() const override { return getOwner()->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return getOwner()->getDataTypeInfo(); }
 
     // void draw(NodeView * /*fw*/) const override {
     //     ed::BeginPin(m_ID, ed::PinKind::Input);
@@ -321,7 +325,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
 
         ImGui::Separator();
@@ -358,7 +362,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
@@ -443,7 +447,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -500,7 +504,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
@@ -555,7 +559,7 @@ public:
     , m_owner(owner)
     {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getSignalTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -609,7 +613,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getSignalTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
@@ -660,7 +664,7 @@ public:
     : BaseSocket(pin)
     , m_owner(owner) {}
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
         ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;

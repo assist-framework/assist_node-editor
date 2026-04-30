@@ -325,11 +325,11 @@ public:
 
                             if (! startPin->type()) error_msg+="src:";
                             else error_msg+="dst:";
-                            error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getTypeInfo()) + std::string("\n");
+                            error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getSocketTypeInfo()) + std::string("\n");
 
                             if (! endPin->type()) error_msg+="src:";
                             else error_msg+="dst:";
-                            error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getTypeInfo()) + std::string("\n");
+                            error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getSocketTypeInfo()) + std::string("\n");
                         }
 
                         showLabel(error_msg.c_str());
