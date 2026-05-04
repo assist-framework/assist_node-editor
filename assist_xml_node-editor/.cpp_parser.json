@@ -3,7 +3,7 @@
     "module": "assist_xml_node-editor",
     "sources": {
         "src/assist/xml/XML_BaseNodeGui.h": {
-            "file_hash": "539d26a53810cb31",
+            "file_hash": "652d1bc6a380eb4",
             "include_path": "assist/xml/XML_BaseNodeGui.h"
         },
         "src/assist/xml/XML_GroupNodeGui.h": {
@@ -11,7 +11,7 @@
             "include_path": "assist/xml/XML_GroupNodeGui.h"
         },
         "src/assist/xml/XML_NodeEditor.h": {
-            "file_hash": "500c4f141ab4bd39",
+            "file_hash": "2d8d3093c5efadef",
             "include_path": "assist/xml/XML_NodeEditor.h"
         },
         "src/assist/xml/XML_NodeView.h": {
