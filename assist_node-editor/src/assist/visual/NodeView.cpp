@@ -130,12 +130,11 @@ void NodeView::actionContextMenu() {
         for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
             const core::ObjectFactory * factory = it->second;
 
-            NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->iterator());
+            NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
 
             if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
                 core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
                 if (node) {
-
                     auto root_context = m_context_view;
                     root_context->moveNode(node);
                     node->init();
