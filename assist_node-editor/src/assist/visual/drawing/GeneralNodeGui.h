@@ -20,7 +20,7 @@ public:
 
     core::BaseNode * getNode() const { return m_node; }
 
-    float drawHeader(float size) override;
+    virtual float drawHeader(NodeView *fw, float size);
 
     void drawPins(NodeView * fw);
 

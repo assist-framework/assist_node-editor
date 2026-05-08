@@ -28,7 +28,7 @@ class ExpandableNodeGui : public virtual core::ParamsContainer {
 public:
     Params<bool> is_expanded;
 
-    ExpandableNodeGui() 
+    ExpandableNodeGui()
         : is_expanded(_init(false,"expanded",""))
     {}
 
@@ -79,8 +79,6 @@ public:
     }
 
     float doDrawHeader(float size, const char * name, const char * subname = "");
-
-    virtual float drawHeader(float size) = 0;
 
     virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 

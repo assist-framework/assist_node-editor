@@ -92,7 +92,18 @@ Vec4f DataNodeGui::getColor(NodeView * fw) {
     return fw->get_data_color();
 }
 
-//float DataNodeGui::drawHeader(float size) {
+float DataNodeGui::drawHeader(NodeView * fw,float size) {
+    auto p = ImGui::GetCursorPos();
+    float sz_inout = 0.0;
+
+    auto pin_data_connection = NodeEditor::toPinGui(m_node);
+    if (pin_data_connection) pin_data_connection->draw(fw,size);
+
+    ImGui::SetCursorPos(p);
+
+    return std::max(sz_inout,GeneralNodeGui::drawHeader(fw,size));
+}
+
 //    auto data = m_data;
 //    if (!data) return 0.0;
 

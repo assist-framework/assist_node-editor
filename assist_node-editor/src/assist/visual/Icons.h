@@ -1,0 +1,33 @@
+#pragma once
+
+#include <assist/visual/imgui.h>
+
+
+#define PIN_RIGHT_SHIFT 32
+#define PIN_ICON_SIZE 24
+
+namespace assist::visual {
+
+enum SocketType {
+    INPUT = 0,
+    OUTPUT = 1
+};
+
+class PinIcon {
+public :
+
+    static void drawDiamond(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));
+
+    static void drawCircle(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));
+
+    static void drawFlow(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));
+
+    static void drawGrid(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));
+
+    static void drawMuxLink(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3);
+
+    static void drawMuxSignal(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3);
+
+};
+
+}

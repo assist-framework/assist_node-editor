@@ -9,7 +9,7 @@ add_definitions(-w)
 include_directories(src/)
 include_directories(imgui-node-editor/)
 #include_directories(imgui-node-editor/examples/application/source/)
-include_directories(imgui-node-editor/examples/blueprints-example/)
+# include_directories(imgui-node-editor/examples/blueprints-example/)
 #include_directories(imgui-node-editor/external/gl3w/Include/)
 
 list(APPEND NODE_EDITOR_HEADER_FILES
@@ -21,8 +21,8 @@ list(APPEND NODE_EDITOR_HEADER_FILES
     imgui-node-editor/imgui_node_editor.h
     imgui-node-editor/imgui_node_editor_internal.h
     imgui-node-editor/crude_json.h
-    imgui-node-editor/examples/blueprints-example/utilities/widgets.h
-    imgui-node-editor/examples/blueprints-example/utilities/drawing.h
+    # imgui-node-editor/examples/blueprints-example/utilities/widgets.h
+    # imgui-node-editor/examples/blueprints-example/utilities/drawing.h
 #    imgui-node-editor/examples/blueprints-example/utilities/builders.h
 )
 
@@ -33,8 +33,8 @@ list(APPEND NODE_EDITOR_SOURCE_FILES
     imgui-node-editor/imgui_node_editor.cpp
     imgui-node-editor/crude_json.cpp
 #    imgui-node-editor/examples/blueprints-example/utilities/builders.cpp
-    imgui-node-editor/examples/blueprints-example/utilities/drawing.cpp
-    imgui-node-editor/examples/blueprints-example/utilities/widgets.cpp
+    # imgui-node-editor/examples/blueprints-example/utilities/drawing.cpp
+    # imgui-node-editor/examples/blueprints-example/utilities/widgets.cpp
 )
 
 file(GLOB_RECURSE HEADER_FILES

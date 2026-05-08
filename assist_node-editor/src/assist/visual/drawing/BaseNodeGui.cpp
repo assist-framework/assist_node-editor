@@ -104,7 +104,7 @@ float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subn
     double name_size = ImGui::CalcTextSize(name).x;
     double subname_size = ImGui::CalcTextSize(subname).x;
 
-    
+
     float px = ImGui::GetCursorPosX();
 
     float extra_space = 0;

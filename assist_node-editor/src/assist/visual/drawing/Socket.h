@@ -9,19 +9,12 @@
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/window/MainWindow.h>
 #include <assist/visual/Utils.h>
-
-#define PIN_RIGHT_SHIFT 32
-#define PIN_ICON_SIZE 24
+#include <assist/visual/Icons.h>
 
 namespace assist::visual {
 
 class NodeView;
 class LinkGui;
-
-enum SocketType {
-    INPUT = 0,
-    OUTPUT = 1
-};
 
 inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     int type = type_info.hash_code();
@@ -41,7 +34,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
 
         const auto & requirements = sig->getInstalledRequirements();
         if (! requirements.empty()) {
-    //        msg << "\t-Test Requirement on :" << std::endl;
+            //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (auto r = dynamic_cast<core::BaseTaskRequirement*>(req))
                     ImGui::Text(" - [R] %s : %s",r->getTask()->getName(),core::helper::NameDecoder::decodeFullName(r->getTypeInfo()).c_str());
@@ -52,7 +45,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
 
         const auto & tasks = sig->getInstalledInputs();
         if (! tasks.empty()) {
-    //        msg << "\t-Exec :" << std::endl;
+            //        msg << "\t-Exec :" << std::endl;
             for (const auto & in: tasks) {
                 ImGui::Text(" - [I] %s : %s",in->getTask()->getName(),core::helper::NameDecoder::decodeFullName(in->getTypeInfo()).c_str());
             }
@@ -72,8 +65,8 @@ class BaseSocket : public core::Allocator {
 public:
 
     BaseSocket(NodePinGui * pin)
-    : m_ID(this)
-    , m_pin(pin)
+        : m_ID(this)
+        , m_pin(pin)
     {}
 
     Sentinelle destroySentinelle() const { return Sentinelle(this); }
@@ -294,20 +287,30 @@ class SocketData_In : public BaseSocket {
 public:
 
     SocketData_In(core::BaseDataSignal * p, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(p) {}
+        : BaseSocket(pin)
+        , m_owner(p) {}
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+        // ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
+        // ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
 
-        int alpha = INVALID_ALPHA;
-        if (! getOwner()->isLocalValid()) alpha = VALID_ALPHA;
 
-        bool fill = getOwner()->getLinked() != NULL;
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            bool fill = getOwner()->getLinked() != NULL;
 
-        ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
+            int alpha = INVALID_ALPHA;
+            if (! getOwner()->isLocalValid()) alpha = VALID_ALPHA;
+            ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
 
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawCircle(drawList,rect,fill,color,INPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     const std::type_info& getSocketTypeInfo() const override { return getOwner()->getDataTypeInfo(); }
@@ -359,21 +362,30 @@ private:
 class SocketData_Out : public BaseSocket {
 public:
     SocketData_Out(core::BaseDataSignal * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner) {}
+        : BaseSocket(pin)
+        , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Diamond;
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
 
-        int alpha = INVALID_ALPHA;
-        if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
+            bool fill = m_owner->isValid();
 
-        bool fill = m_owner->isValid();
+            int alpha = INVALID_ALPHA;
+            if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawDiamond(drawList,rect,fill,color,OUTPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     virtual void doubleClickAction(NodeView * ) override {
@@ -420,17 +432,17 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
     void print_insight() override {
-         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
-         ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
-         ImGui::Separator();
-         if (! std::string(getOwner()->getHelp()).empty()) {
-             ImGui::Text("%s",getOwner()->getHelp());
-         }
-         ImGui::Separator();
-         fill_signal_message(getOwner());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
+        }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
 
-         ImGui::Separator();
-         fill_allocator_message(getOwner());
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
     }
 
     core::BaseDataSignal * getOwner() { return m_owner; }
@@ -444,24 +456,38 @@ private:
 class SocketLink_In : public BaseSocket {
 public:
     SocketLink_In(core::BaseDataLinkIn * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner) {}
+        : BaseSocket(pin)
+        , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
 
         bool connected = m_owner->isConnected();
+
         int alpha = INVALID_ALPHA;
 
-        if(auto obj = dynamic_cast<core::BaseDataLinkIn*>(m_owner)) {
-            if (connected && obj->getLinked()->isValid()) alpha = VALID_ALPHA;
-        } else if(auto obj = dynamic_cast<core::BaseDataLinkInOut*>(m_owner))
-            if (connected && obj->getLinked()->isValid()) alpha = VALID_ALPHA;
+        if (auto obj = dynamic_cast<core::BaseDataLinkIn*>(m_owner)) {
+            if (connected && obj->getLinked()->isValid())
+                alpha = VALID_ALPHA;
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
+        } else if (auto obj = dynamic_cast<core::BaseDataLinkInOut*>(m_owner)) {
+            if (connected && obj->getLinked()->isValid())
+                alpha = VALID_ALPHA;
+        }
+
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawCircle(drawList,rect,connected,color,INPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     bool canConnect(BaseSocket * p, std::stringstream *err) override;
@@ -501,21 +527,31 @@ private:
 class SocketLink_Out : public BaseSocket {
 public:
     SocketLink_Out(core::BaseDataLinkOut * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner) {}
+        : BaseSocket(pin)
+        , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Circle;
-
         bool connected = m_owner->isConnected();
-        int alpha = INVALID_ALPHA;
-        
-        if (connected && m_owner->getLinked()->isValid()) alpha = VALID_ALPHA;
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, connected, color, ImColor(32, 32, 32, alpha));
+        int alpha = INVALID_ALPHA;
+
+        if (connected && m_owner->getLinked()->isValid())
+            alpha = VALID_ALPHA;
+
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawCircle(drawList,rect,connected,color,OUTPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     bool canConnect(BaseSocket * p, std::stringstream *err) override;
@@ -555,20 +591,29 @@ private:
 class SocketSignal_In : public BaseSocket {
 public:
     SocketSignal_In(core::TaskInput_BaseConnectable * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner)
+        : BaseSocket(pin)
+        , m_owner(owner)
     {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getSignalTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
 
         int alpha = VALID_ALPHA;
         // if (!m_owner->isValid()) alpha = INVALID_ALPHA;
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawFlow(drawList,rect,true,color,INPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     SocketType type() const override { return INPUT; }
@@ -610,21 +655,28 @@ protected:
 class SocketSignal_Out : public BaseSocket {
 public:
     SocketSignal_Out(core::BaseSignalOut * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner) {}
+        : BaseSocket(pin)
+        , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getSignalTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Flow;
-
         int alpha = 255;
         bool fill = true;
 
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, fill, color, ImColor(32, 32, 32, alpha));
-    }
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
 
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawFlow(drawList,rect,fill,color,OUTPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    }
     bool canConnect(BaseSocket * p, std::stringstream *err) override;
 
     void connect(BaseSocket * p) override;
@@ -661,19 +713,26 @@ private:
 class SocketList : public BaseSocket {
 public:
     SocketList(core::BaseDataListInput * owner, NodePinGui * pin)
-    : BaseSocket(pin)
-    , m_owner(owner) {}
+        : BaseSocket(pin)
+        , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
     void drawIcon() const override {
-        ax::Widgets::IconType iconType = ax::Widgets::IconType::Grid;
-
         const double alpha = 255;
-        
-        ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
 
-        ax::Widgets::Icon(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE), iconType, true, color, ImColor(32, 32, 32, alpha));
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawGrid(drawList,rect,true,color,INPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
     bool canConnect(BaseSocket * p, std::stringstream *err) override;

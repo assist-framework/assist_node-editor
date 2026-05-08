@@ -128,7 +128,7 @@ void GeneralNodeGui::doubleClickAction(NodeView * /*fw*/) {
     }
 }
 
-float GeneralNodeGui::drawHeader(float size) {
+float GeneralNodeGui::drawHeader(NodeView *, float size) {
     auto node = getNode();
     if(!node) return 0.0;
     return doDrawHeader(size, node->getName(), node->getClassName().c_str());
@@ -150,7 +150,6 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 
     auto * link_container = dynamic_cast<core::BaseLinkContainer*>(m_node);
     auto * task_container = dynamic_cast<core::TaskContainer*>(m_node);
-    auto * data_node = dynamic_cast<core::BaseDataNode*>(m_node);
 
     ///PARAMS
     if(link_container && fw->show_data_links()) {
@@ -172,11 +171,7 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
             sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
         }
     }
-    if(data_node) {
-        auto pin_data_connection = NodeEditor::toPinGui(data_node);
-        if (! pin_data_connection) return;
-        sz_inout = std::max(sz_inout, pin_data_connection->draw(fw,size.x));
-    }
+
 
     ///INPUT
     double pos_y = ImGui::GetCursorPosY();
@@ -292,7 +287,7 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     ImGui::SetCursorPos(posc);
 
-    m_header_size[0] = drawHeader(size[0]-size_padding_x()) + size_padding_x();
+    m_header_size[0] = drawHeader(fw, size[0]-size_padding_x()) + size_padding_x();
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y;
 
     ImGui::Spacing();
