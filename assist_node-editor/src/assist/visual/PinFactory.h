@@ -10,13 +10,22 @@ namespace assist::visual {
 
 class NodePinGui : public core::InternalData {
 public :
+    enum PinType {
+        PIN_INPUT,
+        PIN_OUTPUT,
+        PIN_INOUT,
+        PIN_TASK
+    };
+
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
 
-    float draw(NodeView* node, unsigned sz) {
+    float draw(NodeView* fw, unsigned sz) {
         if (! isVisible()) return 0.0;
-        return do_draw(node, sz);
+        return do_draw(fw, sz);
     }
+
+    virtual PinType getPinType() = 0;
 
     virtual Iterable<BaseSocket> input_sockets() = 0;
 

@@ -135,109 +135,23 @@ float GeneralNodeGui::drawHeader(NodeView *, float size) {
 }
 
 void GeneralNodeGui::drawPins(NodeView * fw) {
-//    ImGui::Spacing();
-    ImVec2 size(p_size.getValue()[0] - size_padding_x(), p_size.getValue()[1]);
-
     ImVec2 posc = ImGui::GetCursorPos();
 
-    float sz_in = 0;
-    float sz_out = 0;
-    float sz_inout = 0;
-    float sz_task = 0;
+    auto res =core::makeMultiIterable<NodePinGui>();
+    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p); });
 
-    double py = ImGui::GetCursorPosY();
-    ImGui::Dummy(ImVec2(0,0));
-
-    auto * link_container = dynamic_cast<core::BaseLinkContainer*>(m_node);
-    auto * task_container = dynamic_cast<core::TaskContainer*>(m_node);
-
-    ///PARAMS
-    if(link_container && fw->show_data_links()) {
-        for (auto param : m_node->getParams()){
-            auto data_link = NodeEditor::toPinGui(param->toConnectable());
-            if(!data_link) continue;
-            sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
-        }
+    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+        res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
+        res.addTransform(link_container->getDataOuts(),[](auto p) { return NodeEditor::toPinGui(p); });
     }
 
-    ///INOUT
-    if(link_container && fw->show_data_links()) {
-        for (auto link : link_container->getLinks()) {
-            if(!dynamic_cast<core::BaseDataLinkInOut*>(link)) continue;
+    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
+        res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
 
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
+    double new_w = NodeEditor::drawPins(fw,std::move(res),p_size.getValue()[0]);
 
-            sz_inout = std::max(sz_inout, data_link->draw(fw,size.x));
-        }
-    }
-
-
-    ///INPUT
-    double pos_y = ImGui::GetCursorPosY();
-    ImGui::Dummy(ImVec2(0,0));
-
-    if (link_container && fw->show_data_links()) {
-        for (auto link : link_container->getLinks()) {
-            if(!dynamic_cast<core::BaseDataListInput*>(link)
-            && !dynamic_cast<core::BaseDataLinkIn*>(link)) continue;
-
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-
-            sz_in = std::max(sz_in, data_link->draw(fw, size.x));
-        }
-    }
-
-    double pos_y_in = ImGui::GetCursorPosY();
-    ImGui::SetCursorPosY(pos_y);
-    ImGui::Dummy(ImVec2(0,0));
-
-    ///OUTPUT
-    if (link_container && fw->show_data_links()) {
-        for (auto it=link_container->getDataOuts().cbegin();it!=link_container->getDataOuts().cend();it++) {
-            core::BaseDataOut * link = *it;
-
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-
-            sz_out = std::max(sz_out, data_link->draw(fw,size.x));
-        }
-
-        for (auto it=link_container->getLinks().cbegin();it!=link_container->getLinks().cend();it++) {
-            core::BaseLink * link = *it;
-            if(!dynamic_cast<core::BaseDataLinkOut*>(link)) continue;
-
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-
-            sz_out = std::max(sz_out, data_link->draw(fw,size.x));
-        }
-    }
-
-    double pos_y_out = ImGui::GetCursorPosY();
-
-    ImGui::SetCursorPosY(std::max(pos_y_in,pos_y_out));
-    ImGui::Dummy(ImVec2(0,0));
-
-    ///TASKS
-    if(task_container && fw->show_tasks() && task_container->getTasks().size()) {
-        ImGui::SetCursorPosX(posc.x);
-        ImGui::Dummy(ImVec2(0,0));
-
-        for(core::BaseLocalTask* task : task_container->getTasks()) {
-            auto task_link = NodeEditor::toPinGui(task);
-            if(!task_link) continue;
-
-            sz_task = std::max(sz_task, task_link->draw(fw,size.x));
-        }
-    }
-
-    double sizeX = std::max(std::max(sz_in + sz_out + 100, sz_inout), sz_task);
-    double sizeY = ImGui::GetCursorPosY() - py;
-
-    m_header_size[0] = std::max(m_header_size[0],sizeX);
-    m_header_size[1] += sizeY + size_padding_y();
+    m_header_size[0] = std::max(m_header_size[0],new_w);
+    m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
 }
 
 void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & /*links*/) {}
@@ -258,12 +172,12 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     if (ed::GetHoveredNode() == getId()) {
         fw->draw_tool_tip(m_node,[this](){
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
             ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
             ImGui::Separator();
             // ImGui::Text("%s",m_node->getDescription());
-            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
             ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255)); // gris
             ImGui::Text("%s", m_node->getDescription());
             ImGui::PopStyleColor();
@@ -271,7 +185,7 @@ void GeneralNodeGui::draw(NodeView * fw) {
         });
     }
 
-//    auto alpha = fw->p_alpha.getValue();
+    //    auto alpha = fw->p_alpha.getValue();
     Vec4f c = getColor(fw);
 
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
@@ -282,18 +196,16 @@ void GeneralNodeGui::draw(NodeView * fw) {
     ed::SetNodePosition(getId(), ImVec2(position[0], position[1]));
     ImVec2 posc = ImGui::GetCursorPos();
 
-    ImGui::Dummy(ImVec2(size[0]-size_padding_x(),
-                        size[1]-size_padding_y()));
-
+    ImGui::Dummy(ImVec2(size[0]-size_padding_x(), size[1]-size_padding_y()));
     ImGui::SetCursorPos(posc);
 
     m_header_size[0] = drawHeader(fw, size[0]-size_padding_x()) + size_padding_x();
-    m_header_size[1] = ImGui::GetCursorPosY() - posc.y;
+    m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     ImGui::Spacing();
     ImGui::GetWindowDrawList()->AddRectFilled(
-            ImGui::GetCursorScreenPos(),
-            ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
+                ImGui::GetCursorScreenPos(),
+                ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
             ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
 
     drawPins(fw);
@@ -305,8 +217,8 @@ void GeneralNodeGui::draw(NodeView * fw) {
 
     if (widget_size>20) {
         ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
+                    ImGui::GetCursorScreenPos(),
+                    ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
                 ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
     }
 
@@ -339,7 +251,7 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
-//    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
+    //    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
     double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
     double width = widget_size[0]/ed::GetCurrentZoom();
     double height = widget_size[1]/ed::GetCurrentZoom();
@@ -348,32 +260,32 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
 
     ImGuiID id((long) widget);
     ImGui::BeginChild(id, ImVec2(width,height));
-        float zoom = 1.0/ed::GetCurrentZoom();
+    float zoom = 1.0/ed::GetCurrentZoom();
 
-        // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
 
-        auto s = ImGui::GetStyle().FontScaleDpi;
-        auto b = ImGui::GetStyle().FontSizeBase;
-        auto m = ImGui::GetStyle().FontScaleMain;
+    auto s = ImGui::GetStyle().FontScaleDpi;
+    auto b = ImGui::GetStyle().FontSizeBase;
+    auto m = ImGui::GetStyle().FontScaleMain;
 
-        // ImGui::GetStyle().FontScaleDpi *= zoom;
-        ImGui::GetStyle().FontScaleMain *= zoom;
-        ImGui::GetStyle().FontSizeBase *= zoom;
+    // ImGui::GetStyle().FontScaleDpi *= zoom;
+    ImGui::GetStyle().FontScaleMain *= zoom;
+    ImGui::GetStyle().FontSizeBase *= zoom;
 
-        ImGui::SetWindowFontScale(zoom);
+    ImGui::SetWindowFontScale(zoom);
 
-        widget->draw();
+    widget->draw();
 
-        ImGui::GetStyle().FontScaleDpi = s;
-        ImGui::GetStyle().FontScaleMain = m;
-        ImGui::GetStyle().FontSizeBase = b;
+    ImGui::GetStyle().FontScaleDpi = s;
+    ImGui::GetStyle().FontScaleMain = m;
+    ImGui::GetStyle().FontSizeBase = b;
 
-        ImGui::SetWindowFontScale(1);
-        // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
+    ImGui::SetWindowFontScale(1);
+    // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
     ImGui::EndChild();
 }
 

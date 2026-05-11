@@ -40,16 +40,12 @@ public:
     Iterable<BaseSocket> input_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
-        for(auto* o : m_node->getDataOuts()) {
-            if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
-                res.add(pin->input_sockets());
-        }
         for(auto* o : m_node->getLinks()) {
             if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->input_sockets());
         }
         for(auto* o : m_node->getTasks()) {
-            if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(o))
+            if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->input_sockets());
         }
 
@@ -60,7 +56,7 @@ public:
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for(auto* o : m_node->getDataOuts()) {
-            if(auto pin = NodeEditor::toPinGui<DataOutPin>(o))
+            if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->output_sockets());
         }
         for(auto* o : m_node->getLinks()) {
@@ -68,7 +64,7 @@ public:
                 res.add(pin->output_sockets());
         }
         for(auto* o : m_node->getTasks()) {
-            if(auto pin = NodeEditor::toPinGui<DataTaskPinGui>(o))
+            if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->output_sockets());
         }
 

@@ -48,6 +48,8 @@ public:
          m_pin_out.setVisibility(b);
      }
 
+     PinType getPinType() override { return PIN_OUTPUT; }
+
      float do_draw(NodeView * fw,unsigned size) override {
          auto owner = m_node;
          if(!owner) return 0.0;
@@ -110,6 +112,8 @@ public:
         m_pin_out.setVisibility(b);
     }
 
+    PinType getPinType() override { return PIN_INOUT; }
+
     float do_draw(NodeView * fw,unsigned size) override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
@@ -155,6 +159,8 @@ public:
         : m_owner(l)
         , m_pin_out(l, this)
     {}
+
+    PinType getPinType() override { return PIN_OUTPUT; }
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -216,6 +222,8 @@ public:
         , m_pin_in(l, this)
         , m_pin_out(l, this)
     {}
+
+    PinType getPinType() override { return PIN_INOUT; }
 
     const char * getName() const override { return m_owner->getName(); }
 
@@ -298,6 +306,8 @@ public:
         , m_pin_in(l, this)
     {}
 
+    PinType getPinType() override { return PIN_INPUT; }
+
     const char * getName() const override { return m_owner->getName(); }
 
     const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
@@ -360,6 +370,8 @@ public:
 
     virtual ~DataLinkOutPin () {}
 
+    PinType getPinType() override { return PIN_OUTPUT; }
+
     const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
@@ -421,6 +433,8 @@ public:
 
     virtual ~SignalOutPin () {}
 
+    PinType getPinType() override { return PIN_OUTPUT; }
+
     const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
@@ -481,6 +495,8 @@ public:
         , m_pin_in(l, this)
     {}
 
+    PinType getPinType() override { return PIN_INPUT; }
+
     const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
@@ -540,6 +556,8 @@ public:
         , m_pin_in(l, this)
     {}
 
+    PinType getPinType() override { return PIN_INPUT; }
+
     const char * getName() const override { return m_owner->getName(); }
 
     bool isVisible() const override {
@@ -587,11 +605,13 @@ private:
     SocketSignal_In m_pin_in;
 };
 
-class DataTaskPinGui : public NodePinGui {
+class TaskPinGui : public NodePinGui {
 public:
-    DataTaskPinGui(core::BaseLocalTask * t)
+    TaskPinGui(core::BaseLocalTask * t)
         : m_task(t)
     {}
+
+    PinType getPinType() override { return PIN_TASK; }
 
     const char * getName() const override { return m_task->getName(); }
 
@@ -602,14 +622,7 @@ public:
     void setVisible(bool ) override {}
 
     float do_draw(NodeView * fw,unsigned size) override {
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                    ImGui::GetCursorScreenPos(),
-                    ImGui::GetCursorScreenPos() + ImVec2(size/* - size_padding_x()*/, 0),
-                    ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
         float posX = ImGui::GetCursorPosX();
-
-        // ImGui::SetCursorPosY(ImGui::GetCursorPosY()+5);
 
         double name_size = ImGui::CalcTextSize(m_task->getName()).x;
 
@@ -626,6 +639,8 @@ public:
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
 
             fw->draw_tool_tip(m_task,[this](){
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f); // ~35 caractères
+
                 ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
                 ImGui::Text("%s",m_task->getHelp());
 
@@ -643,6 +658,8 @@ public:
                 for (auto in :  m_task->get_inputs()) {
                     ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(in->getTypeInfo()).c_str(),in->toString().c_str());
                 }
+
+                ImGui::PopTextWrapPos();
             });
         }
 
@@ -945,6 +962,7 @@ protected:
         ed::PopStyleVar();
     }
 };
+
 
 
 }

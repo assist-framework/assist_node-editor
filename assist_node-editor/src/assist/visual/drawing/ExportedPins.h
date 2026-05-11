@@ -31,6 +31,8 @@ public:
     }
 
 
+    PinType getPinType() override { return PIN_INPUT; }
+
     const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
 
@@ -188,6 +190,8 @@ public:
         m_internal_link->setColor(ImVec4(0.1,0.1,0.1,0.6));
     }
 
+    PinType getPinType() override { return PIN_OUTPUT; }
+
     const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
 
@@ -330,6 +334,8 @@ public:
     MultiplexLinkPinInput(core::BaseMultiplexorLinkInputAccessor * s)
     : m_owner(s)
     {}
+
+    PinType getPinType() override { return PIN_INPUT; }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return NULL; }
@@ -535,6 +541,8 @@ public:
     : m_owner(s)
     {}
 
+    PinType getPinType() override { return PIN_OUTPUT; }
+
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return NULL; }
 
@@ -721,6 +729,8 @@ public:
     MultiplexSignalPinInput(core::BaseMultiplexorSignalInputAccessor * s)
     : m_owner(s)
     {}
+
+    PinType getPinType() override { return PIN_INPUT; }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return NULL; }
@@ -921,6 +931,8 @@ public:
     MultiplexSignalPinOutput(core::BaseMultiplexorSignalOutputAccessor * s)
     : m_owner(s)
     {}
+
+    PinType getPinType() override { return PIN_OUTPUT; }
 
     const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
     core::BaseConnectable * getConnectable() override { return NULL; }

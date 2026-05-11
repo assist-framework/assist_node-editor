@@ -116,13 +116,13 @@ void NodeTaskGui::get_links(std::unordered_set<LinkGui*> & links) {
     auto node = m_node;
     if (!node) return;
     
-    for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
-        core::BaseDataOut * link = *it;
+    // for (auto it=node->getDataOuts().cbegin();it!=node->getDataOuts().cend();it++) {
+    //     core::BaseDataOut * link = *it;
         
-        auto data_link = NodeEditor::toPinGui(link);
-        if(!data_link) continue;
-        data_link->get_links(links);
-    }
+    //     auto data_link = NodeEditor::toPinGui(link);
+    //     if(!data_link) continue;
+    //     data_link->get_links(links);
+    // }
 
     for (auto it=node->getLinks().cbegin();it!=node->getLinks().cend();it++) {
         core::BaseLink * link = *it;
