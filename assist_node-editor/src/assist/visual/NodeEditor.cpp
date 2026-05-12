@@ -1,5 +1,6 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/NodeView.h>
+#include <queue>
 
 namespace assist::visual {
 
@@ -308,10 +309,212 @@ static Graph buildGraphFromPrepared(const PreparedSubGraph& sg)
 
 // =========================================================
 
+enum VisitState
+{
+    NOT_VISITED,
+    VISITING,
+    VISITED
+};
+
+static uint64_t edgeKey(BaseNodeGui* a, BaseNodeGui* b)
+{
+    return
+        (uint64_t)reinterpret_cast<uintptr_t>(a) ^
+        ((uint64_t)reinterpret_cast<uintptr_t>(b) << 32);
+}
+
+static void detectCyclesDFS(
+    BaseNodeGui* node,
+    Graph& graph,
+    std::unordered_map<BaseNodeGui*, VisitState>& states,
+    std::unordered_set<uint64_t>& feedbackEdges)
+{
+    states[node] = VISITING;
+
+    for (auto* out : graph[node].outputs)
+    {
+        if (!out)
+            continue;
+
+        auto it = states.find(out);
+
+        if (it == states.end())
+            continue;
+
+        // ==========================================
+        // BACK EDGE => cycle
+        // ==========================================
+        if (it->second == VISITING)
+        {
+            feedbackEdges.insert(edgeKey(node, out));
+            continue;
+        }
+
+        // ==========================================
+        // DFS
+        // ==========================================
+        if (it->second == NOT_VISITED)
+        {
+            detectCyclesDFS(
+                out,
+                graph,
+                states,
+                feedbackEdges);
+        }
+    }
+
+    states[node] = VISITED;
+}
+
+// static void computeLayers(Graph& graph)
+// {
+//     for (auto& [_, n] : graph)
+//         n.layer = 0;
+
+//     bool changed = true;
+
+//     while (changed)
+//     {
+//         changed = false;
+
+//         for (auto& [_, node] : graph)
+//         {
+//             for (auto* out : node.outputs)
+//             {
+//                 int newLayer = node.layer + 1;
+
+//                 if (graph[out].layer < newLayer)
+//                 {
+//                     graph[out].layer = newLayer;
+//                     changed = true;
+//                 }
+//             }
+//         }
+//     }
+
+//     changed = true;
+
+//     while (changed)
+//     {
+//         changed = false;
+
+//         for (auto& [_, node] : graph)
+//         {
+//             if (node.outputs.empty())
+//                 continue;
+
+//             int minLayer = std::numeric_limits<int>::max();
+
+//             for (auto* out : node.outputs)
+//                 minLayer = std::min(minLayer, graph[out].layer - 1);
+
+//             if (minLayer > node.layer)
+//             {
+//                 node.layer = minLayer;
+//                 changed = true;
+//             }
+//         }
+//     }
+// }
+
 static void computeLayers(Graph& graph)
 {
+    // =====================================================
+    // RESET
+    // =====================================================
+
     for (auto& [_, n] : graph)
         n.layer = 0;
+
+    // =====================================================
+    // DETECT FEEDBACK EDGES (cycles)
+    // =====================================================
+
+    std::unordered_map<BaseNodeGui*, VisitState> states;
+
+    for (auto& [gui, _] : graph)
+        states[gui] = NOT_VISITED;
+
+    std::unordered_set<uint64_t> feedbackEdges;
+
+    for (auto& [gui, _] : graph)
+    {
+        if (states[gui] == NOT_VISITED)
+        {
+            detectCyclesDFS(
+                gui,
+                graph,
+                states,
+                feedbackEdges);
+        }
+    }
+
+    // =====================================================
+    // COMPUTE IN-DEGREE (without feedback edges)
+    // =====================================================
+
+    std::unordered_map<BaseNodeGui*, int> indegree;
+
+    for (auto& [gui, _] : graph)
+        indegree[gui] = 0;
+
+    for (auto& [gui, node] : graph)
+    {
+        for (auto* out : node.outputs)
+        {
+            if (!out)
+                continue;
+
+            if (feedbackEdges.count(edgeKey(gui, out)))
+                continue;
+
+            indegree[out]++;
+        }
+    }
+
+    // =====================================================
+    // TOPOLOGICAL LAYERING
+    // =====================================================
+
+    std::queue<BaseNodeGui*> q;
+
+    for (auto& [gui, deg] : indegree)
+    {
+        if (deg == 0)
+            q.push(gui);
+    }
+
+    while (!q.empty())
+    {
+        BaseNodeGui* current = q.front();
+        q.pop();
+
+        auto& node = graph[current];
+
+        for (auto* out : node.outputs)
+        {
+            if (!out)
+                continue;
+
+            // Ignore cycle edges
+            if (feedbackEdges.count(edgeKey(current, out)))
+                continue;
+
+            auto& outNode = graph[out];
+
+            outNode.layer =
+                std::max(outNode.layer, node.layer + 1);
+
+            indegree[out]--;
+
+            if (indegree[out] == 0)
+                q.push(out);
+        }
+    }
+
+    // =====================================================
+    // OPTIONAL COMPACTION PASS
+    // =====================================================
 
     bool changed = true;
 
@@ -319,28 +522,7 @@ static void computeLayers(Graph& graph)
     {
         changed = false;
 
-        for (auto& [_, node] : graph)
-        {
-            for (auto* out : node.outputs)
-            {
-                int newLayer = node.layer + 1;
-
-                if (graph[out].layer < newLayer)
-                {
-                    graph[out].layer = newLayer;
-                    changed = true;
-                }
-            }
-        }
-    }
-
-    changed = true;
-
-    while (changed)
-    {
-        changed = false;
-
-        for (auto& [_, node] : graph)
+        for (auto& [gui, node] : graph)
         {
             if (node.outputs.empty())
                 continue;
@@ -348,9 +530,21 @@ static void computeLayers(Graph& graph)
             int minLayer = std::numeric_limits<int>::max();
 
             for (auto* out : node.outputs)
-                minLayer = std::min(minLayer, graph[out].layer - 1);
+            {
+                if (!out)
+                    continue;
 
-            if (minLayer > node.layer)
+                if (feedbackEdges.count(edgeKey(gui, out)))
+                    continue;
+
+                minLayer =
+                    std::min(
+                        minLayer,
+                        graph[out].layer - 1);
+            }
+
+            if (minLayer != std::numeric_limits<int>::max()
+                && minLayer > node.layer)
             {
                 node.layer = minLayer;
                 changed = true;
@@ -358,7 +552,6 @@ static void computeLayers(Graph& graph)
         }
     }
 }
-
 
 static LayerMap buildLayers(Graph& graph)
 {
