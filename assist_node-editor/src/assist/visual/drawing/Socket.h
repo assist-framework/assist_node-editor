@@ -28,8 +28,7 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
 
 inline void fill_signal_message(core::SignalContainer * sig_container) {
     ImGui::Text("**********SIGNALS******************");
-    for (auto it = sig_container->getSignals().cbegin();it!=sig_container->getSignals().cend();it++) {
-        auto sig = *it;
+    for (auto sig : sig_container->getSignals()) {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(sig->getSignalTypeInfo()).c_str());
 
         const auto & requirements = sig->getInstalledRequirements();

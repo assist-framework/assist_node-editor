@@ -745,10 +745,10 @@ public:
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             return m_owner->canConnect(s->getOwner()->getSignal(),err);
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
-            return m_owner->canConnect(&s->getOwner()->signal_modification,err) &&
-                   m_owner->canConnect(&s->getOwner()->signal_validation,err) &&
-                   m_owner->canConnect(&s->getOwner()->signal_invalidation,err);
+            for (auto signal : s->getOwner()->getSignals())
+                if (m_owner->canConnect(signal)) return true;
         }
+
         return false;
     }
 
@@ -756,9 +756,8 @@ public:
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             m_owner->connect(s->getOwner()->getSignal());
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
-            m_owner->connect(&s->getOwner()->signal_modification);
-            m_owner->connect(&s->getOwner()->signal_validation);
-            m_owner->connect(&s->getOwner()->signal_invalidation);
+            for (auto signal : s->getOwner()->getSignals())
+                m_owner->connect(signal);
         }
     }
 
@@ -766,9 +765,8 @@ public:
         if (auto s = dynamic_cast<SocketSignal_Out*>(p)) {
             m_owner->disconnect(s->getOwner()->getSignal());
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
-            m_owner->disconnect(&s->getOwner()->signal_modification);
-            m_owner->disconnect(&s->getOwner()->signal_validation);
-            m_owner->disconnect(&s->getOwner()->signal_invalidation);
+            for (auto signal : s->getOwner()->getSignals())
+                m_owner->disconnect(signal);
         }
     }
 

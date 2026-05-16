@@ -215,6 +215,7 @@ void SocketSignal_In::update_links() {
     std::set<core::BaseConnectable*> incoming_links;
 
     for (auto it = m_owner->getConnectectedSignals().cbegin();it!=m_owner->getConnectectedSignals().cend();it++) {
+        // std::cout << "CONTNEXTED To " << core::helper::NameDecoder::decodeFullName(typeid(*it)) << "  == " <<  std::endl;
         if (auto c = dynamic_cast<core::BaseConnectable*>((*it)->getOwner())) {
             incoming_links.insert(c);
         }
