@@ -133,7 +133,7 @@ public:
                 core::BaseNode::SPtr newNode = nodegui->duplicate(this);
                 if (newNode) {
                     auto context = nodegui->getContext();
-                    context->moveNode(std::shared_ptr<core::BaseNode>(newNode));
+                    context->moveNode(newNode);
                     parentChildMap[nodegui] = newNode.get();
                 }
             }

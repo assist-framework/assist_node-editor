@@ -47,8 +47,9 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
 
         auto range = m_block->getNodes();
         std::vector<core::BaseNode*> to_move(range.begin(), range.end());
-        for(auto n : to_move)
-            n->setContainerContext(group_context.get());
+        group_context->moveNodes(to_move);
+        // for(auto n : to_move)
+            // n->setContainerContext(group_context.get());
 
         parent_context->moveNode(group);
         group->setName(m_block->getName());

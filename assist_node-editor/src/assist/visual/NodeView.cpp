@@ -55,11 +55,16 @@ void NodeView::do_group_or_ungroup() {
         }
     }
     
-    
-    for (auto n : selectedNodes) {
-        n->setContainerContext(new_context);
-        if(n->getContainerContext() != new_context) continue; // failed to group
+    std::vector<core::BaseNode*> move_nodes;
+    for (auto n : selectedNodes) move_nodes.push_back(n);
+    new_context->moveNodes(move_nodes);
 
+    //     if (n->getContainerContext()->)
+    //     // n->setContainerContext(new_context);
+    //     // if(n->getContainerContext() != new_context) continue; // failed to group
+    // }
+
+    for (auto n : selectedNodes) {
         if(auto gui = NodeEditor::toGui(n)) {
             auto abs_pos = ed::GetNodePosition(gui->getId());
             
