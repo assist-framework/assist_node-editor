@@ -582,7 +582,7 @@ public:
     }
 
     const std::type_info & getTypeInfo() const override {
-        return m_owner->getTypeInfo();
+        return m_owner->getSignalTypeInfo();
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -651,12 +651,15 @@ public:
                 ImGui::Text("Requirements:");
                 const auto & req = m_task->get_requirements();
                 for (unsigned i=0;i<req.size();i++) {
-                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(req[i]->getTypeInfo()).c_str(),req[i]->toString().c_str());
+                    auto r = req[i];
+                    const std::type_info & type = typeid(*r);
+                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(type).c_str(),req[i]->toString().c_str());
                 }
 
                 ImGui::Text("Inputs:");
                 for (auto in :  m_task->get_inputs()) {
-                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(in->getTypeInfo()).c_str(),in->toString().c_str());
+                    const std::type_info & type = typeid(*in);
+                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(type).c_str(),in->toString().c_str());
                 }
 
                 ImGui::PopTextWrapPos();

@@ -36,7 +36,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
             //        msg << "\t-Test Requirement on :" << std::endl;
             for (auto req: requirements) {
                 if (auto r = dynamic_cast<core::BaseTaskRequirement*>(req))
-                    ImGui::Text(" - [R] %s : %s",r->getTask()->getName(),core::helper::NameDecoder::decodeFullName(r->getTypeInfo()).c_str());
+                    ImGui::Text(" - [R] %s : %s",r->getTask()->getName(),core::helper::NameDecoder::decodeFullName(typeid(*r)).c_str());
                 else
                     ImGui::Text(" - [R] %s",core::helper::NameDecoder::decodeFullName(typeid(*req)).c_str());
             }
@@ -46,7 +46,7 @@ inline void fill_signal_message(core::SignalContainer * sig_container) {
         if (! tasks.empty()) {
             //        msg << "\t-Exec :" << std::endl;
             for (const auto & in: tasks) {
-                ImGui::Text(" - [I] %s : %s",in->getTask()->getName(),core::helper::NameDecoder::decodeFullName(in->getTypeInfo()).c_str());
+                ImGui::Text(" - [I] %s : %s",in->getTask()->getName(),core::helper::NameDecoder::decodeFullName(typeid(*in)).c_str());
             }
         }
     }
@@ -602,7 +602,7 @@ public:
         // if (!m_owner->isValid()) alpha = INVALID_ALPHA;
 
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getSignalTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -620,7 +620,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getSignalTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
