@@ -33,7 +33,8 @@ public:
 
     PinType getPinType() override { return PIN_INPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
@@ -119,7 +120,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
@@ -192,7 +193,8 @@ public:
 
     PinType getPinType() override { return PIN_OUTPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getConnectable()->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return m_owner->getConnectable(); }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
@@ -269,7 +271,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
@@ -337,7 +339,8 @@ public:
 
     PinType getPinType() override { return PIN_INPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
@@ -470,7 +473,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
     void menuAction(NodeView * ) override {
@@ -543,7 +546,8 @@ public:
 
     PinType getPinType() override { return PIN_OUTPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
@@ -662,7 +666,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
     void menuAction(NodeView * ) override {
@@ -732,7 +736,8 @@ public:
 
     PinType getPinType() override { return PIN_INPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Input; }
@@ -859,7 +864,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
     void menuAction(NodeView * ) override {
@@ -932,7 +937,8 @@ public:
 
     PinType getPinType() override { return PIN_OUTPUT; }
 
-    const std::type_info& getTypeInfo() const override { return m_owner->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return m_owner->getOwnerTypeInfo(); }
+
     core::BaseConnectable * getConnectable() override { return NULL; }
 
     ed::PinKind external_PinSide() override { return ed::PinKind::Output; }
@@ -1051,7 +1057,7 @@ public:
     }
 
     void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getTypeInfo()).c_str());
+        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
     void menuAction(NodeView * ) override {

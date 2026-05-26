@@ -68,7 +68,7 @@ public:
         return res;
     }
 
-    const std::type_info & getOwnerType() override { return getNode()->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return typeid(*m_node); }
 
     core::ContainerContext * getContext() const override { return m_node->getContainerContext(); }
 

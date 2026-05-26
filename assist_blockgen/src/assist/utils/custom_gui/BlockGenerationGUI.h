@@ -477,7 +477,7 @@ private:
 
     /// @returns bool : if the variable name has been found, std::string&& : the name of the variable, or the fallback if not found
     std::pair<bool, std::string> get_pin_info(NodeIdx node, const char* connectable_name, std::unordered_set<std::string> & used_var_names) {
-        auto const& type_info = node->getTypeInfo();
+        auto const& type_info = typeid(*node);
         std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
         std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(type_info);
         cppparser::CppParser::ClassInfo* class_info = cppparser::CppParser::findClassInNamespace(getMap(), namespace_name, type_name);
@@ -502,7 +502,7 @@ private:
         std::unordered_set<std::string> used_var_names;
 
         for (auto child : m_selected_group->getNodes()) {
-            auto const& type_info = child->getTypeInfo();
+            auto const& type_info = typeid(*child);
             std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
             std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(type_info);
             cppparser::CppParser::ClassInfo* class_info = cppparser::CppParser::findClassInNamespace(getMap(), namespace_name, type_name);
@@ -516,7 +516,7 @@ private:
         }
         
         for (auto child : m_selected_group->getNodes()) {
-            auto const& type_info = child->getTypeInfo();
+            auto const& type_info = typeid(*child);
             std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
 
             for(auto connectable : child->getConnectable()) {
@@ -670,7 +670,7 @@ private:
 
         std::vector<cppparser::CppParser::ClassInfo*> parsed_classes;
         for (auto* node : m_cached_nodes) {
-            const std::type_info& typeInfo = node->getTypeInfo();
+            const std::type_info& typeInfo = typeid(*node);
             std::string class_name = assist::core::helper::NameDecoder::decodeClassName(typeInfo);
             std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(typeInfo);
 
@@ -771,7 +771,7 @@ private:
 
         for (auto* child : m_cached_nodes) {
             std::string varName = child->getName();
-            const std::type_info& typeInfo = child->getTypeInfo();
+            const std::type_info& typeInfo = typeid(*child);
             std::string fullClassName = assist::core::helper::NameDecoder::decodeFullClassName(typeInfo);
 
             if (dynamic_cast<core::BaseDataNode*>(child)) {

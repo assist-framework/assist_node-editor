@@ -81,7 +81,7 @@ public:
 
     ed::NodeId getId() const override { return m_ID; }
 
-    const std::type_info & getOwnerType() override { return m_node->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return typeid(*m_node); }
 
     const char * getName() const override { return m_node->getName(); }
 

@@ -299,7 +299,7 @@ public:
 
             int alpha = INVALID_ALPHA;
             if (! getOwner()->isLocalValid()) alpha = VALID_ALPHA;
-            ImColor color = type_to_color(getOwner()->getTypeInfo(),alpha);
+            ImColor color = type_to_color(getOwner()->getDataTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -374,7 +374,7 @@ public:
             int alpha = INVALID_ALPHA;
             if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
 
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -431,7 +431,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbModification(); }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
         ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -476,7 +476,7 @@ public:
         }
 
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -502,7 +502,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -540,7 +540,7 @@ public:
             alpha = VALID_ALPHA;
 
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -566,7 +566,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
         ImGui::Text("valid = %d",getOwner()->isValid());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -664,7 +664,7 @@ public:
         bool fill = true;
 
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getSignalTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -689,7 +689,7 @@ public:
     unsigned getNbEvent() override { return m_owner->getNbEvent(); }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getSignalTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -721,7 +721,7 @@ public:
         const double alpha = 255;
 
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
-            ImColor color = type_to_color(m_owner->getTypeInfo(),alpha);
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
 
             auto cursorPos = ImGui::GetCursorScreenPos();
             auto drawList  = ImGui::GetWindowDrawList();
@@ -747,7 +747,7 @@ public:
     unsigned getNbEvent() override { return 0; }
 
     void print_insight() override {
-        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getTypeInfo()).c_str());
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());

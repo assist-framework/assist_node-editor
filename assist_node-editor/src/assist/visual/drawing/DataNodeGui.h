@@ -43,10 +43,6 @@ public:
 
     core::BaseNode::SPtr duplicate(NodeView * fw) override;
 
-    const std::type_info & getTypeInfo() const override {
-        return m_data->getTypeInfo();
-    }
-
     core::BaseDataNode * getDataNode() { return m_data; }
 
     core::BaseDataNode * getData() { return m_data; }
@@ -58,7 +54,7 @@ public:
         return n->isLocalValid();
     }
 
-    const std::type_info & getOwnerType() override { return m_data->getTypeInfo(); }
+    const std::type_info & getOwnerType() override { return typeid(*m_data); }
 
     float drawHeader(NodeView *fw, float size) override;
 

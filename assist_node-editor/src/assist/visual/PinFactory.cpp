@@ -42,7 +42,6 @@ static NodePinGui * external_output_pin(core::OutputProxy * out) {
     return new ProxyOutputPin(out);
 }
 
-
 static NodePinGui * external_link_input_multiplexor(core::BaseMultiplexorLinkInputAccessor * in) {
    return new MultiplexLinkPinInput(in);
 }

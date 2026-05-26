@@ -72,8 +72,6 @@ public:
          return name_size.x + PIN_ICON_SIZE;
      }
 
-     const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
-
      void get_links(std::unordered_set<LinkGui*> & links) override {
          m_pin_out.get_links(links);
      }
@@ -123,8 +121,6 @@ public:
         return PIN_ICON_SIZE;
     }
 
-    const std::type_info& getTypeInfo() const override { return m_node->getTypeInfo(); }
-
     void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
         m_pin_out.get_links(links);
@@ -171,8 +167,6 @@ public:
     void setVisible(bool b) override {
         m_pin_out.setVisibility(b);
     }
-
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
@@ -271,8 +265,6 @@ public:
         return name_size.x + PIN_ICON_SIZE;
     }
 
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
-
     void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
         m_pin_out.get_links(links);
@@ -309,8 +301,6 @@ public:
     PinType getPinType() override { return PIN_INPUT; }
 
     const char * getName() const override { return m_owner->getName(); }
-
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     bool isVisible() const override {
         return m_pin_in.isVisible();
@@ -381,8 +371,6 @@ public:
     void setVisible(bool b) override {
         m_pin_out.setVisibility(b);
     }
-
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
 
     float do_draw(NodeView * fw,unsigned size) override {
         auto owner = m_owner;
@@ -464,8 +452,6 @@ public:
         return calc + PIN_ICON_SIZE;
     }
 
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
-
     void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_out.get_links(links);
     }
@@ -525,8 +511,6 @@ public:
         return calc;
     }
 
-    const std::type_info & getTypeInfo() const override { return m_owner->getTypeInfo(); }
-
     void get_links(std::unordered_set<LinkGui*> & links) override {
         m_pin_in.get_links(links);
     }
@@ -579,10 +563,6 @@ public:
         ImGui::Text("%s", m_pin_in.getOwner()->getName());
 
         return PIN_ICON_SIZE + name_size.x;
-    }
-
-    const std::type_info & getTypeInfo() const override {
-        return m_owner->getSignalTypeInfo();
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -641,7 +621,7 @@ public:
             fw->draw_tool_tip(m_task,[this](){
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f); // ~35 caractères
 
-                ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(m_task->getTypeInfo()).c_str(),m_task->getNbExec());
+                ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(typeid(*m_task)).c_str(),m_task->getNbExec());
                 ImGui::Text("%s",m_task->getHelp());
 
                 if (auto c = dynamic_cast<core::SignalContainer*>(m_task)) {
@@ -704,8 +684,6 @@ public:
         return std::max((float)name_size, width_in + width_out) + 30;
     }
 
-    const std::type_info & getTypeInfo() const override { return m_task->getTypeInfo(); }
-
     void get_links(std::unordered_set<LinkGui*> & links) override {
         for(auto* input : m_task->get_inputs()) {
             if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
@@ -765,6 +743,8 @@ public:
         void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
         ed::NodeId getId() const override { return m_id;}
         void deleteNode() override { m_pin->deletePin(); }
+        const std::type_info & getOwnerType() { return m_pin->getOwnerType(); }
+
 
     private:
         ed::NodeId m_id;
@@ -786,7 +766,7 @@ public:
 
         void drawIcon() const override {}
 
-        const std::type_info& getSocketTypeInfo() const override { return m_pin->getTypeInfo(); }
+        const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
 
         SocketType type() const override { return m_pin->external_type(); }
 
@@ -831,7 +811,7 @@ public:
 
         void drawIcon() const override {}
 
-        const std::type_info& getSocketTypeInfo() const override { return m_pin->getTypeInfo(); }
+        const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
 
         SocketType type() const override { return m_pin->internal_type(); }
 
@@ -870,11 +850,11 @@ public:
         ed::DeleteNode(m_node.getId());
     }
 
+    virtual const std::type_info & getOwnerType() = 0;
+
     virtual void print_insight() = 0;
 
     virtual const char* getName() const override = 0;
-
-    virtual const std::type_info& getTypeInfo() const override = 0;
 
     virtual void menuAction(NodeView* fw) = 0;
 

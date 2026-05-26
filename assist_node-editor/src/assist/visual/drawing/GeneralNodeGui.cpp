@@ -173,9 +173,9 @@ void GeneralNodeGui::draw(NodeView * fw) {
     if (ed::GetHoveredNode() == getId()) {
         fw->draw_tool_tip(m_node,[this](){
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
-            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(m_node->getTypeInfo()).c_str());
-            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(m_node->getTypeInfo()).c_str());
-            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(m_node->getTypeInfo()).c_str());
+            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(typeid(*m_node)).c_str());
+            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(typeid(*m_node)).c_str());
+            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(typeid(*m_node)).c_str());
             ImGui::Separator();
             // ImGui::Text("%s",m_node->getDescription());
             ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255)); // gris
