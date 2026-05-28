@@ -1,11 +1,11 @@
 #pragma once
 
-#include <memory>
 #include <string>
 #include <vector>
 #include <set>
-#include <iostream>
 #include <sstream>
+#include <array>
+#include <cstdint>
 
 #include <assist/visual/imgui.h>
 #include <TextEditor.h>
@@ -468,189 +468,48 @@ private:
 
     struct Connection {
         NodeIdx src, dst;
-        bool found_src_pin_name, found_dst_pin_name;
         std::string src_pin_name, dst_pin_name;
     };
     std::vector<Connection> m_connections;
+    struct Export {
+        bool as_input;
+        std::string var_name;
+        std::string name;
+    };
+    std::vector<Export> m_exports;
+    struct Multiplex {
+        std::string multiplex_type;
+        std::string name;
+        std::string type_name;
+        std::array<std::string, 64> exports_var_name; // Who would export more than 64 links ???
+        uint8_t export_count = 0;
+    };
+    std::vector<Multiplex> m_multiplex;
 
     std::unordered_set<std::string> m_includes;
+    std::unordered_set<std::string> m_used_var_names;
 
-    /// @returns bool : if the variable name has been found, std::string&& : the name of the variable, or the fallback if not found
-    std::pair<bool, std::string> get_pin_info(NodeIdx node, const char* connectable_name, std::unordered_set<std::string> & used_var_names) {
-        auto const& type_info = typeid(*node);
-        std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
-        std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(type_info);
-        cppparser::CppParser::ClassInfo* class_info = cppparser::CppParser::findClassInNamespace(getMap(), namespace_name, type_name);
-        
-        auto it = class_info->members.find(connectable_name);
-        bool var_found = (it != class_info->members.end());
-        std::string name;
-        
-        if(var_found) {
-            name = it->first;
-        } else {
-            name = m_nodes.at(node).var_name + "_" + connectable_name; // TODO Noah : Handle when node is the selected group
-            name = makeUniqueName(name, used_var_names);
-        }
-        return {var_found, name};
-    }
+    /// @returns bool : if the variable name has been found, std::string : the name of the variable, or the fallback if not found
+    std::string get_pin_var_name(core::BaseNode* node, core::BaseConnectable* connectable_name);
 
-    void fill_structures() {
-        m_nodes.clear();
-        m_connections.clear();
-
-        std::unordered_set<std::string> used_var_names;
-
-        for (auto child : m_selected_group->getNodes()) {
-            auto const& type_info = typeid(*child);
-            std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
-            std::string namespace_name = assist::core::helper::NameDecoder::decodeNamespaceName(type_info);
-            cppparser::CppParser::ClassInfo* class_info = cppparser::CppParser::findClassInNamespace(getMap(), namespace_name, type_name);
-
-            m_includes.emplace(class_info->includePath);
-
-            m_nodes.insert({
-                child,
-                NodeInfo{std::move(type_name), makeUniqueName(child->getName(), used_var_names)}
-            });
-        }
-        
-        for (auto child : m_selected_group->getNodes()) {
-            auto const& type_info = typeid(*child);
-            std::string type_name = assist::core::helper::NameDecoder::decodeClassName(type_info);
-
-            for(auto connectable : child->getConnectable()) {
-                Connection c;
-
-                auto [src_var_found, src_var_name] = get_pin_info(child, connectable->getName(), used_var_names);
-
-                for(auto other_connectable : connectable->connectedTo()) {
-                    auto dst_owner = dynamic_cast<core::BaseNode*>(other_connectable->getConnectableOwner());
-                    if(!dst_owner) continue;
-
-                    auto [dst_var_found, dst_var_name] = get_pin_info(dst_owner, other_connectable->getName(), used_var_names);
-
-                    m_connections.push_back({
-                        child, dst_owner,
-                        src_var_found, dst_var_found,
-                        src_var_name, dst_var_name
-                    });
-                }
-            }
-        }
-    }
+    void fill_structures();
+    void fill_exports(core::BaseProxy* proxy, bool is_input, std::string var_name);
 
     // ========= helpers to format code ==========
     struct newline_t {
-        newline_t& operator()(size_t linebreak = 1) {
-            m_line_break = linebreak;
-            return *this;
-        }
-
-        size_t line_break_count() const {
-            size_t res = m_line_break;
-            m_line_break = 1;
-            return res;
-        }
-
+        newline_t& operator()(size_t linebreak = 1);
+        size_t line_break_count() const;
     private:
         mutable size_t m_line_break;
     } newline;
 
     struct indenter;
 
-    struct CodeFormatter {
-        CodeFormatter& operator<<(std::string const& text) { 
-            if(m_new_line) {
-                m_ss << m_indent;
-                m_new_line = false;
-            }
-            m_ss << text; 
-            return *this; 
-        }
-        CodeFormatter& operator<<(newline_t const& newline) {
-            size_t breaks = newline.line_break_count();
-            for(size_t i = 0; i < breaks; ++i)
-                m_ss << "\n";
-            m_new_line = true;
-            return *this;
-        }
-
-        inline std::string str() { return m_ss.str(); }
-        void indent() { m_indent += "    "; }
-        void unindent() { if(m_indent.size() >= 4) m_indent.erase(m_indent.size() - 4, m_indent.size()); }
-
-    private:
-        std::stringstream m_ss;
-        std::string m_indent;
-        bool m_new_line = true;
-    };
+    struct CodeFormatter;
 
     // ===========================================
 
-    void generate_code() {
-        CodeFormatter code;
-        code << "#pragma once" << newline(2);
-
-        for (auto& p : m_includes) code << "#include \"" << p << "\"" << newline;
-        code << m_includeEditor.GetText();
-
-        code << "namespace " << m_namespace << " {" << newline(2);
-        code << "class " << m_blockName << " : public core::BlockNode {" << newline;
-        code << "public:" << newline(2);
-
-        { code.indent(); 
-
-            // Declare all node as member variable
-            for (auto [_, node_info] : m_nodes)
-                code << node_info.type_name << " & " << node_info.var_name << ";" << newline;
-
-            // Begin constructor
-            code << m_blockName << "()";
-            { code.indent();
-
-                bool first = true;
-                for (auto [_, node_info] : m_nodes) {
-                    if (first) code << ": ";
-                    else code << ", ";
-                    first = false;
-
-                    code << node_info.var_name << "(add_node(\"" << node_info.var_name << "\"))" << newline;
-                }
-            code.unindent(); }
-            code << "{" << newline(2);
-            { code.indent();
-                // Enumerates unfound pins
-                for(auto const& connection : m_connections) {
-                    if(!connection.found_src_pin_name)
-                        code << connection.src_pin_name << " TODO : go through getConnectable and store the right one" << newline;
-                    if(!connection.found_dst_pin_name)
-                        code << connection.dst_pin_name << " TODO : go through getConnectable and store the right one" << newline;
-                }
-
-                // Enumerates connections
-                for(auto const& connection : m_connections) {
-                    if(connection.found_src_pin_name)
-                        code << m_nodes.at(connection.src).var_name << "." << connection.src_pin_name;
-                    else
-                        code << connection.src_pin_name;
-                    code << ".connect(";
-                    if(connection.found_dst_pin_name)
-                        code << m_nodes.at(connection.dst).var_name << "." << connection.dst_pin_name;
-                    else
-                        code << connection.dst_pin_name;
-                    code << ");" << newline;
-                }
-            code.unindent(); }
-            code << "}" << newline;
-
-        code.unindent(); }
-        code << "};" << newline(2);
-        code << "} // namespace " << m_namespace << newline;
-
-        if (code.str() != m_editor.GetText())
-            m_editor.SetText(code.str());
-    }
+    void generate_code();
 
     bool isConnected(const BaseSocket * socket) {
         for (auto link : NodeEditor::getContext()->getLinks()) {
@@ -892,6 +751,33 @@ private:
         return true;
     }
 
+};
+
+struct BlockGenerationGUI::CodeFormatter {
+    CodeFormatter& operator<<(std::string const& text) { 
+        if(m_new_line) {
+            m_ss << m_indent;
+            m_new_line = false;
+        }
+        m_ss << text; 
+        return *this; 
+    }
+    CodeFormatter& operator<<(newline_t const& newline) {
+        size_t breaks = newline.line_break_count();
+        for(size_t i = 0; i < breaks; ++i)
+            m_ss << "\n";
+        m_new_line = true;
+        return *this;
+    }
+
+    inline std::string str() { return m_ss.str(); }
+    void indent() { m_indent += "    "; }
+    void unindent() { if(m_indent.size() >= 4) m_indent.erase(m_indent.size() - 4, m_indent.size()); }
+
+private:
+    std::stringstream m_ss;
+    std::string m_indent;
+    bool m_new_line = true;
 };
 
 } // namespace assist::visual::imgui
