@@ -33,65 +33,74 @@ public:
     virtual BaseSocket * getOutSocket() = 0;
 };
 
-class ParamsNodePin : public NodePinGui, public OutputPin {
- public:
+class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
+public:
 
-     ParamsNodePin(core::BaseConnectableParam * node)
-     : m_node(node)
-     , m_pin_out(node, this) {}
+    ParamsNodePin(core::BaseConnectableParam * node)
+        : m_node(node)
+        , m_pin_in(node, this)
+        , m_pin_out(node, this) {}
 
-     bool isVisible() const override {
-         return m_pin_out.isVisible();
-     }
+    bool isVisible() const override {
+        return m_pin_in.isVisible() || m_pin_out.isVisible();
+    }
 
-     void setVisible(bool b) override {
-         m_pin_out.setVisibility(b);
-     }
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+        m_pin_out.setVisibility(b);
+    }
 
-     PinType getPinType() override { return PIN_OUTPUT; }
+    PinType getPinType() override { return PIN_INOUT; }
 
-     float do_draw(NodeView * fw,unsigned size) override {
-         auto owner = m_node;
-         if(!owner) return 0.0;
+    float do_draw(NodeView * fw,unsigned size) override {
+        auto owner = m_node;
+        if(!owner) return 0.0;
 
-         float posX = ImGui::GetCursorPosX();
-         float posY = ImGui::GetCursorPosY();
-         auto name_size = ImGui::CalcTextSize(owner->getName());
+        float posX = ImGui::GetCursorPosX();
+        float posY = ImGui::GetCursorPosY();
+        auto name_size = ImGui::CalcTextSize(owner->getName());
 
-         ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
-         ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
+        m_pin_in.draw(fw);
+        ImGui::SameLine(0);
 
-         ImGui::Text("%s",m_node->getName());
+        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
+        ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
 
-         ImGui::SameLine(0);
-         ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
-         ImGui::SetCursorPosY(posY);
+        ImGui::Text("%s",m_node->getName());
 
-         m_pin_out.draw(fw);
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
+        ImGui::SetCursorPosY(posY);
 
-         return name_size.x + PIN_ICON_SIZE;
-     }
+        m_pin_out.draw(fw);
 
-     void get_links(std::unordered_set<LinkGui*> & links) override {
-         m_pin_out.get_links(links);
-     }
+        return name_size.x + PIN_ICON_SIZE;
+    }
 
-     BaseSocket * getOutSocket() override { return &m_pin_out; }
+    void get_links(std::unordered_set<LinkGui*> & links) override {
+        m_pin_in.get_links(links);
+        m_pin_out.get_links(links);
+    }
 
-     Iterable<BaseSocket> input_sockets() override {
-        return core::makeEmptyIterable<BaseSocket>();
-     }
+    BaseSocket * getInSocket() override { return &m_pin_in; }
 
-     Iterable<BaseSocket> output_sockets() override {
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
+
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
         return core::makeSingleIterable<BaseSocket>(&m_pin_out);
-     }
+    }
 
-     const char * getName() const override { return m_node->getName(); }
+    const char * getName() const override { return m_node->getName(); }
 
- private:
-     core::BaseConnectableParam * m_node;
-     SocketData_Out m_pin_out;
- };
+private:
+    core::BaseConnectableParam * m_node;
+    SocketData_In m_pin_in;
+    SocketData_Out m_pin_out;
+};
 
 class DataNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
@@ -131,11 +140,11 @@ public:
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
     const char * getName() const override { return m_node->getName(); }
@@ -194,11 +203,11 @@ public:
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -275,11 +284,11 @@ public:
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -336,11 +345,11 @@ public:
 
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -399,11 +408,11 @@ public:
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -461,11 +470,11 @@ public:
     BaseSocket * getOutSocket() override { return &m_pin_out; }
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
 
 private:
@@ -521,11 +530,11 @@ public:
 
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -575,11 +584,11 @@ public:
 
 
     Iterable<BaseSocket> input_sockets() override {
-       return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
 
     Iterable<BaseSocket> output_sockets() override {
-       return core::makeEmptyIterable<BaseSocket>();
+        return core::makeEmptyIterable<BaseSocket>();
     }
 
 private:
@@ -734,8 +743,8 @@ public:
     class NodeExportedContainer : public NodeActionGui {
     public:
         NodeExportedContainer(BaseExternalNodePin * pin)
-        : m_id(this)
-        , m_pin(pin)
+            : m_id(this)
+            , m_pin(pin)
         {}
 
         void dragAction(NodeView *, Vec2d) override {}
@@ -757,8 +766,8 @@ public:
     public:
 
         ExternalSocket(BaseExternalNodePin * pin)
-        : BaseSocket(pin)
-        , m_pin(pin) {}
+            : BaseSocket(pin)
+            , m_pin(pin) {}
 
         void drawExported() const {
             ed::BeginPin(getId(), m_pin->external_PinSide());
@@ -800,12 +809,12 @@ public:
     public:
 
         InternalSocket(BaseExternalNodePin * pin)
-        : BaseSocket(pin)
-        , m_pin(pin)
+            : BaseSocket(pin)
+            , m_pin(pin)
         {}
 
         void drawExported() const {
-             // ed::PinKind::Output
+            // ed::PinKind::Output
             ed::BeginPin(getId(), m_pin->internal_PinSide());
             ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
@@ -839,9 +848,9 @@ public:
     };
 
     BaseExternalNodePin()
-    : m_socket_internal(this)
-    , m_socket_external(this)
-    , m_node(this)
+        : m_socket_internal(this)
+        , m_socket_external(this)
+        , m_node(this)
     {}
 
     bool isVisible() const override { return true; }
@@ -883,7 +892,7 @@ public:
 
     virtual void draw_expanded(NodeView * fw, float x,float y) {
         begin_draw_node(x,y);
-            draw(fw,0);
+        draw(fw,0);
         end_draw_node();
     }
 
