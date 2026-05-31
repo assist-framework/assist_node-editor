@@ -33,7 +33,7 @@ public:
     virtual BaseSocket * getOutSocket() = 0;
 };
 
- class ParamsNodePin : public NodePinGui, public OutputPin {
+class ParamsNodePin : public NodePinGui, public OutputPin {
  public:
 
      ParamsNodePin(core::BaseConnectableParam * node)

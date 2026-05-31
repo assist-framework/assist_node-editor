@@ -1,5 +1,4 @@
 #include "assist/core/model/Base.h"
-#include "assist/core/model/BaseData.h"
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/VisualFactory.h>

@@ -1,6 +1,4 @@
 #include "assist/core/model/Base.h"
-#include "assist/core/model/BaseData.h"
-#include "imgui.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/NodeView.h>
 #include <assist/visual/VisualFactory.h>
@@ -154,7 +152,25 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
     m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
 }
 
-void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & /*links*/) {}
+void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
+    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+        for (auto link : link_container->getLinks()) {
+            auto data_link = NodeEditor::toPinGui(link);
+            if(!data_link) continue;
+            data_link->get_links(links);
+        }
+    }
+
+    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node)) {
+        for (auto it=task_container->getTasks().cbegin();it!=task_container->getTasks().cend();it++) {
+            auto * link = *it;
+            auto data_link = NodeEditor::toPinGui(link);
+            if(!data_link) continue;
+
+            data_link->get_links(links);
+        }
+    }
+}
 
 Vec4f GeneralNodeGui::getColor(NodeView * fw) {
     if (!getTag().empty()) {
