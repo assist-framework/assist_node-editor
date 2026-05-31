@@ -50,6 +50,12 @@ public:
     ed::NodeId getId() const override { return m_node->getId(); }
 
     inline void draw_resize(float size_padding) {
+        auto pos = ed::GetNodePosition(m_node->getId());
+        auto s = ed::GetNodeSize(m_node->getId());
+        draw_resize(size_padding,pos,s);
+    }
+
+    inline void draw_resize(float size_padding,ImVec2 pos,ImVec2 s) {
         ed::NodeId resize_id(this);
         if (ed::IsNodeSelected(resize_id)) {
             ed::SelectNode(m_node->getId(),true);
@@ -58,10 +64,8 @@ public:
 
         auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
         ImVec2 padding(size_padding,size_padding);
-        auto pos = ed::GetNodePosition(m_node->getId());
-        auto s = ed::GetNodeSize(m_node->getId());
         auto size = ImVec2(s.x, s.y) - ImVec2(ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
-                                                              ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w);
+                                              ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w);
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
@@ -69,10 +73,10 @@ public:
         ed::PushStyleVar(ed::StyleVar_GroupBorderWidth, 10);
 
         ed::BeginNode(resize_id);
-            ed::SetNodePosition(resize_id, pos - padding * 2);
-            builder.m_IsGroup = true;
-            ImGui::Dummy(size);
-            builder.m_GroupBounds = ImRect(pos, pos);
+        ed::SetNodePosition(resize_id, pos - padding * 2);
+        builder.m_IsGroup = true;
+        ImGui::Dummy(size);
+        builder.m_GroupBounds = ImRect(pos, pos);
         ed::EndNode();
 
         ed::PopStyleColor();

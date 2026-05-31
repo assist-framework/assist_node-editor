@@ -1,6 +1,4 @@
 #include "assist/core/type/Vec.h"
-#include "imgui.h"
-#include "imgui_internal.h"
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
 #include <limits>
@@ -44,7 +42,8 @@ void ContextNodeGui::draw(NodeView* fw) {
     }
 
     ImVec2 p0 = ImVec2(position[0],position[1]);
-    ImVec2 p1 = p0 + ImVec2(size[0],size[1]);
+    ImVec2 sz(size[0],size[1]);
+    ImVec2 p1 = p0 + sz;
     ImGui::GetWindowDrawList()->AddRectFilled(
                 p0,p1,
                 ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
@@ -71,7 +70,9 @@ void ContextNodeGui::draw(NodeView* fw) {
     if (isExpanded()) {
         draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
-        m_resize.draw_resize(fw->get_resizePadding());
+
+
+        m_resize.draw_resize(fw->get_resizePadding(),p0,sz);
     }
 
     p_size.endEdit();
@@ -357,6 +358,12 @@ void ContextNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
 
         size[0] -= displacement;
         position[0] += displacement;
+
+        for(auto child : getNodeContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(child);
+            if (! gui) continue;
+            gui->translate(Vec2d(-displacement,0));
+        }
     }
 
     if (m_resize.m_resizing[1]) {
@@ -365,6 +372,12 @@ void ContextNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
 
         size[1] -= displacement;
         position[1] += displacement;
+
+        for(auto child : getNodeContext()->getNodes()) {
+            auto gui = NodeEditor::toGui(child);
+            if (! gui) continue;
+            gui->translate(Vec2d(0,-displacement));
+        }
     }
 
     if (m_resize.m_resizing[2]) {
