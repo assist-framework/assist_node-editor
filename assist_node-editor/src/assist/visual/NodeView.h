@@ -498,6 +498,26 @@ public:
 
         if (m_change_context) {
             ed::NavigateToContent();
+
+            ImRect r;
+            bool init = true;
+            for (auto n : m_context_view->getNodes()) {
+                auto gui = NodeEditor::toGui(n);
+                if (gui==NULL) continue;
+
+                auto pos = ImVec2(gui->p_position.getValue()[0],gui->p_position.getValue()[1]);
+                auto sz = ImVec2(gui->p_size.getValue()[0],gui->p_size.getValue()[1]);
+
+                if (init) {
+                    r = ImRect(pos,pos+sz);
+                    init = false;
+                } else {
+                    r.Add(ImRect(pos,pos+sz));
+                }
+            }
+            if (! init)
+                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(r, true, 0.1f);
+
             m_change_context = false;
         }
     }

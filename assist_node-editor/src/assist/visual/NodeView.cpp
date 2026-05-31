@@ -210,7 +210,7 @@ void NodeView::draw(MainWindow * mw) {
 
     ImGui::SetCursorPos(posNow);
 
-    handleViewResetPosition();
+
 
     ed::Begin("Node editor");
         showNodes();
@@ -254,6 +254,7 @@ void NodeView::draw(MainWindow * mw) {
     m_menu.postDraw(this);
 
     processActions();
+    handleViewResetPosition();
 
     ImGui::EndChild();
     ImGui::EndChild();
