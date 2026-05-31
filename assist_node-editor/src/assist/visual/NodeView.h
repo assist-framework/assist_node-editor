@@ -95,6 +95,7 @@ public:
         m_resizePadding = 4.0f;
 
         m_reset_view_later = 5;
+        m_change_context = true;
     }
 
     ~NodeView()
@@ -488,14 +489,17 @@ public:
 
     void handleViewResetPosition() {
         if (m_reset_view_later==1) {
-            // NodeEditor::getContext()->update_layout(getContext());
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
-            // reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(
-                        // reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetContentBounds(), false, 1.0);
         }
 
         if (m_reset_view_later>0)
             m_reset_view_later--;
+
+
+        if (m_change_context) {
+            ed::NavigateToContent();
+            m_change_context = false;
+        }
     }
 
     void processActions() {
@@ -605,6 +609,7 @@ public:
 
     inline void setContext(core::ContainerContext* context) {
         m_context_view = context;
+        m_change_context = true;
     }
 
     inline core::ContainerContext* getContext() { return m_context_view; }
@@ -620,6 +625,7 @@ public:
 private:
     BaseSocket * m_startLinkPin;
     BaseSocket * m_endLinkPin;
+    bool m_change_context;
 
     ax::NodeEditor::EditorContext* m_Editor;
 

@@ -173,15 +173,15 @@ public:
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
+        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
+        auto py = ImGui::GetCursorPosY() ;
 
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+        ImGui::SetCursorPosX(px + size - calc);
+        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(initY);
-
+        ImGui::SetCursorPosX(px + size);
+        ImGui::SetCursorPosY(py);
         m_pin_out.draw(fw);
 
         return calc;
@@ -254,7 +254,7 @@ public:
         ImGui::Text("%s",owner->getName());
 
         ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
+        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE - size_padding_x());
         ImGui::SetCursorPosY(posY);
 
         // if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
@@ -377,15 +377,16 @@ public:
         if(!owner) return 0.0;
 
         float calc = ImGui::CalcTextSize(owner->getName()).x;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc - PIN_RIGHT_SHIFT);
 
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
+        auto py = ImGui::GetCursorPosY() ;
+
+        ImGui::SetCursorPosX(px + size - calc);
+        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(initY);
-
+        ImGui::SetCursorPosX(px + size);
+        ImGui::SetCursorPosY(py);
         m_pin_out.draw(fw);
 
         return calc;
@@ -437,16 +438,17 @@ public:
         auto owner = m_owner;
         if(!owner) return 0.0;
 
-        float calc = ImGui::CalcTextSize(owner->getName()).x + PIN_RIGHT_SHIFT;
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + size - calc);
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
 
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
+        auto py = ImGui::GetCursorPosY() ;
+
+        ImGui::SetCursorPosX(px + size - calc);
+        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
 
         ImGui::Text("%s",owner->getName());
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(initY);
-
+        ImGui::SetCursorPosX(px + size);
+        ImGui::SetCursorPosY(py);
         m_pin_out.draw(fw);
 
         return calc + PIN_ICON_SIZE;

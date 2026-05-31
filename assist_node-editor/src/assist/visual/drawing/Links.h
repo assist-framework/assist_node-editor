@@ -3,8 +3,6 @@
 #include <node-editor.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
-#define PIN_RIGHT_SHIFT 32
-
 namespace assist::visual {
 
 class NodeView;

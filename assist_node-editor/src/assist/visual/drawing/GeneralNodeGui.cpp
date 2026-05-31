@@ -250,16 +250,16 @@ void GeneralNodeGui::draw(NodeView * fw) {
     m_absolute_position = Vec2d(p.x,p.y);
 }
 
-void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
-    Vec2d widget_size = p_size.getValue() + Vec2d(-12, - m_header_size[1] - 12);
+void GeneralNodeGui::renderWidget(int tabs_y, NodeView * /*fw*/) {
+    auto pos = ed::GetNodePosition(getId());
+    auto size = ed::GetNodeSize(getId());
+
+    Vec2d widget_pos(pos.x + 6,pos.y+m_header_size[1] + 6);
+    Vec2d widget_size(size.x - 12,size.y - m_header_size[1] - 12);
     if (widget_size[1]<=20) return;
 
-    //these infos should not depend on the view since they may be shared byu other node editors
-    Vec2d widget_pos = get_absolute_position() - fw->getOrigin() + Vec2d(6, m_header_size[1] + 6);
-
     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-    if (! view_rect.Overlaps(ImRect(widget_pos[0],
-                                    widget_pos[1],
+    if (! view_rect.Overlaps(ImRect(widget_pos[0],widget_pos[1],
                                     widget_pos[0]+widget_size[0],
                                     widget_pos[1]+widget_size[1]))) return;
 
@@ -267,14 +267,13 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     if (widget==NULL) return;
 
     double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
-    //    double pos_y = ed::CanvasToScreen(ImVec2(m_widget_pos_x,m_widget_pos_y)).y - screen_y;
     double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
     double width = widget_size[0]/ed::GetCurrentZoom();
     double height = widget_size[1]/ed::GetCurrentZoom();
 
-    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
 
     ImGuiID id((long) widget);
+    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
     ImGui::BeginChild(id, ImVec2(width,height));
     float zoom = 1.0/ed::GetCurrentZoom();
 
@@ -285,13 +284,14 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
 
     auto s = ImGui::GetStyle().FontScaleDpi;
-    auto b = ImGui::GetStyle().FontSizeBase;
     auto m = ImGui::GetStyle().FontScaleMain;
+    auto b = ImGui::GetStyle().FontSizeBase;
+    // auto prev_style = ImGui::GetStyle();
 
-    // ImGui::GetStyle().FontScaleDpi *= zoom;
+    ImGui::GetStyle().FontScaleDpi *= zoom;
     ImGui::GetStyle().FontScaleMain *= zoom;
     ImGui::GetStyle().FontSizeBase *= zoom;
-
+    // ImGui::GetStyle().ScaleAllSizes(zoom);
     ImGui::SetWindowFontScale(zoom);
 
     widget->draw();
@@ -299,7 +299,7 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * fw) {
     ImGui::GetStyle().FontScaleDpi = s;
     ImGui::GetStyle().FontScaleMain = m;
     ImGui::GetStyle().FontSizeBase = b;
-
+    // ImGui::GetStyle() = prev_style;
     ImGui::SetWindowFontScale(1);
     // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
     ImGui::EndChild();
