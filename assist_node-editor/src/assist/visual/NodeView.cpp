@@ -176,6 +176,42 @@ void NodeView::actionContextMenu() {
     ed::Resume();
 }
 
+void NodeView::showWidgets(int tabs_y) {
+    // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
+    // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
+
+    float zoom = 1.0/ed::GetCurrentZoom();
+
+    // auto s = ImGui::GetStyle().FontScaleDpi;
+    // auto m = ImGui::GetStyle().FontScaleMain;
+    // auto b = ImGui::GetStyle().FontSizeBase;
+    auto prev_style = ImGui::GetStyle();
+
+    // ImGui::GetStyle().FontScaleDpi *= zoom;
+    // ImGui::GetStyle().FontScaleMain *= zoom;
+    // ImGui::GetStyle().FontSizeBase *= zoom;
+    ImGui::GetStyle().ScaleAllSizes(zoom);
+    // ImGui::SetWindowFontScale(zoom);
+
+    for (auto n : m_context_view->getNodes()) {
+        BaseNodeGui * gui = NodeEditor::toGui(n);
+        if (! gui) continue;
+
+        gui->renderWidget(tabs_y,this);
+    }
+
+
+    // ImGui::GetStyle().FontScaleDpi = s;
+    // ImGui::GetStyle().FontScaleMain = m;
+    // ImGui::GetStyle().FontSizeBase = b;
+    ImGui::GetStyle() = prev_style;
+    // ImGui::SetWindowFontScale(1);
+    // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
+}
+
 void NodeView::draw(MainWindow * mw) {
     m_tooltip = NULL;
 

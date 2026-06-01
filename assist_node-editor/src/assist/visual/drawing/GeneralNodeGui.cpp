@@ -153,6 +153,12 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 }
 
 void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
+    for (auto param : m_node->getParams()) {
+        auto data_param = NodeEditor::toPinGui(param);
+        if(!data_param) continue;
+        data_param->get_links(links);
+    }
+
     if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         for (auto link : link_container->getLinks()) {
             auto data_link = NodeEditor::toPinGui(link);
@@ -271,37 +277,10 @@ void GeneralNodeGui::renderWidget(int tabs_y, NodeView * /*fw*/) {
     double width = widget_size[0]/ed::GetCurrentZoom();
     double height = widget_size[1]/ed::GetCurrentZoom();
 
-
     ImGuiID id((long) widget);
     ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
     ImGui::BeginChild(id, ImVec2(width,height));
-    float zoom = 1.0/ed::GetCurrentZoom();
-
-    // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
-    // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
-    // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
-    // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
-    // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
-
-    auto s = ImGui::GetStyle().FontScaleDpi;
-    auto m = ImGui::GetStyle().FontScaleMain;
-    auto b = ImGui::GetStyle().FontSizeBase;
-    // auto prev_style = ImGui::GetStyle();
-
-    ImGui::GetStyle().FontScaleDpi *= zoom;
-    ImGui::GetStyle().FontScaleMain *= zoom;
-    ImGui::GetStyle().FontSizeBase *= zoom;
-    // ImGui::GetStyle().ScaleAllSizes(zoom);
-    ImGui::SetWindowFontScale(zoom);
-
     widget->draw();
-
-    ImGui::GetStyle().FontScaleDpi = s;
-    ImGui::GetStyle().FontScaleMain = m;
-    ImGui::GetStyle().FontSizeBase = b;
-    // ImGui::GetStyle() = prev_style;
-    ImGui::SetWindowFontScale(1);
-    // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
     ImGui::EndChild();
 }
 

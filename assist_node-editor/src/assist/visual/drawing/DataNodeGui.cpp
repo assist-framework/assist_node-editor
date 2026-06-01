@@ -149,6 +149,12 @@ void DataNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
 
     pin_data_connection->get_links(links);
 
+    for (auto param : m_node->getParams()) {
+        auto data_param = NodeEditor::toPinGui(param);
+        if(!data_param) continue;
+        data_param->get_links(links);
+    }
+
 }
 
 }

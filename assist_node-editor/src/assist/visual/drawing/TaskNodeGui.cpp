@@ -123,6 +123,12 @@ void NodeTaskGui::get_links(std::unordered_set<LinkGui*> & links) {
     //     data_link->get_links(links);
     // }
 
+    for (auto param : m_node->getParams()) {
+        auto data_param = NodeEditor::toPinGui(param);
+        if(!data_param) continue;
+        data_param->get_links(links);
+    }
+
     for (auto link : node->getLinks()) {
         auto data_link = NodeEditor::toPinGui(link);
         if(!data_link) continue;        

@@ -1,12 +1,8 @@
-#include "assist/core/components/RTScheduler.h"
-#include "assist/core/helper/Cast.h"
 #include "assist/core/model/Base.h"
 #include "assist/core/model/BaseData.h"
 #include "assist/core/model/BaseLinks.h"
 #include "assist/core/model/links/Signals.h"
-#include "assist/core/model/tasks/TaskEvent.h"
 #include "assist/core/model/tasks/TaskInputs.h"
-#include "assist/core/model/nodes/BaseNode.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/TaskNodeGui.h>

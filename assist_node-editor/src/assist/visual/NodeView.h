@@ -432,18 +432,9 @@ public:
         ed::Resume();
     }
 
-    const ImRect& getClipRect() {
-        return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-    }
+    const ImRect& getClipRect() { return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect(); }
 
-    inline void showWidgets(int tabs_y) {
-        for (auto n : m_context_view->getNodes()) {
-            BaseNodeGui * gui = NodeEditor::toGui(n);
-            if (! gui) continue;
-
-            gui->renderWidget(tabs_y,this);
-        }
-    }
+    inline void showWidgets(int tabs_y);
 
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;

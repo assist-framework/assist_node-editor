@@ -61,15 +61,14 @@ public:
         auto name_size = ImGui::CalcTextSize(owner->getName());
 
         m_pin_in.draw(fw);
-        ImGui::SameLine(0);
 
-        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
         ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
+        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
 
         ImGui::Text("%s",m_node->getName());
 
         ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE);
+        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE - size_padding_x());
         ImGui::SetCursorPosY(posY);
 
         m_pin_out.draw(fw);

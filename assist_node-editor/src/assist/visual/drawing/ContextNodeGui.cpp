@@ -458,7 +458,13 @@ Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
 
 
 void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
-    auto context = getNodeContext();
+    for (auto param : m_node->getParams()) {
+        auto data_param = NodeEditor::toPinGui(param);
+        if(!data_param) continue;
+        data_param->get_links(links);
+    }
+
+    auto context = getNodeContext();    
     for (auto node : context->getNodes()) {
         auto gui = NodeEditor::toGui(node);
         gui->get_links(links);
