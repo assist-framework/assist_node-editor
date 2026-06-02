@@ -121,11 +121,11 @@ float BaseNodeGui::doDrawHeader(float size, const char * name, const char * subn
         extra_space += PIN_ICON_SIZE;
     }
 
-    ImGui::SetCursorPosX(px + extra_space + (size - name_size) * 0.5);
+    ImGui::SetCursorPosX(px + extra_space + (size - extra_space - name_size) * 0.5);
     ImGui::TextUnformatted(name);
 
     if(subname_size > 0) {
-        ImGui::SetCursorPosX(px + extra_space + (size - subname_size) * 0.5);
+        ImGui::SetCursorPosX(px + extra_space + (size - extra_space - subname_size) * 0.5);
         ImGui::TextUnformatted(subname);
     }
 
