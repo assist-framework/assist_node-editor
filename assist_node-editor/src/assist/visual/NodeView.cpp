@@ -300,10 +300,12 @@ void NodeView::draw(MainWindow * mw) {
         auto window_size = ImGui::GetWindowSize();
         auto draw_pos = ImGui::GetMousePos() + ImVec2(16,16);
 
-        if(draw_pos.x + prev_tooltip_size.x > window_size.x)
-            draw_pos.x -= 32 + prev_tooltip_size.x;
-        if(draw_pos.y + prev_tooltip_size.y > window_size.y)
-            draw_pos.y -= 32 + prev_tooltip_size.y;
+        auto overshoot_x = draw_pos.x + prev_tooltip_size.x - window_size.x + 5;
+        if(overshoot_x > 0)
+            draw_pos.x = std::max(0.f, draw_pos.x - overshoot_x);
+        auto overshoot_y = draw_pos.y + prev_tooltip_size.y - window_size.y - 30;
+        if(overshoot_y > 0)
+            draw_pos.y = std::max(0.f, draw_pos.y - overshoot_y);
 
         ImGui::SetNextWindowPos(draw_pos);
         ImGui::BeginTooltip();
