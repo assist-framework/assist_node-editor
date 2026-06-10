@@ -53,6 +53,7 @@ public:
 //    Params <float> p_borderWidth;
 //    Params <float> p_selectionWidth;
     Params<double> d_menu_width;
+    Params<bool> d_show_external;
 
     NodeView()
 //    : p_task_color(_init(Vec4f(0.15,0.15,0.15, 0.9), "task_color","Task color"))
@@ -63,6 +64,7 @@ public:
 //    , p_nodeRounding(_init(12.0f, "nodeRounding", "Resize padding"))
 //    , p_borderWidth(_init(1.5f, "borderWidth", "Resize padding"))
     , d_menu_width(_init(200.0, "menu_width", "Resize padding"))
+    , d_show_external(_init(true,"show_external","Show external Pins in context view"))
     , m_reset_view_later(0)
     , m_save_view(true)
     , m_show_data_links(true)

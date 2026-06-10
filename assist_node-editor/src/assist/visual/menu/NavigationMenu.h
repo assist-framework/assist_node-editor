@@ -38,6 +38,10 @@ public:
         ImGui::Checkbox("Show Tasks",&view->get_show_tasks());ImGui::SameLine();
         ImGui::Checkbox("Show Widget",&view->get_show_widget());
 
+        bool b = view->d_show_external.getValue();
+        if (ImGui::Checkbox("Show external Pins",&b)) {
+            view->d_show_external.setValue(b);
+        }
 
         if(ImGui::Button("Fit View")) {
             ed::NavigateToContent();

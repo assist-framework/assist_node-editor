@@ -71,7 +71,6 @@ void ContextNodeGui::draw(NodeView* fw) {
         draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
 
-
         m_resize.draw_resize(fw->get_resizePadding(),p0,sz);
     }
 

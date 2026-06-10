@@ -16,7 +16,8 @@ public:
 
     GroupNodeGui(core::GroupNode * node)
     : ContextNodeGui(node)
-    , m_group(node) {
+    , m_group(node)
+    {
         m_mux_creation_name = "multiplex";
     }
 
@@ -33,6 +34,7 @@ public:
 private:
     std::string m_mux_creation_name;
     core::GroupNode * m_group;
+
 
 };
 

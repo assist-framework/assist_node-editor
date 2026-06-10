@@ -251,13 +251,15 @@ void NodeView::draw(MainWindow * mw) {
     ed::Begin("Node editor");
         showNodes();
 
-        if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-            if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
-                auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
-                auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                gui->draw_context_input_pin_anchor(corner);
-                corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                gui->draw_context_output_pin_anchor(corner);
+        if (d_show_external.getValue()) {
+            if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+                if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+                    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
+                    auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                    gui->draw_context_input_pin_anchor(corner);
+                    corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
+                    gui->draw_context_output_pin_anchor(corner);
+                }
             }
         }
 
@@ -277,13 +279,15 @@ void NodeView::draw(MainWindow * mw) {
         // AutoLayout::drawDebug(m_context_view);
     ed::End();
 
-    if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-        if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
-            auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
-            auto corner = view_rect.GetTL() + ImVec2{15, 15};
-            gui->draw_context_input_pin_icons(this, corner);
-            corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-            gui->draw_context_output_pin_icons(this, corner);
+    if (d_show_external.getValue()) {
+        if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+            if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+                auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
+                auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                gui->draw_context_input_pin_icons(this, corner);
+                corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
+                gui->draw_context_output_pin_icons(this, corner);
+            }
         }
     }
 

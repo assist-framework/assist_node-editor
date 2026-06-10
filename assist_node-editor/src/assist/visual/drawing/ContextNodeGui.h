@@ -6,6 +6,7 @@ namespace assist::visual {
 
 class ContextNodeGui : public BaseNodeGui, public virtual ExpandableNodeGui {
 public:
+
     ContextNodeGui(core::BaseNodeContext * node);
 
     void draw(NodeView* fw) override;
