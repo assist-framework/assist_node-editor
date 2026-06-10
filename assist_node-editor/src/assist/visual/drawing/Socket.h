@@ -555,11 +555,11 @@ private:
     core::BaseSignalOut * m_owner;
 };
 
-class SocketList : public BaseSocket {
+class SocketListInput : public BaseSocket {
 public:
-    SocketList(core::BaseDataListInput * owner, NodePinGui * pin)
-        : BaseSocket(pin)
-        , m_owner(owner) {}
+    SocketListInput(core::BaseDataListInput * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
 
     const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
 
@@ -611,6 +611,64 @@ public:
 
 private:
     core::BaseDataListInput * m_owner;
+};
+
+class SocketListOutput : public BaseSocket {
+public:
+    SocketListOutput(core::BaseDataListOutput * owner, NodePinGui * pin)
+    : BaseSocket(pin)
+    , m_owner(owner) {}
+
+    const std::type_info& getSocketTypeInfo() const override { return m_owner->getDataTypeInfo(); }
+
+    void drawIcon() const override {
+        const double alpha = 255;
+
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawGrid(drawList,rect,true,color,OUTPUT,ImColor(32,32,32,alpha));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    }
+
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
+
+    void connect(BaseSocket * p) override;
+
+    void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
+
+    SocketType type() const override { return OUTPUT; }
+
+    unsigned getNbEvent() override { return 0; }
+
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
+        }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
+
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
+    }
+
+    core::BaseDataListOutput * getOwner() { return m_owner; }
+
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+private:
+    core::BaseDataListOutput * m_owner;
 };
 
 }

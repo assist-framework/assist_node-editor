@@ -65,11 +65,13 @@ static void initPlugin(void) {
     PinFactory::add<core::BaseDataLinkIn>(&add_pin<core::BaseDataLinkIn, DataLinkInPin,true>);
     PinFactory::add<core::BaseDataLinkOut>(&add_pin<core::BaseDataLinkOut, DataLinkOutPin,true>);
     PinFactory::add<core::BaseDataLinkInOut>(&add_pin<core::BaseDataLinkInOut, DataLinkInOutPin,true>);
+    PinFactory::add<core::BaseDataIn>(&add_pin<core::BaseDataIn, DataInPin,true>);
     PinFactory::add<core::BaseDataOut>(&add_pin<core::BaseDataOut, DataOutPin,true>);
     PinFactory::add<core::BaseSignalOut>(&add_pin<core::BaseSignalOut, SignalOutPin,true>);
     PinFactory::add<core::BaseLocalTask>(&add_pin<core::BaseLocalTask, TaskPinGui,true>);
     PinFactory::add<core::TaskInput_BaseConnectable>(&add_pin<core::TaskInput_BaseConnectable, SignalInPin, true>);
     PinFactory::add<core::BaseDataListInput>(&add_pin<core::BaseDataListInput, DataListInputPin,true>);
+    PinFactory::add<core::BaseDataListOutput>(&add_pin<core::BaseDataListOutput, DataListOutputPin,true>);
     PinFactory::add<core::InputProxy>(&external_input_pin);
     PinFactory::add<core::OutputProxy>(&external_output_pin);
     PinFactory::add<core::BaseMultiplexorLinkInputAccessor>(&external_link_input_multiplexor);

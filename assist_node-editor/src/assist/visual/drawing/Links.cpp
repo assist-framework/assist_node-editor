@@ -125,7 +125,7 @@ void LinkGui::draw_link(NodeView * ) {
                 return;
             }
         }
-        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(1,0,0), m_width);
+        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(0,0,0), m_width);
     }
 
 

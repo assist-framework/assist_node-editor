@@ -60,13 +60,13 @@ public:
         if (p->getContainerContext() != internal_ContainerContext()) return false;
 
         auto r = realSocket();
-        if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
+        if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketListInput*>(r)) {
             core::LinkInputMultiplexor m(this->m_owner->getNodeContext(),"multiplex");
             if (auto s = dynamic_cast<SocketData_In*>(p)) {
                 return m.canMultiplex(s->getOwner(),err);
             } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
                 return m.canMultiplex(s->getOwner(),err);
-            } else if (auto s = dynamic_cast<SocketList*>(p)) {
+            } else if (auto s = dynamic_cast<SocketListInput*>(p)) {
                 return m.canMultiplex(s->getOwner(),err);
             }
         } else if (dynamic_cast<SocketSignal_In*>(r)) {
@@ -81,7 +81,7 @@ public:
 
     void internal_connect(BaseSocket * p) override {
         auto r = realSocket();
-        if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketList*>(r)) {
+        if (dynamic_cast<SocketLink_In*>(r) || dynamic_cast<SocketData_In*>(r)  || dynamic_cast<SocketListInput*>(r)) {
             if (auto plex = m_owner->getNodeContext()->createLinkInputMultiplex("multiplex")) {
                 if (auto l = dynamic_cast<core::BaseDataLinkIn*>(getConnectable())) plex->addMultiplex(l);
                 else if (auto l = dynamic_cast<core::BaseDataSignal*>(getConnectable())) plex->addMultiplex(l);
@@ -372,7 +372,7 @@ public:
             return m_owner->canMultiplex(s->getOwner(),err);
         } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
             return m_owner->canMultiplex(s->getOwner(),err);
-        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+        } else if (auto s = dynamic_cast<SocketListInput*>(p)) {
             return m_owner->canMultiplex(s->getOwner(),err);
         }
 
@@ -384,7 +384,7 @@ public:
             m_owner->addMultiplex(s->getOwner());
         } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
             m_owner->addMultiplex(s->getOwner());
-        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+        } else if (auto s = dynamic_cast<SocketListInput*>(p)) {
             m_owner->addMultiplex(s->getOwner());
         }
     }
@@ -394,7 +394,7 @@ public:
             m_owner->delMultiplex(s->getOwner());
         } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
             m_owner->delMultiplex(s->getOwner());
-        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+        } else if (auto s = dynamic_cast<SocketListInput*>(p)) {
             m_owner->delMultiplex(s->getOwner());
         }
     }
@@ -404,7 +404,7 @@ public:
             return m_owner->isMultiplexed(s->getOwner());
         } else if (auto s = dynamic_cast<SocketLink_In*>(p)) {
             return m_owner->isMultiplexed(s->getOwner());
-        } else if (auto s = dynamic_cast<SocketList*>(p)) {
+        } else if (auto s = dynamic_cast<SocketListInput*>(p)) {
             return m_owner->isMultiplexed(s->getOwner());
         }
         return false;

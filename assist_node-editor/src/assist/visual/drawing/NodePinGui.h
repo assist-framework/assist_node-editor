@@ -154,6 +154,63 @@ private:
     SocketData_Out m_pin_out;
 };
 
+class DataInPin : public NodePinGui, public InputPin {
+public:
+
+    typedef std::shared_ptr<DataInPin> SPtr;
+
+    DataInPin(core::BaseDataSignal * l)
+        : m_owner(l)
+        , m_pin_in(l, this)
+    {}
+
+    PinType getPinType() override { return PIN_INPUT; }
+
+    const char * getName() const override { return m_owner->getName(); }
+
+    bool isVisible() const override {
+        return m_pin_in.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_in.setVisibility(b);
+    }
+
+    float do_draw(NodeView * fw,unsigned ) override {
+        auto owner = m_owner;
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
+
+        m_pin_in.draw(fw);
+
+        ImGui::SameLine(0);
+
+        float initY = ImGui::GetCursorPosY() ;
+        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+
+        ImGui::Text("%s",owner->getName());
+
+        return calc;
+    }
+
+    void get_links(std::unordered_set<LinkGui*> & links) override { m_pin_in.get_links(links); }
+
+    BaseSocket * getInSocket() override { return &m_pin_in; }
+
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+        return core::makeEmptyIterable<BaseSocket>();
+    }
+
+private:
+    core::BaseDataSignal * m_owner;
+    SocketData_In m_pin_in;
+};
+
 class DataOutPin : public NodePinGui, public OutputPin {
 public:
 
@@ -538,7 +595,69 @@ public:
 
 private:
     core::BaseDataListInput * m_owner;
-    SocketList m_pin_in;
+    SocketListInput m_pin_in;
+};
+
+class DataListOutputPin : public NodePinGui, public OutputPin {
+public:
+
+    typedef std::shared_ptr<DataListOutputPin> SPtr;
+
+    DataListOutputPin(core::BaseDataListOutput * l)
+        : m_owner(l)
+        , m_pin_output(l, this)
+    {}
+
+    PinType getPinType() override { return PIN_OUTPUT; }
+
+    const char * getName() const override { return m_owner->getName(); }
+
+    bool isVisible() const override {
+        return m_pin_output.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_output.setVisibility(b);
+    }
+
+    float do_draw(NodeView * fw,unsigned size) override {
+        auto owner = m_owner;
+        if(!owner) return 0.0;
+
+        float calc = ImGui::CalcTextSize(owner->getName()).x;
+
+        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
+        auto py = ImGui::GetCursorPosY() ;
+
+        ImGui::SetCursorPosX(px + size - calc);
+        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
+
+        ImGui::Text("%s",owner->getName());
+        ImGui::SetCursorPosX(px + size);
+        ImGui::SetCursorPosY(py);
+        m_pin_output.draw(fw);
+
+        return calc + PIN_ICON_SIZE;
+    }
+
+    void get_links(std::unordered_set<LinkGui*> & links) override {
+        m_pin_output.get_links(links);
+    }
+
+    BaseSocket * getOutSocket() override { return &m_pin_output; }
+
+
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_output);
+    }
+
+private:
+    core::BaseDataListOutput * m_owner;
+    SocketListOutput m_pin_output;
 };
 
 class SignalInPin : public NodePinGui, public InputPin {

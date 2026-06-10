@@ -291,21 +291,21 @@ void SocketSignal_Out::disconnect(BaseSocket * p) {
 
 void SocketSignal_Out::update_links() {}
 
-bool SocketList::canConnect(BaseSocket * p, std::stringstream *err) {
+bool SocketListInput::canConnect(BaseSocket * p, std::stringstream *err) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         return m_owner->canConnect(socket->getOwner(),err);
     return false;
 }
-void SocketList::connect(BaseSocket * p) {
+void SocketListInput::connect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         m_owner->connect(socket->getOwner());
 }
-void SocketList::disconnect(BaseSocket * p) {
+void SocketListInput::disconnect(BaseSocket * p) {
     if(auto * socket = dynamic_cast<SocketData_Out*>(p))
         m_owner->disconnect(socket->getOwner());
 }
 
-void SocketList::update_links() {
+void SocketListInput::update_links() {
     auto incoming_links = m_owner->getLinked();
     if(incoming_links.empty()) {
         m_links.clear();
@@ -348,6 +348,68 @@ void SocketList::update_links() {
             if(!socket) continue;
 
             m_links.push_back(LinkGui::SPtr(new LinkGui(this, socket)));
+        }
+    }
+}
+
+
+bool SocketListOutput::canConnect(BaseSocket * p, std::stringstream *err) {
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        return m_owner->canConnect(socket->getOwner(),err);
+    return false;
+}
+void SocketListOutput::connect(BaseSocket * p) {
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        m_owner->connect(socket->getOwner());
+}
+void SocketListOutput::disconnect(BaseSocket * p) {
+    if(auto * socket = dynamic_cast<SocketData_In*>(p))
+        m_owner->disconnect(socket->getOwner());
+}
+
+void SocketListOutput::update_links() {
+    auto incoming_links = m_owner->getLinked();
+    if(incoming_links.empty()) {
+        m_links.clear();
+        return;
+    }
+    std::vector<bool> handled_links(incoming_links.size(), false); // to avoid a second loop when adding unregistered links
+
+    auto registered_link = m_links.begin();
+    while(registered_link != m_links.end()) { // while loop on iterator to allow O(1) deletion if no match found
+        bool found = false;
+        for(size_t i = 0 ; i < incoming_links.size(); ++i) {
+            if(handled_links[i])
+                continue;
+
+            auto pin = NodeEditor::toPinGui<InputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getInSocket();
+            if(!socket) continue;
+
+            if(socket == registered_link->get()->getInputSocket()) {
+                found = true;
+                handled_links[i] = true;
+                break;
+            }
+        }
+        if(!found) {
+            (*registered_link) = m_links.back(); // O(1) deletion since order is not important
+            m_links.pop_back();                  //
+        } else
+            ++registered_link;
+    }
+
+    if(m_links.size() != incoming_links.size()) { // some links have to be added
+        for(size_t i = 0; i < handled_links.size(); ++i) {
+            if(handled_links[i]) continue;
+
+            auto pin = NodeEditor::toPinGui<InputPin>(incoming_links[i]);
+            if(!pin) continue;
+            auto* socket = pin->getInSocket();
+            if(!socket) continue;
+
+            m_links.push_back(LinkGui::SPtr(new LinkGui(socket,this)));
         }
     }
 }

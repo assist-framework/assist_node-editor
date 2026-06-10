@@ -27,7 +27,8 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
 
     std::vector<core::BaseConnectable*> connectable;
     connectable.insert(connectable.end(), m_node->getLinks().begin(), m_node->getLinks().end());
-    connectable.insert(connectable.end(), m_node->getDataOuts().begin(), m_node->getDataOuts().end());
+    connectable.insert(connectable.end(), m_node->getDataIn().begin(), m_node->getDataIn().end());
+    connectable.insert(connectable.end(), m_node->getDataOut().begin(), m_node->getDataOut().end());
 
     for (unsigned i=0;i<m_node->getTasks().size();i++) {
         for (auto c : m_node->getTasks()[i]->getOutputSignals()) {

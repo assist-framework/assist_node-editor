@@ -140,7 +140,8 @@ void GeneralNodeGui::drawPins(NodeView * fw) {
 
     if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataOuts(),[](auto p) { return NodeEditor::toPinGui(p); });
+        res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
+        res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
     }
 
     if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))

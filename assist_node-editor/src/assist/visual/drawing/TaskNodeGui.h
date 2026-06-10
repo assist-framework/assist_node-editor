@@ -40,6 +40,10 @@ public:
     Iterable<BaseSocket> input_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
+        for(auto* o : m_node->getDataIn()) {
+            if(auto pin = NodeEditor::toPinGui(o))
+                res.add(pin->output_sockets());
+        }
         for(auto* o : m_node->getLinks()) {
             if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->input_sockets());
@@ -55,7 +59,7 @@ public:
     Iterable<BaseSocket> output_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
 
-        for(auto* o : m_node->getDataOuts()) {
+        for(auto* o : m_node->getDataOut()) {
             if(auto pin = NodeEditor::toPinGui(o))
                 res.add(pin->output_sockets());
         }
