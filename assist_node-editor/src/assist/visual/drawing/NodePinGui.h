@@ -97,7 +97,7 @@ public:
 
 private:
     core::BaseConnectableParam * m_node;
-    SocketData_InOut m_pin_in;
+    SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
@@ -208,7 +208,7 @@ public:
 
 private:
     core::BaseDataSignal * m_owner;
-    SocketData_InOut m_pin_in;
+    SocketData_In m_pin_in;
 };
 
 class DataOutPin : public NodePinGui, public OutputPin {

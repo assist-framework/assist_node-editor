@@ -39,21 +39,60 @@ void PinIcon::drawCircleDiamand(
     const ImRect& rect,
     bool filled,
     ImU32 color,
-    SocketType,
+    SocketType type,
     ImU32 innerColor)
 {
     const float rect_w = rect.GetWidth();
 
+    const float triangleMargin =
+        rect_w * 0.22f;
+
+    const float centerOffset =
+        (type == INPUT)
+            ? triangleMargin * 0.35f
+            : -triangleMargin * 0.35f;
+
     const ImVec2 center(
-        (rect.Min.x + rect.Max.x) * 0.5f,
+        (rect.Min.x + rect.Max.x) * 0.5f + centerOffset,
         (rect.Min.y + rect.Max.y) * 0.5f);
 
-    const float outlineScale = rect_w / 24.0f;
+    const float outlineScale = rect_w * 0.65f / 24.0f;
     const int extraSegments = static_cast<int>(2 * outlineScale);
 
+
+    // Diamond intérieur
+    const float r = (0.6f * rect_w) / 2.0f;
+
+    drawList->PathClear();
+    drawList->PathLineTo(center + ImVec2( 0, -r));
+    drawList->PathLineTo(center + ImVec2( r,  0));
+    drawList->PathLineTo(center + ImVec2( 0,  r));
+    drawList->PathLineTo(center + ImVec2(-r,  0));
+    drawList->PathLineTo(center + ImVec2( 0, -r));
+
+    if (filled)
+    {
+        drawList->PathFillConvex(color);
+    }
+    else
+    {
+        if (innerColor & 0xFF000000)
+        {
+            drawList->AddConvexPolyFilled(
+                drawList->_Path.Data,
+                drawList->_Path.Size,
+                innerColor);
+        }
+
+        drawList->PathStroke(
+            color,
+            false,
+            2.0f * outlineScale);
+    }
+
+
     // Cercle extérieur
-    const float circleRadius =
-        0.5f * rect_w / 2.0f - 0.5f;
+    const float circleRadius = (0.45f * rect_w) / 2.0f;
 
     if (innerColor & 0xFF000000)
     {
@@ -71,20 +110,11 @@ void PinIcon::drawCircleDiamand(
         12 + extraSegments,
         2.0f * outlineScale);
 
-    // Diamond intérieur
-    const float r = circleRadius * 0.65f;
-
-    drawList->PathClear();
-    drawList->PathLineTo(center + ImVec2( 0, -r));
-    drawList->PathLineTo(center + ImVec2( r,  0));
-    drawList->PathLineTo(center + ImVec2( 0,  r));
-    drawList->PathLineTo(center + ImVec2(-r,  0));
-    drawList->PathLineTo(center + ImVec2( 0, -r));
-
-    drawList->PathStroke(
+    drawDirectionTriangle(
+        drawList,
+        rect,
         color,
-        false,
-        2.0f * outlineScale);
+        type);
 }
 
 void PinIcon::drawCircle(

@@ -159,6 +159,68 @@ public:
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
             bool fill = getOwner()->getLinked() != NULL;
 
+            ImColor color = type_to_color(getOwner()->getDataTypeInfo(),255);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawCircleDiamand(drawList,rect,fill,color,INPUT,ImColor(32,32,32,255));
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    }
+
+    const std::type_info& getSocketTypeInfo() const override { return getOwner()->getDataTypeInfo(); }
+
+    SocketType type() const override { return INPUT; }
+
+    unsigned getNbEvent() override { return 0; }
+
+    void print_insight() override {
+        ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
+        ImGui::Text("valid = %d",getOwner()->isValid());
+
+        ImGui::Separator();
+        if (! std::string(getOwner()->getHelp()).empty()) {
+            ImGui::Text("%s",getOwner()->getHelp());
+        }
+        ImGui::Separator();
+        fill_signal_message(getOwner());
+
+        ImGui::Separator();
+        fill_allocator_message(getOwner());
+    }
+
+    core::BaseDataSignal * getOwner() const { return m_owner; }
+
+    bool canConnect(BaseSocket * p, std::stringstream *err) override;
+
+    void connect(BaseSocket * p) override;
+
+    void disconnect(BaseSocket * p) override;
+
+    void update_links() override;
+
+    core::BaseConnectable * getConnectable() override { return m_owner; }
+
+private:
+    core::BaseDataSignal * m_owner;
+};
+
+
+class SocketData_In : public BaseSocket {
+public:
+
+    SocketData_In(core::BaseDataSignal * p, NodePinGui * pin)
+        : BaseSocket(pin)
+        , m_owner(p) {}
+
+    void drawIcon() const override {
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+            bool fill = getOwner()->getLinked() != NULL;
+
             int alpha = INVALID_ALPHA;
             if (! getOwner()->isLocalValid()) alpha = VALID_ALPHA;
             ImColor color = type_to_color(getOwner()->getDataTypeInfo(),alpha);
@@ -168,7 +230,7 @@ public:
 
             ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
 
-            PinIcon::drawCircleDiamand(drawList,rect,fill,color,INPUT,ImColor(32,32,32,alpha));
+            PinIcon::drawDiamond(drawList,rect,fill,color,INPUT,ImColor(32,32,32,alpha));
         }
 
         ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
