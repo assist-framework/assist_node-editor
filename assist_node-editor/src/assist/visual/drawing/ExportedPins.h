@@ -751,7 +751,7 @@ public:
             return m_owner->canConnect(s->getOwner()->getSignal(),err);
         } else if (auto s = dynamic_cast<SocketData_Out*>(p)) {
             for (auto signal : s->getOwner()->getSignals())
-                if (m_owner->canConnect(signal)) return true;
+                if (m_owner->canConnect(signal, err)) return true;
         }
 
         return false;
