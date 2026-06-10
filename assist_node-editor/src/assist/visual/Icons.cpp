@@ -34,6 +34,59 @@ void drawDirectionTriangle(ImDrawList* drawList,const ImRect& rect,ImU32 color,a
     }
 }
 
+void PinIcon::drawCircleDiamand(
+    ImDrawList* drawList,
+    const ImRect& rect,
+    bool filled,
+    ImU32 color,
+    SocketType,
+    ImU32 innerColor)
+{
+    const float rect_w = rect.GetWidth();
+
+    const ImVec2 center(
+        (rect.Min.x + rect.Max.x) * 0.5f,
+        (rect.Min.y + rect.Max.y) * 0.5f);
+
+    const float outlineScale = rect_w / 24.0f;
+    const int extraSegments = static_cast<int>(2 * outlineScale);
+
+    // Cercle extérieur
+    const float circleRadius =
+        0.5f * rect_w / 2.0f - 0.5f;
+
+    if (innerColor & 0xFF000000)
+    {
+        drawList->AddCircleFilled(
+            center,
+            circleRadius,
+            innerColor,
+            12 + extraSegments);
+    }
+
+    drawList->AddCircle(
+        center,
+        circleRadius,
+        color,
+        12 + extraSegments,
+        2.0f * outlineScale);
+
+    // Diamond intérieur
+    const float r = circleRadius * 0.65f;
+
+    drawList->PathClear();
+    drawList->PathLineTo(center + ImVec2( 0, -r));
+    drawList->PathLineTo(center + ImVec2( r,  0));
+    drawList->PathLineTo(center + ImVec2( 0,  r));
+    drawList->PathLineTo(center + ImVec2(-r,  0));
+    drawList->PathLineTo(center + ImVec2( 0, -r));
+
+    drawList->PathStroke(
+        color,
+        false,
+        2.0f * outlineScale);
+}
+
 void PinIcon::drawCircle(
     ImDrawList* drawList,
     const ImRect& rect,

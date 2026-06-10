@@ -16,6 +16,8 @@ enum SocketType {
 class PinIcon {
 public :
 
+    static void drawCircleDiamand(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType,ImU32 innerColor);
+
     static void drawDiamond(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));
 
     static void drawCircle(ImDrawList* drawList,const ImRect& rect,bool filled,ImU32 color,SocketType type,ImU32 innerColor = IM_COL32(0,0,0,0));

@@ -148,10 +148,10 @@ protected:
     mutable bool is_forced_visible = false;
 };
 
-class SocketData_In : public BaseSocket {
+class SocketData_InOut : public BaseSocket {
 public:
 
-    SocketData_In(core::BaseDataSignal * p, NodePinGui * pin)
+    SocketData_InOut(core::BaseDataSignal * p, NodePinGui * pin)
         : BaseSocket(pin)
         , m_owner(p) {}
 
@@ -168,7 +168,7 @@ public:
 
             ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
 
-            PinIcon::drawCircle(drawList,rect,fill,color,INPUT,ImColor(32,32,32,alpha));
+            PinIcon::drawCircleDiamand(drawList,rect,fill,color,INPUT,ImColor(32,32,32,alpha));
         }
 
         ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
