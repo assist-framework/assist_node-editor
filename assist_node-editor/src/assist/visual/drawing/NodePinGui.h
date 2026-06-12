@@ -762,13 +762,15 @@ public:
                 for (unsigned i=0;i<req.size();i++) {
                     auto r = req[i];
                     const std::type_info & type = typeid(*r);
-                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(type).c_str(),req[i]->toString().c_str());
+                    std::string req_name = core::helper::NameDecoder::decodeFullClassName(type);
+                    ImGui::Text(" - %s : %s",req_name.c_str(),req[i]->toString().c_str());
                 }
 
                 ImGui::Text("Inputs:");
                 for (auto in :  m_task->get_inputs()) {
                     const std::type_info & type = typeid(*in);
-                    ImGui::Text(" - %s : %s",core::helper::NameDecoder::decodeFullClassName(type).c_str(),in->toString().c_str());
+                    std::string in_name = core::helper::NameDecoder::decodeFullClassName(type);
+                    ImGui::Text(" - %s : %s",in_name.c_str(),in->toString().c_str());
                 }
 
                 ImGui::PopTextWrapPos();
