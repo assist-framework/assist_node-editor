@@ -2,6 +2,7 @@
 
 #include <node-editor.h>
 #include <assist/core/model/Base.h>
+#include <assist/core/model/nodes/BaseNode.h>
 #include <assist/visual/widget/WidgetData.h>
 
 namespace assist::visual {

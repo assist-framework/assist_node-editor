@@ -19,7 +19,7 @@
                     ]
                 }
             },
-            "file_hash": "100ff3880a44abad",
+            "file_hash": "83fe82a603fc2071",
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.cpp"
         },
         "src/assist/utils/custom_gui/BlockGenerationGUI.h": {
@@ -29,28 +29,34 @@
                         "visual::BaseCustomGUI"
                     ],
                     "members": {
+                        "as_input": "bool",
                         "dst": "NodeIdx",
                         "dst_pin_name": "std::string",
-                        "found_dst_pin_name": "bool",
-                        "found_src_pin_name": "bool",
+                        "export_count": "uint8_t",
+                        "exports_var_name": "std::array<std::string, 64>",
                         "generated": "bool",
                         "generatedName": "std::string",
                         "m_autoGenerate": "bool",
                         "m_blockName": "std::string",
                         "m_connections": "std::vector<Connection>",
                         "m_editor": "TextEditor",
+                        "m_exports": "std::vector<Export>",
                         "m_includeEditor": "TextEditor",
                         "m_includes": "std::unordered_set<std::string>",
                         "m_indent": "std::string",
                         "m_line_break": "size_t",
+                        "m_multiplex": "std::vector<Multiplex>",
                         "m_namespace": "std::string",
                         "m_new_line": "bool",
                         "m_nodes": "std::unordered_map<NodeIdx, NodeInfo>",
                         "m_selectedGroupIndex": "int",
                         "m_ss": "std::stringstream",
+                        "m_used_var_names": "std::unordered_set<std::string>",
                         "m_width": "float",
                         "memberName": "std::string",
-                        "newline": "struct newline_t {\n        newline_t& operator()(size_t linebreak = 1) {\n            m_line_break = linebreak;\n            return *this;\n        }\n\n        size_t line_break_count() const {\n            size_t res = m_line_break;\n            m_line_break = 1;\n            return res;\n        }\n\n    private:\n        mutable size_t m_line_break;\n    }",
+                        "multiplex_type": "std::string",
+                        "name": "std::string",
+                        "newline": "struct newline_t {\n        newline_t& operator()(size_t linebreak = 1);\n        size_t line_break_count() const;\n    private:\n        mutable size_t m_line_break;\n    }",
                         "nodeVarName": "std::string",
                         "src": "NodeIdx",
                         "src_pin_name": "std::string",
@@ -70,23 +76,18 @@
                         "bool namespaceHasFactoryClass(cppparser::CppParser::NamespaceInfo& nsInfo)",
                         "std::string findCppMemberForSocket(visual::BaseSocket* socket,\n                                       cppparser::CppParser::ClassInfo* classInfo)",
                         "std::string makeUniqueName(const std::string& base, std::unordered_set<std::string>& used)",
-                        "std::pair<bool, std::string> get_pin_info(NodeIdx node, const char* connectable_name, std::unordered_set<std::string> & used_var_names)",
-                        "void fill_structures()",
-                        "newline_t & operator()(size_t linebreak = 1)",
-                        "size_t line_break_count() const",
+                        "bool isConnected(const BaseSocket * socket)",
+                        "void generateCodePreview()",
+                        "bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b)",
+                        "bool need_recompute()",
                         "CodeFormatter & operator<<(std::string const& text)",
                         "CodeFormatter & operator<<(newline_t const& newline)",
                         "std::string str()",
                         "void indent()",
-                        "void unindent()",
-                        "void generate_code()",
-                        "bool isConnected(const BaseSocket * socket)",
-                        "void generateCodePreview()",
-                        "bool isSamePointerSet(const std::vector<T*>& a,const std::vector<T*>& b)",
-                        "bool need_recompute()"
+                        "void unindent()"
                     ]
                 },
-                "CodeFormatter": {
+                "BlockGenerationGUI::CodeFormatter": {
                     "internal-class": "BlockGenerationGUI",
                     "members": {
                         "m_indent": "std::string",
@@ -106,10 +107,26 @@
                     "members": {
                         "dst": "NodeIdx",
                         "dst_pin_name": "std::string",
-                        "found_dst_pin_name": "bool",
-                        "found_src_pin_name": "bool",
                         "src": "NodeIdx",
                         "src_pin_name": "std::string"
+                    }
+                },
+                "Export": {
+                    "internal-class": "BlockGenerationGUI",
+                    "members": {
+                        "as_input": "bool",
+                        "name": "std::string",
+                        "var_name": "std::string"
+                    }
+                },
+                "Multiplex": {
+                    "internal-class": "BlockGenerationGUI",
+                    "members": {
+                        "export_count": "uint8_t",
+                        "exports_var_name": "std::array<std::string, 64>",
+                        "multiplex_type": "std::string",
+                        "name": "std::string",
+                        "type_name": "std::string"
                     }
                 },
                 "NodeInfo": {
@@ -132,14 +149,10 @@
                     "internal-class": "BlockGenerationGUI",
                     "members": {
                         "m_line_break": "size_t"
-                    },
-                    "methods": [
-                        "newline_t & operator()(size_t linebreak = 1)",
-                        "size_t line_break_count() const"
-                    ]
+                    }
                 }
             },
-            "file_hash": "a52f10b05b11bb3f",
+            "file_hash": "4ad7508509bedd0b",
             "include_path": "assist/utils/custom_gui/BlockGenerationGUI.h"
         }
     }
