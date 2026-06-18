@@ -62,7 +62,11 @@ inline void fill_allocator_message(core::Allocator * allocator) {
     auto & map = assist::core::Context::getRootContext()->getAllocatorMap();
     auto it = map.find(allocator);
     if (it != map.cend()) {
-        ImGui::Text("ALLOCATOR : %lu",it->second.size());
+        ImGui::Text("Sentinelle : %lu",it->second.size());
+        for (auto a : it->second) {
+            std::string str = core::helper::NameDecoder::decodeFullName(typeid(*a.first));
+            ImGui::Text(" - %s", str.c_str());
+        }
     }
 }
 

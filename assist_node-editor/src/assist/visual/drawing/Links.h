@@ -9,7 +9,7 @@ class NodeView;
 class LinkGui;
 class NodePinGui;
 
-class LinkGui {
+class LinkGui : public virtual core::Base {
 public:
 
     typedef std::shared_ptr<LinkGui> SPtr;

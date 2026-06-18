@@ -862,7 +862,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "bb60e85b4efab434",
+            "file_hash": "77fe3b3f6b3eeb1e",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -901,6 +901,9 @@
         "src/assist/visual/drawing/Links.h": {
             "classes": {
                 "LinkGui": {
+                    "bases": [
+                        "core::Base"
+                    ],
                     "members": {
                         "m_color": "ImVec4",
                         "m_linkID": "ed::LinkId",
@@ -917,7 +920,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "4af9f1386b5c39b",
+            "file_hash": "b65e89b42c9de5a5",
             "include_path": "assist/visual/drawing/Links.h"
         },
         "src/assist/visual/drawing/NodePinGui.h": {
@@ -1481,7 +1484,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "22658fc2c718767b",
+            "file_hash": "52f993fdf09589c3",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1797,7 +1800,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e74919c7ee7e3936",
+            "file_hash": "df0cad5985f7e5c6",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {

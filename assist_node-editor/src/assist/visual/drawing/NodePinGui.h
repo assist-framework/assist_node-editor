@@ -750,27 +750,28 @@ public:
             fw->draw_tool_tip(m_task,[this](){
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f); // ~35 caractères
 
-                ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullClassName(typeid(*m_task)).c_str(),m_task->getNbExec());
+                ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullName(typeid(*m_task)).c_str(),m_task->getNbExec());
                 ImGui::Text("%s",m_task->getHelp());
 
+                if (!m_task->isTaskValid()) {
+                    std::stringstream ss;
+                    m_task->valididtyInfo(&ss);
+                    ImGui::Text("Validity:\n %s",ss.str().c_str());
+                }
+
+                ImGui::Separator();
                 if (auto c = dynamic_cast<core::SignalContainer*>(m_task)) {
                     fill_signal_message(c);
                 }
 
                 ImGui::Text("Requirements:");
-                const auto & req = m_task->get_requirements();
-                for (unsigned i=0;i<req.size();i++) {
-                    auto r = req[i];
-                    const std::type_info & type = typeid(*r);
-                    std::string req_name = core::helper::NameDecoder::decodeFullClassName(type);
-                    ImGui::Text(" - %s : %s",req_name.c_str(),req[i]->toString().c_str());
+                for (auto r : m_task->get_requirements()) {
+                    ImGui::Text(" - %s",r->toString().c_str());
                 }
 
                 ImGui::Text("Inputs:");
                 for (auto in :  m_task->get_inputs()) {
-                    const std::type_info & type = typeid(*in);
-                    std::string in_name = core::helper::NameDecoder::decodeFullClassName(type);
-                    ImGui::Text(" - %s : %s",in_name.c_str(),in->toString().c_str());
+                    ImGui::Text(" - %s",in->toString().c_str());
                 }
 
                 ImGui::PopTextWrapPos();
