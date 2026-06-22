@@ -159,7 +159,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "762b5457e6123ce4",
+            "file_hash": "34d3a9fc451ca65b",
             "include_path": "assist/visual/NodeEditor.cpp"
         },
         "src/assist/visual/NodeEditor.h": {
@@ -188,7 +188,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "43f34b151fb2aee9",
+            "file_hash": "d5adf91f544ae67c",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {

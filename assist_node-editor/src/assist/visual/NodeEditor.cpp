@@ -1,6 +1,8 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/NodeView.h>
 #include <queue>
+#include <stack>
+
 
 namespace assist::visual {
 

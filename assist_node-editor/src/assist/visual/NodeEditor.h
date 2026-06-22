@@ -5,7 +5,6 @@
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/PinFactory.h>
 #include <assist/visual/NodeGuiFactory.h>
-#include <stack>
 
 namespace assist::visual {
 

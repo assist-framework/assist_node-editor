@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_core;assist_node-editor",
+    "dependencies": "assist_core;assist_xml;assist_xml_core;assist_node-editor",
     "module": "assist_xml_node-editor",
     "sources": {
         "src/assist/xml/XML_BaseNodeGui.h": {
