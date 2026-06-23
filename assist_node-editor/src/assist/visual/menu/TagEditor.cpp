@@ -1,28 +1,24 @@
 #include <assist/visual/menu/TagEditor.h>
-#include <assist/visual/NodeView.h>
+#include <assist/visual/NodeEditor.h>
 
 namespace assist::visual::menu {
 
 TagEditor::TagEditor()
 : m_color(100,100,100,255)
-{
-    memset(m_buf,0,256);
-}
+{}
 
-void TagEditor::draw(NodeView *) {
-    if (ImGui::InputText("Tag Name",m_buf,256,ImGuiInputTextFlags_EnterReturnsTrue)) {
-        std::string tag(m_buf);
+void TagEditor::draw(BaseNodeViewer *) {
+    if (ImGui::InputText("Tag Name",&m_buf,ImGuiInputTextFlags_EnterReturnsTrue)) {
         auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
-        editor->setTagColors(tag,m_color);
+        editor->setTagColors(m_buf,m_color);
     }
 
 
     ImGui::ColorEdit4("##TagColor", m_color.data());
-    std::string tag(m_buf);
 
     if (ImGui::Button("Add Tag")) {
         auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
-        editor->setTagColors(tag,m_color);
+        editor->setTagColors(m_buf,m_color);
     }
 
     ImGui::SameLine();

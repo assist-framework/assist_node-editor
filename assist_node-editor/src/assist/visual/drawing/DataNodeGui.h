@@ -31,17 +31,17 @@ public:
 
     void get_links(std::unordered_set<LinkGui*> & links) override;
 
-    void menuAction(NodeView * fw) override;
+    void menuAction(BaseNodeViewer * fw) override;
 
-    void doubleClickAction(NodeView * /*fw*/) override;
+    void doubleClickAction(BaseNodeViewer * /*fw*/) override;
 
-    void drawTreeMenu(NodeView * fw) override;
+    void drawTreeMenu(BaseNodeViewer * fw) override;
 
     const char * getName() const override;
 
     void deleteNode() override;
 
-    core::BaseNode::SPtr duplicate(NodeView * fw) override;
+    core::BaseNode::SPtr duplicate(BaseNodeViewer * fw) override;
 
     core::BaseDataNode * getDataNode() { return m_data; }
 
@@ -56,7 +56,7 @@ public:
 
     const std::type_info & getOwnerType() override { return typeid(*m_data); }
 
-    float drawHeader(NodeView *fw, float size) override;
+    float drawHeader(BaseNodeViewer *fw, float size) override;
 
 private:
     core::BaseDataNode * m_data;
@@ -64,7 +64,7 @@ private:
 
     void showDataNodeInsights(core::BaseNode * node);
 
-    Vec4f getColor(NodeView * fw) override;
+    Vec4f getColor(BaseNodeViewer * fw) override;
 };
 
 }

@@ -1,12 +1,11 @@
-#include "assist/core/model/Base.h"
+#include <assist/core/model/Base.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 
-void NodeTaskGui::drawTreeMenu(NodeView * /*fw*/) {
+void NodeTaskGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto node = getTask();
     if (!node) return;
 
@@ -21,7 +20,7 @@ void NodeTaskGui::deleteNode() {
     m_node->setContainerContext(NULL);
 }
 
-void NodeTaskGui::menuAction(NodeView * /*fw*/) {
+void NodeTaskGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s",m_node->getName());
     ImGui::Separator();
 
@@ -98,7 +97,7 @@ void NodeTaskGui::menuAction(NodeView * /*fw*/) {
     }
 }
 
-void NodeTaskGui::doubleClickAction(NodeView * /*fw*/) {
+void NodeTaskGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     auto n_wptr = m_node->getWptr();
 
@@ -155,7 +154,7 @@ void NodeTaskGui::get_links(std::unordered_set<LinkGui*> & links) {
 
 }
 
-Vec4f NodeTaskGui::getColor(NodeView * fw) {
+Vec4f NodeTaskGui::getColor(BaseNodeViewer * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());

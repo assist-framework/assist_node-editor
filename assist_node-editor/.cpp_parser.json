@@ -73,17 +73,40 @@
             "file_hash": "529245d0ce0f2084",
             "include_path": "assist/visual/AutoLayout.h"
         },
+        "src/assist/visual/BaseNodeViewer.h": {
+            "classes": {
+                "BaseNodeViewer": {
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "387d0ed460b3fc07",
+            "include_path": "assist/visual/BaseNodeViewer.h"
+        },
         "src/assist/visual/BlockPositionFactory.h": {
+            "file_hash": "32a45168c9dd0638",
+            "include_path": "assist/visual/BlockPositionFactory.h"
+        },
+        "src/assist/visual/EdFactory.cpp": {
+            "file_hash": "21121496cc6e20d8",
+            "include_path": "assist/visual/EdFactory.cpp"
+        },
+        "src/assist/visual/EdFactory.h": {
             "classes": {
                 "BlockPositionTag": {
                     "methods": [
                         "void defaultHandler(void * , const std::type_info & )"
                     ],
                     "namespace": "assist::visual"
+                },
+                "PinFactoryTag": {
+                    "methods": [
+                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
+                    ],
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e824c27956d6e57a",
-            "include_path": "assist/visual/BlockPositionFactory.h"
+            "file_hash": "fd5ec8a5ed5489f4",
+            "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/Icons.cpp": {
             "file_hash": "5bb23356867cfad3",
@@ -95,11 +118,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "6c5bd88d2fcff530",
+            "file_hash": "c41204e0d3235ef3",
             "include_path": "assist/visual/Icons.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
-            "file_hash": "3653d2497c2e232f",
+            "file_hash": "73781aaf128993de",
             "include_path": "assist/visual/MenuNodeView.cpp"
         },
         "src/assist/visual/MenuNodeView.h": {
@@ -109,9 +132,9 @@
                         "core::ParamsContainer"
                     ],
                     "methods": [
-                        "void preDraw(NodeView * )",
-                        "void drawInNodeED(NodeView * )",
-                        "void postDraw(NodeView * )",
+                        "void preDraw(BaseNodeViewer * )",
+                        "void drawInNodeED(BaseNodeViewer * )",
+                        "void postDraw(BaseNodeViewer * )",
                         "std::string className() const"
                     ],
                     "namespace": "assist::visual"
@@ -127,39 +150,19 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "f2004f46e03addaa",
+            "file_hash": "191f4ad8307f6157",
             "include_path": "assist/visual/MenuNodeView.h"
         },
+        "src/assist/visual/NodeEdFactory.cpp": {
+            "file_hash": "24a8879173533de1",
+            "include_path": "assist/visual/NodeEdFactory.cpp"
+        },
+        "src/assist/visual/NodeEdFactory.h": {
+            "file_hash": "900e1b19013dd121",
+            "include_path": "assist/visual/NodeEdFactory.h"
+        },
         "src/assist/visual/NodeEditor.cpp": {
-            "classes": {
-                "Bounds": {
-                    "members": {
-                        "maxX": "double",
-                        "maxY": "double",
-                        "minX": "double",
-                        "minY": "double"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "LayoutNode": {
-                    "members": {
-                        "inputs": "std::vector<BaseNodeGui*>",
-                        "layer": "int",
-                        "outputs": "std::vector<BaseNodeGui*>",
-                        "x": "double",
-                        "y": "double"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "PreparedSubGraph": {
-                    "members": {
-                        "links": "std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>>",
-                        "nodes": "std::vector<BaseNodeGui*>"
-                    },
-                    "namespace": "assist::visual"
-                }
-            },
-            "file_hash": "34d3a9fc451ca65b",
+            "file_hash": "72b42fd5ece025de",
             "include_path": "assist/visual/NodeEditor.cpp"
         },
         "src/assist/visual/NodeEditor.h": {
@@ -183,28 +186,41 @@
                         "void clearTagColors(const std::string & tag)",
                         "void setTagColors(const std::string & tag,const Vec4f c)",
                         "void clear()",
-                        "std::unordered_set<LinkGui * > & getLinks()"
+                        "std::unordered_set<LinkGui * > & getLinks()",
+                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d5adf91f544ae67c",
+            "file_hash": "c642cd16d2a8c9f0",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
-            "file_hash": "6e85a3a5cde4831",
+            "file_hash": "ad0173700fb05fb8",
             "include_path": "assist/visual/NodeGuiFactory.cpp"
         },
         "src/assist/visual/NodeGuiFactory.h": {
             "classes": {
+                "BlockPositionTag": {
+                    "methods": [
+                        "void defaultHandler(void * , const std::type_info & )"
+                    ],
+                    "namespace": "assist::visual"
+                },
                 "NodeGuiFactoryTag": {
                     "methods": [
                         "visual::BaseNodeGui * defaultHandler(void * , const std::type_info & runtime_type)"
                     ],
                     "namespace": "assist::visual"
+                },
+                "PinFactoryTag": {
+                    "methods": [
+                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
+                    ],
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "a59f69f26e4f0fd1",
+            "file_hash": "115e0de7a42952b6",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
@@ -220,14 +236,15 @@
                     ]
                 }
             },
-            "file_hash": "f7c8144b68148335",
+            "file_hash": "591ed5f17906035f",
             "include_path": "assist/visual/NodeView.cpp"
         },
         "src/assist/visual/NodeView.h": {
             "classes": {
                 "NodeView": {
                     "bases": [
-                        "BaseCustomGUI"
+                        "BaseCustomGUI",
+                        "BaseNodeViewer"
                     ],
                     "constructors": [
                         {
@@ -252,6 +269,7 @@
                         "d_show_external": "Params<bool>",
                         "d_viewLocation": "Params<ImRect>",
                         "m_block_color": "Vec4f",
+                        "m_buffer": "std::string",
                         "m_change_context": "bool",
                         "m_contextNodeId": "ed::NodeId",
                         "m_contextPinId": "ed::PinId",
@@ -279,12 +297,15 @@
                         "void showLabel (const char* label)",
                         "void mouseClickPorts()",
                         "void menuDelete()",
+                        "void actionContextMenu()",
                         "void actionDoubleClick(MainWindow * )",
                         "void actionNodeMenu(MainWindow * )",
                         "void actionPinMenu(MainWindow * )",
                         "ImRect & getClipRect()",
+                        "void showWidgets(int tabs_y)",
                         "void showNodes()",
                         "void showLinks()",
+                        "void draw(MainWindow * mw) override",
                         "void handleViewResetPosition()",
                         "void processActions()",
                         "ax::NodeEditor::EditorContext * getEditor()",
@@ -292,33 +313,37 @@
                         "bool show_data_links()",
                         "bool show_signals()",
                         "bool show_tasks()",
+                        "void try_group_or_ungroup(ed::NodeId id)",
+                        "void do_group_or_ungroup()",
                         "bool & get_show_flow()",
                         "bool & get_save_view()",
                         "bool & get_show_data_links()",
                         "bool & get_show_signals()",
                         "bool & get_show_tasks()",
                         "bool & get_show_widget()",
-                        "Vec4f & get_task_color()",
-                        "Vec4f & get_data_color()",
-                        "Vec4f & get_group_color()",
-                        "Vec4f & get_block_color()",
-                        "float & get_resizePadding()",
-                        "ContextNodeGui * getGroupingGroup()",
+                        "Vec4f & get_task_color() override",
+                        "Vec4f & get_data_color() override",
+                        "Vec4f & get_group_color() override",
+                        "Vec4f & get_block_color() override",
+                        "float & get_resizePadding() override",
+                        "bool get_show_external() override",
+                        "void set_show_external(bool b) override",
+                        "ContextNodeGui * getGroupingGroup() override",
                         "MenuNodeView * getMenu()",
                         "std::unordered_set<LinkGui * > & getLinks()",
-                        "void draw_tool_tip(core::Allocator * t,std::function<void()> d)",
-                        "void setContext(core::ContainerContext* context)",
-                        "core::ContainerContext * getContext()",
+                        "void draw_tool_tip(core::Allocator * t,std::function<void()> d) override",
+                        "void setContext(core::ContainerContext* context) override",
+                        "core::ContainerContext * getContext() override",
                         "Vec2d getOrigin()"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "2894c13b9e1578c8",
+            "file_hash": "b7ddd604137482d6",
             "include_path": "assist/visual/NodeView.h"
         },
         "src/assist/visual/PinFactory.cpp": {
-            "file_hash": "f54fac08a51fee36",
+            "file_hash": "b846f63ae5fdbd94",
             "include_path": "assist/visual/PinFactory.cpp"
         },
         "src/assist/visual/PinFactory.h": {
@@ -328,7 +353,7 @@
                         "core::InternalData"
                     ],
                     "methods": [
-                        "float draw(NodeView* fw, unsigned sz)"
+                        "float draw(BaseNodeViewer* fw, unsigned sz)"
                     ],
                     "namespace": "assist::visual"
                 },
@@ -339,11 +364,57 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "db34137ab7b5807f",
+            "file_hash": "8a8f2c554daf83e3",
             "include_path": "assist/visual/PinFactory.h"
         },
+        "src/assist/visual/UpdateLayout.cpp": {
+            "classes": {
+                "Bounds": {
+                    "members": {
+                        "maxX": "double",
+                        "maxY": "double",
+                        "minX": "double",
+                        "minY": "double"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "LayoutNode": {
+                    "members": {
+                        "inputs": "std::vector<BaseNodeGui*>",
+                        "layer": "int",
+                        "outputs": "std::vector<BaseNodeGui*>",
+                        "x": "double",
+                        "y": "double"
+                    },
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "191d6c64a7bdaa9f",
+            "include_path": "assist/visual/UpdateLayout.cpp"
+        },
+        "src/assist/visual/UpdateLayout.h": {
+            "classes": {
+                "PreparedSubGraph": {
+                    "internal-class": "UpdateLayout",
+                    "members": {
+                        "links": "std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>>",
+                        "nodes": "std::vector<BaseNodeGui*>"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "UpdateLayout": {
+                    "members": {
+                        "links": "std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>>",
+                        "nodes": "std::vector<BaseNodeGui*>"
+                    },
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "4cf6c44fbc6eb8a4",
+            "include_path": "assist/visual/UpdateLayout.h"
+        },
         "src/assist/visual/drawing/BaseNodeGui.cpp": {
-            "file_hash": "69d3c1bb7a4ea537",
+            "file_hash": "a1652b265e129eba",
             "include_path": "assist/visual/drawing/BaseNodeGui.cpp"
         },
         "src/assist/visual/drawing/BaseNodeGui.h": {
@@ -374,6 +445,8 @@
                     },
                     "methods": [
                         "~BaseNodeGui()",
+                        "float doDrawHeader(float size, const char * name, const char * subname = \"\")",
+                        "void dragAction(BaseNodeViewer * , Vec2d displacement) override final",
                         "ed::NodeId getId() const override",
                         "void resize(double w,double h)",
                         "void resize(ImVec2 size)",
@@ -424,11 +497,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7807f274662762bb",
+            "file_hash": "c5403a4da193848",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "660a5662307a87e9",
+            "file_hash": "8fa53c205f9f5816",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -450,17 +523,17 @@
                     "methods": [
                         "BlockNodeGui(core::BlockNode * node)",
                         "~BlockNodeGui()",
-                        "core::BaseNode::SPtr duplicate(NodeView * ) override",
+                        "core::BaseNode::SPtr duplicate(BaseNodeViewer * ) override",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId, ImVec2,  NodeView *) override"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "bb3262cd9ec0db3d",
+            "file_hash": "ed2e59a19e3dd9c2",
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "94cd48532d7c8d3f",
+            "file_hash": "becd33fa1c604944",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -477,26 +550,26 @@
                     },
                     "methods": [
                         "float drawHeader(float size)",
-                        "void renderWidget(int tabs_y, NodeView * fw) override",
+                        "void renderWidget(int tabs_y, BaseNodeViewer * fw) override",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId id, ImVec2 pos,  NodeView * fw)",
                         "core::BaseNodeContext * getNodeContext() const",
                         "bool was_double_clicked()",
-                        "void doubleClickAction(NodeView * ) override",
+                        "void doubleClickAction(BaseNodeViewer * ) override",
                         "ed::NodeId getId() const override",
                         "std::type_info & getOwnerType() override",
                         "char * getName() const override",
                         "core::ContainerContext * getContext() const override",
-                        "void draw_context_pin_icons(NodeView * fw, ImVec2 & pos, ProxyIterable const& proxies)",
+                        "void draw_context_pin_icons(BaseNodeViewer * fw, ImVec2 & pos, ProxyIterable const& proxies)",
                         "void draw_context_pin_anchor(ImVec2 & pos, ProxyIterable const& proxies, ed::PinKind const& pin_kind)"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "9151fe09a9fc347",
+            "file_hash": "dfbcde90b867c472",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
-            "file_hash": "32bb360c31355c50",
+            "file_hash": "d8d4ea46b682f217",
             "include_path": "assist/visual/drawing/DataNodeGui.cpp"
         },
         "src/assist/visual/drawing/DataNodeGui.h": {
@@ -530,7 +603,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d39bfea20721e3f1",
+            "file_hash": "31028b2bace88671",
             "include_path": "assist/visual/drawing/DataNodeGui.h"
         },
         "src/assist/visual/drawing/ExportedPins.cpp": {
@@ -576,12 +649,12 @@
                         "Iterable<BaseSocket> input_sockets() override",
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "char * getName() const override",
                         "BaseSocket * realSocket() override",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
@@ -624,11 +697,11 @@
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "char * getName() const override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "BaseSocket * realSocket() override",
-                        "float do_draw(NodeView * fw,unsigned x) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned x) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
@@ -670,12 +743,12 @@
                         "Iterable<BaseSocket> input_sockets() override",
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "char * getName() const override",
                         "BaseSocket * realSocket() override",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
@@ -718,11 +791,11 @@
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "char * getName() const override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "BaseSocket * realSocket() override",
-                        "float do_draw(NodeView * fw,unsigned x) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned x) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
@@ -763,13 +836,13 @@
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "char * getName() const override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "BaseSocket * realSocket() override",
                         "void drawIcon() override",
                         "core::InputProxy * get_proxy()",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
@@ -810,23 +883,23 @@
                         "Iterable<BaseSocket> output_sockets() override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "char * getName() const override",
-                        "void draw_hoover(NodeView * fw)",
+                        "void draw_hoover(BaseNodeViewer * fw)",
                         "void print_insight() override",
-                        "void menuAction(NodeView * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "BaseSocket * realSocket() override",
                         "void drawIcon() override",
                         "core::OutputProxy * get_proxy()",
-                        "float do_draw(NodeView * fw,unsigned x) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned x) override",
                         "void deletePin() override"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "49e646a8ba244a5e",
+            "file_hash": "e96fbadff4f40198",
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "b3a0865e6cd68a0f",
+            "file_hash": "8f4a7c0bca3c81b6",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -858,11 +931,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d22dae97a512de9d",
+            "file_hash": "da7ef44f21128960",
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "77fe3b3f6b3eeb1e",
+            "file_hash": "7faef427c4637c05",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -886,16 +959,16 @@
                     },
                     "methods": [
                         "GroupNodeGui(core::GroupNode * node)",
-                        "core::BaseNode::SPtr duplicate(NodeView * ) override"
+                        "core::BaseNode::SPtr duplicate(BaseNodeViewer * ) override"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e2d470c3ad20bc30",
+            "file_hash": "268597b7ee898dd3",
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "425387e8f9b9e428",
+            "file_hash": "42f6bcbd1f8aeac9",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -964,11 +1037,11 @@
                     },
                     "methods": [
                         "NodeExportedContainer(BaseExternalNodePin * pin)",
-                        "void dragAction(NodeView *, Vec2d) override",
-                        "void resizeAction(NodeView * ) override",
-                        "void doubleClickAction(NodeView * ) override",
-                        "void drawTreeMenu(NodeView * ) override",
-                        "void menuAction(NodeView * fw) override",
+                        "void dragAction(BaseNodeViewer *, Vec2d) override",
+                        "void resizeAction(BaseNodeViewer * ) override",
+                        "void doubleClickAction(BaseNodeViewer * ) override",
+                        "void drawTreeMenu(BaseNodeViewer * ) override",
+                        "void menuAction(BaseNodeViewer * fw) override",
                         "ed::NodeId getId() const override",
                         "void deleteNode() override",
                         "std::type_info & getOwnerType()",
@@ -991,8 +1064,8 @@
                         "bool isVisible() const override",
                         "void setVisible(bool ) override",
                         "void querry_deletePin()",
-                        "void draw_expanded(NodeView * fw, float x,float y)",
-                        "float draw_grouped(NodeView * fw, float x, bool is_input)",
+                        "void draw_expanded(BaseNodeViewer * fw, float x,float y)",
+                        "float draw_grouped(BaseNodeViewer * fw, float x, bool is_input)",
                         "InternalSocket * getInternalSocket()",
                         "ExternalSocket * getExternalSocket()",
                         "void begin_draw_node(float x,float y)",
@@ -1023,7 +1096,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1057,7 +1130,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "BaseSocket * getOutSocket() override",
@@ -1089,7 +1162,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1121,7 +1194,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getOutSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1152,7 +1225,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1183,7 +1256,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getOutSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1216,7 +1289,7 @@
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
                         "PinType getPinType() override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "BaseSocket * getOutSocket() override",
@@ -1249,7 +1322,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getOutSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1285,7 +1358,7 @@
                         "void disconnect(BaseSocket * p) override",
                         "void update_links() override",
                         "core::BaseConnectable * getConnectable() override",
-                        "void menuAction(NodeView * fw) override",
+                        "void menuAction(BaseNodeViewer * fw) override",
                         "core::ContainerContext * getContainerContext() override",
                         "BaseSocket * realSocket() override"
                     ],
@@ -1322,7 +1395,7 @@
                         "void disconnect(BaseSocket * p) override",
                         "void update_links() override",
                         "core::BaseConnectable * getConnectable() override",
-                        "void menuAction(NodeView * fw) override",
+                        "void menuAction(BaseNodeViewer * fw) override",
                         "core::ContainerContext * getContainerContext() override"
                     ],
                     "namespace": "assist::visual"
@@ -1346,14 +1419,23 @@
                     },
                     "methods": [
                         "NodeExportedContainer(BaseExternalNodePin * pin)",
-                        "void dragAction(NodeView *, Vec2d) override",
-                        "void resizeAction(NodeView * ) override",
-                        "void doubleClickAction(NodeView * ) override",
-                        "void drawTreeMenu(NodeView * ) override",
-                        "void menuAction(NodeView * fw) override",
+                        "void dragAction(BaseNodeViewer *, Vec2d) override",
+                        "void resizeAction(BaseNodeViewer * ) override",
+                        "void doubleClickAction(BaseNodeViewer * ) override",
+                        "void drawTreeMenu(BaseNodeViewer * ) override",
+                        "void menuAction(BaseNodeViewer * fw) override",
                         "ed::NodeId getId() const override",
                         "void deleteNode() override",
                         "std::type_info & getOwnerType()"
+                    ],
+                    "namespace": "assist::visual"
+                },
+                "NodePinGui": {
+                    "bases": [
+                        "core::InternalData"
+                    ],
+                    "methods": [
+                        "float draw(BaseNodeViewer* fw, unsigned sz)"
                     ],
                     "namespace": "assist::visual"
                 },
@@ -1385,7 +1467,7 @@
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
                         "PinType getPinType() override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "BaseSocket * getOutSocket() override",
@@ -1418,7 +1500,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned ) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getInSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1450,7 +1532,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getOutSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1476,7 +1558,7 @@
                         "char * getName() const override",
                         "bool isVisible() const override",
                         "void setVisible(bool ) override",
-                        "float do_draw(NodeView * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "Iterable<BaseSocket> input_sockets() override",
                         "Iterable<BaseSocket> output_sockets() override"
@@ -1484,7 +1566,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "52f993fdf09589c3",
+            "file_hash": "1afe8a861b1a621b",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1506,11 +1588,11 @@
                     },
                     "methods": [
                         "ResizeAreaGui(BaseNodeGui * node)",
-                        "void dragAction(NodeView * fw, Vec2d displacement) override",
-                        "void resizeAction(NodeView * fw) override",
-                        "void menuAction(NodeView * fw) override",
-                        "void doubleClickAction(NodeView * fw) override",
-                        "void drawTreeMenu(NodeView * fw)  override",
+                        "void dragAction(BaseNodeViewer * fw, Vec2d displacement) override",
+                        "void resizeAction(BaseNodeViewer * fw) override",
+                        "void menuAction(BaseNodeViewer * fw) override",
+                        "void doubleClickAction(BaseNodeViewer * fw) override",
+                        "void drawTreeMenu(BaseNodeViewer * fw)  override",
                         "ed::NodeId getId() const override",
                         "void draw_resize(float size_padding)",
                         "void draw_resize(float size_padding,ImVec2 pos,ImVec2 s)"
@@ -1518,11 +1600,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7dece580f41252c3",
+            "file_hash": "374e79d9e6e16d9",
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {
-            "file_hash": "c6cdf5c17c820395",
+            "file_hash": "8ff58802679c2e5c",
             "include_path": "assist/visual/drawing/Socket.cpp"
         },
         "src/assist/visual/drawing/Socket.h": {
@@ -1551,8 +1633,8 @@
                         "Sentinelle destroySentinelle() const",
                         "~BaseSocket()",
                         "ed::PinId getId() const",
-                        "void menuAction(NodeView * )",
-                        "void doubleClickAction(NodeView * )",
+                        "void menuAction(BaseNodeViewer * )",
+                        "void doubleClickAction(BaseNodeViewer * )",
                         "void get_links(std::unordered_set<LinkGui*> & links)",
                         "std::vector<std::shared_ptr<LinkGui>> & get_raw_links()",
                         "NodePinGui * get_pin()",
@@ -1633,8 +1715,8 @@
                         "SocketData_Out(core::BaseDataSignal * owner, NodePinGui * pin)",
                         "std::type_info & getSocketTypeInfo() const override",
                         "void drawIcon() const override",
-                        "void doubleClickAction(NodeView * ) override",
-                        "void menuAction(NodeView * ) override",
+                        "void doubleClickAction(BaseNodeViewer * ) override",
+                        "void menuAction(BaseNodeViewer * ) override",
                         "SocketType type() const override",
                         "unsigned getNbEvent() override",
                         "void print_insight() override",
@@ -1800,11 +1882,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "df0cad5985f7e5c6",
+            "file_hash": "469decafa0d52b4f",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "cfa4b183d01256b0",
+            "file_hash": "a409bff22c540371",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -1833,15 +1915,134 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "63079aec7e7795c6",
+            "file_hash": "232b6da82539af9f",
             "include_path": "assist/visual/drawing/TaskNodeGui.h"
+        },
+        "src/assist/visual/gui/NodeView.cpp": {
+            "factories": {
+                "CustomGUIFactory": {
+                    "RegisterClass": [
+                        {
+                            "class": "NodeView",
+                            "params": [
+                                "\"NodeView\""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_hash": "ca9ab178ed7412f0",
+            "include_path": "assist/visual/gui/NodeView.cpp"
+        },
+        "src/assist/visual/gui/NodeView.h": {
+            "classes": {
+                "NodeView": {
+                    "bases": [
+                        "BaseCustomGUI",
+                        "BaseNodeViewer"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "d_viewLocation(_init(\"viewLocation\", \"view location\"))",
+                                "d_menu_width(_init(200.0, \"menu_width\", \"Resize padding\"))",
+                                "d_show_external(_init(true,\"show_external\",\"Show external Pins in context view\"))",
+                                "m_reset_view_later(0)",
+                                "m_save_view(true)",
+                                "m_show_data_links(true)",
+                                "m_show_signals(true)",
+                                "m_show_tasks(true)",
+                                "m_show_widget(true)",
+                                "m_show_flow(false)",
+                                "m_context_view(core::Context::getRootContext())"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "d_menu_width": "Params<double>",
+                        "d_show_external": "Params<bool>",
+                        "d_viewLocation": "Params<ImRect>",
+                        "m_block_color": "Vec4f",
+                        "m_buffer": "std::string",
+                        "m_change_context": "bool",
+                        "m_contextNodeId": "ed::NodeId",
+                        "m_contextPinId": "ed::PinId",
+                        "m_data_color": "Vec4f",
+                        "m_draw_tool_tip": "std::function<void()>",
+                        "m_group_color": "Vec4f",
+                        "m_menu": "MenuNodeView",
+                        "m_reset_view_later": "unsigned",
+                        "m_resizePadding": "float",
+                        "m_save_view": "bool",
+                        "m_show_data_links": "bool",
+                        "m_show_flow": "bool",
+                        "m_show_signals": "bool",
+                        "m_show_tasks": "bool",
+                        "m_show_widget": "bool",
+                        "m_task_color": "Vec4f",
+                        "m_user_delete_link": "std::unordered_set<LinkGui*>",
+                        "openPopupPosition": "ImVec2"
+                    },
+                    "methods": [
+                        "NodeView()",
+                        "~NodeView()",
+                        "std::string getName()",
+                        "void testKeys() override",
+                        "void showLabel (const char* label)",
+                        "void mouseClickPorts()",
+                        "void menuDelete()",
+                        "void actionContextMenu()",
+                        "void actionDoubleClick(MainWindow * )",
+                        "void actionNodeMenu(MainWindow * )",
+                        "void actionPinMenu(MainWindow * )",
+                        "ImRect & getClipRect()",
+                        "void showWidgets(int tabs_y)",
+                        "void showNodes()",
+                        "void showLinks()",
+                        "void draw(MainWindow * mw) override",
+                        "void handleViewResetPosition()",
+                        "void processActions()",
+                        "ax::NodeEditor::EditorContext * getEditor()",
+                        "ax::NodeEditor::Detail::EditorContext * getNodeEditor()",
+                        "bool show_data_links()",
+                        "bool show_signals()",
+                        "bool show_tasks()",
+                        "void try_group_or_ungroup(ed::NodeId id)",
+                        "void do_group_or_ungroup()",
+                        "bool & get_show_flow()",
+                        "bool & get_save_view()",
+                        "bool & get_show_data_links()",
+                        "bool & get_show_signals()",
+                        "bool & get_show_tasks()",
+                        "bool & get_show_widget()",
+                        "Vec4f & get_task_color() override",
+                        "Vec4f & get_data_color() override",
+                        "Vec4f & get_group_color() override",
+                        "Vec4f & get_block_color() override",
+                        "float & get_resizePadding() override",
+                        "bool get_show_external() override",
+                        "void set_show_external(bool b) override",
+                        "ContextNodeGui * getGroupingGroup() override",
+                        "MenuNodeView * getMenu()",
+                        "std::unordered_set<LinkGui * > & getLinks()",
+                        "void draw_tool_tip(core::Allocator * t,std::function<void()> d) override",
+                        "void setContext(core::ContainerContext* context) override",
+                        "core::ContainerContext * getContext() override",
+                        "Vec2d getOrigin()"
+                    ],
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "b7ddd604137482d6",
+            "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/initPlugin.cpp": {
             "file_hash": "41c50cd2314d4eb6",
             "include_path": "assist/visual/initPlugin.cpp"
         },
         "src/assist/visual/menu/ContextTab.cpp": {
-            "file_hash": "e135ce889641589",
+            "file_hash": "50ad02cc958059a",
             "include_path": "assist/visual/menu/ContextTab.cpp"
         },
         "src/assist/visual/menu/ContextTab.h": {
@@ -1859,11 +2060,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "3c1968355a87da37",
+            "file_hash": "12bbd793e8954319",
             "include_path": "assist/visual/menu/ContextTab.h"
         },
         "src/assist/visual/menu/NavigationMenu.cpp": {
-            "file_hash": "43023d2da633b012",
+            "file_hash": "7f7d4c3a135d5e84",
             "include_path": "assist/visual/menu/NavigationMenu.cpp"
         },
         "src/assist/visual/menu/NavigationMenu.h": {
@@ -1886,19 +2087,20 @@
                     },
                     "methods": [
                         "NavigationMenu()",
-                        "void draw(NodeView * view) override",
+                        "void draw(BaseNodeViewer * view) override",
                         "char * name() const override",
                         "bool match_filter(BaseNodeGui * node)",
-                        "void drawInNodeED(NodeView * fw) override"
+                        "void drawInNodeED(BaseNodeViewer * fw) override",
+                        "void drawDebug(core::ContainerContext* ctx)"
                     ],
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "541080d2f59f5f71",
+            "file_hash": "d592e9f0968c0aa5",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
-            "file_hash": "98da9e3ba2166383",
+            "file_hash": "f1e446442da7e5e2",
             "include_path": "assist/visual/menu/SelectionMenu.cpp"
         },
         "src/assist/visual/menu/SelectionMenu.h": {
@@ -1913,11 +2115,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "a7c2e06b3fabe4a2",
+            "file_hash": "61f8e743d7fa555f",
             "include_path": "assist/visual/menu/SelectionMenu.h"
         },
         "src/assist/visual/menu/StyleEditor.cpp": {
-            "file_hash": "9b52e1f3619fee",
+            "file_hash": "d9215ed183db1b77",
             "include_path": "assist/visual/menu/StyleEditor.cpp"
         },
         "src/assist/visual/menu/StyleEditor.h": {
@@ -1928,17 +2130,17 @@
                     ],
                     "methods": [
                         "StyleEditor()",
-                        "void draw(NodeView * view) override",
+                        "void draw(BaseNodeViewer * view) override",
                         "char * name() const override"
                     ],
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "3630ab9c8ff4f30c",
+            "file_hash": "5edaace8e75210ca",
             "include_path": "assist/visual/menu/StyleEditor.h"
         },
         "src/assist/visual/menu/TagEditor.cpp": {
-            "file_hash": "fc31416fa3cb3088",
+            "file_hash": "3c1f4f1504559db9",
             "include_path": "assist/visual/menu/TagEditor.cpp"
         },
         "src/assist/visual/menu/TagEditor.h": {
@@ -1948,6 +2150,7 @@
                         "BaseMenuNodeEditor"
                     ],
                     "members": {
+                        "m_buf": "std::string",
                         "m_color": "Vec4f"
                     },
                     "methods": [
@@ -1956,7 +2159,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "71857c77d190ae18",
+            "file_hash": "db435f8d9cdb01a9",
             "include_path": "assist/visual/menu/TagEditor.h"
         },
         "src/assist/visual/node-editor.h": {

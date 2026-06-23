@@ -23,11 +23,11 @@ public:
 
     void get_links(std::unordered_set<LinkGui*> & links) override;
 
-    void menuAction(NodeView * fw) override;
+    void menuAction(BaseNodeViewer * fw) override;
 
-    void doubleClickAction(NodeView * /*fw*/) override;
+    void doubleClickAction(BaseNodeViewer * /*fw*/) override;
 
-    void drawTreeMenu(NodeView * fw) override;
+    void drawTreeMenu(BaseNodeViewer * fw) override;
 
     const char * getName() const override;
 
@@ -80,7 +80,7 @@ private:
 
 protected:
 
-    Vec4f getColor(NodeView * fw) override;
+    Vec4f getColor(BaseNodeViewer * fw) override;
 };
 
 }

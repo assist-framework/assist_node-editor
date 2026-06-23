@@ -2,7 +2,8 @@
 
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/MenuNodeView.h>
-#include <assist/visual/NodeView.h>
+#include <assist/visual/NodeEditor.h>
+#include <assist/visual/BaseNodeViewer.h>
 
 namespace assist::visual::menu {
 
@@ -12,7 +13,7 @@ public:
     StyleEditor()
     {}
 
-    void draw(NodeView * view) override {
+    void draw(BaseNodeViewer * view) override {
         auto& editorStyle = ed::GetStyle();
 //        editorStyle.NodeRounding = view->p_nodeRounding.getValue();
 //        editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();

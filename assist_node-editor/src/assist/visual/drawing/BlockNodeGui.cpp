@@ -1,13 +1,11 @@
 #include <assist/visual/drawing/BlockNodeGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/visual/BlockPositionFactory.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/ExportedPins.h>
 
 namespace assist::visual {
 
-void BlockNodeGui::drawTreeMenu(NodeView * ) {
+void BlockNodeGui::drawTreeMenu(BaseNodeViewer * ) {
     if(!m_block) return;
     TreeViewFactory::invoke(m_block);
 }
@@ -16,8 +14,7 @@ void BlockNodeGui::deleteNode() {
     m_block->setContainerContext(NULL);
 }
 
-
-void BlockNodeGui::menuAction(NodeView * /*fw*/) {
+void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s", m_block->getName());
     ImGui::Separator();
 
@@ -45,7 +42,7 @@ void BlockNodeGui::menuAction(NodeView * /*fw*/) {
 }
 
 
-Vec4f BlockNodeGui::getColor(NodeView * fw) {
+Vec4f BlockNodeGui::getColor(BaseNodeViewer * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());

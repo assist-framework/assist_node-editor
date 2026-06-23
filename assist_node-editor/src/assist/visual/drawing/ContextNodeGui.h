@@ -9,13 +9,13 @@ public:
 
     ContextNodeGui(core::BaseNodeContext * node);
 
-    void draw(NodeView* fw) override;
+    void draw(BaseNodeViewer* fw) override;
 
-    virtual void draw_nodes(NodeView * fw, Vec2d offset = {0, 0});
+    virtual void draw_nodes(BaseNodeViewer *fw, Vec2d offset = {0, 0});
 
     inline float drawHeader(float size) { return doDrawHeader(size, getName()); }
     
-    void renderWidget(int tabs_y, NodeView * fw) override {
+    void renderWidget(int tabs_y, BaseNodeViewer * fw) override {
         if (!isExpanded()) return;
         for (auto node : getNodeContext()->getNodes()) {
             auto gui = NodeEditor::toGui(node);
@@ -23,10 +23,11 @@ public:
         }
     }
 
-    virtual Vec4f getColor(NodeView * fw) = 0;
+    virtual Vec4f getColor(BaseNodeViewer * fw) = 0;
 
-    void fit_size_to_childs(NodeView * fw);
-    void resizeAction(NodeView * fw) override;
+    void fit_size_to_childs(BaseNodeViewer * fw);
+
+    void resizeAction(BaseNodeViewer * fw) override;
 
     void get_links(std::unordered_set<LinkGui*> & links) override;
 
@@ -68,14 +69,14 @@ public:
     
     inline bool was_double_clicked() { return m_was_double_clicked; }
 
-    void doubleClickAction(NodeView * /*fw*/) override { 
+    void doubleClickAction(BaseNodeViewer * /*fw*/) override {
         m_was_double_clicked = true; 
         ed::DeselectNode(m_ID); 
     }
 
-    void draw_context_input_pin_icons(NodeView * fw, ImVec2 pos);
+    void draw_context_input_pin_icons(BaseNodeViewer * fw, ImVec2 pos);
     void draw_context_input_pin_anchor(ImVec2 pos);
-    void draw_context_output_pin_icons(NodeView * fw, ImVec2 pos);
+    void draw_context_output_pin_icons(BaseNodeViewer *fw, ImVec2 pos);
     void draw_context_output_pin_anchor(ImVec2 pos);
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
@@ -92,7 +93,7 @@ public:
 private:
 
     template<typename ProxyIterable>
-    void draw_context_pin_icons(NodeView * fw, ImVec2 & pos, ProxyIterable const& proxies) {
+    void draw_context_pin_icons(BaseNodeViewer * fw, ImVec2 & pos, ProxyIterable const& proxies) {
         constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
 
         for (auto node : proxies) {
@@ -159,10 +160,11 @@ private:
         }
     }
 
-    Vec2d draw_external_pins(NodeView * fw);
-    void drawExportedFakeNodes(NodeView* fw);
+    Vec2d draw_external_pins(BaseNodeViewer * fw);
+
+    void drawExportedFakeNodes(BaseNodeViewer* fw);
     
-    void doResizeAction(NodeView * fw, Vec2d min_box, Vec2d max_box);
+    void doResizeAction(BaseNodeViewer *fw, Vec2d min_box, Vec2d max_box);
 
 private:
     ed::NodeId m_ID;

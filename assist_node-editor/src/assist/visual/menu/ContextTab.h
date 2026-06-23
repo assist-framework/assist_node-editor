@@ -1,7 +1,6 @@
 #pragma once
 
-#include "assist/core/model/Base.h"
-#include "assist/visual/NodeView.h"
+#include <assist/core/model/Base.h>
 #include <vector>
 
 #include <assist/core/model/nodes/TaskNode.h>
@@ -16,20 +15,20 @@ public:
 
     ContextTab();
 
-    void draw(NodeView * ) override;
+    void draw(BaseNodeViewer * ) override;
 
     const char * name() const override { return "Context"; }
 
-    void preDraw(NodeView * ) override;
+    void preDraw(BaseNodeViewer * ) override;
 
-    void postDraw(NodeView * ) override;
+    void postDraw(BaseNodeViewer * ) override;
 
 private:
     std::vector<core::ContainerContext*> m_open_tab;
 
     void try_open(core::ContainerContext * context);
 
-    void draw_children_menu(NodeView * view, std::vector<core::ContainerContext*> const& children);
+    void draw_children_menu(BaseNodeViewer * view, std::vector<core::ContainerContext*> const& children);
 };
 
 }

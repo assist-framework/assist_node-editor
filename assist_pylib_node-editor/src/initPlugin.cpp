@@ -4,7 +4,9 @@
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/pylib/AssistPython.h>
-#include <assist/visual/NodeView.h>
+#include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/Context.h>
+#include <assist/visual/NodeEditor.h>
 
 namespace assist::pylib::imgui {
 

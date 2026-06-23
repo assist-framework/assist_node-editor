@@ -11,14 +11,13 @@ ContextTab::ContextTab() {
     m_open_tab.push_back(core::Context::getRootContext());
 }
 
-void ContextTab::try_open(core::ContainerContext * context)
-{
+void ContextTab::try_open(core::ContainerContext * context) {
     auto it = std::find(m_open_tab.begin(), m_open_tab.end(), context);
     if(it == m_open_tab.end())
         m_open_tab.push_back(context);
 }
 
-void ContextTab::preDraw(NodeView * view) {
+void ContextTab::preDraw(BaseNodeViewer * view) {
     std::vector<core::ContainerContext*> children;
 
     auto current_context = view->getContext();
@@ -119,7 +118,7 @@ void ContextTab::preDraw(NodeView * view) {
     }
 }
 
-void ContextTab::draw_children_menu(NodeView * view, std::vector<core::ContainerContext*> const& siblings)
+void ContextTab::draw_children_menu(BaseNodeViewer * view, std::vector<core::ContainerContext*> const& siblings)
 {
     for(auto me : siblings) {
         std::vector<core::ContainerContext*> children;
@@ -146,9 +145,9 @@ void ContextTab::draw_children_menu(NodeView * view, std::vector<core::Container
     }
 }
 
-void ContextTab::draw(NodeView * ) {}
+void ContextTab::draw(BaseNodeViewer * ) {}
 
-void ContextTab::postDraw(NodeView * ) {}
+void ContextTab::postDraw(BaseNodeViewer * ) {}
 
 
 int c_selection_menu = MenuNodeView::addMenu<ContextTab>();

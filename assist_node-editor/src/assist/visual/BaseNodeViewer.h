@@ -1,0 +1,37 @@
+#pragma once
+
+#include <node-editor.h>
+#include <assist/core/model/Context.h>
+#include <assist/core/type/Vec.h>
+
+namespace assist::visual {
+
+class ContextNodeGui;
+
+class BaseNodeViewer {
+public:
+
+    virtual void draw_tool_tip(core::Allocator * t,std::function<void()> d) = 0;
+
+    virtual ContextNodeGui * getGroupingGroup() = 0;
+
+    virtual float & get_resizePadding() = 0;
+
+    virtual Vec4f & get_task_color() = 0;
+
+    virtual Vec4f & get_data_color() = 0;
+
+    virtual Vec4f & get_group_color() = 0;
+
+    virtual Vec4f & get_block_color() = 0;
+
+    virtual bool get_show_external() = 0;
+
+    virtual void set_show_external(bool b) = 0;
+
+    virtual core::ContainerContext* getContext() = 0;
+
+    virtual void setContext(core::ContainerContext* context) = 0;
+};
+
+}

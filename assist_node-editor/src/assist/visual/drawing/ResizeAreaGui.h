@@ -16,9 +16,9 @@ public:
     ResizeAreaGui(BaseNodeGui * node)
     : m_node(node) {}
 
-    void dragAction(NodeView * fw, Vec2d displacement) override { m_node->dragAction(fw, displacement); }
+    void dragAction(BaseNodeViewer * fw, Vec2d displacement) override { m_node->dragAction(fw, displacement); }
 
-    void resizeAction(NodeView * fw) override {
+    void resizeAction(BaseNodeViewer * fw) override {
         ImGuiIO& io = ImGui::GetIO();
 
         if (m_click_time!=io.MouseClickedTime[0]) {
@@ -41,11 +41,11 @@ public:
         m_node->resizeAction(fw);
     }
 
-    void menuAction(NodeView * fw) override { m_node->menuAction(fw); }
+    void menuAction(BaseNodeViewer * fw) override { m_node->menuAction(fw); }
 
-    void doubleClickAction(NodeView * fw) override { m_node->doubleClickAction(fw); }
+    void doubleClickAction(BaseNodeViewer * fw) override { m_node->doubleClickAction(fw); }
 
-    void drawTreeMenu(NodeView * fw)  override { m_node->drawTreeMenu(fw); }
+    void drawTreeMenu(BaseNodeViewer * fw)  override { m_node->drawTreeMenu(fw); }
 
     ed::NodeId getId() const override { return m_node->getId(); }
 

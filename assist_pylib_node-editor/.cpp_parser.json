@@ -35,7 +35,7 @@
             "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp"
         },
         "src/initPlugin.cpp": {
-            "file_hash": "5d137c1dd0d7bdce",
+            "file_hash": "6aea03c2dd031108",
             "include_path": "initPlugin.cpp"
         }
     }

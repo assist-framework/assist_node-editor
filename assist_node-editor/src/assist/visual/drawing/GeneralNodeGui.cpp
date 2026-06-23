@@ -1,12 +1,11 @@
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
 
-void GeneralNodeGui::drawTreeMenu(NodeView * /*fw*/) {
+void GeneralNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto node = getNode();
     if (!node) return;
 
@@ -21,7 +20,7 @@ void GeneralNodeGui::deleteNode() {
     m_node->setContainerContext(NULL);
 }
 
-core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * ) {
+core::BaseNode::SPtr GeneralNodeGui::duplicate(BaseNodeViewer * ) {
     auto n = getNode();
     if (!n) return NULL;
 
@@ -47,14 +46,14 @@ core::BaseNode::SPtr GeneralNodeGui::duplicate(NodeView * ) {
     return res;
 }
 
-void GeneralNodeGui::resizeAction(NodeView * fw) {
+void GeneralNodeGui::resizeAction(BaseNodeViewer * fw) {
     Vec2d pos = {ed::GetNodePosition(m_ID).x, ed::GetNodePosition(m_ID).y};
     Vec2d max_pos = pos + m_header_size;
     Vec2d min_pos = pos + p_size.getValue() - m_header_size;
     doResizeAction(fw, min_pos, max_pos);
 }
 
-void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
+void GeneralNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2d max_box) {
     Vec2d cur_pos = m_absolute_position;
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
@@ -94,7 +93,7 @@ void GeneralNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_
     p_size.endEdit();
 }
 
-void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
+void GeneralNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s",m_node->getName());
     ImGui::Separator();
 
@@ -113,7 +112,7 @@ void GeneralNodeGui::menuAction(NodeView * /*fw*/) {
     }
 }
 
-void GeneralNodeGui::doubleClickAction(NodeView * /*fw*/) {
+void GeneralNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     auto n_wptr = m_node->getWptr();
     if (mw) {
@@ -126,13 +125,13 @@ void GeneralNodeGui::doubleClickAction(NodeView * /*fw*/) {
     }
 }
 
-float GeneralNodeGui::drawHeader(NodeView *, float size) {
+float GeneralNodeGui::drawHeader(BaseNodeViewer *, float size) {
     auto node = getNode();
     if(!node) return 0.0;
     return doDrawHeader(size, node->getName(), node->getClassName().c_str());
 }
 
-void GeneralNodeGui::drawPins(NodeView * fw) {
+void GeneralNodeGui::drawPins(BaseNodeViewer * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
 
     auto res =core::makeMultiIterable<NodePinGui>();
@@ -179,7 +178,7 @@ void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
     }
 }
 
-Vec4f GeneralNodeGui::getColor(NodeView * fw) {
+Vec4f GeneralNodeGui::getColor(BaseNodeViewer * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());
@@ -189,7 +188,7 @@ Vec4f GeneralNodeGui::getColor(NodeView * fw) {
     return fw->get_task_color();
 }
 
-void GeneralNodeGui::draw(NodeView * fw) {
+void GeneralNodeGui::draw(BaseNodeViewer * fw) {
     Vec2d const& position = p_position.getValue();
     Vec2d & size = p_size.beginEdit();
 
@@ -257,7 +256,7 @@ void GeneralNodeGui::draw(NodeView * fw) {
     m_absolute_position = Vec2d(p.x,p.y);
 }
 
-void GeneralNodeGui::renderWidget(int tabs_y, NodeView * /*fw*/) {
+void GeneralNodeGui::renderWidget(int tabs_y, BaseNodeViewer * /*fw*/) {
     auto pos = ed::GetNodePosition(getId());
     auto size = ed::GetNodeSize(getId());
 

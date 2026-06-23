@@ -3,10 +3,11 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/core/model/Context.h>
 #include <assist/visual/NodeGuiFactory.h>
-#include <assist/visual/PinFactory.h>
-#include <assist/visual/NodeGuiFactory.h>
+#include <assist/visual/UpdateLayout.h>
 
 namespace assist::visual {
+
+class ContextNodeGui;
 
 class NodeEditor : public core::InternalData {
     friend class NodeView;
@@ -80,11 +81,9 @@ public:
 
     std::unordered_set<LinkGui * > & getLinks() { return m_links; }
 
-    static double drawPins(NodeView* fw,Iterable<NodePinGui> pins,float width);
+    static double drawPins(BaseNodeViewer *fw, Iterable<NodePinGui> pins, float width);
 
-    static void update_layout(core::ContainerContext * ctx,int iterations = 8);
-
-    static void drawDebug(core::ContainerContext* ctx);
+    static void update_layout(core::ContainerContext * ctx,int iterations = 8) { UpdateLayout::update_layout(ctx,iterations); }
 
 private:
     std::map<std::string,Vec4f> m_tag_color;

@@ -15,13 +15,13 @@ public:
 
     TagEditor();
 
-    void draw(NodeView * view) override;
+    void draw(BaseNodeViewer * view) override;
 
     const char * name() const override { return "Tag"; }
 
 private:
     Vec4f m_color;
-    char m_buf[256];
+    std::string m_buf;
 };
 
 }

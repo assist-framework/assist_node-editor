@@ -7,7 +7,6 @@
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 
@@ -19,7 +18,7 @@ void BaseSocket::notify_connected(BaseSocket* ) {
     is_forced_visible = true;
 }
 
-void BaseSocket::draw(NodeView * fw) {
+void BaseSocket::draw(BaseNodeViewer * fw) {
     if (!isVisible()) {
         ImGui::Dummy(ImVec2(0,0));
         return;

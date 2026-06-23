@@ -13,7 +13,6 @@
 
 namespace assist::visual {
 
-class NodeView;
 class LinkGui;
 
 inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
@@ -86,7 +85,7 @@ public:
 
     inline ed::PinId getId() const { return m_ID; }
 
-    virtual void draw(NodeView * fw) final;
+    virtual void draw(BaseNodeViewer * fw) final;
 
     const char * getName();
 
@@ -102,9 +101,9 @@ public:
 
     virtual SocketType type() const = 0; // true input / false output
 
-    virtual void menuAction(NodeView * ) {}
+    virtual void menuAction(BaseNodeViewer * ) {}
 
-    virtual void doubleClickAction(NodeView * ) {}
+    virtual void doubleClickAction(BaseNodeViewer * ) {}
 
     virtual unsigned getNbEvent() = 0;
 
@@ -307,7 +306,7 @@ public:
         ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     }
 
-    virtual void doubleClickAction(NodeView * ) override {
+    virtual void doubleClickAction(BaseNodeViewer * ) override {
         visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
         if (mw) {
             mw->addPopupWidget([this]() {
@@ -318,7 +317,7 @@ public:
         }
     }
 
-    virtual void menuAction(NodeView * ) override {
+    virtual void menuAction(BaseNodeViewer * ) override {
         if (ImGui::BeginPopup("Pin Menu")) {
             ImGui::Text("%s",m_owner->getName());
             ImGui::Separator();

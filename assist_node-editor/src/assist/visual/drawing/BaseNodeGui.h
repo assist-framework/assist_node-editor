@@ -10,8 +10,11 @@ namespace assist::visual {
 #define VALID_ALPHA 255
 #define INVALID_ALPHA 150
 #define HOVER_TIME 0
+#define PIN_RIGHT_SHIFT 32
+#define PIN_ICON_SIZE 24
+#define MINIMUM_WIDGET 30
 
-class NodeView;
+class BaseNodeViewer;
 class LinkGui;
 class NodePinGui;
 class BaseSocket;
@@ -39,21 +42,19 @@ public:
 };
 
 class NodeActionGui {
-    friend class NodeView;
-
 public:
 
     typedef std::shared_ptr<NodeActionGui> SPtr;
 
-    virtual void dragAction(NodeView * fw, Vec2d displacement) = 0;
+    virtual void dragAction(BaseNodeViewer * fw, Vec2d displacement) = 0;
 
-    virtual void resizeAction(NodeView * /*fw*/) = 0;
+    virtual void resizeAction(BaseNodeViewer * /*fw*/) = 0;
 
-    virtual void menuAction(NodeView * /*fw*/) = 0;
+    virtual void menuAction(BaseNodeViewer * /*fw*/) = 0;
 
-    virtual void doubleClickAction(NodeView * /*fw*/) = 0;
+    virtual void doubleClickAction(BaseNodeViewer * /*fw*/) = 0;
 
-    virtual void drawTreeMenu(NodeView * fw) = 0;
+    virtual void drawTreeMenu(BaseNodeViewer * fw) = 0;
 
     virtual ed::NodeId getId() const = 0;
 
@@ -79,7 +80,36 @@ public:
         ed::DeleteNode(m_ID);
     }
 
-    float doDrawHeader(float size, const char * name, const char * subname = "");
+    float doDrawHeader(float size, const char * name, const char * subname = "") {
+        double name_size = ImGui::CalcTextSize(name).x;
+        double subname_size = ImGui::CalcTextSize(subname).x;
+
+        float px = ImGui::GetCursorPosX();
+
+        float extra_space = 0;
+        if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(this)) {
+            ImGui::PushID(expandable->getParam("expanded"));
+            if (expandable->isExpanded()) {
+                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->shrink();
+            } else {
+                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->expand();
+            }
+            ImGui::PopID();
+
+            ImGui::SameLine();
+            extra_space += PIN_ICON_SIZE;
+        }
+
+        ImGui::SetCursorPosX(px + extra_space + (size - extra_space - name_size) * 0.5);
+        ImGui::TextUnformatted(name);
+
+        if(subname_size > 0) {
+            ImGui::SetCursorPosX(px + extra_space + (size - extra_space - subname_size) * 0.5);
+            ImGui::TextUnformatted(subname);
+        }
+
+        return std::max(name_size,subname_size) + extra_space;
+    }
 
     virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 
@@ -87,15 +117,15 @@ public:
 
     virtual const std::type_info & getOwnerType() = 0;
 
-    virtual core::BaseNode::SPtr duplicate(NodeView * fw) = 0;
+    virtual core::BaseNode::SPtr duplicate(BaseNodeViewer * fw) = 0;
 
-    virtual void renderWidget(int tabs_y, NodeView * fw) = 0;
+    virtual void renderWidget(int tabs_y, BaseNodeViewer * fw) = 0;
 
     virtual Iterable<BaseSocket> input_sockets() = 0;
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
 
-    void dragAction(NodeView * fw, Vec2d displacement) override final;
+    void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 
     ed::NodeId getId() const override { return m_ID; }
 
@@ -124,8 +154,8 @@ public:
     }
 
     inline Vec2d getSize() {
-        if (p_size.isValid())return  p_size.getValue();
-        return estimate_size_without_draw();
+        if (p_size.isValid()) return p_size.getValue();
+        return Vec2d(0,0);
     }
 
     inline Vec2d const& getPosition() const {
@@ -158,7 +188,7 @@ public:
         return p_tag.getValue();
     }
 
-    virtual void draw(NodeView * fw) = 0;
+    virtual void draw(BaseNodeViewer * fw) = 0;
 
     Vec2d const& getHeaderSize() const { return m_header_size; }
 
@@ -178,7 +208,6 @@ protected:
     , m_ID(this)
     {}
 
-    virtual Vec2d estimate_size_without_draw();
 };
 
 

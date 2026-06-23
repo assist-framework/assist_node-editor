@@ -1,7 +1,6 @@
 #include <assist/visual/imgui.h>
 #include <assist/visual/drawing/GroupNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
 #include <assist/visual/drawing/DataNodeGui.h>
@@ -13,7 +12,7 @@
 
 namespace assist::visual {
 
-void GroupNodeGui::drawTreeMenu(NodeView * ) {
+void GroupNodeGui::drawTreeMenu(BaseNodeViewer * ) {
     TreeViewFactory::invoke(m_group);
 }
 
@@ -124,7 +123,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
     }
 }
 
-void GroupNodeGui::menuAction(NodeView* ) {
+void GroupNodeGui::menuAction(BaseNodeViewer* ) {
     if (ImGui::BeginMenu("Export Pins")) {
         draw_external_pins_menu(this);
         ImGui::EndMenu();
@@ -165,7 +164,7 @@ void GroupNodeGui::menuAction(NodeView* ) {
     }
 }
 
-Vec4f GroupNodeGui::getColor(NodeView * fw) {
+Vec4f GroupNodeGui::getColor(BaseNodeViewer * fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());

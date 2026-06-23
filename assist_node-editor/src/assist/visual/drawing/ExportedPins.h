@@ -9,7 +9,6 @@
 #include <assist/visual/imgui.h>
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 
 #include <assist/visual/drawing/DataNodeGui.h>
@@ -114,7 +113,7 @@ public:
 
     const char * getName() const override { return m_owner->getName(); }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
@@ -126,7 +125,7 @@ public:
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         if (ImGui::BeginPopup("Pin Menu")) {
             std::string name = m_owner->getName();
             if (ImGui::InputText("##rename",&name)) {
@@ -162,7 +161,7 @@ protected:
     core::InputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) override {
+    float do_draw(BaseNodeViewer * fw,unsigned ) override {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -265,7 +264,7 @@ public:
 
     const char * getName() const override { return m_owner->getName(); }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
@@ -277,7 +276,7 @@ public:
         ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         if (ImGui::BeginPopup("Pin Menu")) {
             std::string name = m_owner->getName();
             if (ImGui::InputText("##rename",&name)) {
@@ -312,7 +311,7 @@ protected:
     core::OutputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) override {
+    float do_draw(BaseNodeViewer * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);
@@ -475,7 +474,7 @@ public:
         }
     }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
@@ -486,7 +485,7 @@ public:
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -527,7 +526,7 @@ protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) override {
+    float do_draw(BaseNodeViewer * fw,unsigned ) override {
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -668,7 +667,7 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
@@ -679,7 +678,7 @@ public:
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -718,7 +717,7 @@ protected:
     core::BaseMultiplexorLinkOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) override {
+    float do_draw(BaseNodeViewer * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);
@@ -866,7 +865,7 @@ public:
         }
     }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
@@ -877,7 +876,7 @@ public:
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -918,7 +917,7 @@ protected:
     core::BaseMultiplexorSignalInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned ) override{
+    float do_draw(BaseNodeViewer * fw,unsigned ) override{
         auto p = ImGui::GetCursorPos();
 
         ImGui::SetCursorPos(p);
@@ -1059,7 +1058,7 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void draw_hoover(NodeView * fw) {
+    void draw_hoover(BaseNodeViewer * fw) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
             ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
             fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
@@ -1070,7 +1069,7 @@ public:
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
     }
 
-    void menuAction(NodeView * ) override {
+    void menuAction(BaseNodeViewer * ) override {
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
         if (! group_gui) return;
 
@@ -1109,7 +1108,7 @@ protected:
     core::BaseMultiplexorSignalOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(NodeView * fw,unsigned x) override {
+    float do_draw(BaseNodeViewer * fw,unsigned x) override {
         auto p = ImGui::GetCursorPos() + ImVec2(x,0);
 
         ImGui::SetCursorPos(p);

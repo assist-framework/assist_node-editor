@@ -1,10 +1,10 @@
 #include <assist/visual/menu/SelectionMenu.h>
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
-#include <assist/visual/NodeView.h>
+#include <assist/visual/NodeEditor.h>
 
 namespace assist::visual::menu {
 
-void SelectionMenu::draw(NodeView * fw) {
+void SelectionMenu::draw(BaseNodeViewer * fw) {
     std::vector<ed::NodeId> selectedNodes;
     selectedNodes.resize(ed::GetSelectedObjectCount());
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));

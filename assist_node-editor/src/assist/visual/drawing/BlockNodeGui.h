@@ -6,7 +6,7 @@
 #include <assist/core/model/nodes/BlockNode.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/NodePinGui.h>
-#include <assist/visual/BlockPositionFactory.h>
+#include <assist/visual/NodeGuiFactory.h>
 
 namespace assist::visual {
 
@@ -24,15 +24,15 @@ public:
 
     virtual ~BlockNodeGui() { }
 
-    Vec4f getColor(NodeView * fw) override;
+    Vec4f getColor(BaseNodeViewer * fw) override;
 
-    virtual void menuAction(NodeView * fw) override;
+    virtual void menuAction(BaseNodeViewer * fw) override;
 
-    void drawTreeMenu(NodeView * fw) override;
+    void drawTreeMenu(BaseNodeViewer * fw) override;
 
     void deleteNode() override;
 
-    core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
+    core::BaseNode::SPtr duplicate(BaseNodeViewer * /*fw*/) override { return NULL; }
 
     ContextNodeGui * can_group(ax::NodeEditor::NodeId, ImVec2,  NodeView *) override { return nullptr; }
 

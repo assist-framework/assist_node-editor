@@ -1,6 +1,5 @@
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/MenuNodeView.h>
-#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 
@@ -11,14 +10,14 @@ int MenuNodeView::addMenu(size_t id, std::function<BaseMenuNodeEditor::SPtr()> f
     return s_menu_creator.size();
 }
 
-void MenuNodeView::preDraw(NodeView * v) {
+void MenuNodeView::preDraw(BaseNodeViewer * v) {
 //    m_contextSelection.showTabs(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
         it->second->preDraw(v);
     }
 }
 
-void MenuNodeView::drawInNodeED(NodeView * v) {
+void MenuNodeView::drawInNodeED(BaseNodeViewer * v) {
 //    if (m_showGraphEdit)
 //        m_nodeLayout.node_draw(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
@@ -26,7 +25,7 @@ void MenuNodeView::drawInNodeED(NodeView * v) {
     }
 }
 
-void MenuNodeView::postDraw(NodeView * v) {
+void MenuNodeView::postDraw(BaseNodeViewer *v) {
 //    m_node_insight.draw(v);
 //    m_contextSelection.postDrawContextSelection(v);
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
@@ -48,7 +47,7 @@ void MenuNodeView::update() {
     }
 }
 
-void MenuNodeView::showMenu(NodeView * v) {
+void MenuNodeView::showMenu(BaseNodeViewer * v) {
     ImGui::BeginTabBar("NodeviewMenuBar",ImGuiTabBarFlags_Reorderable);    
 
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {

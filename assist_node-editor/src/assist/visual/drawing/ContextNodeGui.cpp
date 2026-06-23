@@ -12,7 +12,7 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_resize(this)
 {}
 
-void ContextNodeGui::draw(NodeView* fw) {
+void ContextNodeGui::draw(BaseNodeViewer* fw) {
     m_was_double_clicked = false;
 
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
@@ -80,8 +80,7 @@ void ContextNodeGui::draw(NodeView* fw) {
     m_absolute_position = Vec2d(p.x,p.y);
 }
 
-void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
-{
+void ContextNodeGui::draw_nodes(BaseNodeViewer * fw, Vec2d offset) {
     auto z_group = ed::GetNodeZPosition(getId());
 
     for (auto n : getNodeContext()->getNodes()) {
@@ -101,7 +100,7 @@ void ContextNodeGui::draw_nodes(NodeView * fw, Vec2d offset)
     }
 }
 
-Vec2d ContextNodeGui::draw_external_pins(NodeView * fw) {
+Vec2d ContextNodeGui::draw_external_pins(BaseNodeViewer * fw) {
     float width = p_size.getValue()[0];
 
     auto context = getNodeContext();
@@ -151,7 +150,7 @@ Vec2d ContextNodeGui::draw_external_pins(NodeView * fw) {
     return Vec2d(sz_in + sz_out,max_y - p.y);
 }
 
-void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {    
+void ContextNodeGui::drawExportedFakeNodes(BaseNodeViewer* fw) {
     double width = p_size.getValue()[0];
 
     float x0 = p_position.getValue()[0] + size_padding_x(); // bord gauche du groupe
@@ -203,13 +202,13 @@ void ContextNodeGui::drawExportedFakeNodes(NodeView* fw) {
     }
 }
 
-void ContextNodeGui::draw_context_input_pin_icons(NodeView * fw, ImVec2 pos)
+void ContextNodeGui::draw_context_input_pin_icons(BaseNodeViewer * fw, ImVec2 pos)
 {
     auto context = getNodeContext();
     draw_context_pin_icons(fw, pos, context->inputProxies());
     draw_context_pin_icons(fw, pos, context->inputMultiplex());
 }
-void ContextNodeGui::draw_context_output_pin_icons(NodeView * fw, ImVec2 pos)
+void ContextNodeGui::draw_context_output_pin_icons(BaseNodeViewer * fw, ImVec2 pos)
 {
     auto context = getNodeContext();
     draw_context_pin_icons(fw, pos, context->outputProxies());
@@ -231,7 +230,7 @@ void ContextNodeGui::draw_context_output_pin_anchor(ImVec2 pos)
     draw_context_pin_anchor(pos, context->outputMultiplex(), ed::PinKind::Input);
 }
 
-void ContextNodeGui::fit_size_to_childs(NodeView * /*fw*/) {
+void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
     if(getNodeContext()->getNodes().empty()) return;
 
     Vec2d & position = p_position.beginEdit();
@@ -309,7 +308,7 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
     return {min, max};
 }
 
-void ContextNodeGui::resizeAction(NodeView * fw) {
+void ContextNodeGui::resizeAction(BaseNodeViewer * fw) {
     Vec2d pos = get_absolute_position();
     Vec2d max_pos;
     Vec2d min_pos;
@@ -345,7 +344,7 @@ void ContextNodeGui::resizeAction(NodeView * fw) {
     }
 }
 
-void ContextNodeGui::doResizeAction(NodeView * /*fw*/, Vec2d min_box, Vec2d max_box) {
+void ContextNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2d max_box) {
     auto cur_pos = ed::GetNodePosition(m_ID);
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();

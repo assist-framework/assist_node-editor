@@ -2,10 +2,6 @@
 
 #include <assist/visual/imgui.h>
 
-
-#define PIN_RIGHT_SHIFT 32
-#define PIN_ICON_SIZE 24
-
 namespace assist::visual {
 
 enum SocketType {

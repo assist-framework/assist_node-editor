@@ -9,7 +9,7 @@
 
 namespace assist::visual {
 
-class NodeView;
+class BaseNodeViewer;
 class MainWindow;
 class MenuNodeView;
 
@@ -19,16 +19,16 @@ public:
     typedef std::shared_ptr<BaseMenuNodeEditor> SPtr;
 
     //during menu draw
-    virtual void draw(NodeView * ) = 0;
+    virtual void draw(BaseNodeViewer * ) = 0;
 
     //During Node Editor
-    virtual void preDraw(NodeView * ) {}
+    virtual void preDraw(BaseNodeViewer * ) {}
 
     //During Node Editor
-    virtual void drawInNodeED(NodeView * ) {}
+    virtual void drawInNodeED(BaseNodeViewer * ) {}
 
     //During Node Editor
-    virtual void postDraw(NodeView * ) {}
+    virtual void postDraw(BaseNodeViewer * ) {}
 
     virtual const char * name() const = 0;
 
@@ -43,13 +43,13 @@ public:
 
     void update();
 
-    void preDraw(NodeView * v);
+    void preDraw(BaseNodeViewer * v);
 
-    void showMenu(NodeView *v);
+    void showMenu(BaseNodeViewer *v);
 
-    void drawInNodeED(NodeView * v);
+    void drawInNodeED(BaseNodeViewer * v);
 
-    void postDraw(NodeView * v);
+    void postDraw(BaseNodeViewer * v);
 
     template<class T>
     static inline int addMenu(int id = typeid(T).hash_code()) {

@@ -2,7 +2,7 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/xml/XMLFactory.h>
-#include <assist/visual/NodeView.h>
+#include <assist/visual/gui/NodeView.h>
 
 namespace assist::xml {
 

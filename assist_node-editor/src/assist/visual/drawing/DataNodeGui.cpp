@@ -2,16 +2,15 @@
 #include "assist/visual/NodeEditor.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/drawing/DataNodeGui.h>
-#include <assist/visual/NodeView.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/VisualFactory.h>
 #include <memory>
 
 namespace assist::visual {
 
-#define MINIMUM_WIDGET 30
 
-void DataNodeGui::drawTreeMenu(NodeView * /*fw*/) {
+
+void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto data = m_data;
     if (!data) return;
 
@@ -29,7 +28,7 @@ void DataNodeGui::deleteNode() {
     m_node->setContainerContext(NULL);
 }
 
-core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * ) {
+core::BaseNode::SPtr DataNodeGui::duplicate(BaseNodeViewer * ) {
     auto n = getNode();
     if (!n) return NULL;
 
@@ -55,7 +54,7 @@ core::BaseNode::SPtr DataNodeGui::duplicate(NodeView * ) {
     return res;
 }
 
-void DataNodeGui::menuAction(NodeView * /*fw*/) {
+void DataNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s",m_data->getName());
     ImGui::Separator();
 
@@ -67,7 +66,7 @@ void DataNodeGui::menuAction(NodeView * /*fw*/) {
     ImGui::Text("Value");
 }
 
-void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
+void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
     visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
     if (mw) {
         auto d = m_data;
@@ -80,7 +79,7 @@ void DataNodeGui::doubleClickAction(NodeView * /*fw*/) {
     }
 }
 
-Vec4f DataNodeGui::getColor(NodeView * fw) {
+Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
     if (!getTag().empty()) {
         auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());
@@ -92,7 +91,7 @@ Vec4f DataNodeGui::getColor(NodeView * fw) {
     return fw->get_data_color();
 }
 
-float DataNodeGui::drawHeader(NodeView * fw,float size) {
+float DataNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
     auto p = ImGui::GetCursorPos();
     float sz_inout = 0.0;
 

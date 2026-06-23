@@ -3,7 +3,6 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
-#include <assist/visual/NodeView.h>
 
 namespace assist::visual {
 

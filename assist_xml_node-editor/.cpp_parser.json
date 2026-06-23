@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_core;assist_xml;assist_xml_core;assist_node-editor",
+    "dependencies": "assist_core;assist_node-editor",
     "module": "assist_xml_node-editor",
     "sources": {
         "src/assist/xml/XML_BaseNodeGui.h": {
@@ -15,7 +15,7 @@
             "include_path": "assist/xml/XML_NodeEditor.h"
         },
         "src/assist/xml/XML_NodeView.h": {
-            "file_hash": "5f983119f72b3f89",
+            "file_hash": "f89c77a3edf1c91d",
             "include_path": "assist/xml/XML_NodeView.h"
         },
         "src/assist/xml/initPlugin.cpp": {

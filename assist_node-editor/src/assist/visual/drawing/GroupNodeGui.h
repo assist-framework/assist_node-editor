@@ -21,15 +21,15 @@ public:
         m_mux_creation_name = "multiplex";
     }
 
-    Vec4f getColor(NodeView * fw) override;
+    Vec4f getColor(BaseNodeViewer * fw) override;
 
-    void menuAction(NodeView * fw) override;
+    void menuAction(BaseNodeViewer * fw) override;
 
-    void drawTreeMenu(NodeView * fw) override;
+    void drawTreeMenu(BaseNodeViewer * fw) override;
 
     void deleteNode() override;
 
-    core::BaseNode::SPtr duplicate(NodeView * /*fw*/) override { return NULL; }
+    core::BaseNode::SPtr duplicate(BaseNodeViewer * /*fw*/) override { return NULL; }
 
 private:
     std::string m_mux_creation_name;

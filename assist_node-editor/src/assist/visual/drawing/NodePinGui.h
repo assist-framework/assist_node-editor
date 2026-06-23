@@ -12,14 +12,11 @@
 #include <assist/visual/Utils.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/Links.h>
-#include <assist/visual/PinFactory.h>
-#include <assist/visual/NodeView.h>
-
-#define PIN_RIGHT_SHIFT 32
+#include <assist/visual/NodeEditor.h>
+#include <assist/visual/BaseNodeViewer.h>
 
 namespace assist::visual {
 
-class NodeView;
 class LinkGui;
 class NodePinGui;
 
@@ -32,6 +29,44 @@ class OutputPin {
 public:
     virtual BaseSocket * getOutSocket() = 0;
 };
+
+
+class NodePinGui : public core::InternalData {
+public :
+    enum PinType {
+        PIN_INPUT,
+        PIN_OUTPUT,
+        PIN_INOUT,
+        PIN_TASK
+    };
+
+    typedef std::shared_ptr<NodePinGui> SPtr;
+    typedef std::weak_ptr<NodePinGui> WPtr;
+
+    float draw(BaseNodeViewer* fw, unsigned sz) {
+        if (! isVisible()) return 0.0;
+        return do_draw(fw, sz);
+    }
+
+    virtual PinType getPinType() = 0;
+
+    virtual Iterable<BaseSocket> input_sockets() = 0;
+
+    virtual Iterable<BaseSocket> output_sockets() = 0;
+
+    virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
+
+    virtual bool isVisible() const = 0;
+
+    virtual void setVisible(bool ) = 0;
+
+    virtual const char * getName() const = 0;
+
+protected:
+
+    virtual float do_draw(BaseNodeViewer * ,unsigned sz) = 0;
+};
+
 
 class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
@@ -52,7 +87,7 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_node;
         if(!owner) return 0.0;
 
@@ -120,7 +155,7 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         float posx = ImGui::GetCursorPosX();
         m_pin_in.draw(fw);
         ImGui::SameLine(0);
@@ -176,7 +211,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned ) override {
+    float do_draw(BaseNodeViewer * fw,unsigned ) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -233,7 +268,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -295,7 +330,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -375,7 +410,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned ) override {
+    float do_draw(BaseNodeViewer * fw,unsigned ) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -437,7 +472,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -499,7 +534,7 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -560,7 +595,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned) override {
+    float do_draw(BaseNodeViewer * fw,unsigned) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -620,7 +655,7 @@ public:
         m_pin_output.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         auto owner = m_owner;
         if(!owner) return 0.0;
 
@@ -681,7 +716,7 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(NodeView * fw,unsigned /*size*/) override {
+    float do_draw(BaseNodeViewer * fw,unsigned /*size*/) override {
         auto name_size = ImGui::CalcTextSize(m_pin_in.getOwner()->getName());
 
         m_pin_in.draw(fw);
@@ -730,7 +765,7 @@ public:
 
     void setVisible(bool ) override {}
 
-    float do_draw(NodeView * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
         float posX = ImGui::GetCursorPosX();
 
         double name_size = ImGui::CalcTextSize(m_task->getName()).x;
@@ -787,31 +822,29 @@ public:
 
         float width_in = 0;
         float width_out = 0;
-        if (fw->show_signals()) {
 
-            auto py = ImGui::GetCursorPosY();
-            ImGui::Dummy(ImVec2(0,0));
+        auto py = ImGui::GetCursorPosY();
+        ImGui::Dummy(ImVec2(0,0));
 
-            for(auto* input : m_task->get_inputs())
-                if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                    if(auto* pin = NodeEditor::toPinGui<SignalInPin>(connectable))
-                        width_in = std::max(width_in, pin->draw(fw, size));
+        for(auto* input : m_task->get_inputs())
+            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                if(auto* pin = NodeEditor::toPinGui<SignalInPin>(connectable))
+                    width_in = std::max(width_in, pin->draw(fw, size));
 
-            auto pos_y_in = ImGui::GetCursorPosY();
+        auto pos_y_in = ImGui::GetCursorPosY();
 
-            ImGui::SetCursorPosY(py);
-            ImGui::Dummy(ImVec2(0,0));
-            for (auto link : m_task->getOutputSignals()) {
-                NodePinGui * data_link = NodeEditor::toPinGui(link);
-                if(!data_link) continue;
-                width_out = std::max(width_out, data_link->draw(fw,size));
-            }
-
-            auto pos_y_out = ImGui::GetCursorPosY();
-
-            ImGui::SetCursorPosY(std::max(pos_y_in, pos_y_out));
-            ImGui::Dummy(ImVec2(0, 0));
+        ImGui::SetCursorPosY(py);
+        ImGui::Dummy(ImVec2(0,0));
+        for (auto link : m_task->getOutputSignals()) {
+            NodePinGui * data_link = NodeEditor::toPinGui(link);
+            if(!data_link) continue;
+            width_out = std::max(width_out, data_link->draw(fw,size));
         }
+
+        auto pos_y_out = ImGui::GetCursorPosY();
+
+        ImGui::SetCursorPosY(std::max(pos_y_in, pos_y_out));
+        ImGui::Dummy(ImVec2(0, 0));
 
         return std::max((float)name_size, width_in + width_out) + 30;
     }
@@ -868,11 +901,11 @@ public:
             , m_pin(pin)
         {}
 
-        void dragAction(NodeView *, Vec2d) override {}
-        void resizeAction(NodeView * /*fw*/) override {}
-        void doubleClickAction(NodeView * /*fw*/) override {}
-        void drawTreeMenu(NodeView * ) override {}
-        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+        void dragAction(BaseNodeViewer *, Vec2d) override {}
+        void resizeAction(BaseNodeViewer * /*fw*/) override {}
+        void doubleClickAction(BaseNodeViewer * /*fw*/) override {}
+        void drawTreeMenu(BaseNodeViewer * ) override {}
+        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
         ed::NodeId getId() const override { return m_id;}
         void deleteNode() override { m_pin->deletePin(); }
         const std::type_info & getOwnerType() { return m_pin->getOwnerType(); }
@@ -916,7 +949,7 @@ public:
 
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
 
-        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
 
         core::ContainerContext * getContainerContext() override { return m_pin->external_ContainerContext(); }
 
@@ -961,7 +994,7 @@ public:
 
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
 
-        void menuAction(NodeView * fw) override { m_pin->menuAction(fw); }
+        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
 
         core::ContainerContext * getContainerContext() override { return m_pin->internal_ContainerContext(); }
     private:
@@ -988,7 +1021,7 @@ public:
 
     virtual const char* getName() const override = 0;
 
-    virtual void menuAction(NodeView* fw) = 0;
+    virtual void menuAction(BaseNodeViewer* fw) = 0;
 
     virtual core::BaseConnectable * getConnectable() = 0;
 
@@ -1011,13 +1044,13 @@ public:
 
     virtual BaseSocket * realSocket() = 0;
 
-    virtual void draw_expanded(NodeView * fw, float x,float y) {
+    virtual void draw_expanded(BaseNodeViewer * fw, float x,float y) {
         begin_draw_node(x,y);
         draw(fw,0);
         end_draw_node();
     }
 
-    virtual float draw_grouped(NodeView * fw, float x, bool is_input) {
+    virtual float draw_grouped(BaseNodeViewer * fw, float x, bool is_input) {
         auto text_size = ImGui::CalcTextSize(m_socket_internal.getName());
         auto pos = ImGui::GetCursorPos();
 
