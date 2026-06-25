@@ -48,6 +48,9 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
                 p0,p1,
                 ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
 
+
+    drawPins(fw);
+
     ed::EndNode();
 
     ed::PopStyleColor();
@@ -79,6 +82,28 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     auto p = ed::GetNodePosition(getId());
     m_absolute_position = Vec2d(p.x,p.y);
 }
+
+void ContextNodeGui::drawPins(BaseNodeViewer * fw) {
+    ImVec2 posc = ImGui::GetCursorPos();
+
+    auto res =core::makeMultiIterable<NodePinGui>();
+    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p); });
+
+    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+        res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
+        res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
+        res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
+    }
+
+    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
+        res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
+
+    double new_w = NodeEditor::drawPins(fw,std::move(res),p_size.getValue()[0]);
+
+    m_header_size[0] = std::max(m_header_size[0],new_w);
+    m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
+}
+
 
 void ContextNodeGui::draw_nodes(BaseNodeViewer * fw, Vec2d offset) {
     auto z_group = ed::GetNodeZPosition(getId());

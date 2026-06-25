@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_core;assist_imgui;assist_texteditor;assist_node-editor;assist_cpp_interface",
+    "dependencies": "assist_core;assist_imgui;assist_node-editor;assist_cpp_interface",
     "module": "assist_blockgen",
     "sources": {
         "src/assist/initPlugin.cpp": {

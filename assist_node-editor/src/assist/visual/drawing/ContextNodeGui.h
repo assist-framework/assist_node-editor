@@ -92,6 +92,8 @@ public:
 
 private:
 
+    void drawPins(BaseNodeViewer * fw);
+
     template<typename ProxyIterable>
     void draw_context_pin_icons(BaseNodeViewer * fw, ImVec2 & pos, ProxyIterable const& proxies) {
         constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds

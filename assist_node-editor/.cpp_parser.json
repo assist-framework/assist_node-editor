@@ -533,7 +533,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "becd33fa1c604944",
+            "file_hash": "964436d73dd07046",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -565,7 +565,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "dfbcde90b867c472",
+            "file_hash": "b049520abe094c39",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
