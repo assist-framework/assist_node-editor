@@ -28,6 +28,9 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     ImVec2 posc = ImGui::GetCursorPos();
     
     m_header_size[0] = drawHeader(size[0]);
+
+    drawPins(fw);
+
     m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
 
     if (!isExpanded()) {
@@ -47,9 +50,6 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     ImGui::GetWindowDrawList()->AddRectFilled(
                 p0,p1,
                 ImColor(c[0],c[1],c[2],0.2), ImGui::GetTextLineHeight() * 1.0,ImDrawFlags_RoundCornersAll);
-
-
-    drawPins(fw);
 
     ed::EndNode();
 
