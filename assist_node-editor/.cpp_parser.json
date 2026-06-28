@@ -968,7 +968,7 @@
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "42f6bcbd1f8aeac9",
+            "file_hash": "2f2fc14c51b0db83",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -2034,7 +2034,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "b7ddd604137482d6",
+            "file_hash": "c185b5eba1436039",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/initPlugin.cpp": {

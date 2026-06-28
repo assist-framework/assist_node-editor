@@ -263,7 +263,6 @@ public:
     }
 
     void menuDelete() {
-        m_user_delete_link.clear();
         if (ed::BeginDelete()) {
             ed::LinkId linkId = 0;
 
@@ -476,12 +475,18 @@ public:
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
         for (auto l : m_links) {
-            if (m_user_delete_link.count(l)) l->disconnect();
-            else l->draw_link(this);
+            if (! m_user_delete_link.count(l))
+               l->draw_link(this);
         }
     }
 
     void draw(MainWindow * mw) override {
+        auto links_to_delete = m_user_delete_link;
+        for (auto l : links_to_delete) {
+            l->disconnect();
+        }
+        m_user_delete_link.clear();
+
         m_tooltip = NULL;
 
         ImGui::BeginChild("NodeView");
@@ -547,6 +552,8 @@ public:
 
             // AutoLayout::drawDebug(m_context_view);
         ed::End();
+
+
 
         if (d_show_external.getValue()) {
             if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {

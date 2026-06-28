@@ -85,19 +85,20 @@ void LinkGui::disconnect() {
 
     if (s_in == NULL || s_out == NULL) return;
 
-    bool delete_in = false;
-    bool delete_out = false;
+    // bool delete_in = false;
+    // bool delete_out = false;
 
-    s_in->add_delete_callback(this,[&delete_in]() { delete_in = true; });
-    s_out->add_delete_callback(this,[&delete_out]() { delete_out = true; });
+    // s_in->add_delete_callback(this,[&delete_in]() { delete_in = true; });
+    // s_out->add_delete_callback(this,[&delete_out]() { delete_out = true; });
 
     //Try disconnect in->out
     //this may delete the in or out socket
     s_in->disconnect(s_out);
-    if (! delete_in && ! delete_out) s_out->disconnect(s_in);
+    // if (! delete_in && ! delete_out)
+        s_out->disconnect(s_in);
 
-    if (! delete_in) s_in->del_delete_callback(this);
-    if (! delete_out) s_out->del_delete_callback(this);
+    // if (! delete_in) s_in->del_delete_callback(this);
+    // if (! delete_out) s_out->del_delete_callback(this);
 }
 
 
