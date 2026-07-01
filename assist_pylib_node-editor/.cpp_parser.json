@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_core;assist_node-editor",
+    "dependencies": "assist_core;assist_node-editor;assist_pylib",
     "module": "assist_pylib_node_editor",
     "sources": {
         "src/assist/pylib/visual/imgui/BaseNodeGui.cpp": {
