@@ -1882,7 +1882,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "469decafa0d52b4f",
+            "file_hash": "e8303d2a74e7a660",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {

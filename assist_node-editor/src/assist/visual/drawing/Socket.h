@@ -359,7 +359,7 @@ public:
 
     core::BaseConnectable * getConnectable() override { return m_owner; }
 
-private:
+protected:
     core::BaseDataSignal * m_owner;
 };
 
@@ -494,7 +494,7 @@ public:
 
     core::BaseConnectable * getConnectable() override { return m_owner; }
 
-private:
+protected:
     core::BaseDataLinkOut * m_owner;
 };
 
