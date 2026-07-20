@@ -122,7 +122,7 @@
             "include_path": "assist/visual/Icons.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
-            "file_hash": "73781aaf128993de",
+            "file_hash": "f691243995f6e317",
             "include_path": "assist/visual/MenuNodeView.cpp"
         },
         "src/assist/visual/MenuNodeView.h": {

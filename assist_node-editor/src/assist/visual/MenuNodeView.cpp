@@ -41,7 +41,6 @@ void MenuNodeView::update() {
         if (menu == m_menu.cend()) {
             auto menu = it->second();
             menu->m_menu = this;
-            //initFromXml(menu.get());
             m_menu[it->first] = menu;
         }
     }

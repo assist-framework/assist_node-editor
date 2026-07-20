@@ -1,0 +1,46 @@
+{
+    "dependencies": "assist_core;assist_treeio;assist_node-editor",
+    "module": "assist_treeio_node-editor",
+    "sources": {
+        "src/assist/treeio/binding/TreeIO_BaseNodeGui.h": {
+            "file_hash": "b7c8a3d83828a116",
+            "include_path": "assist/treeio/binding/TreeIO_BaseNodeGui.h"
+        },
+        "src/assist/treeio/binding/TreeIO_GroupNodeGui.h": {
+            "file_hash": "4893c6043b8b7812",
+            "include_path": "assist/treeio/binding/TreeIO_GroupNodeGui.h"
+        },
+        "src/assist/treeio/binding/TreeIO_NodeEditor.h": {
+            "file_hash": "3b6958ed2bcabebf",
+            "include_path": "assist/treeio/binding/TreeIO_NodeEditor.h"
+        },
+        "src/assist/treeio/binding/TreeIO_NodeView.h": {
+            "file_hash": "ea8689888e0817e3",
+            "include_path": "assist/treeio/binding/TreeIO_NodeView.h"
+        },
+        "src/assist/treeio/initPlugin.cpp": {
+            "file_hash": "8999a446467e6118",
+            "include_path": "assist/treeio/initPlugin.cpp"
+        },
+        "src/assist/xml/XML_BaseNodeGui.h": {
+            "file_hash": "652d1bc6a380eb4",
+            "include_path": "assist/xml/XML_BaseNodeGui.h"
+        },
+        "src/assist/xml/XML_GroupNodeGui.h": {
+            "file_hash": "1bea93a276e5b0b8",
+            "include_path": "assist/xml/XML_GroupNodeGui.h"
+        },
+        "src/assist/xml/XML_NodeEditor.h": {
+            "file_hash": "2d8d3093c5efadef",
+            "include_path": "assist/xml/XML_NodeEditor.h"
+        },
+        "src/assist/xml/XML_NodeView.h": {
+            "file_hash": "f89c77a3edf1c91d",
+            "include_path": "assist/xml/XML_NodeView.h"
+        },
+        "src/assist/xml/initPlugin.cpp": {
+            "file_hash": "5c9143c6752573bd",
+            "include_path": "assist/xml/initPlugin.cpp"
+        }
+    }
+}

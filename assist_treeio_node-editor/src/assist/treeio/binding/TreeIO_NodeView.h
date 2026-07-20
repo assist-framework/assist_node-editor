@@ -1,17 +1,17 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/xml/XMLFactory.h>
+#include <assist/treeio/TreeIOFactory.h>
 #include <assist/visual/gui/NodeView.h>
 
-namespace assist::xml {
+namespace assist::treeio {
 
-namespace XML_NodeView {
+namespace TreeIO_NodeView {
 
     bool load(visual::NodeView * v, TreeElement * parent) {
         for (auto attr : parent->attributes()) {
             if (auto p = v->getParam(attr->Value())) {
-                xml::XMLLoadFactory::invoke(p,parent);
+                TreeIOLoadFactory::invoke(p,parent);
             } else {
                 std::cerr << "NodeView has no attribute " << attr->Value() << ". cannot load attribute in node " << v->getName() << std::endl;
             }
@@ -26,7 +26,7 @@ namespace XML_NodeView {
             v->d_viewLocation.setValue(v->getClipRect());
 
         for (auto p : v->getParams()) {
-            xml::XMLSaveFactory::invoke(p,c);
+            TreeIOSaveFactory::invoke(p,c);
         }
 
         c->bind(v);
@@ -35,8 +35,8 @@ namespace XML_NodeView {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        XMLLoadFactory::add<visual::NodeView>(&load);
-        XMLSaveFactory::add<visual::NodeView>(&save);
+        TreeIOLoadFactory::add<visual::NodeView>(&load);
+        TreeIOSaveFactory::add<visual::NodeView>(&save);
     }
 
 }

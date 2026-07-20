@@ -1,17 +1,16 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/xml/XMLFactory.h>
+#include <assist/treeio/TreeIOFactory.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/xml/XML_Container.h>
+#include <assist/treeio/binding/TreeIO_Container.h>
 
-namespace assist::xml {
+namespace assist::treeio {
 
-
-namespace XML_BaseNodeGui {
+namespace TreeIO_BaseNodeGui {
 
     bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
-        XML_ParamsContainer::save(gui,baseNodeGui);
+        TreeIO_ParamsContainer::save(gui,baseNodeGui);
 
         // const auto & default_params = gui->getContextParams()[""];
         // baseNodeGui->writeAttribute("position",default_params.position);
@@ -49,9 +48,9 @@ namespace XML_BaseNodeGui {
             if (attr->Value() == "name") continue;
 
             if (auto p = gui->getParam(attr->Value())) {
-                xml::XMLLoadFactory::invoke(p,loadedInternalData);
+                TreeIOLoadFactory::invoke(p,loadedInternalData);
             } else {
-                std::cerr << "[XMLLoader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "[TreeIOLoader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 
@@ -80,9 +79,8 @@ namespace XML_BaseNodeGui {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        XMLLoadFactory::add<visual::BaseNodeGui>(&load);
-        XMLSaveFactory::add<visual::BaseNodeGui>(&save);
-
+        TreeIOLoadFactory::add<visual::BaseNodeGui>(&load);
+        TreeIOSaveFactory::add<visual::BaseNodeGui>(&save);
     }
 
 }
