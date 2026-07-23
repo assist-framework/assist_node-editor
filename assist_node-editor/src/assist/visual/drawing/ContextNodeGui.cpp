@@ -441,6 +441,12 @@ Iterable<BaseSocket> ContextNodeGui::input_sockets() {
             if (pin) res.add(pin->input_sockets());
         }
     }
+    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
+        for (auto link : task->getLinks()) {
+            auto pin = NodeEditor::toPinGui(link);
+            if (pin) res.add(pin->input_sockets());
+        }
+    }
 
     return res;
 }
@@ -462,6 +468,12 @@ Iterable<BaseSocket> ContextNodeGui::output_sockets() {
     if(auto container = dynamic_cast<core::TaskContainer*>(getNodeContext())) {
         for(auto const& task : container->getTasks()) {
             auto pin = NodeEditor::toPinGui(task);
+            if (pin) res.add(pin->output_sockets());
+        }
+    }
+    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
+        for (auto link : task->getLinks()) {
+            auto pin = NodeEditor::toPinGui(link);
             if (pin) res.add(pin->output_sockets());
         }
     }
@@ -531,6 +543,12 @@ void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
         for(auto const& task : container->getTasks()) {
             auto pin = NodeEditor::toPinGui(task);
             if (pin) pin->get_links(links);
+        }
+    }
+    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
+        for (auto link : task->getLinks()) {
+            auto pin = NodeEditor::toPinGui(link);
+            if(pin) pin->get_links(links);
         }
     }
 }
