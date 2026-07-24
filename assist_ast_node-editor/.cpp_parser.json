@@ -1,7 +1,27 @@
 {
-    "dependencies": "assist_core;assist_treeio;assist_node-editor",
-    "module": "assist_treeio_node-editor",
+    "dependencies": "assist_core;assist_ast;assist_node-editor",
+    "module": "assist_ast_node-editor",
     "sources": {
+        "src/assist/ast/binding/AST_BaseNodeGui.h": {
+            "file_hash": "d24d41c401d335b9",
+            "include_path": "assist/ast/binding/AST_BaseNodeGui.h"
+        },
+        "src/assist/ast/binding/AST_GroupNodeGui.h": {
+            "file_hash": "23e9a6f537fd152",
+            "include_path": "assist/ast/binding/AST_GroupNodeGui.h"
+        },
+        "src/assist/ast/binding/AST_NodeEditor.h": {
+            "file_hash": "a1d745531b6f6fc5",
+            "include_path": "assist/ast/binding/AST_NodeEditor.h"
+        },
+        "src/assist/ast/binding/AST_NodeView.h": {
+            "file_hash": "4434037492407553",
+            "include_path": "assist/ast/binding/AST_NodeView.h"
+        },
+        "src/assist/ast/initPlugin.cpp": {
+            "file_hash": "d3e10f1f8c0858f9",
+            "include_path": "assist/ast/initPlugin.cpp"
+        },
         "src/assist/treeio/binding/TreeIO_BaseNodeGui.h": {
             "file_hash": "b7c8a3d83828a116",
             "include_path": "assist/treeio/binding/TreeIO_BaseNodeGui.h"

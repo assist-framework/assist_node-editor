@@ -1,16 +1,16 @@
 #pragma once
 
 #include <assist/core/model/Base.h>
-#include <assist/treeio/TreeIOFactory.h>
+#include <assist/ast/AstFactory.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
-#include <assist/treeio/binding/TreeIO_Container.h>
+#include <assist/ast/binding/AST_Container.h>
 
-namespace assist::treeio {
+namespace assist::ast {
 
-namespace TreeIO_BaseNodeGui {
+namespace AST_BaseNodeGui {
 
-    bool save(visual::BaseNodeGui * gui, TreeElement * baseNodeGui) {
-        TreeIO_ParamsContainer::save(gui,baseNodeGui);
+    bool save(visual::BaseNodeGui * gui, AstElement * baseNodeGui) {
+        AST_ParamsContainer::save(gui,baseNodeGui);
 
         // const auto & default_params = gui->getContextParams()[""];
         // baseNodeGui->writeAttribute("position",default_params.position);
@@ -31,7 +31,7 @@ namespace TreeIO_BaseNodeGui {
     ////        auto node = getNode().lock();
     ////        if (node != NULL) {
     ////            if (node->internalData().has<HideWidget>()) {
-    ////                baseNodeGui->insertEndChild(TreeElement::create("HideWidget"));
+    ////                baseNodeGui->insertEndChild(AstElement::create("HideWidget"));
     ////            }
     ////        }
 
@@ -39,18 +39,21 @@ namespace TreeIO_BaseNodeGui {
         return true;
     }
 
-    //virtual void save_pin_export(TreeElement * ) {}
+    //virtual void save_pin_export(AstElement * ) {}
 
-    bool load(visual::BaseNodeGui * gui, TreeElement * loadedInternalData) {
-        for (auto attr : loadedInternalData->attributes()) {
+    bool load(visual::BaseNodeGui * gui, AstElement * elmt) {
+        auto loadedInternalData = elmt->as<AstInternalDataElement>();
+        if (! loadedInternalData) return false;
+
+        for (auto attr : loadedInternalData->getAttributes()) {
             // if (attr->Value() == "position") continue;
             // if (attr->Value() == "size") continue;
-            if (attr->Value() == "name") continue;
+            // if (attr.second->getName() == "name") continue;
 
-            if (auto p = gui->getParam(attr->Value())) {
-                TreeIOLoadFactory::invoke(p,loadedInternalData);
+            if (auto p = gui->getParam(attr.second->getName())) {
+                AstLoadFactory::invoke(p,loadedInternalData);
             } else {
-                std::cerr << "[TreeIOLoader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr->Value() << ". cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "[Ast Loader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr.second->getName() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 
@@ -79,8 +82,8 @@ namespace TreeIO_BaseNodeGui {
 
     static void initPlugin(void) __attribute__((constructor));
     static void initPlugin(void) {
-        TreeIOLoadFactory::add<visual::BaseNodeGui>(&load);
-        TreeIOSaveFactory::add<visual::BaseNodeGui>(&save);
+        AstLoadFactory::add<visual::BaseNodeGui>(&load);
+        AstSaveFactory::add<visual::BaseNodeGui>(&save);
     }
 
 }
