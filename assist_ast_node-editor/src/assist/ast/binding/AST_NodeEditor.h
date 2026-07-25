@@ -67,8 +67,7 @@ namespace AST_NodeEditor {
 
         for (auto c : currElemt->getChilds()) {
             if (c->getClassName() == "Tag") loadTagColor(ed,c.get());
-            else if (c->getClassName() == "Node") loadNode(ed,c.get());
-            else std::cerr << c->getClassName() << " not valid in loading NodeEditor" << std::endl;
+            else loadNode(ed,c.get());
         }
 
         elmt->bind(ed);
@@ -104,14 +103,15 @@ namespace AST_NodeEditor {
             auto gui = n->internalData().get<visual::BaseNodeGui>();
             if (gui == NULL) continue;
 
-            auto child = AstInternalDataElement::create("Node");
-            currElem->addChild(child);
+            auto child = AstInternalDataElement::create(gui->getClassName());
 
             auto attr = AstAttribute::create("name");
             attr->setValue(n->getName());
+            attr->bind(gui);
             child->addAttribute(attr);
 
-            AstSaveFactory::invoke(gui,child.get());
+            if (AstSaveFactory::invoke(gui,child.get()))
+                currElem->addChild(child);
         }
 
         currElem->bind(ed);

@@ -3,7 +3,7 @@
     "module": "assist_ast_node-editor",
     "sources": {
         "src/assist/ast/binding/AST_BaseNodeGui.h": {
-            "file_hash": "d24d41c401d335b9",
+            "file_hash": "b8083c033caaa26f",
             "include_path": "assist/ast/binding/AST_BaseNodeGui.h"
         },
         "src/assist/ast/binding/AST_GroupNodeGui.h": {
@@ -11,7 +11,7 @@
             "include_path": "assist/ast/binding/AST_GroupNodeGui.h"
         },
         "src/assist/ast/binding/AST_NodeEditor.h": {
-            "file_hash": "a1d745531b6f6fc5",
+            "file_hash": "73daee50b6317d2",
             "include_path": "assist/ast/binding/AST_NodeEditor.h"
         },
         "src/assist/ast/binding/AST_NodeView.h": {

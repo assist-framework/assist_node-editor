@@ -9,7 +9,10 @@ namespace assist::ast {
 
 namespace AST_BaseNodeGui {
 
-    bool save(visual::BaseNodeGui * gui, AstElement * baseNodeGui) {
+    bool save(visual::BaseNodeGui * gui, AstElement * elmt) {
+        auto baseNodeGui = elmt->as<AstInternalDataElement>();
+        if (! baseNodeGui) return false;
+
         AST_ParamsContainer::save(gui,baseNodeGui);
 
         // const auto & default_params = gui->getContextParams()[""];
@@ -39,42 +42,23 @@ namespace AST_BaseNodeGui {
         return true;
     }
 
-    //virtual void save_pin_export(AstElement * ) {}
+
 
     bool load(visual::BaseNodeGui * gui, AstElement * elmt) {
         auto loadedInternalData = elmt->as<AstInternalDataElement>();
         if (! loadedInternalData) return false;
 
         for (auto attr : loadedInternalData->getAttributes()) {
-            // if (attr->Value() == "position") continue;
-            // if (attr->Value() == "size") continue;
-            // if (attr.second->getName() == "name") continue;
-
-            if (auto p = gui->getParam(attr.second->getName())) {
+            if (attr.first == "name") attr.second->bind(gui);
+            else if (auto p = gui->getParam(attr.first)) {
                 AstLoadFactory::invoke(p,loadedInternalData);
-            } else {
-                std::cerr << "[Ast Loader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr.second->getName() << ". cannot load attribute in node " << gui->getName() << std::endl;
             }
         }
 
-//        auto & p = gui->getContextParams()[""];
-        // Vec2d position;
-        // loadedInternalData->readAttribute("position",position);
-        // gui->setPosition("",position);
-
-        // Vec2d size;
-        // loadedInternalData->readAttribute("size",size);
-        // gui->resize("",size[0],size[1]);
-
-        // for (auto c : loadedInternalData->childs()) {
-        //     if (c->Value() == "Param") {
-        //         std::string cid("");
-        //         c->readAttribute("context",cid);
-        //         auto & param = gui->getContextParams()[cid];
-        //         c->readAttribute("position",param.position);
-        //         c->readAttribute("size",param.size);
-        //     }
-        // }
+        for (auto attr : loadedInternalData->getAttributes()) {
+            if (! attr.second->getBind())
+                std::cerr << "[Ast Loader] BaseNodeGui " << gui->getClassName() << " has no attribute " << attr.second->getName() << ". Cannot load attribute in node " << gui->getName() << std::endl;
+        }
 
         loadedInternalData->bind(gui);
         return true;
