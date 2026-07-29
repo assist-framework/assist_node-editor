@@ -899,7 +899,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "25f2e097832ae463",
+            "file_hash": "8aebd549506a91b4",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -1389,7 +1389,7 @@
                         "bool isVisible() const override",
                         "void setVisible(bool b) override",
                         "PinType getPinType() override",
-                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned ) override",
                         "void get_links(std::unordered_set<LinkGui*> & links) override",
                         "BaseSocket * getOutSocket() override",
                         "Iterable<BaseSocket> input_sockets() override",
@@ -1597,7 +1597,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "2251cfd6f8774da7",
+            "file_hash": "20df746efa55f67f",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {

@@ -130,17 +130,16 @@ float GeneralNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
     auto node = getNode();
     if(!node) return 0.0;
 
-    auto res = doDrawHeader(size, node->getName(), node->getClassName().c_str());
 
-    if (auto* interface = dynamic_cast<core::InterfaceContainer*>(m_node)) {
+    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node)) {
+        ImVec2 posc = ImGui::GetCursorPos();
+        ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE);
         auto pin = NodeEditor::toPinGui(interface->getDataInterface());
-        if (pin) {
-            ImGui::SameLine();
-            res += pin->draw(fw,res);
-        }
+        pin->draw(fw,0);
+        ImGui::SetCursorPos(posc);
     }
 
-    return res;
+    return doDrawHeader(size, node->getName(), node->getClassName().c_str());
 }
 
 void GeneralNodeGui::drawPins(BaseNodeViewer * fw) {

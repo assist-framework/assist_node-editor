@@ -85,7 +85,7 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
+    float do_draw(BaseNodeViewer * fw,unsigned /*size*/) override {
         m_pin_out.draw(fw);
         return PIN_ICON_SIZE;
     }
