@@ -196,7 +196,7 @@
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
-            "file_hash": "ad0173700fb05fb8",
+            "file_hash": "674dcdc90cf84248",
             "include_path": "assist/visual/NodeGuiFactory.cpp"
         },
         "src/assist/visual/NodeGuiFactory.h": {
@@ -215,12 +215,12 @@
                 },
                 "PinFactoryTag": {
                     "methods": [
-                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
+                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & runtime_type)"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "115e0de7a42952b6",
+            "file_hash": "e07bffef3330a521",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
@@ -899,7 +899,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "8f4a7c0bca3c81b6",
+            "file_hash": "25f2e097832ae463",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -1367,6 +1367,37 @@
                 "InputPin": {
                     "namespace": "assist::visual"
                 },
+                "InterfaceNodePin": {
+                    "bases": [
+                        "NodePinGui",
+                        "OutputPin"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_node(node)",
+                                "m_pin_out(node, this)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_pin_out": "SocketData_Out"
+                    },
+                    "methods": [
+                        "InterfaceNodePin(core::BaseDataInterface * node)",
+                        "bool isVisible() const override",
+                        "void setVisible(bool b) override",
+                        "PinType getPinType() override",
+                        "float do_draw(BaseNodeViewer * fw,unsigned size) override",
+                        "void get_links(std::unordered_set<LinkGui*> & links) override",
+                        "BaseSocket * getOutSocket() override",
+                        "Iterable<BaseSocket> input_sockets() override",
+                        "Iterable<BaseSocket> output_sockets() override",
+                        "char * getName() const override"
+                    ],
+                    "namespace": "assist::visual"
+                },
                 "InternalSocket": {
                     "bases": [
                         "BaseSocket"
@@ -1566,7 +1597,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "1afe8a861b1a621b",
+            "file_hash": "2251cfd6f8774da7",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1886,7 +1917,7 @@
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "a409bff22c540371",
+            "file_hash": "7f3d2e6cdc93b8c4",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {

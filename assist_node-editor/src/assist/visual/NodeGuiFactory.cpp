@@ -19,6 +19,7 @@
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
+#include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
 
@@ -92,6 +93,7 @@ namespace assist::visual {
         NodeGuiFactory::add<core::GroupNode>(&create_group_node);
 
 
+        PinFactory::add<core::BaseDataInterface>(&add_pin<core::BaseDataInterface,InterfaceNodePin,true>);
         PinFactory::add<core::BaseConnectableParam>(&add_pin<core::BaseConnectableParam,ParamsNodePin,false>);
         PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
         PinFactory::add<core::BaseDataLinkIn>(&add_pin<core::BaseDataLinkIn, DataLinkInPin,true>);

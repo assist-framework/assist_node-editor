@@ -9,10 +9,10 @@ class BaseNodeGui;
 
 struct PinFactoryTag {
 
-    static visual::NodePinGui* defaultHandler(void * /*data*/, const std::type_info & /*runtime_type*/) {
-        // std::cerr << "[PinFactoryTag] : Cannot find handler for type "
-                  // << core::helper::NameDecoder::decodeFullName(runtime_type)
-                  // << std::endl;
+    static visual::NodePinGui* defaultHandler(void * /*data*/, const std::type_info & runtime_type) {
+        std::cerr << "[PinFactoryTag] : Cannot find handler for type "
+                  << core::helper::NameDecoder::decodeFullName(runtime_type)
+                  << std::endl;
         return NULL;
     }
 

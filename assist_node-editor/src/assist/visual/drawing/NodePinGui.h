@@ -14,6 +14,7 @@
 #include <assist/visual/drawing/Links.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/BaseNodeViewer.h>
+#include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
 
@@ -67,6 +68,48 @@ protected:
     virtual float do_draw(BaseNodeViewer * ,unsigned sz) = 0;
 };
 
+class InterfaceNodePin : public NodePinGui, public OutputPin {
+public:
+
+    InterfaceNodePin(core::BaseDataInterface * node)
+        : m_node(node)
+        , m_pin_out(node, this) {}
+
+    bool isVisible() const override {
+        return m_pin_out.isVisible();
+    }
+
+    void setVisible(bool b) override {
+        m_pin_out.setVisibility(b);
+    }
+
+    PinType getPinType() override { return PIN_INOUT; }
+
+    float do_draw(BaseNodeViewer * fw,unsigned size) override {
+        m_pin_out.draw(fw);
+        return PIN_ICON_SIZE;
+    }
+
+    void get_links(std::unordered_set<LinkGui*> & links) override {
+        m_pin_out.get_links(links);
+    }
+
+    BaseSocket * getOutSocket() override { return &m_pin_out; }
+
+    Iterable<BaseSocket> input_sockets() override {
+        return core::makeEmptyIterable<BaseSocket>();
+    }
+
+    Iterable<BaseSocket> output_sockets() override {
+        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+    }
+
+    const char * getName() const override { return m_node->getName(); }
+
+private:
+    core::BaseDataInterface * m_node;
+    SocketData_Out m_pin_out;
+};
 
 class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:

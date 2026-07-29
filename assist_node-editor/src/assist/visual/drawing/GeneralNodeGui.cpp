@@ -2,6 +2,7 @@
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
+#include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
 
@@ -125,17 +126,28 @@ void GeneralNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
     }
 }
 
-float GeneralNodeGui::drawHeader(BaseNodeViewer *, float size) {
+float GeneralNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
     auto node = getNode();
     if(!node) return 0.0;
-    return doDrawHeader(size, node->getName(), node->getClassName().c_str());
+
+    auto res = doDrawHeader(size, node->getName(), node->getClassName().c_str());
+
+    if (auto* interface = dynamic_cast<core::InterfaceContainer*>(m_node)) {
+        auto pin = NodeEditor::toPinGui(interface->getDataInterface());
+        if (pin) {
+            ImGui::SameLine();
+            res += pin->draw(fw,res);
+        }
+    }
+
+    return res;
 }
 
 void GeneralNodeGui::drawPins(BaseNodeViewer * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
 
-    auto res =core::makeMultiIterable<NodePinGui>();
-    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p); });
+    auto res = core::makeMultiIterable<NodePinGui>();
+    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
 
     if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
