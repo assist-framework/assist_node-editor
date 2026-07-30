@@ -87,7 +87,7 @@ void ContextNodeGui::drawPins(BaseNodeViewer * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
 
     auto res =core::makeMultiIterable<NodePinGui>();
-    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p); });
+    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
 
     if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
@@ -508,7 +508,7 @@ Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
 
 void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
     for (auto param : m_node->getParams()) {
-        auto data_param = NodeEditor::toPinGui(param);
+        auto data_param = NodeEditor::toPinGui(param->toConnectable());
         if(!data_param) continue;
         data_param->get_links(links);
     }

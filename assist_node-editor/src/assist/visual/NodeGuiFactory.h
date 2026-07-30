@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/core/factory/TreeFactory.h>
+#include <assist/core/helper/BackTrace.h>
 
 namespace assist::visual {
 
@@ -13,6 +14,7 @@ struct PinFactoryTag {
         std::cerr << "[PinFactoryTag] : Cannot find handler for type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
+        core::helper::BackTrace::dump(10);
         return NULL;
     }
 

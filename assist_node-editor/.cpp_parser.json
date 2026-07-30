@@ -220,7 +220,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e07bffef3330a521",
+            "file_hash": "fa95bc94f8dafff6",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
@@ -533,7 +533,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "b341c1ba62919e03",
+            "file_hash": "5ad5980f57e6868e",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
