@@ -22,14 +22,12 @@ void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
         auto group = std::make_shared<core::GroupNode>();
         m_block->getContainerContext()->moveNode(group);
         group->setName(m_block->getName());
-        group->finalize();
 
         auto group_context = std::dynamic_pointer_cast<core::BaseNodeContext>(group);
         auto group_gui = NodeEditor::toGui<ContextNodeGui>(group);
 
-        group_gui->p_position.beginEdit() = p_position.getValue();
-        group_gui->p_position.endEdit();
-        group_gui->is_expanded = is_expanded;
+        group_gui->p_position.setValue(p_position.getValue());
+        group_gui->is_expanded.setValue(is_expanded.getValue());
 
         auto range = m_block->getNodes();
         std::vector<core::BaseNode*> to_move(range.begin(), range.end());
