@@ -220,7 +220,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "fa95bc94f8dafff6",
+            "file_hash": "e07bffef3330a521",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
