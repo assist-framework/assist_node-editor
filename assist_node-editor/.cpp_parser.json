@@ -215,12 +215,12 @@
                 },
                 "PinFactoryTag": {
                     "methods": [
-                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & runtime_type)"
+                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "b4c42e9eb56b54ec",
+            "file_hash": "3e47db7c3192028b",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
