@@ -128,6 +128,11 @@ public:
         return visibility || is_forced_visible;
     }
 
+    bool isForcedVisible() const {
+        return is_forced_visible;
+    }
+
+
     void setVisibility(bool b) {
         visibility = b;
     }

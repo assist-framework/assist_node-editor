@@ -1670,6 +1670,7 @@
                         "std::vector<std::shared_ptr<LinkGui>> & get_raw_links()",
                         "NodePinGui * get_pin()",
                         "bool isVisible() const",
+                        "bool isForcedVisible() const",
                         "void setVisibility(bool b)",
                         "core::ContainerContext * getContainerContext()",
                         "BaseSocket * realSocket()"
@@ -1913,7 +1914,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e8303d2a74e7a660",
+            "file_hash": "191f9340f5469664",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
