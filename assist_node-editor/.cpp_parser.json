@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/Icons.cpp": {
-            "file_hash": "5bb23356867cfad3",
+            "file_hash": "b30ccd89a8d372ea",
             "include_path": "assist/visual/Icons.cpp"
         },
         "src/assist/visual/Icons.h": {
@@ -118,7 +118,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c41204e0d3235ef3",
+            "file_hash": "2aa83ec57e78a1a4",
             "include_path": "assist/visual/Icons.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
@@ -162,7 +162,7 @@
             "include_path": "assist/visual/NodeEdFactory.h"
         },
         "src/assist/visual/NodeEditor.cpp": {
-            "file_hash": "72b42fd5ece025de",
+            "file_hash": "79ec862ed36e7e07",
             "include_path": "assist/visual/NodeEditor.cpp"
         },
         "src/assist/visual/NodeEditor.h": {
@@ -533,7 +533,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "5ad5980f57e6868e",
+            "file_hash": "e569608839c07c6b",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -549,7 +549,7 @@
                         "m_was_double_clicked": "bool"
                     },
                     "methods": [
-                        "float drawHeader(float size)",
+                        "float drawHeader(BaseNodeViewer *fw, float size)",
                         "void renderWidget(int tabs_y, BaseNodeViewer * fw) override",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId id, ImVec2 pos,  NodeView * fw)",
                         "core::BaseNodeContext * getNodeContext() const",
@@ -565,7 +565,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "b049520abe094c39",
+            "file_hash": "f6c695325a2078c3",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
@@ -1377,12 +1377,12 @@
                             "base_calls": [],
                             "initializers": [
                                 "m_node(node)",
-                                "m_pin_out(node, this)"
+                                "m_pin_interface(node, this)"
                             ]
                         }
                     ],
                     "members": {
-                        "m_pin_out": "SocketData_Out"
+                        "m_pin_interface": "SocketInterface"
                     },
                     "methods": [
                         "InterfaceNodePin(core::BaseDataInterface * node)",
@@ -1597,7 +1597,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "20df746efa55f67f",
+            "file_hash": "c201f6dbb95f422e",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1754,6 +1754,24 @@
                         "void print_insight() override",
                         "core::BaseDataSignal * getOwner()",
                         "core::BaseConnectable * getConnectable() override"
+                    ],
+                    "namespace": "assist::visual"
+                },
+                "SocketInterface": {
+                    "bases": [
+                        "SocketData_Out"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "SocketData_Out(owner,pin)"
+                            ],
+                            "initializers": []
+                        }
+                    ],
+                    "methods": [
+                        "SocketInterface(core::BaseDataSignal * owner, NodePinGui * pin)",
+                        "void drawIcon() const override"
                     ],
                     "namespace": "assist::visual"
                 },
@@ -1914,7 +1932,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "191f9340f5469664",
+            "file_hash": "9975ae014c33a2a7",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {

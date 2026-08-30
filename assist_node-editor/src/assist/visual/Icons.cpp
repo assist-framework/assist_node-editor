@@ -589,4 +589,70 @@ void PinIcon::drawMuxSignal(ImDrawList* drawList,const ImRect& rect,ImU32 color,
    }
 }
 
+void PinIcon::drawInterface(
+    ImDrawList* drawList,
+    const ImRect& rect,
+    ImU32 color)
+{
+    const float s = rect.GetWidth() / 24.0f;
+    const float t = 1.8f * s;
+
+    const ImRect r(
+        rect.Min.x + 3.0f * s,
+        rect.Min.y + 3.0f * s,
+        rect.Max.x - 3.0f * s,
+        rect.Max.y - 3.0f * s);
+
+    const ImVec2 c = r.GetCenter();
+
+    // ------------------------------------------------------------
+    // DATA
+    // ------------------------------------------------------------
+
+    const float d = 3.0f * s;
+
+    drawList->AddQuad(
+        ImVec2(c.x,     c.y - d),
+        ImVec2(c.x + d, c.y),
+        ImVec2(c.x,     c.y + d),
+        ImVec2(c.x - d, c.y),
+        color,
+        t);
+
+    // ------------------------------------------------------------
+    // INTERFACE
+    // ------------------------------------------------------------
+
+    const float barH = 5.5f * s;
+
+    // Les deux barres sont proches du losange
+    const float bar1X = c.x - d - 2.0f * s;
+    const float bar2X = bar1X - 2.5f * s;
+
+    drawList->AddLine(
+        ImVec2(bar1X, c.y - barH),
+        ImVec2(bar1X, c.y + barH),
+        color,
+        t);
+
+    drawList->AddLine(
+        ImVec2(bar2X, c.y - barH),
+        ImVec2(bar2X, c.y + barH),
+        color,
+        t);
+
+    // ------------------------------------------------------------
+    // ACCESS LINK
+    // ------------------------------------------------------------
+
+    const float linkStart = c.x + d;
+    const float linkEnd   = r.Max.x;
+
+    drawList->AddLine(
+        ImVec2(linkStart, c.y),
+        ImVec2(linkEnd, c.y),
+        color,
+        t);
+}
+
 }

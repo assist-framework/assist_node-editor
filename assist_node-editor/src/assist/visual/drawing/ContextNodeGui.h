@@ -13,7 +13,17 @@ public:
 
     virtual void draw_nodes(BaseNodeViewer *fw, Vec2d offset = {0, 0});
 
-    inline float drawHeader(float size) { return doDrawHeader(size, getName()); }
+    inline float drawHeader(BaseNodeViewer *fw, float size) {
+        if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node)) {
+            ImVec2 posc = ImGui::GetCursorPos();
+            ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE);
+            auto pin = NodeEditor::toPinGui(interface->getDataInterface());
+            pin->draw(fw,0);
+            ImGui::SetCursorPos(posc);
+        }
+
+        return doDrawHeader(size, getName());
+    }
     
     void renderWidget(int tabs_y, BaseNodeViewer * fw) override {
         if (!isExpanded()) return;

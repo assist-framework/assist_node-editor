@@ -73,42 +73,42 @@ public:
 
     InterfaceNodePin(core::BaseDataInterface * node)
         : m_node(node)
-        , m_pin_out(node, this) {}
+        , m_pin_interface(node, this) {}
 
     bool isVisible() const override {
-        return m_pin_out.isVisible();
+        return m_pin_interface.isVisible();
     }
 
     void setVisible(bool b) override {
-        m_pin_out.setVisibility(b);
+        m_pin_interface.setVisibility(b);
     }
 
     PinType getPinType() override { return PIN_INOUT; }
 
     float do_draw(BaseNodeViewer * fw,unsigned /*size*/) override {
-        m_pin_out.draw(fw);
+        m_pin_interface.draw(fw);
         return PIN_ICON_SIZE;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
-        m_pin_out.get_links(links);
+        m_pin_interface.get_links(links);
     }
 
-    BaseSocket * getOutSocket() override { return &m_pin_out; }
+    BaseSocket * getOutSocket() override { return &m_pin_interface; }
 
     Iterable<BaseSocket> input_sockets() override {
         return core::makeEmptyIterable<BaseSocket>();
     }
 
     Iterable<BaseSocket> output_sockets() override {
-        return core::makeSingleIterable<BaseSocket>(&m_pin_out);
+        return core::makeSingleIterable<BaseSocket>(&m_pin_interface);
     }
 
     const char * getName() const override { return m_node->getName(); }
 
 private:
     core::BaseDataInterface * m_node;
-    SocketData_Out m_pin_out;
+    SocketInterface m_pin_interface;
 };
 
 class ParamsNodePin : public NodePinGui, public InputPin, public OutputPin {

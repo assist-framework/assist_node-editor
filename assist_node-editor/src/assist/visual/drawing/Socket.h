@@ -217,7 +217,6 @@ private:
     core::BaseDataSignal * m_owner;
 };
 
-
 class SocketData_In : public BaseSocket {
 public:
 
@@ -366,6 +365,35 @@ public:
 
 protected:
     core::BaseDataSignal * m_owner;
+};
+
+
+class SocketInterface : public SocketData_Out {
+public:
+    SocketInterface(core::BaseDataSignal * owner, NodePinGui * pin)
+        : SocketData_Out(owner,pin) {}
+
+    void drawIcon() const override {
+        if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+
+            bool fill = m_owner->isValid();
+
+            int alpha = INVALID_ALPHA;
+            if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
+
+            ImColor color = type_to_color(m_owner->getDataTypeInfo(),alpha);
+
+            auto cursorPos = ImGui::GetCursorScreenPos();
+            auto drawList  = ImGui::GetWindowDrawList();
+
+            ImRect rect(cursorPos,cursorPos + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+
+            PinIcon::drawInterface(drawList,rect,color);
+        }
+
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    }
+
 };
 
 class SocketLink_In : public BaseSocket {

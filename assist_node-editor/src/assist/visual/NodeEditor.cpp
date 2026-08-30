@@ -1,7 +1,5 @@
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/drawing/NodePinGui.h>
-#include <queue>
-#include <stack>
 
 namespace assist::visual {
 

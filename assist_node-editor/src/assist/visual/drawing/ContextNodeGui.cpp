@@ -27,7 +27,7 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
 
     ImVec2 posc = ImGui::GetCursorPos();
     
-    m_header_size[0] = drawHeader(size[0]);
+    m_header_size[0] = drawHeader(fw,size[0]);
 
     drawPins(fw);
 
