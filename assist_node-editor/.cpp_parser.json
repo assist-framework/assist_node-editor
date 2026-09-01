@@ -565,7 +565,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "f6c695325a2078c3",
+            "file_hash": "17d9c2de65127cdf",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
@@ -1932,7 +1932,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "9975ae014c33a2a7",
+            "file_hash": "e13b412b1dccbb8d",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {

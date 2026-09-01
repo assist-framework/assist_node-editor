@@ -376,8 +376,6 @@ public:
     void drawIcon() const override {
         if (ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
 
-            bool fill = m_owner->isValid();
-
             int alpha = INVALID_ALPHA;
             if (m_owner->isLocalValid()) alpha = VALID_ALPHA;
 

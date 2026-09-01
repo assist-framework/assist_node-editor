@@ -16,7 +16,7 @@ public:
     inline float drawHeader(BaseNodeViewer *fw, float size) {
         if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node)) {
             ImVec2 posc = ImGui::GetCursorPos();
-            ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE);
+            ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE - 10);
             auto pin = NodeEditor::toPinGui(interface->getDataInterface());
             pin->draw(fw,0);
             ImGui::SetCursorPos(posc);
