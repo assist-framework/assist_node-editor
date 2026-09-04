@@ -5,6 +5,25 @@
 
 namespace assist::visual {
 
+void BlockNodeGui::drawAdditionalTooltip() {
+    bool hasTasks = false;
+    for (core::BaseNode* child : m_block->getNodes()) {
+        auto* container = dynamic_cast<core::TaskContainer*>(child);
+        if (!container) continue;
+        for (core::BaseLocalTask* task : container->getTasks()) {
+            if (!hasTasks) {
+                ImGui::SeparatorText("Tasks");
+                hasTasks = true;
+            }
+            ImGui::Text("%s - executions: %ld", task->getName(), task->getNbExec());
+            if (const char* help = task->getHelp(); help && *help)
+                ImGui::TextWrapped("%s", help);
+            if (auto* signals = dynamic_cast<core::SignalContainer*>(task))
+                fill_signal_message(signals);
+        }
+    }
+}
+
 void BlockNodeGui::drawTreeMenu(BaseNodeViewer * ) {
     if(!m_block) return;
     TreeViewFactory::invoke(m_block);
@@ -17,6 +36,20 @@ void BlockNodeGui::deleteNode() {
 void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s", m_block->getName());
     ImGui::Separator();
+
+    if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (core::BaseParams* parameter : m_block->getParams()) {
+            NodePinGui* pin = NodeEditor::toPinGui(parameter->toConnectable());
+            if (!pin) continue;
+
+            ImGui::PushID(parameter);
+            bool visible = pin->isVisible();
+            if (ImGui::Checkbox(parameter->getName(), &visible))
+                pin->setVisible(visible);
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
+    }
 
     if(ImGui::Button("Convert to editable group")) {
         auto group = std::make_shared<core::GroupNode>();

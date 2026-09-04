@@ -145,19 +145,26 @@ float GeneralNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
 void GeneralNodeGui::drawPins(BaseNodeViewer * fw) {
     ImVec2 posc = ImGui::GetCursorPos();
 
-    auto res = core::makeMultiIterable<NodePinGui>();
-    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
-
-    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
+    double new_w = 0.0;
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
+        std::vector<NodePinGui*> resolvedPins;
+        resolvedPins.reserve(frameNode->directPins.size());
+        for (FramePin* pin : frameNode->directPins)
+            resolvedPins.push_back(pin->gui);
+        new_w = NodeEditor::drawPins(
+            fw, core::makeContainerIterable<NodePinGui>(resolvedPins), p_size.getValue()[0]);
+    } else {
+        auto res = core::makeMultiIterable<NodePinGui>();
+        res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
+        if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+            res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
+            res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
+            res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
+        }
+        if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
+            res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
+        new_w = NodeEditor::drawPins(fw, std::move(res), p_size.getValue()[0]);
     }
-
-    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
-        res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
-
-    double new_w = NodeEditor::drawPins(fw,std::move(res),p_size.getValue()[0]);
 
     m_header_size[0] = std::max(m_header_size[0],new_w);
     m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
@@ -200,10 +207,13 @@ Vec4f GeneralNodeGui::getColor(BaseNodeViewer * fw) {
 }
 
 void GeneralNodeGui::draw(BaseNodeViewer * fw) {
+    if (!NodeEditor::registerNodeId(m_ID, "GeneralNodeGui::draw"))
+        return;
+
     Vec2d const& position = p_position.getValue();
     Vec2d & size = p_size.beginEdit();
 
-    if (ed::GetHoveredNode() == getId()) {
+    if (ed::GetHoveredNode() == getId() && !ed::GetHoveredPin()) {
         fw->draw_tool_tip(m_node,[this](){
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(typeid(*m_node)).c_str());

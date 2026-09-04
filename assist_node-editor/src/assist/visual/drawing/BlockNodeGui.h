@@ -26,6 +26,8 @@ public:
 
     Vec4f getColor(BaseNodeViewer * fw) override;
 
+    void drawAdditionalTooltip() override;
+
     virtual void menuAction(BaseNodeViewer * fw) override;
 
     void drawTreeMenu(BaseNodeViewer * fw) override;
@@ -42,4 +44,3 @@ private:
 };
 
 }
-

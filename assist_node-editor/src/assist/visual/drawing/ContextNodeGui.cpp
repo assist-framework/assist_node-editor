@@ -5,6 +5,19 @@
 
 namespace assist::visual {
 
+std::vector<BaseNodeGui*> ContextNodeGui::resolvedChildren() const {
+    std::vector<BaseNodeGui*> result;
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
+        result.reserve(frameNode->children.size());
+        for (FrameNode* child : frameNode->children)
+            result.push_back(child->gui);
+        return result;
+    }
+    for (auto* child : getNodeContext()->getNodes())
+        if (auto* gui = NodeEditor::toGui(child)) result.push_back(gui);
+    return result;
+}
+
 ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 : m_ID(this)
 , m_was_double_clicked(false)
@@ -13,6 +26,9 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 {}
 
 void ContextNodeGui::draw(BaseNodeViewer* fw) {
+    if (!NodeEditor::registerNodeId(getId(), "ContextNodeGui::draw"))
+        return;
+
     m_was_double_clicked = false;
 
     Vec4f c = (fw->getGroupingGroup() == this) ? Vec4f(0, 1.0, 0, 0.9) : getColor(fw);
@@ -29,15 +45,24 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     
     m_header_size[0] = drawHeader(fw,size[0]);
 
-    drawPins(fw);
-
-    m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
+    // A context has three visual layers: regular pins, exported pins, then
+    // task pins.  Keeping those passes explicit prevents task pins collected
+    // from the node itself from preceding its exported interface.
+    double pinsWidth = 0;
 
     if (!isExpanded()) {
-        auto pin_sz = draw_external_pins(fw);
-        size[0] = std::max(m_header_size[0],pin_sz[0]);
-        size[1] = m_header_size[1] + pin_sz[1];
+        // Exported data pins belong to the regular input/output columns.  They
+        // are therefore laid out in the same pass, rather than appended as a
+        // second block below the node's own data pins.
+        pinsWidth = drawDataAndExportedPins(fw);
+        pinsWidth = std::max(pinsWidth, drawPins(fw, true));
+        m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
+        size[0] = std::max(m_header_size[0], pinsWidth);
+        size[1] = m_header_size[1];
     } else {
+        pinsWidth = drawPins(fw, false);
+        pinsWidth = std::max(pinsWidth, drawPins(fw, true));
+        m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
         if (! ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
             fit_size_to_childs(fw);
         }
@@ -55,7 +80,9 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
 
     ed::PopStyleColor();
 
-    if (ed::GetHoveredNode() == getId()) {
+    // A pin is also geometrically inside its context node.  node-editor then
+    // reports both as hovered; let the more specific pin tooltip win.
+    if (ed::GetHoveredNode() == getId() && !ed::GetHoveredPin()) {
         fw->draw_tool_tip(m_node,[this](){
             ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(typeid(*m_node)).c_str());
             ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(typeid(*m_node)).c_str());
@@ -65,6 +92,7 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
             ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255)); // gris
             ImGui::Text("%s", m_node->getDescription());
+            drawAdditionalTooltip();
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
         });
@@ -83,34 +111,35 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     m_absolute_position = Vec2d(p.x,p.y);
 }
 
-void ContextNodeGui::drawPins(BaseNodeViewer * fw) {
+double ContextNodeGui::drawPins(BaseNodeViewer * fw, bool taskPins) {
     ImVec2 posc = ImGui::GetCursorPos();
 
-    auto res =core::makeMultiIterable<NodePinGui>();
-    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
-
-    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
+    std::vector<NodePinGui*> pins;
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
+        pins.reserve(frameNode->directPins.size());
+        for (FramePin* pin : frameNode->directPins) {
+            const bool isTask = pin->gui->getPinType() == NodePinGui::PIN_TASK;
+            if (isTask == taskPins)
+                pins.push_back(pin->gui);
+        }
     }
-
-    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
-        res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
-
-    double new_w = NodeEditor::drawPins(fw,std::move(res),p_size.getValue()[0]);
+    double new_w = NodeEditor::drawPins(
+        fw, core::makeContainerIterable<NodePinGui>(pins), p_size.getValue()[0]);
 
     m_header_size[0] = std::max(m_header_size[0],new_w);
     m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
+    return new_w;
 }
 
 
 void ContextNodeGui::draw_nodes(BaseNodeViewer * fw, Vec2d offset) {
     auto z_group = ed::GetNodeZPosition(getId());
 
-    for (auto n : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(n);
-        if (!gui)  continue;
+    FrameNode* frameNode = NodeEditor::findResolvedNode(m_node);
+    if (!frameNode) return;
+    for (FrameNode* child : frameNode->children) {
+        if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
+        auto* gui = child->gui;
 
         ed::SetNodeZPosition(gui->getId(),z_group+1);
 
@@ -125,54 +154,64 @@ void ContextNodeGui::draw_nodes(BaseNodeViewer * fw, Vec2d offset) {
     }
 }
 
-Vec2d ContextNodeGui::draw_external_pins(BaseNodeViewer * fw) {
+double ContextNodeGui::drawDataAndExportedPins(BaseNodeViewer * fw) {
     float width = p_size.getValue()[0];
+    FrameNode* frameNode = NodeEditor::findResolvedNode(m_node);
+    if (!frameNode) return 0;
 
-    auto context = getNodeContext();
-    float max_y = 0;
+    std::vector<NodePinGui*> inouts;
+    std::vector<NodePinGui*> inputs;
+    std::vector<NodePinGui*> outputs;
+    for (FramePin* record : frameNode->directPins) {
+        NodePinGui* pin = record->gui;
+        if (!pin || !pin->isVisible() || !NodeEditor::accepts(pin) ||
+            pin->getPinType() == NodePinGui::PIN_TASK)
+            continue;
+        switch (pin->getPinType()) {
+            case NodePinGui::PIN_INOUT: inouts.push_back(pin); break;
+            case NodePinGui::PIN_INPUT: inputs.push_back(pin); break;
+            case NodePinGui::PIN_OUTPUT: outputs.push_back(pin); break;
+            case NodePinGui::PIN_TASK: break;
+        }
+    }
+
+    float inoutWidth = 0;
+    for (NodePinGui* pin : inouts)
+        inoutWidth = std::max(inoutWidth, pin->draw(fw, width));
+
     float sz_in = 0;
     float sz_out = 0;
+    const float columnsY = ImGui::GetCursorPosY();
 
-    auto p = ImGui::GetCursorPos();
-    for (auto node : context->inputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+    // Data inputs owned by the context, immediately followed in the same
+    // column by inputs exported from its children.
+    for (NodePinGui* pin : inputs)
+        sz_in = std::max(sz_in, pin->draw(fw, width));
+    for (FramePin* record : frameNode->contextInputs) {
+        if (record->multiplexMember || !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain)) continue;
+        auto* pin = record->externalGui;
         if (pin) {
             sz_in = std::max(sz_in,pin->draw_grouped(fw,0, true));
         }
     }
+    const float inputBottom = ImGui::GetCursorPosY();
 
-    for (auto node : context->inputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin) {
-            sz_in = std::max(sz_in,pin->draw_grouped(fw,0, true));
-        }
-    }
-    max_y = ImGui::GetCursorPosY();
-
-
-    ImGui::SetCursorPosY(p.y);
-    // ImGui::SetCursorPosX(p.x + width);
-    for (auto node : context->outputProxies()) {
-        if (node->isMultiplex()) continue;
-
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+    ImGui::SetCursorPosY(columnsY);
+    for (NodePinGui* pin : outputs)
+        sz_out = std::max(sz_out, pin->draw(fw, width));
+    for (FramePin* record : frameNode->contextOutputs) {
+        if (record->multiplexMember || !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain)) continue;
+        auto* pin = record->externalGui;
         if (pin) {
             sz_out = std::max(sz_out,pin->draw_grouped(fw,width, false));
         }
     }
+    const float outputBottom = ImGui::GetCursorPosY();
 
-    for (auto node : context->outputMultiplex()) {
-        auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-        if (pin)  {
-            sz_out = std::max(sz_out,pin->draw_grouped(fw,width, false));
-        }
-    }
-    max_y = std::max(max_y, ImGui::GetCursorPosY());
-
+    ImGui::SetCursorPosY(std::max(inputBottom, outputBottom));
     ImGui::Dummy(ImVec2(0,0));
-    return Vec2d(sz_in + sz_out,max_y - p.y);
+    return std::max({static_cast<double>(inoutWidth),
+                     static_cast<double>(sz_in + sz_out + 100.f)});
 }
 
 void ContextNodeGui::drawExportedFakeNodes(BaseNodeViewer* fw) {
@@ -182,22 +221,15 @@ void ContextNodeGui::drawExportedFakeNodes(BaseNodeViewer* fw) {
     float y0 = p_position.getValue()[1] + m_header_size[1] + 5; // juste sous le header
 
     
+    FrameNode* frameNode = NodeEditor::findResolvedNode(m_node);
+    if (!frameNode) return;
     {
         Vec2d pos = {x0, y0};
-        auto context = getNodeContext();
         constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
 
-        for (auto node : context->inputProxies()) {
-            if (node->isMultiplex()) continue;
-
-            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-            if (!pin) continue;
-            pin->draw_expanded(fw, pos[0], pos[1]);
-            pos[1] += spacing_y;
-        }
-
-        for (auto node : context->inputMultiplex()) {
-            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+        for (FramePin* record : frameNode->contextInputs) {
+            if (record->multiplexMember || !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain)) continue;
+            auto* pin = record->externalGui;
             if (!pin) continue;
             pin->draw_expanded(fw, pos[0], pos[1]);
             pos[1] += spacing_y;
@@ -206,20 +238,11 @@ void ContextNodeGui::drawExportedFakeNodes(BaseNodeViewer* fw) {
 
     {
         Vec2d pos = {x0+width-55, y0};
-        auto context = getNodeContext();
         constexpr float spacing_y = 25.0f; // espace vertical entre les nœuds
 
-        for (auto node : context->outputProxies()) {
-            if (node->isMultiplex()) continue;
-
-            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
-            if (!pin) continue;
-            pin->draw_expanded(fw, pos[0], pos[1]);
-            pos[1] += spacing_y;
-        }
-
-        for (auto node : context->outputMultiplex()) {
-            auto pin = NodeEditor::toPinGui<BaseExternalNodePin>(node);
+        for (FramePin* record : frameNode->contextOutputs) {
+            if (record->multiplexMember || !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain)) continue;
+            auto* pin = record->externalGui;
             if (!pin) continue;
             pin->draw_expanded(fw, pos[0], pos[1]);
             pos[1] += spacing_y;
@@ -229,30 +252,92 @@ void ContextNodeGui::drawExportedFakeNodes(BaseNodeViewer* fw) {
 
 void ContextNodeGui::draw_context_input_pin_icons(BaseNodeViewer * fw, ImVec2 pos)
 {
-    auto context = getNodeContext();
-    draw_context_pin_icons(fw, pos, context->inputProxies());
-    draw_context_pin_icons(fw, pos, context->inputMultiplex());
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node))
+        draw_context_pin_icons(fw, pos, frameNode->contextInputs);
 }
 void ContextNodeGui::draw_context_output_pin_icons(BaseNodeViewer * fw, ImVec2 pos)
 {
-    auto context = getNodeContext();
-    draw_context_pin_icons(fw, pos, context->outputProxies());
-    draw_context_pin_icons(fw, pos, context->outputMultiplex());
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node))
+        draw_context_pin_icons(fw, pos, frameNode->contextOutputs);
 }
 
 void ContextNodeGui::draw_context_input_pin_anchor(ImVec2 pos)
 {
-    auto context = getNodeContext();
     pos += ImVec2{21.f, 11.f};
-    draw_context_pin_anchor(pos, context->inputProxies(), ed::PinKind::Output);
-    draw_context_pin_anchor(pos, context->inputMultiplex(), ed::PinKind::Output);
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node))
+        draw_context_pin_anchor(pos, frameNode->contextInputs, ed::PinKind::Output);
 }
 void ContextNodeGui::draw_context_output_pin_anchor(ImVec2 pos)
 {
-    auto context = getNodeContext();
     pos += ImVec2{5.f, 11.f};
-    draw_context_pin_anchor(pos, context->outputProxies(), ed::PinKind::Input);
-    draw_context_pin_anchor(pos, context->outputMultiplex(), ed::PinKind::Input);
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node))
+        draw_context_pin_anchor(pos, frameNode->contextOutputs, ed::PinKind::Input);
+}
+
+void ContextNodeGui::draw_context_pin_icons(
+    BaseNodeViewer* fw, ImVec2& pos, const std::vector<FramePin*>& pins) {
+    constexpr float spacingY = 25.0f;
+    for (FramePin* record : pins) {
+        if (record->multiplexMember ||
+            !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain))
+            continue;
+        auto* pin = record->externalGui;
+        if (!pin) continue;
+
+        ImGui::SetCursorScreenPos(pos);
+        ImGui::PushID(pin);
+        ImGui::BeginChild("", ImVec2(24.f, 24.f), ImGuiChildFlags_None, ImGuiWindowFlags_NoInputs);
+        pin->drawIcon();
+        ImGui::EndChild();
+        ImGui::PopID();
+
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            fw->draw_tool_tip(m_node, [record, pin]() {
+                ImGui::Text("%s", pin->getName());
+                ImGui::SeparatorText("Connected outside this context");
+                if (record->multiplexEndpoint) {
+                    ImGui::TextUnformatted("External connection details are unavailable for multiplexed pins.");
+                    return;
+                }
+                for (auto* outside : pin->getExternalSocket()->getConnectable()->connectedTo())
+                    ImGui::Text("%s", outside->getName());
+            });
+        }
+        pos.y += spacingY;
+    }
+}
+
+void ContextNodeGui::draw_context_pin_anchor(
+    ImVec2& pos, const std::vector<FramePin*>& pins, ed::PinKind pinKind) {
+    constexpr float spacingY = 25.0f;
+    for (FramePin* record : pins) {
+        if (record->multiplexMember ||
+            !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), record->domain))
+            continue;
+        auto* pin = record->externalGui;
+        if (!pin) continue;
+
+        if (!NodeEditor::registerNodeId(pin->getAnchorNodeId(), "context pin anchor")) {
+            pos.y += spacingY;
+            continue;
+        }
+        if (!NodeEditor::registerPinId(pin->getInternalSocket()->getId(), "context pin anchor")) {
+            pos.y += spacingY;
+            continue;
+        }
+
+        ed::PushStyleVar(ed::StyleVar_NodePadding, ImVec4(0, 0, 0, 0));
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.0f);
+        ed::BeginNode(pin->getAnchorNodeId());
+        ed::SetNodePosition(pin->getAnchorNodeId(), ed::ScreenToCanvas(pos));
+        ed::BeginPin(pin->getInternalSocket()->getId(), pinKind);
+        ImGui::Dummy({1, 1});
+        ed::EndPin();
+        ed::EndNode();
+        ImGui::PopStyleVar();
+        ed::PopStyleVar();
+        pos.y += spacingY;
+    }
 }
 
 void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
@@ -289,9 +374,7 @@ void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
     size = max_child - min_child;
     position += min_child;
     // apply origin displacement to all children, so they stay at the same absolute position
-    for(auto child : getNodeContext()->getNodes()) { 
-        auto gui = NodeEditor::toGui(child);
-        if (! gui) continue;
+    for(auto* gui : resolvedChildren()) {
         gui->translate(-min_child); 
     }
 
@@ -317,9 +400,7 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
        -std::numeric_limits<double>::infinity()
     };
 
-    for (auto child : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(child);
-        if (! gui) continue;
+    for (auto* gui : resolvedChildren()) {
 
         auto pos = gui->getPosition();
         auto sz = gui->getSize();
@@ -360,10 +441,7 @@ void ContextNodeGui::resizeAction(BaseNodeViewer * fw) {
         Vec2d new_pos = Vec2d{np.x, np.y};
         Vec2d displacement = new_pos - pos;
 
-        for(auto n : getNodeContext()->getNodes()) {
-            auto gui = NodeEditor::toGui(n);
-            if(!gui) continue;
-
+        for(auto* gui : resolvedChildren()) {
             gui->translate(-displacement);
         }
     }
@@ -382,9 +460,7 @@ void ContextNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2
         size[0] -= displacement;
         position[0] += displacement;
 
-        for(auto child : getNodeContext()->getNodes()) {
-            auto gui = NodeEditor::toGui(child);
-            if (! gui) continue;
+        for(auto* gui : resolvedChildren()) {
             gui->translate(Vec2d(-displacement,0));
         }
     }
@@ -396,9 +472,7 @@ void ContextNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2
         size[1] -= displacement;
         position[1] += displacement;
 
-        for(auto child : getNodeContext()->getNodes()) {
-            auto gui = NodeEditor::toGui(child);
-            if (! gui) continue;
+        for(auto* gui : resolvedChildren()) {
             gui->translate(Vec2d(0,-displacement));
         }
     }
@@ -483,8 +557,7 @@ Iterable<BaseSocket> ContextNodeGui::output_sockets() {
 
 Iterable<BaseSocket> ContextNodeGui::all_input_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
+    for (auto* gui : resolvedChildren()) {
         res.add(gui->input_sockets());
     }
 
@@ -495,8 +568,7 @@ Iterable<BaseSocket> ContextNodeGui::all_input_sockets() {
 
 Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
     auto res = core::makeMultiIterable<BaseSocket>();
-    for (auto node : getNodeContext()->getNodes()) {
-        auto gui = NodeEditor::toGui(node);
+    for (auto* gui : resolvedChildren()) {
         res.add(gui->output_sockets());
     }
 
@@ -507,6 +579,18 @@ Iterable<BaseSocket> ContextNodeGui::all_output_sockets() {
 
 
 void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
+    if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
+        for (FramePin* pin : frameNode->directPins)
+            pin->gui->get_links(links);
+        for (FrameNode* child : frameNode->children)
+            child->gui->get_links(links);
+        for (FramePin* pin : frameNode->contextInputs)
+            pin->gui->get_links(links);
+        for (FramePin* pin : frameNode->contextOutputs)
+            pin->gui->get_links(links);
+        return;
+    }
+
     for (auto param : m_node->getParams()) {
         auto data_param = NodeEditor::toPinGui(param->toConnectable());
         if(!data_param) continue;

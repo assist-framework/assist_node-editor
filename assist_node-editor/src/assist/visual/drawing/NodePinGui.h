@@ -968,6 +968,8 @@ public:
             , m_pin(pin) {}
 
         void drawExported() const {
+            if (!NodeEditor::registerPinId(getId(), "ExternalSocket::drawExported"))
+                return;
             ed::BeginPin(getId(), m_pin->external_PinSide());
             ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
@@ -981,7 +983,13 @@ public:
 
         unsigned getNbEvent() override { return 0; }
 
-        void print_insight() override { m_pin->print_insight(); }
+        void print_insight() override {
+            BaseSocket* socket = m_pin->realSocket();
+            if (socket && socket != this)
+                socket->print_insight();
+            else
+                m_pin->print_insight();
+        }
 
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->external_canConnect(p,err);}
 
@@ -1013,6 +1021,8 @@ public:
 
         void drawExported() const {
             // ed::PinKind::Output
+            if (!NodeEditor::registerPinId(getId(), "InternalSocket::drawExported"))
+                return;
             ed::BeginPin(getId(), m_pin->internal_PinSide());
             ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
             ed::EndPin();
@@ -1026,7 +1036,13 @@ public:
 
         unsigned getNbEvent() override { return 0; }
 
-        void print_insight() override { m_pin->print_insight(); }
+        void print_insight() override {
+            BaseSocket* socket = m_pin->realSocket();
+            if (socket && socket != this)
+                socket->print_insight();
+            else
+                m_pin->print_insight();
+        }
 
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->internal_canConnect(p,err);}
 
@@ -1089,7 +1105,8 @@ public:
     virtual BaseSocket * realSocket() = 0;
 
     virtual void draw_expanded(BaseNodeViewer * fw, float x,float y) {
-        begin_draw_node(x,y);
+        if (!begin_draw_node(x,y))
+            return;
         draw(fw,0);
         end_draw_node();
     }
@@ -1118,6 +1135,8 @@ public:
 
     ExternalSocket * getExternalSocket() { return &m_socket_external; }
 
+    ed::NodeId getAnchorNodeId() const { return m_node.getId(); }
+
     virtual void drawIcon() = 0;
 
 protected:
@@ -1127,7 +1146,9 @@ protected:
     ExternalSocket m_socket_external;
     NodeExportedContainer m_node;
 
-    void begin_draw_node(float x,float y) {
+    bool begin_draw_node(float x,float y) {
+        if (!NodeEditor::registerNodeId(m_node.getId(), "external pin node"))
+            return false;
         // ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
@@ -1139,6 +1160,7 @@ protected:
 
         ed::BeginNode(m_node.getId()); // ID décalé pour éviter collision
         ed::SetNodePosition(m_node.getId(), ImVec2(x, y));
+        return true;
     }
 
     void end_draw_node() {

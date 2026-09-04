@@ -483,6 +483,15 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
+        ImGui::TextWrapped("%s", m_owner->getHelp());
+        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
+        if (!group) return;
+        ImGui::SeparatorText("Multiplexed inputs");
+        for (BaseSocket* socket : group->all_input_sockets()) {
+            if (!isMultiplexed(socket)) continue;
+            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
+            socket->print_insight();
+        }
     }
 
     void menuAction(BaseNodeViewer * ) override {
@@ -676,6 +685,15 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
+        ImGui::TextWrapped("%s", m_owner->getHelp());
+        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
+        if (!group) return;
+        ImGui::SeparatorText("Multiplexed outputs");
+        for (BaseSocket* socket : group->all_output_sockets()) {
+            if (!isMultiplexed(socket)) continue;
+            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
+            socket->print_insight();
+        }
     }
 
     void menuAction(BaseNodeViewer * ) override {
@@ -874,6 +892,15 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
+        ImGui::TextWrapped("%s", m_owner->getHelp());
+        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
+        if (!group) return;
+        ImGui::SeparatorText("Multiplexed signal inputs");
+        for (BaseSocket* socket : group->all_input_sockets()) {
+            if (!isMultiplexed(socket)) continue;
+            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
+            socket->print_insight();
+        }
     }
 
     void menuAction(BaseNodeViewer * ) override {
@@ -1067,6 +1094,15 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
+        ImGui::TextWrapped("%s", m_owner->getHelp());
+        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
+        if (!group) return;
+        ImGui::SeparatorText("Multiplexed signal outputs");
+        for (BaseSocket* socket : group->all_output_sockets()) {
+            if (!isMultiplexed(socket)) continue;
+            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
+            socket->print_insight();
+        }
     }
 
     void menuAction(BaseNodeViewer * ) override {
@@ -1128,4 +1164,3 @@ protected:
 };
 
 }
-

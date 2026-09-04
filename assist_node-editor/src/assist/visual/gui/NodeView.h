@@ -18,6 +18,7 @@
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
+#include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/Links.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/ContextNodeGui.h>
@@ -52,6 +53,7 @@ public:
     , m_show_widget(true)
     , m_show_flow(false)
     , m_context_view(core::Context::getRootContext())
+    , m_projection(GraphProjection::Mixed)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -86,7 +88,7 @@ public:
 		}
     }
 
-	virtual std::string getName()
+    virtual std::string getName()
 	{
 		return std::string("NodeView");
 	}
@@ -195,6 +197,9 @@ public:
             }
         }
     }
+
+    void setProjection(GraphProjection projection) { m_projection = projection; }
+    GraphProjection getProjection() const { return m_projection; }
 
     inline void showLabel (const char* label) {
         ImGui::BeginTooltip();
@@ -429,12 +434,9 @@ public:
         ImGui::GetStyle().ScaleAllSizes(zoom);
         // ImGui::SetWindowFontScale(zoom);
 
-        for (auto n : m_context_view->getNodes()) {
-            BaseNodeGui * gui = NodeEditor::toGui(n);
-            if (! gui) continue;
-
-            gui->renderWidget(tabs_y,this);
-        }
+        for (FrameNode* node : m_frameGraph.roots())
+            if (EditorFrameGraph::accepts(m_projection, node->domain))
+                node->gui->renderWidget(tabs_y,this);
 
 
         // ImGui::GetStyle().FontScaleDpi = s;
@@ -447,18 +449,10 @@ public:
 
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;
+        m_frameGraph.collectLinks();
         m_links.clear();
-
-        // Gather connected links
-        for (auto n : m_context_view->getNodes()) {
-            auto gui = NodeEditor::toGui(n);
-            if (gui==NULL) continue;
-            
-            gui->get_links(m_links);
-        }
-        // Gather connected links inside context
-        if(auto gui = NodeEditor::toGui(dynamic_cast<core::BaseNode*>(m_context_view)))
-            gui->get_links(m_links);
+        for (FrameLink* link : m_frameGraph.links(m_projection))
+            m_links.insert(link->gui);
 
         // Update visibility flags
         for(LinkGui* link : m_links) {            
@@ -466,11 +460,9 @@ public:
         }
 
         // Then draw nodes
-        for (auto n : m_context_view->getNodes()) {
-            auto gui = NodeEditor::toGui(n);
-            
-            gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
-        }
+        for (FrameNode* node : m_frameGraph.roots())
+            if (EditorFrameGraph::accepts(m_projection, node->domain))
+                node->gui->draw(this); // groups recursively draw their resolved children
     }
 
     inline void showLinks() {
@@ -493,6 +485,10 @@ public:
         m_user_delete_link.clear();
 
         m_tooltip = NULL;
+
+        m_frameGraph.build(m_context_view);
+        NodeEditor::setActiveFrameGraph(&m_frameGraph);
+        NodeEditor::setActiveProjection(m_projection);
 
         ImGui::BeginChild("NodeView");
 
@@ -528,6 +524,7 @@ public:
 
 
         ed::Begin("Node editor");
+            NodeEditor::beginDrawFrame();
             showNodes();
 
             if (d_show_external.getValue()) {
@@ -598,6 +595,9 @@ public:
                 prev_tooltip_size = ImGui::GetWindowSize();
             ImGui::EndTooltip();
         }
+
+        NodeEditor::setActiveFrameGraph(nullptr);
+        NodeEditor::setActiveProjection(GraphProjection::Mixed);
     }
 
     void handleViewResetPosition() {
@@ -871,9 +871,11 @@ private:
 
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
+    GraphProjection m_projection;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
+    EditorFrameGraph m_frameGraph;
 };
 
 

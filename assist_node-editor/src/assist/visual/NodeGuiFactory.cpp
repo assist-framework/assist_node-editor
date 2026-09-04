@@ -1,4 +1,6 @@
 #include <assist/visual/NodeGuiFactory.h>
+#include <assist/visual/EditorFrameGraph.h>
+#include <assist/visual/NodeEditor.h>
 //#include <assist/core/data/Data.h>
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/model/nodes/TaskNode.h>
@@ -22,6 +24,46 @@
 #include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
+
+    namespace {
+        thread_local EditorFrameGraph* activeFrameGraph = nullptr;
+        thread_local GraphProjection activeProjection = GraphProjection::Mixed;
+    }
+
+    void NodeEditor::setActiveFrameGraph(EditorFrameGraph* graph) {
+        activeFrameGraph = graph;
+    }
+
+    EditorFrameGraph* NodeEditor::getActiveFrameGraph() {
+        return activeFrameGraph;
+    }
+
+    void NodeEditor::setActiveProjection(GraphProjection projection) {
+        activeProjection = projection;
+    }
+
+    GraphProjection NodeEditor::getActiveProjection() {
+        return activeProjection;
+    }
+
+    BaseNodeGui* NodeEditor::findResolvedGui(core::BaseNode* node) {
+        return activeFrameGraph ? activeFrameGraph->findGui(node) : nullptr;
+    }
+
+    NodePinGui* NodeEditor::findResolvedPin(core::InternalDataOwner* owner) {
+        return activeFrameGraph ? activeFrameGraph->findPin(owner) : nullptr;
+    }
+
+    FrameNode* NodeEditor::findResolvedNode(core::BaseNode* node) {
+        return activeFrameGraph ? activeFrameGraph->findNode(node) : nullptr;
+    }
+
+    bool NodeEditor::accepts(NodePinGui* pin) {
+        if (!activeFrameGraph || activeProjection == GraphProjection::Mixed)
+            return true;
+        FramePin* framePin = activeFrameGraph->findPin(pin);
+        return framePin && EditorFrameGraph::accepts(activeProjection, framePin->domain);
+    }
 
     static BaseNodeGui * create_node(core::BaseNode * node) {
         return new GeneralNodeGui(node);

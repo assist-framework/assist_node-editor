@@ -108,6 +108,67 @@
             "file_hash": "fd5ec8a5ed5489f4",
             "include_path": "assist/visual/EdFactory.h"
         },
+        "src/assist/visual/EditorFrameGraph.cpp": {
+            "file_hash": "cc9304ee45736e7c",
+            "include_path": "assist/visual/EditorFrameGraph.cpp"
+        },
+        "src/assist/visual/EditorFrameGraph.h": {
+            "classes": {
+                "EditorFrameGraph": {
+                    "members": {
+                        "m_dataLinks": "std::vector<FrameLink*>",
+                        "m_dataNodes": "std::vector<FrameNode*>",
+                        "m_guiIndex": "std::unordered_map<core::BaseNode*, BaseNodeGui*>",
+                        "m_linkStorage": "std::vector<FrameLink>",
+                        "m_links": "std::unordered_set<LinkGui*>",
+                        "m_mixedLinks": "std::vector<FrameLink*>",
+                        "m_mixedNodes": "std::vector<FrameNode*>",
+                        "m_nodeGuiIndex": "std::unordered_map<BaseNodeGui*, FrameNode*>",
+                        "m_nodeIndex": "std::unordered_map<core::BaseNode*, FrameNode*>",
+                        "m_nodeStorage": "std::vector<FrameNode>",
+                        "m_pinGuiIndex": "std::unordered_map<NodePinGui*, FramePin*>",
+                        "m_pinIndex": "std::unordered_map<core::InternalDataOwner*, NodePinGui*>",
+                        "m_pinRecordIndex": "std::unordered_map<core::InternalDataOwner*, FramePin*>",
+                        "m_pinStorage": "std::vector<FramePin>",
+                        "m_roots": "std::vector<FrameNode*>",
+                        "m_taskLinks": "std::vector<FrameLink*>",
+                        "m_taskNodes": "std::vector<FrameNode*>"
+                    },
+                    "methods": [
+                        "std::vector<FrameNode*> & roots() const",
+                        "std::unordered_set<LinkGui*> & links() const"
+                    ],
+                    "namespace": "assist::visual"
+                },
+                "FrameLink": {
+                    "members": {
+                        "domain": "GraphDomain"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "FrameNode": {
+                    "members": {
+                        "children": "std::vector<FrameNode*>",
+                        "contextInputs": "std::vector<FramePin*>",
+                        "contextOutputs": "std::vector<FramePin*>",
+                        "directPins": "std::vector<FramePin*>",
+                        "domain": "GraphDomain",
+                        "pins": "std::vector<FramePin*>"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "FramePin": {
+                    "members": {
+                        "domain": "GraphDomain",
+                        "multiplexEndpoint": "bool",
+                        "multiplexMember": "bool"
+                    },
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "f1cf6e931043e867",
+            "include_path": "assist/visual/EditorFrameGraph.h"
+        },
         "src/assist/visual/Icons.cpp": {
             "file_hash": "b30ccd89a8d372ea",
             "include_path": "assist/visual/Icons.cpp"
@@ -162,7 +223,7 @@
             "include_path": "assist/visual/NodeEdFactory.h"
         },
         "src/assist/visual/NodeEditor.cpp": {
-            "file_hash": "79ec862ed36e7e07",
+            "file_hash": "5cd14894ed10d178",
             "include_path": "assist/visual/NodeEditor.cpp"
         },
         "src/assist/visual/NodeEditor.h": {
@@ -192,11 +253,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c642cd16d2a8c9f0",
+            "file_hash": "1f04bd7551b7a6d2",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
-            "file_hash": "674dcdc90cf84248",
+            "file_hash": "8ba4950634d45069",
             "include_path": "assist/visual/NodeGuiFactory.cpp"
         },
         "src/assist/visual/NodeGuiFactory.h": {
@@ -501,7 +562,7 @@
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "87063db23949df15",
+            "file_hash": "8644502738fcbe5f",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -529,11 +590,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "ed2e59a19e3dd9c2",
+            "file_hash": "f4b891356cc6a4c",
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "7d7f008310741539",
+            "file_hash": "6a9c7e799b0d1903",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -551,6 +612,7 @@
                     "methods": [
                         "float drawHeader(BaseNodeViewer *fw, float size)",
                         "void renderWidget(int tabs_y, BaseNodeViewer * fw) override",
+                        "void drawAdditionalTooltip()",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId id, ImVec2 pos,  NodeView * fw)",
                         "core::BaseNodeContext * getNodeContext() const",
                         "bool was_double_clicked()",
@@ -558,14 +620,12 @@
                         "ed::NodeId getId() const override",
                         "std::type_info & getOwnerType() override",
                         "char * getName() const override",
-                        "core::ContainerContext * getContext() const override",
-                        "void draw_context_pin_icons(BaseNodeViewer * fw, ImVec2 & pos, ProxyIterable const& proxies)",
-                        "void draw_context_pin_anchor(ImVec2 & pos, ProxyIterable const& proxies, ed::PinKind const& pin_kind)"
+                        "core::ContainerContext * getContext() const override"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7038303f61826de8",
+            "file_hash": "165d5c0a0ac2ab25",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
@@ -895,11 +955,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e96fbadff4f40198",
+            "file_hash": "fceb3b4cb1fae6d8",
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "e22b5eca3d36ef3c",
+            "file_hash": "75e199e98617c2d3",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -968,7 +1028,7 @@
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "2f2fc14c51b0db83",
+            "file_hash": "cd7b3d0da69158cf",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -1068,7 +1128,8 @@
                         "float draw_grouped(BaseNodeViewer * fw, float x, bool is_input)",
                         "InternalSocket * getInternalSocket()",
                         "ExternalSocket * getExternalSocket()",
-                        "void begin_draw_node(float x,float y)",
+                        "ed::NodeId getAnchorNodeId() const",
+                        "bool begin_draw_node(float x,float y)",
                         "void end_draw_node()"
                     ],
                     "namespace": "assist::visual"
@@ -1597,7 +1658,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "caad0a0cafdfc869",
+            "file_hash": "ba6f93b7494758db",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1635,7 +1696,7 @@
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {
-            "file_hash": "8ff58802679c2e5c",
+            "file_hash": "e98e7ce480d53a0c",
             "include_path": "assist/visual/drawing/Socket.cpp"
         },
         "src/assist/visual/drawing/Socket.h": {
@@ -1977,11 +2038,17 @@
                             "params": [
                                 "NodeView::getDescription()"
                             ]
+                        },
+                        {
+                            "class": "SplitNodeView",
+                            "params": [
+                                "SplitNodeView::getDescription()"
+                            ]
                         }
                     ]
                 }
             },
-            "file_hash": "48742eed50096e34",
+            "file_hash": "d7257086b21bd76",
             "include_path": "assist/visual/gui/NodeView.cpp"
         },
         "src/assist/visual/gui/NodeView.h": {
@@ -2005,7 +2072,8 @@
                                 "m_show_tasks(true)",
                                 "m_show_widget(true)",
                                 "m_show_flow(false)",
-                                "m_context_view(core::Context::getRootContext())"
+                                "m_context_view(core::Context::getRootContext())",
+                                "m_projection(GraphProjection::Mixed)"
                             ]
                         }
                     ],
@@ -2021,8 +2089,10 @@
                         "m_contextPinId": "ed::PinId",
                         "m_data_color": "Vec4f",
                         "m_draw_tool_tip": "std::function<void()>",
+                        "m_frameGraph": "EditorFrameGraph",
                         "m_group_color": "Vec4f",
                         "m_menu": "MenuNodeView",
+                        "m_projection": "GraphProjection",
                         "m_reset_view_later": "unsigned",
                         "m_resizePadding": "float",
                         "m_save_view": "bool",
@@ -2041,6 +2111,8 @@
                         "~NodeView()",
                         "std::string getName()",
                         "void testKeys() override",
+                        "void setProjection(GraphProjection projection)",
+                        "GraphProjection getProjection() const",
                         "void showLabel (const char* label)",
                         "void mouseClickPorts()",
                         "void menuDelete()",
@@ -2086,8 +2158,30 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "1b277c8f7a005da",
+            "file_hash": "170cb2dc1901cf73",
             "include_path": "assist/visual/gui/NodeView.h"
+        },
+        "src/assist/visual/gui/SplitNodeView.h": {
+            "classes": {
+                "SplitNodeView": {
+                    "bases": [
+                        "BaseCustomGUI"
+                    ],
+                    "description": "Inspect data dependencies and task/signal execution in separate node canvases.",
+                    "members": {
+                        "m_dataView": "NodeView",
+                        "m_taskView": "NodeView"
+                    },
+                    "methods": [
+                        "char * getDescription()",
+                        "SplitNodeView()",
+                        "void draw(MainWindow* window) override"
+                    ],
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "7d5973018265d21c",
+            "include_path": "assist/visual/gui/SplitNodeView.h"
         },
         "src/assist/visual/initPlugin.cpp": {
             "file_hash": "41c50cd2314d4eb6",

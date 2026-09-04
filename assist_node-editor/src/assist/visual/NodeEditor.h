@@ -4,6 +4,7 @@
 #include <assist/core/model/Context.h>
 #include <assist/visual/NodeGuiFactory.h>
 #include <assist/visual/UpdateLayout.h>
+#include <assist/visual/EditorFrameGraph.h>
 
 namespace assist::visual {
 
@@ -14,6 +15,23 @@ class NodeEditor : public core::InternalData {
 public:
 
     typedef std::shared_ptr<NodeEditor> SPtr;
+
+    static void setActiveFrameGraph(EditorFrameGraph* graph);
+    static EditorFrameGraph* getActiveFrameGraph();
+    static void setActiveProjection(GraphProjection projection);
+    static GraphProjection getActiveProjection();
+    static BaseNodeGui* findResolvedGui(core::BaseNode* node);
+    static NodePinGui* findResolvedPin(core::InternalDataOwner* owner);
+    static FrameNode* findResolvedNode(core::BaseNode* node);
+    static bool accepts(NodePinGui* pin);
+
+    /// Guards the actual IDs submitted to imgui-node-editor during one canvas
+    /// frame.  The frame graph deduplicates model objects, but two different
+    /// GUI objects can still expose the same numeric editor ID.
+    static void beginDrawFrame();
+    static bool registerNodeId(ed::NodeId id, const char* origin);
+    static bool registerPinId(ed::PinId id, const char* origin);
+    static bool registerLinkId(ed::LinkId id, const char* origin);
 
     static NodeEditor * & getContext() {
         static NodeEditor * editor = NULL;
@@ -33,6 +51,8 @@ public:
     static inline T * toGui(core::BaseNode * node) {
         if (node == NULL) return NULL;
 
+        if (BaseNodeGui* resolved = findResolvedGui(node))
+            return dynamic_cast<T*>(resolved);
 
         BaseNodeGui * nodegui = node->internalData().get<BaseNodeGui>();
         if (nodegui) return dynamic_cast<T*>(nodegui);
@@ -53,6 +73,9 @@ public:
     template<class T = NodePinGui>
     static inline T * toPinGui(core::InternalDataOwner * n) {
         if (n == NULL) return NULL;
+
+        if (NodePinGui* resolved = findResolvedPin(n))
+            return dynamic_cast<T*>(resolved);
 
         NodePinGui * pingui = n->internalData().get<NodePinGui>();
         if (pingui) return dynamic_cast<T*>(pingui);

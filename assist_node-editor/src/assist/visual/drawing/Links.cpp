@@ -3,6 +3,7 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
+#include <assist/visual/NodeEditor.h>
 
 namespace assist::visual {
 
@@ -111,6 +112,7 @@ void LinkGui::notify_connection_to_sockets() {
 
 void LinkGui::draw_link(NodeView * ) {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
+    if (!NodeEditor::registerLinkId(m_linkID, "LinkGui::draw_link")) return;
 
     if (m_pinIn->getContainerContext() == m_pinOut->getContainerContext()) {
         ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(), m_color, m_width);
@@ -166,4 +168,3 @@ void LinkGui::draw_link(NodeView * ) {
 }
 
 }
-
