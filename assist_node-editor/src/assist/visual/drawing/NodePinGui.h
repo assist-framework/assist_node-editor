@@ -828,13 +828,14 @@ public:
             fw->draw_tool_tip(m_task,[this](){
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f); // ~35 caractères
 
-                ImGui::Text("%s n_exec=%ld",core::helper::NameDecoder::decodeFullName(typeid(*m_task)).c_str(),m_task->getNbExec());
+                ImGui::Text("%s", core::helper::NameDecoder::decodeFullName(typeid(*m_task)).c_str());
+                ImGui::Text("Executions: %ld", m_task->getNbExec());
                 ImGui::Text("%s",m_task->getHelp());
 
                 if (!m_task->isTaskValid()) {
                     std::stringstream ss;
                     m_task->valididtyInfo(&ss);
-                    ImGui::Text("Validity:\n %s",ss.str().c_str());
+                    ImGui::Text("Why this task is unavailable:\n%s", ss.str().c_str());
                 }
 
                 ImGui::Separator();
@@ -1157,4 +1158,3 @@ protected:
 
 
 }
-

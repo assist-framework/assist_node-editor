@@ -11,7 +11,7 @@
                             "namespace": "assist::visual",
                             "params": [
                                 "\"set_position\"",
-                                "\"Set position in nodeview\"",
+                                "\"Move the node to the given x and y coordinates in the node editor.\"",
                                 "[] (PyObject * self, PyObject * args,PyObject * kwds) -> PyObject * {    assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);    auto pargs = AssistPython::parseArguments<double,double>(args);    if (!pargs->isValid()) return AssistPython::returnError(pargs->error());    std::string cid;    AssistPython::getFromKwd(cid,\"context\",kwds);    gui->setPosition(*pargs->get<0>(),*pargs->get<1>());    return AssistPython::returnNone();}"
                             ]
                         },
@@ -20,14 +20,14 @@
                             "namespace": "assist::visual",
                             "params": [
                                 "\"open_popup\"",
-                                "\"Set position in nodeview\"",
+                                "\"Open the node's configuration popup, when the node provides one.\"",
                                 "[] (PyObject * self, PyObject * ,PyObject * ) -> PyObject * {    assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);    gui->doubleClickAction(NULL);    return AssistPython::returnNone();}"
                             ]
                         }
                     ]
                 }
             },
-            "file_hash": "1cf3315438e0146b",
+            "file_hash": "1f437a4ae1a7a83d",
             "include_path": "assist/pylib/visual/imgui/BaseNodeGui.cpp"
         },
         "src/assist/pylib/visual/imgui/NodeEditor.cpp": {
@@ -35,7 +35,7 @@
             "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp"
         },
         "src/initPlugin.cpp": {
-            "file_hash": "6aea03c2dd031108",
+            "file_hash": "3f3111952dd6dcdc",
             "include_path": "initPlugin.cpp"
         }
     }

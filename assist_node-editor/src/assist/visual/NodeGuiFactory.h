@@ -34,7 +34,7 @@ typedef core::TreeFactory<BlockPositionTag, void> BlockPositionFactory;
 struct NodeGuiFactoryTag{
 
     static visual::BaseNodeGui* defaultHandler(void * /*data*/, const std::type_info & runtime_type) {
-        std::cerr << "[NodeGuiFactoryTag] : Cannot find handler for type "
+        std::cerr << "[Node GUI] No visual handler is registered for component type "
                   << core::helper::NameDecoder::decodeFullName(runtime_type)
                   << std::endl;
 

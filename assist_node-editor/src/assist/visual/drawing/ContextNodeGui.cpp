@@ -71,8 +71,8 @@ void ContextNodeGui::draw(BaseNodeViewer* fw) {
     }
 
     if (isExpanded()) {
-        draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
         drawExportedFakeNodes(fw);
+        draw_nodes(fw, p_position.getValue() + Vec2d(0, m_header_size[1]));
 
         m_resize.draw_resize(fw->get_resizePadding(),p0,sz);
     }

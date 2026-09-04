@@ -16,7 +16,9 @@ namespace AST_NodeView {
             if (auto p = v->getParam(attr.first)) {
                 AstLoadFactory::invoke(p,parent);
             } else {
-                std::cerr << "NodeView has no attribute '" << attr.first << "'. cannot load attribute in node " << v->getName() << std::endl;
+                std::cerr << "[AST Loader] Cannot restore node-view property '" << attr.first
+                          << "' for view '" << v->getName() << "': the property is not supported."
+                          << std::endl;
             }
         }
 

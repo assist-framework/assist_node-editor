@@ -33,7 +33,7 @@ public:
     Params<bool> is_expanded;
 
     ExpandableNodeGui()
-        : is_expanded(_init(false,"expanded",""))
+        : is_expanded(_init(false, "expanded", "Display the node's detailed content and controls."))
     {}
 
     bool isExpanded() const { return is_expanded.getValue(); }
@@ -202,9 +202,9 @@ protected:
     Vec2d m_absolute_position;
 
     BaseNodeGui()
-    : p_position(_init(Vec2d{0, 0}, "position", ""))
-    , p_size(_init(Vec2d{0, 0}, "size", ""))
-    , p_tag(_init("tag",""))
+    : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the editor canvas."))
+    , p_size(_init(Vec2d{0, 0}, "size", "Saved width and height of the node in the editor canvas."))
+    , p_tag(_init("tag", "Optional visual tag used to categorize and color the node."))
     , m_ID(this)
     {}
 
@@ -214,4 +214,3 @@ protected:
 
 
 }
-

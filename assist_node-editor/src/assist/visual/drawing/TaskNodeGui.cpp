@@ -36,7 +36,7 @@ void NodeTaskGui::menuAction(BaseNodeViewer * /*fw*/) {
     }
 
 
-    if(ImGui::TreeNodeEx("Params",ImGuiTreeNodeFlags_DefaultOpen)) {
+    if(ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_DefaultOpen)) {
         for(core::BaseParams * p : m_node->getParams()) {
             auto pin = NodeEditor::toPinGui(p->toConnectable());
             if (!pin) continue;

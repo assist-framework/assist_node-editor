@@ -220,7 +220,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "3e47db7c3192028b",
+            "file_hash": "3f5f0a300c2d5ca9",
             "include_path": "assist/visual/NodeGuiFactory.h"
         },
         "src/assist/visual/NodeView.cpp": {
@@ -428,9 +428,9 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_position(_init(Vec2d{0, 0}, \"position\", \"\"))",
-                                "p_size(_init(Vec2d{0, 0}, \"size\", \"\"))",
-                                "p_tag(_init(\"tag\",\"\"))",
+                                "p_position(_init(Vec2d{0, 0}, \"position\", \"Saved position of the node in the editor canvas.\"))",
+                                "p_size(_init(Vec2d{0, 0}, \"size\", \"Saved width and height of the node in the editor canvas.\"))",
+                                "p_tag(_init(\"tag\", \"Optional visual tag used to categorize and color the node.\"))",
                                 "m_ID(this)"
                             ]
                         }
@@ -475,7 +475,7 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "is_expanded(_init(false,\"expanded\",\"\"))"
+                                "is_expanded(_init(false, \"expanded\", \"Display the node's detailed content and controls.\"))"
                             ]
                         }
                     ],
@@ -497,11 +497,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c5403a4da193848",
+            "file_hash": "f419243978b85995",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "1e726c48e2d759c3",
+            "file_hash": "87063db23949df15",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -533,7 +533,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "e569608839c07c6b",
+            "file_hash": "7d7f008310741539",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -565,11 +565,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "17d9c2de65127cdf",
+            "file_hash": "7038303f61826de8",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
-            "file_hash": "d8d4ea46b682f217",
+            "file_hash": "dbf3900a7c33f9b7",
             "include_path": "assist/visual/drawing/DataNodeGui.cpp"
         },
         "src/assist/visual/drawing/DataNodeGui.h": {
@@ -899,7 +899,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "8aebd549506a91b4",
+            "file_hash": "e22b5eca3d36ef3c",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -935,7 +935,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "7faef427c4637c05",
+            "file_hash": "cb9e6f0af9cd5756",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -1597,7 +1597,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c201f6dbb95f422e",
+            "file_hash": "caad0a0cafdfc869",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1932,11 +1932,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e13b412b1dccbb8d",
+            "file_hash": "a24b4e9a5dace4ef",
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "7f3d2e6cdc93b8c4",
+            "file_hash": "1f69121999e8b547",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -1975,13 +1975,13 @@
                         {
                             "class": "NodeView",
                             "params": [
-                                "\"NodeView\""
+                                "NodeView::getDescription()"
                             ]
                         }
                     ]
                 }
             },
-            "file_hash": "ca9ab178ed7412f0",
+            "file_hash": "48742eed50096e34",
             "include_path": "assist/visual/gui/NodeView.cpp"
         },
         "src/assist/visual/gui/NodeView.h": {
@@ -1995,9 +1995,9 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "d_viewLocation(_init(\"viewLocation\", \"view location\"))",
-                                "d_menu_width(_init(200.0, \"menu_width\", \"Resize padding\"))",
-                                "d_show_external(_init(true,\"show_external\",\"Show external Pins in context view\"))",
+                                "d_viewLocation(_init(\"viewLocation\", \"Saved position and zoom of the node editor viewport.\"))",
+                                "d_menu_width(_init(200.0, \"menu_width\", \"Width of the node editor side panel, in pixels.\"))",
+                                "d_show_external(_init(true, \"show_external\", \"Show pins connected to components outside the current context.\"))",
                                 "m_reset_view_later(0)",
                                 "m_save_view(true)",
                                 "m_show_data_links(true)",
@@ -2009,6 +2009,7 @@
                             ]
                         }
                     ],
+                    "description": "Explore and edit the live Assist graph as an interactive node canvas.",
                     "members": {
                         "d_menu_width": "Params<double>",
                         "d_show_external": "Params<bool>",
@@ -2035,6 +2036,7 @@
                         "openPopupPosition": "ImVec2"
                     },
                     "methods": [
+                        "char * getDescription()",
                         "NodeView()",
                         "~NodeView()",
                         "std::string getName()",
@@ -2084,7 +2086,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c185b5eba1436039",
+            "file_hash": "1b277c8f7a005da",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/initPlugin.cpp": {
@@ -2146,7 +2148,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "d592e9f0968c0aa5",
+            "file_hash": "3f3c8975a36c084a",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
@@ -2186,11 +2188,11 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "5edaace8e75210ca",
+            "file_hash": "49f59fac89fd32ff",
             "include_path": "assist/visual/menu/StyleEditor.h"
         },
         "src/assist/visual/menu/TagEditor.cpp": {
-            "file_hash": "3c1f4f1504559db9",
+            "file_hash": "4e0fea0682b8926d",
             "include_path": "assist/visual/menu/TagEditor.cpp"
         },
         "src/assist/visual/menu/TagEditor.h": {
@@ -2209,7 +2211,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "db435f8d9cdb01a9",
+            "file_hash": "71bf734c7af4bfd0",
             "include_path": "assist/visual/menu/TagEditor.h"
         },
         "src/assist/visual/node-editor.h": {

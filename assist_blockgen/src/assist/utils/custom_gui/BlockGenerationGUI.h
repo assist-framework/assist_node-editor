@@ -23,6 +23,10 @@ extern std::map<std::string, cppparser::CppParser::NamespaceInfo> & getMap();
 class BlockGenerationGUI : public visual::BaseCustomGUI {
 public:
 
+    static const char* getDescription() {
+        return "Generate reusable C++ BlockNode code from a group in the current graph.";
+    }
+
     BlockGenerationGUI() {
         m_selectedGroupIndex = 0;
         m_blockName = "MyBlock";
@@ -99,7 +103,7 @@ private:
         ImGui::PushItemWidth(250);
         if (visual::comboSelection(group_entries,
                                    reinterpret_cast<unsigned&>(m_selectedGroupIndex),
-                                   "Select Group"))
+                                   "Source group"))
         {
             if (m_selectedGroupIndex > 0 && m_selectedGroupIndex - 1 < (int)groups.size())
                 m_selected_group = groups[m_selectedGroupIndex - 1];
@@ -115,11 +119,11 @@ private:
     void drawGroupParams() {
         ImGui::PushItemWidth(300);
 
-        ImGui::InputText("Block Name", m_blockNameBuffer, 256);
+        ImGui::InputText("Generated block name", m_blockNameBuffer, 256);
         m_blockName = m_blockNameBuffer;
 
         ImGui::SameLine();
-        ImGui::InputText("Namespace", m_namespaceBuffer, 256);
+        ImGui::InputText("C++ namespace", m_namespaceBuffer, 256);
         m_namespace = m_namespaceBuffer;
 
         ImGui::PopItemWidth();
@@ -139,8 +143,8 @@ private:
     // INCLUDE EDITOR
     // =============================
     void drawIncludeEditor() {
-        if (ImGui::TreeNode("Includes")) {
-            ImGui::Text("Paste your includes here:");
+        if (ImGui::TreeNode("Additional includes")) {
+            ImGui::Text("Add one #include directive per line:");
             m_includeEditor.Render("IncludeEditor", ImVec2(400, 150));
             ImGui::TreePop();
         }
@@ -150,7 +154,7 @@ private:
     // CODE PREVIEW
     // =============================
     void drawCodePreview() {
-        ImGui::Text("Generated Code");
+        ImGui::Text("Generated C++ block");
 
         ImVec2 size = ImGui::GetContentRegionAvail();
         m_editor.Render("CodeEditor", size);
@@ -161,7 +165,7 @@ private:
 
         if (!m_autoGenerate) {
             ImGui::SameLine();
-            if (ImGui::Button("Regenerate"))
+            if (ImGui::Button("Regenerate from group"))
                 m_autoGenerate = true;
         }
 
@@ -176,7 +180,7 @@ private:
     // =============================
     void drawMapPanel() {
         auto& map = getMap();
-        ImGui::Text("Namespace Map:");
+        ImGui::Text("Available component types");
 
         for (auto& [nsName, nsInfo] : map) {
             drawNamespace(nsName, nsInfo);
@@ -185,13 +189,13 @@ private:
 
     void drawClassWithAllBases(cppparser::CppParser::ClassInfo& clsInfo) {
         if (ImGui::TreeNode(clsInfo.name.c_str())) {
-            ImGui::Text("Module: %s", clsInfo.module.c_str());
-            ImGui::Text("Include: %s", clsInfo.includePath.c_str());
-            ImGui::Text("File: %s", clsInfo.filePath.c_str());
+            ImGui::Text("Declared in module: %s", clsInfo.module.c_str());
+            ImGui::Text("Header: %s", clsInfo.includePath.c_str());
+            ImGui::Text("Source file: %s", clsInfo.filePath.c_str());
             ImGui::Separator();
 
             // Bases récursives
-            if (!clsInfo.bases.empty() && ImGui::TreeNode("Bases")) {
+            if (!clsInfo.bases.empty() && ImGui::TreeNode("Base classes")) {
                 std::vector<cppparser::CppParser::ClassInfo*> bases = cppparser::CppParser::getAllBases(getMap(), &clsInfo);
 
                 for (auto& baseName : bases) {
@@ -202,7 +206,7 @@ private:
 
             // Tous les membres (inclut hérités)
             auto allMembers = cppparser::CppParser::getAllMembers(getMap(), &clsInfo);
-            if (!allMembers.empty() && ImGui::TreeNode("Members")) {
+            if (!allMembers.empty() && ImGui::TreeNode("Connectable members")) {
                 for (auto& [mName, mInfo] : allMembers) {
                     auto initializers = cppparser::CppParser::memberFindInitializer(getMap(), &clsInfo, mName);
 
@@ -210,8 +214,8 @@ private:
                         continue;
 
                     if (ImGui::TreeNode(mName.c_str())) {
-                        ImGui::Text("Type: %s", mInfo.type.c_str());
-                        ImGui::Text("Initializers:");
+                        ImGui::Text("C++ type: %s", mInfo.type.c_str());
+                        ImGui::Text("Assist initializers:");
                         for (auto& i : initializers) {
                             ImGui::BulletText("%s (%s)", i.name.c_str(), i.description.c_str());
                         }

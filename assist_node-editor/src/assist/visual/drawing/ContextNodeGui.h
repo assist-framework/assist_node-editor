@@ -126,10 +126,10 @@ private:
                 fw->draw_tool_tip(m_node,[node, pin](){
                     ImGui::Text("%s", pin->getName());
 
-                    ImGui::SeparatorText("Externally connected to");
+                    ImGui::SeparatorText("Connected outside this context");
 
                     if(auto prox = dynamic_cast<core::BaseMultiplexProxy*>(node)) {
-                        ImGui::Text("Not implemented for Multiplexers");
+                        ImGui::Text("External connection details are unavailable for multiplexed pins.");
                         return;
                     }
 

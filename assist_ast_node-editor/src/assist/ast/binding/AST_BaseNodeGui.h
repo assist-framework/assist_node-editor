@@ -57,7 +57,9 @@ namespace AST_BaseNodeGui {
 
         for (auto attr : loadedInternalData->getAttributes()) {
             if (! attr.second->getBind())
-                std::cerr << "[Ast Loader] BaseNodeGui " << gui->getClassName() << " has no attribute '" << attr.second->getName() << "'. Cannot load attribute in node " << gui->getName() << std::endl;
+                std::cerr << "[AST Loader] Cannot restore GUI property '" << attr.second->getName()
+                          << "' for node '" << gui->getName() << "' (GUI type: "
+                          << gui->getClassName() << "): the property is not supported." << std::endl;
         }
 
         loadedInternalData->bind(gui);

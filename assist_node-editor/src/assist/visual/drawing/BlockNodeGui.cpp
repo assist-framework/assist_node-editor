@@ -18,7 +18,7 @@ void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s", m_block->getName());
     ImGui::Separator();
 
-    if(ImGui::Button("Edit")) {
+    if(ImGui::Button("Convert to editable group")) {
         auto group = std::make_shared<core::GroupNode>();
         m_block->getContainerContext()->moveNode(group);
         group->setName(m_block->getName());

@@ -8,7 +8,7 @@ TagEditor::TagEditor()
 {}
 
 void TagEditor::draw(BaseNodeViewer *) {
-    if (ImGui::InputText("Tag Name",&m_buf,ImGuiInputTextFlags_EnterReturnsTrue)) {
+    if (ImGui::InputText("Tag name", &m_buf, ImGuiInputTextFlags_EnterReturnsTrue)) {
         auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         editor->setTagColors(m_buf,m_color);
     }
@@ -16,7 +16,7 @@ void TagEditor::draw(BaseNodeViewer *) {
 
     ImGui::ColorEdit4("##TagColor", m_color.data());
 
-    if (ImGui::Button("Add Tag")) {
+    if (ImGui::Button("Create tag")) {
         auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
         editor->setTagColors(m_buf,m_color);
     }
@@ -28,7 +28,7 @@ void TagEditor::draw(BaseNodeViewer *) {
     int nodeCount = ed::GetSelectedNodes(selectedNodes.data(), static_cast<int>(selectedNodes.size()));
     selectedNodes.resize(nodeCount);
 
-    if (ImGui::Button("Clear Selection Tag")) {
+    if (ImGui::Button("Remove tag from selection")) {
         for(auto node: selectedNodes) {
             NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
             if (!actiongui) continue;
@@ -67,7 +67,7 @@ void TagEditor::draw(BaseNodeViewer *) {
 
         if (selectedNodes.size()) {
             ImGui::SameLine();
-            if (ImGui::Button("Add selection")) {
+            if (ImGui::Button("Apply to selection")) {
 
                 for(auto node: selectedNodes) {
                     NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();

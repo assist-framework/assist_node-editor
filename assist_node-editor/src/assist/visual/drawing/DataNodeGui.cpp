@@ -20,7 +20,7 @@ void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
 const char * DataNodeGui::getName() const {
     core::BaseNode * delNode = getNode();
     auto n = delNode;
-    if (!n) return "???";
+    if (!n) return "Unknown data node";
     return n->getName();
 }
 
@@ -58,7 +58,7 @@ void DataNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s",m_data->getName());
     ImGui::Separator();
 
-    ImGui::Checkbox("Show Widget",&m_show_widget);
+    ImGui::Checkbox("Show value editor", &m_show_widget);
 
     auto widget = get_widget(m_data);
     if (widget) widget->draw();

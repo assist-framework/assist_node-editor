@@ -30,7 +30,8 @@ namespace AST_NodeEditor {
 
         auto attr_name = c->getAttribute("name");
         if (! attr_name || ! attr_name->hasValue()) {
-            std::cerr << "[AST Loader] Cannot load " << c->getClassName() << " without name" << std::endl;
+            std::cerr << "[AST Loader] Cannot restore " << c->getClassName()
+                      << ": the saved entry has no node name." << std::endl;
             return;
         }
 
@@ -39,7 +40,8 @@ namespace AST_NodeEditor {
 
         auto node = assist::core::Context::getRootContext()->getNode(name);
         if (node == NULL) {
-            std::cerr << "[AST Loader] Cannot find node with name " << name << std::endl;
+            std::cerr << "[AST Loader] Cannot restore GUI state for node '" << name
+                      << "': no matching node exists in the root context." << std::endl;
             return;
         }
 
@@ -50,7 +52,8 @@ namespace AST_NodeEditor {
         //Indeed we don't know yet which class to create since we don't have any Factory to create the type
         //As soon as the component is created we load the data from the callback
         if (gui == NULL) {
-            std::cerr << "CANNOT CREATE GUI fopr node " << node->getName() << std::endl;
+            std::cerr << "[AST Loader] Cannot restore GUI state for node '" << node->getName()
+                      << "': its graphical representation has not been created." << std::endl;
             return;
         }
             // node->internalData().addNotifyer(AstLoadingNodeGuiCallback::create(c));

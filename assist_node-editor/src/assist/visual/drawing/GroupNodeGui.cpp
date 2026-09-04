@@ -124,12 +124,12 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
 }
 
 void GroupNodeGui::menuAction(BaseNodeViewer* ) {
-    if (ImGui::BeginMenu("Export Pins")) {
+    if (ImGui::BeginMenu("Expose pins")) {
         draw_external_pins_menu(this);
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Create Multiplexer")) {
+    if (ImGui::BeginMenu("Create multiplexed interface")) {
         ImGui::InputText("##muxname", &m_mux_creation_name);
 
         auto context = getNodeContext();
@@ -137,22 +137,22 @@ void GroupNodeGui::menuAction(BaseNodeViewer* ) {
         if (m_mux_creation_name.empty())
             ImGui::BeginDisabled();
 
-        if (ImGui::MenuItem("Input Link")) {
+        if (ImGui::MenuItem("Data input")) {
             context->createLinkInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
-        if (ImGui::MenuItem("Input Signal")) {
+        if (ImGui::MenuItem("Signal input")) {
             context->createSignalInputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
-        if (ImGui::MenuItem("Output Link")) {
+        if (ImGui::MenuItem("Data output")) {
             context->createLinkOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }
 
-        if (ImGui::MenuItem("Output Signal")) {
+        if (ImGui::MenuItem("Signal output")) {
             context->createSignalOutputMultiplex(m_mux_creation_name);
             m_mux_creation_name = "multiplex";
         }

@@ -98,7 +98,7 @@ void GeneralNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Text("%s",m_node->getName());
     ImGui::Separator();
 
-    if (ImGui::TreeNode("Params")) {
+    if (ImGui::TreeNode("Parameters")) {
         for(core::BaseParams * p : m_node->getParams()) {
             auto pin = NodeEditor::toPinGui(p->toConnectable());
             if (!pin) continue;

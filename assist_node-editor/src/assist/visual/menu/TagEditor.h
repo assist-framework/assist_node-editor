@@ -17,7 +17,7 @@ public:
 
     void draw(BaseNodeViewer * view) override;
 
-    const char * name() const override { return "Tag"; }
+    const char * name() const override { return "Tags"; }
 
 private:
     Vec4f m_color;

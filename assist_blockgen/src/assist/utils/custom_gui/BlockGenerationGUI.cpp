@@ -4,7 +4,7 @@
 namespace assist::visual::imgui {
 
 int BlockGenerationGUIInt = visual::CustomGUIFactory::RegisterClass()
-.add<BlockGenerationGUI>("Custom gui to inspect registered factories")
+.add<BlockGenerationGUI>(BlockGenerationGUI::getDescription())
 ;
 
 void BlockGenerationGUI::fill_structures() {

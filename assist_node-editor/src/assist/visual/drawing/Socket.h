@@ -26,7 +26,7 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
 
 
 inline void fill_signal_message(core::SignalContainer * sig_container) {
-    ImGui::Text("**********SIGNALS******************");
+    ImGui::SeparatorText("Signal activity");
     for (auto sig : sig_container->getSignals()) {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(sig->getSignalTypeInfo()).c_str());
 
@@ -61,7 +61,7 @@ inline void fill_allocator_message(core::Allocator * allocator) {
     auto & map = assist::core::Context::getRootContext()->getAllocatorMap();
     auto it = map.find(allocator);
     if (it != map.cend()) {
-        ImGui::Text("Sentinelle : %lu",it->second.size());
+        ImGui::Text("Tracked lifetime dependencies: %lu", it->second.size());
         for (auto a : it->second) {
             std::string str = core::helper::NameDecoder::decodeFullName(typeid(*a.first));
             ImGui::Text(" - %s", str.c_str());
@@ -188,7 +188,7 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
-        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Text("Valid: %s", getOwner()->isValid() ? "yes" : "no");
 
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -251,7 +251,7 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
-        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Text("Valid: %s", getOwner()->isValid() ? "yes" : "no");
 
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
@@ -347,7 +347,8 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
-        ImGui::Text("valid = %d  n_modif = %ld",getOwner()->isValid(),m_owner->getNbModification());
+        ImGui::Text("Valid: %s", getOwner()->isValid() ? "yes" : "no");
+        ImGui::Text("Modifications: %ld", m_owner->getNbModification());
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -445,7 +446,7 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
-        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Text("Valid: %s", getOwner()->isValid() ? "yes" : "no");
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -509,7 +510,7 @@ public:
 
     void print_insight() override {
         ImGui::Text("%s",core::helper::NameDecoder::decodeFullName(getOwner()->getDataTypeInfo()).c_str());
-        ImGui::Text("valid = %d",getOwner()->isValid());
+        ImGui::Text("Valid: %s", getOwner()->isValid() ? "yes" : "no");
         ImGui::Separator();
         if (! std::string(getOwner()->getHelp()).empty()) {
             ImGui::Text("%s",getOwner()->getHelp());
@@ -768,4 +769,3 @@ private:
 };
 
 }
-

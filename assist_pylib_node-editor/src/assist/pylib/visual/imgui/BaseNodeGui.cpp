@@ -6,7 +6,7 @@
 namespace assist::pylib::binding {
 
 int bind_ngui = AssistPython::RegisterPyBinding()
-.add<assist::visual::BaseNodeGui>("set_position", "Set position in nodeview",
+.add<assist::visual::BaseNodeGui>("set_position", "Move the node to the given x and y coordinates in the node editor.",
 [] (PyObject * self, PyObject * args,PyObject * kwds) -> PyObject * {
     assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);
 
@@ -20,7 +20,7 @@ int bind_ngui = AssistPython::RegisterPyBinding()
 
     return AssistPython::returnNone();
 })
-.add<assist::visual::BaseNodeGui>("open_popup", "Set position in nodeview",
+.add<assist::visual::BaseNodeGui>("open_popup", "Open the node's configuration popup, when the node provides one.",
 [] (PyObject * self, PyObject * /*args*/,PyObject * /*kwds*/) -> PyObject * {
     assist::visual::BaseNodeGui * gui = AssistPython::reinterpret_self<assist::visual::BaseNodeGui>(self);
 

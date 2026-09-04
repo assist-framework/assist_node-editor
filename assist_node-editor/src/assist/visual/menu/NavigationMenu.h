@@ -38,11 +38,11 @@ public:
 //        ImGui::Checkbox("Show Widget",&view->get_show_widget());
 
         bool b = view->get_show_external();
-        if (ImGui::Checkbox("Show external Pins",&b)) {
+        if (ImGui::Checkbox("Show external pins", &b)) {
             view->set_show_external(b);
         }
 
-        if(ImGui::Button("Fit View")) {
+        if(ImGui::Button("Fit all nodes")) {
             ed::NavigateToContent();
         }
 
@@ -53,11 +53,11 @@ public:
         }
 
         auto* ctx = view->getContext();
-        if (ImGui::Button("Auto Layout")) {
+        if (ImGui::Button("Automatic layout")) {
             NodeEditor::update_layout(ctx);
         }
         ImGui::SameLine();
-        ImGui::Checkbox("Show Debug",&m_show_debug);
+        ImGui::Checkbox("Show diagnostics", &m_show_debug);
 
         // ImGui::Separator();
         // ImGui::Text("Layout Parameters");
@@ -76,7 +76,7 @@ public:
         ImGui::Separator();
 //        ImGui::Separator();
 
-        ImGui::InputText("Filter", &m_filter);
+        ImGui::InputText("Search components", &m_filter);
         auto filter = to_lower(m_filter);
 
         if (filter.size()) ImGui::SetNextItemOpen(true);

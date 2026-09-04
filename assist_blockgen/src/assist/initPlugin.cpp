@@ -15,7 +15,7 @@ static void initPlugin(void) {
 
     std::ifstream file(core::helper::FileRepository::getFullPath("compiled_sources.txt"));
     if (!file.is_open()) {
-        std::cerr << "[DOCGen] Cannot find compiled_sources.txt file\n";
+        std::cerr << "[Block Generator] Cannot load component metadata: compiled_sources.txt was not found.\n";
         return;
     }
 

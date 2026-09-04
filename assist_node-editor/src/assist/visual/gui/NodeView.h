@@ -32,14 +32,18 @@ class NodeView : public BaseCustomGUI, public BaseNodeViewer {
 
 public:
 
+    static const char* getDescription() {
+        return "Explore and edit the live Assist graph as an interactive node canvas.";
+    }
+
     Params<ImRect> d_viewLocation;
     Params<double> d_menu_width;
     Params<bool> d_show_external;
 
     NodeView()
-    : d_viewLocation(_init("viewLocation", "view location"))
-    , d_menu_width(_init(200.0, "menu_width", "Resize padding"))
-    , d_show_external(_init(true,"show_external","Show external Pins in context view"))
+    : d_viewLocation(_init("viewLocation", "Saved position and zoom of the node editor viewport."))
+    , d_menu_width(_init(200.0, "menu_width", "Width of the node editor side panel, in pixels."))
+    , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
     , m_reset_view_later(0)
     , m_save_view(true)
     , m_show_data_links(true)
@@ -215,7 +219,7 @@ public:
                     std::stringstream dsttosrc;
 
                     if (startPin!=endPin && (startPin->canConnect(endPin,&srdtodst) || endPin->canConnect(startPin,&dsttosrc))) {
-                        showLabel("+ Create Link");
+                        showLabel("Release to create the connection");
                         ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
                         m_startLinkPin = startPin;
                         m_endLinkPin = endPin;
@@ -226,16 +230,17 @@ public:
                         } else if (srdtodst.str().empty() && dsttosrc.str().size())  {
                             error_msg = dsttosrc.str();
                         } else if (srdtodst.str().size() && dsttosrc.str().size())  {
-                            error_msg = std::string("src:") + srdtodst.str() + "\ndst:" + dsttosrc.str();
+                            error_msg = std::string("Source to destination: ") + srdtodst.str()
+                                      + "\nDestination to source: " + dsttosrc.str();
                         } else {
-                            error_msg = std::string("x Incompatible Pin Type :\n");
+                            error_msg = std::string("These pin types are not compatible:\n");
 
-                            if (! startPin->type()) error_msg+="src:";
-                            else error_msg+="dst:";
+                            if (! startPin->type()) error_msg+="Source: ";
+                            else error_msg+="Destination: ";
                             error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getSocketTypeInfo()) + std::string("\n");
 
-                            if (! endPin->type()) error_msg+="src:";
-                            else error_msg+="dst:";
+                            if (! endPin->type()) error_msg+="Source: ";
+                            else error_msg+="Destination: ";
                             error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getSocketTypeInfo()) + std::string("\n");
                         }
 
@@ -293,7 +298,7 @@ public:
         if (ed::ShowBackgroundContextMenu()) {
             open = true;
             m_buffer.clear();
-            ImGui::OpenPopup("Create New Node");
+            ImGui::OpenPopup("Add Component");
         }
 
         ed::Resume();
@@ -305,7 +310,7 @@ public:
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
 
-        if (ImGui::BeginPopup("Create New Node")) {
+        if (ImGui::BeginPopup("Add Component")) {
             ImGui::InputText("##edit", &m_buffer);
             auto filter = to_lower(m_buffer);
 

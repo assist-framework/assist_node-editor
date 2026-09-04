@@ -19,7 +19,7 @@ public:
 //        editorStyle.NodeBorderWidth = view->p_borderWidth.getValue();
 //        editorStyle.SelectedNodeBorderWidth = view->p_selectionWidth.getValue();
 
-        ImGui::TextUnformatted("Values");
+        ImGui::TextUnformatted("Node editor appearance");
 
         if (ImGui::Button("Reset to defaults"))
             editorStyle = ed::Style();
