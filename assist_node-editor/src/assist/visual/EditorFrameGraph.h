@@ -32,9 +32,13 @@ class ContextNodeGui;
 struct FrameNode;
 
 enum class FrameNodeLayout : std::uint8_t {
+    /// Freely positioned, persistent editor node or context.
     Standard,
+    /// Root of an attached column/tree presentation.
     TreeRoot,
+    /// Expandable and optionally detachable tree entry.
     TreeBranch,
+    /// Non-expandable tree entry, such as a SOFA object.
     TreeLeaf
 };
 
@@ -87,6 +91,7 @@ constexpr bool hasDomain(GraphDomain value, GraphDomain flag) {
 }
 
 struct FramePin {
+    // Resolved, non-owning references. No factory lookup is needed while drawing.
     core::InternalDataOwner* model = nullptr;
     NodePinGui* gui = nullptr;
     BaseExternalNodePin* externalGui = nullptr;
@@ -140,11 +145,16 @@ struct FrameNode {
     FrameNodeLayout layout = FrameNodeLayout::Standard;
     FrameLayoutPolicy layoutPolicy = FrameLayoutPolicy::Stored;
     GraphDomain domain = GraphDomain::None;
+    /// Attached presentation hierarchy. It may differ from model ownership.
     std::vector<FrameNode*> children;
+    /// Every pin belonging to this presentation record (link collection).
     std::vector<FramePin*> pins;
+    /// Pins rendered directly in this node, before classification below.
     std::vector<FramePin*> directPins;
+    /// Exported boundary pins of a context.
     std::vector<FramePin*> contextInputs;
     std::vector<FramePin*> contextOutputs;
+    /// Stable draw lists produced by finalizePins/prepareDrawLists.
     std::vector<FramePin*> inoutPins;
     std::vector<FramePin*> inputPins;
     std::vector<FramePin*> outputPins;
@@ -160,6 +170,7 @@ struct FrameNode {
     std::vector<BaseSocket*> externalInputs;
     std::vector<BaseSocket*> externalOutputs;
     FramePin* interfacePin = nullptr;
+    /// Presentation-only records owned for exactly this EditorFrameGraph frame.
     std::vector<std::unique_ptr<FrameNode>> ownedChildren;
     std::vector<std::unique_ptr<FramePin>> ownedPins;
     std::vector<std::string> tooltipLines;
@@ -184,6 +195,9 @@ struct FrameNode {
     static void drawLayoutPolicyMenu(ContextNodeGui* context);
 
 private:
+    /// Measures one shared SOFA tree column; indentation is included in the
+    /// required column width and later subtracted from each child's body width.
+    double measureTreeContentWidth(double indent = 0.0) const;
     double drawExternalSockets(BaseNodeViewer* view, double width) const;
     Vec2d drawTreeItem(BaseNodeViewer* view, double x, double y,
                        double width, double indent, bool standalone = false) const;

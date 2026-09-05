@@ -24,6 +24,10 @@ void BlockNodeGui::buildFrame(FrameNode& frame) const {
 void BlockNodeGui::drawTreeMenu(BaseNodeViewer * ) {
     if(!m_block) return;
     TreeViewFactory::invoke(m_block);
+    // ImGui::Separator();
+    // for (auto p : getParams()) {
+    //     draw_tree_param(p);
+    // }
 }
 
 void BlockNodeGui::deleteNode() {
