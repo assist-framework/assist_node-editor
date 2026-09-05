@@ -16,7 +16,6 @@ void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
 
     TreeViewFactory::invoke(data);
 }
-
 const char * DataNodeGui::getName() const {
     core::BaseNode * delNode = getNode();
     auto n = delNode;
@@ -89,18 +88,6 @@ Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
     }
 
     return fw->get_data_color();
-}
-
-float DataNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
-    auto p = ImGui::GetCursorPos();
-    float sz_inout = 0.0;
-
-    auto pin_data_connection = NodeEditor::toPinGui(m_node);
-    if (pin_data_connection) pin_data_connection->draw(fw,size);
-
-    ImGui::SetCursorPos(p);
-
-    return std::max(sz_inout,GeneralNodeGui::drawHeader(fw,size));
 }
 
 //    auto data = m_data;

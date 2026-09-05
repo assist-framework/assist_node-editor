@@ -26,7 +26,7 @@ public:
 
     Vec4f getColor(BaseNodeViewer * fw) override;
 
-    void drawAdditionalTooltip() override;
+    void appendTooltipData() override;
 
     virtual void menuAction(BaseNodeViewer * fw) override;
 

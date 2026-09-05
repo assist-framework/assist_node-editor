@@ -5,43 +5,14 @@
 namespace assist::visual {
 
 class ContextNodeGui : public BaseNodeGui, public virtual ExpandableNodeGui {
+    friend struct FrameNode;
 public:
 
     ContextNodeGui(core::BaseNodeContext * node);
 
-    void draw(BaseNodeViewer* fw) override;
-
-    virtual void draw_nodes(BaseNodeViewer *fw, Vec2d offset = {0, 0});
-
-    inline float drawHeader(BaseNodeViewer *fw, float size) {
-        if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node)) {
-            ImVec2 posc = ImGui::GetCursorPos();
-            ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE - 10);
-            auto pin = NodeEditor::toPinGui(interface->getDataInterface());
-            pin->draw(fw,0);
-            ImGui::SetCursorPos(posc);
-        }
-
-        return doDrawHeader(size, getName());
-    }
-    
-    void renderWidget(int tabs_y, BaseNodeViewer * fw) override {
-        if (!isExpanded()) return;
-        if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
-            for (FrameNode* child : frameNode->children)
-                if (EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain))
-                    child->gui->renderWidget(tabs_y,fw);
-        } else {
-            for (auto node : getNodeContext()->getNodes()) {
-                auto gui = NodeEditor::toGui(node);
-                if (gui) gui->renderWidget(tabs_y,fw);
-            }
-        }
-    }
-
     virtual Vec4f getColor(BaseNodeViewer * fw) = 0;
 
-    virtual void drawAdditionalTooltip() {}
+    virtual void appendTooltipData() {}
 
     void fit_size_to_childs(BaseNodeViewer * fw);
 
@@ -100,11 +71,6 @@ public:
         ed::DeselectNode(m_ID); 
     }
 
-    void draw_context_input_pin_icons(BaseNodeViewer * fw, ImVec2 pos);
-    void draw_context_input_pin_anchor(ImVec2 pos);
-    void draw_context_output_pin_icons(BaseNodeViewer *fw, ImVec2 pos);
-    void draw_context_output_pin_anchor(ImVec2 pos);
-
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
 
     ed::NodeId getId() const override { return m_ID; }
@@ -118,12 +84,6 @@ public:
 
 private:
 
-    double drawPins(BaseNodeViewer * fw, bool taskPins);
-    double drawDataAndExportedPins(BaseNodeViewer * fw);
-    void draw_context_pin_icons(BaseNodeViewer* fw, ImVec2& pos, const std::vector<FramePin*>& pins);
-    void draw_context_pin_anchor(ImVec2& pos, const std::vector<FramePin*>& pins, ed::PinKind pinKind);
-
-    void drawExportedFakeNodes(BaseNodeViewer* fw);
     
     void doResizeAction(BaseNodeViewer *fw, Vec2d min_box, Vec2d max_box);
     std::vector<BaseNodeGui*> resolvedChildren() const;

@@ -9,6 +9,16 @@ enum SocketType {
     OUTPUT = 1
 };
 
+enum class SocketIconKind {
+    CircleDiamond,
+    Diamond,
+    Interface,
+    Circle,
+    Flow,
+    Grid,
+    Sofa
+};
+
 class PinIcon {
 public :
 
@@ -27,6 +37,8 @@ public :
     static void drawMuxSignal(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3);
 
     static void drawInterface(ImDrawList* drawList, const ImRect& rect, ImU32 color);
+
+    static void drawSofa(ImDrawList* drawList, const ImRect& rect, ImU32 color, ImU32 innerColor);
 
 };
 

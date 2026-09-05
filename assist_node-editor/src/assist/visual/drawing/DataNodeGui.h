@@ -56,8 +56,6 @@ public:
 
     const std::type_info & getOwnerType() override { return typeid(*m_data); }
 
-    float drawHeader(BaseNodeViewer *fw, float size) override;
-
 private:
     core::BaseDataNode * m_data;
     bool m_show_widget;
@@ -68,4 +66,3 @@ private:
 };
 
 }
-

@@ -44,10 +44,7 @@ public :
     typedef std::shared_ptr<NodePinGui> SPtr;
     typedef std::weak_ptr<NodePinGui> WPtr;
 
-    float draw(BaseNodeViewer* fw, unsigned sz) {
-        if (! isVisible()) return 0.0;
-        return do_draw(fw, sz);
-    }
+    virtual void buildFrame(FramePin& frame) = 0;
 
     virtual PinType getPinType() = 0;
 
@@ -59,13 +56,18 @@ public :
 
     virtual bool isVisible() const = 0;
 
+    bool isExplicitlyVisible() {
+        for (BaseSocket* socket : input_sockets())
+            if (socket && socket->isExplicitlyVisible()) return true;
+        for (BaseSocket* socket : output_sockets())
+            if (socket && socket->isExplicitlyVisible()) return true;
+        return false;
+    }
+
     virtual void setVisible(bool ) = 0;
 
     virtual const char * getName() const = 0;
 
-protected:
-
-    virtual float do_draw(BaseNodeViewer * ,unsigned sz) = 0;
 };
 
 class InterfaceNodePin : public NodePinGui, public OutputPin {
@@ -85,9 +87,9 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(BaseNodeViewer * fw,unsigned /*size*/) override {
-        m_pin_interface.draw(fw);
-        return PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::Interface;
+        frame.outputSocket = &m_pin_interface;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -130,28 +132,11 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_node;
-        if(!owner) return 0.0;
-
-        float posX = ImGui::GetCursorPosX();
-        float posY = ImGui::GetCursorPosY();
-        auto name_size = ImGui::CalcTextSize(owner->getName());
-
-        m_pin_in.draw(fw);
-
-        ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
-        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
-
-        ImGui::Text("%s",m_node->getName());
-
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE - size_padding_x());
-        ImGui::SetCursorPosY(posY);
-
-        m_pin_out.draw(fw);
-
-        return name_size.x + PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InOutLabel;
+        frame.label = m_node ? m_node->getName() : "";
+        frame.inputSocket = &m_pin_in;
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -198,13 +183,10 @@ public:
 
     PinType getPinType() override { return PIN_INOUT; }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        float posx = ImGui::GetCursorPosX();
-        m_pin_in.draw(fw);
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posx + size - 20);
-        m_pin_out.draw(fw);
-        return PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::BareInOut;
+        frame.inputSocket = &m_pin_in;
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -254,22 +236,10 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned ) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        m_pin_in.draw(fw);
-
-        ImGui::SameLine(0);
-
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-
-        return calc;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.inputSocket = &m_pin_in;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override { m_pin_in.get_links(links); }
@@ -311,23 +281,10 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
-        auto py = ImGui::GetCursorPosY() ;
-
-        ImGui::SetCursorPosX(px + size - calc);
-        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-        ImGui::SetCursorPosX(px + size);
-        ImGui::SetCursorPosY(py);
-        m_pin_out.draw(fw);
-
-        return calc;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::OutputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -373,39 +330,11 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float posX = ImGui::GetCursorPosX();
-        float posY = ImGui::GetCursorPosY();
-        auto name_size = ImGui::CalcTextSize(owner->getName());
-
-        // bool isConnected = owner->hasInput();
-
-        // if (!isConnected) m_pin_in.draw(fw,false,INVALID_ALPHA);
-        // else if (owner->isLocalValid()) m_pin_in.draw(fw,true,VALID_ALPHA);
-        // else m_pin_in.draw(fw,isConnected,INVALID_ALPHA);
-
-        
-        m_pin_in.draw(fw);
-
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosY(posY + (PIN_ICON_SIZE - name_size.y)/2);
-        ImGui::SetCursorPosX(posX + (size - name_size.x) * 0.5);
-
-        ImGui::Text("%s",owner->getName());
-
-        ImGui::SameLine(0);
-        ImGui::SetCursorPosX(posX + size - PIN_ICON_SIZE - size_padding_x());
-        ImGui::SetCursorPosY(posY);
-
-        // if (owner->isLocalValid()) m_pin_out.draw(fw,true,INVALID_ALPHA);
-        // else m_pin_out.draw(fw,true,VALID_ALPHA);
-
-        m_pin_out.draw(fw);
-
-        return name_size.x + PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InOutLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.inputSocket = &m_pin_in;
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -453,22 +382,10 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned ) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        m_pin_in.draw(fw);
-
-        ImGui::SameLine(0);
-        
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-
-        return calc;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.inputSocket = &m_pin_in;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -515,24 +432,10 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
-        auto py = ImGui::GetCursorPosY() ;
-
-        ImGui::SetCursorPosX(px + size - calc);
-        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-        ImGui::SetCursorPosX(px + size);
-        ImGui::SetCursorPosY(py);
-        m_pin_out.draw(fw);
-
-        return calc;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::OutputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -577,24 +480,10 @@ public:
         m_pin_out.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
-        auto py = ImGui::GetCursorPosY() ;
-
-        ImGui::SetCursorPosX(px + size - calc);
-        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-        ImGui::SetCursorPosX(px + size);
-        ImGui::SetCursorPosY(py);
-        m_pin_out.draw(fw);
-
-        return calc + PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::OutputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -638,22 +527,10 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        m_pin_in.draw(fw);
-        ImGui::SameLine(0);
-
-        float initY = ImGui::GetCursorPosY() ;
-        ImGui::SetCursorPosY(initY + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-        //		ImGui::SetCursorPosY(initY);
-
-        return calc;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.inputSocket = &m_pin_in;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -698,24 +575,10 @@ public:
         m_pin_output.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        auto owner = m_owner;
-        if(!owner) return 0.0;
-
-        float calc = ImGui::CalcTextSize(owner->getName()).x;
-
-        auto px = ImGui::GetCursorPosX() - PIN_ICON_SIZE - size_padding_x();
-        auto py = ImGui::GetCursorPosY() ;
-
-        ImGui::SetCursorPosX(px + size - calc);
-        ImGui::SetCursorPosY(py + (PIN_ICON_SIZE - ImGui::CalcTextSize(owner->getName()).y)/2);
-
-        ImGui::Text("%s",owner->getName());
-        ImGui::SetCursorPosX(px + size);
-        ImGui::SetCursorPosY(py);
-        m_pin_output.draw(fw);
-
-        return calc + PIN_ICON_SIZE;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::OutputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.outputSocket = &m_pin_output;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -759,17 +622,10 @@ public:
         m_pin_in.setVisibility(b);
     }
 
-    float do_draw(BaseNodeViewer * fw,unsigned /*size*/) override {
-        auto name_size = ImGui::CalcTextSize(m_pin_in.getOwner()->getName());
-
-        m_pin_in.draw(fw);
-
-        ImGui::SameLine();
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - name_size.y)/2);
-
-        ImGui::Text("%s", m_pin_in.getOwner()->getName());
-
-        return PIN_ICON_SIZE + name_size.x;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::InputLabel;
+        frame.label = m_owner ? m_owner->getName() : "";
+        frame.inputSocket = &m_pin_in;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -808,89 +664,10 @@ public:
 
     void setVisible(bool ) override {}
 
-    float do_draw(BaseNodeViewer * fw,unsigned size) override {
-        float posX = ImGui::GetCursorPosX();
-
-        double name_size = ImGui::CalcTextSize(m_task->getName()).x;
-
-        ImGuiID id = (long) m_task;
-        ImGui::PushID(id);
-
-        // ImGui::Text("%s",m_task->getName());
-
-        bool selected = false;
-        // ImGui::SetCursorPosX(posc.x);
-        ImGui::SetCursorPosX(posX + (size - name_size) * 0.5);
-        ImGui::Selectable("",&selected, 0, ImVec2(name_size,0));
-
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-
-            fw->draw_tool_tip(m_task,[this](){
-                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f); // ~35 caractères
-
-                ImGui::Text("%s", core::helper::NameDecoder::decodeFullName(typeid(*m_task)).c_str());
-                ImGui::Text("Executions: %ld", m_task->getNbExec());
-                ImGui::Text("%s",m_task->getHelp());
-
-                if (!m_task->isTaskValid()) {
-                    std::stringstream ss;
-                    m_task->valididtyInfo(&ss);
-                    ImGui::Text("Why this task is unavailable:\n%s", ss.str().c_str());
-                }
-
-                ImGui::Separator();
-                if (auto c = dynamic_cast<core::SignalContainer*>(m_task)) {
-                    fill_signal_message(c);
-                }
-
-                ImGui::Text("Requirements:");
-                for (auto r : m_task->get_requirements()) {
-                    ImGui::Text(" - %s",r->toString().c_str());
-                }
-
-                ImGui::Text("Inputs:");
-                for (auto in :  m_task->get_inputs()) {
-                    ImGui::Text(" - %s",in->toString().c_str());
-                }
-
-                ImGui::PopTextWrapPos();
-            });
-        }
-
-        ImGui::SameLine();
-
-        ImGui::SetCursorPosX(posX +(size - name_size) * 0.5);
-        if (m_task->isTaskValid()) ImGui::TextColored(ImVec4(0,250,0,255), "%s", m_task->getName());
-        else ImGui::TextColored(ImVec4(250,0,0,255), "%s", m_task->getName());
-        ImGui::PopID();
-
-        float width_in = 0;
-        float width_out = 0;
-
-        auto py = ImGui::GetCursorPosY();
-        ImGui::Dummy(ImVec2(0,0));
-
-        for(auto* input : m_task->get_inputs())
-            if(auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                if(auto* pin = NodeEditor::toPinGui<SignalInPin>(connectable))
-                    width_in = std::max(width_in, pin->draw(fw, size));
-
-        auto pos_y_in = ImGui::GetCursorPosY();
-
-        ImGui::SetCursorPosY(py);
-        ImGui::Dummy(ImVec2(0,0));
-        for (auto link : m_task->getOutputSignals()) {
-            NodePinGui * data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-            width_out = std::max(width_out, data_link->draw(fw,size));
-        }
-
-        auto pos_y_out = ImGui::GetCursorPosY();
-
-        ImGui::SetCursorPosY(std::max(pos_y_in, pos_y_out));
-        ImGui::Dummy(ImVec2(0, 0));
-
-        return std::max((float)name_size, width_in + width_out) + 30;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::Task;
+        frame.label = m_task ? m_task->getName() : "";
+        frame.task = m_task;
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
@@ -937,6 +714,7 @@ private:
 
 class BaseExternalNodePin : public NodePinGui {
 public:
+    enum class IconKind { Proxy, MultiplexLink, MultiplexSignal };
 
     class NodeExportedContainer : public NodeActionGui {
     public:
@@ -949,10 +727,11 @@ public:
         void resizeAction(BaseNodeViewer * /*fw*/) override {}
         void doubleClickAction(BaseNodeViewer * /*fw*/) override {}
         void drawTreeMenu(BaseNodeViewer * ) override {}
-        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
+        void menuAction(BaseNodeViewer *) override {}
         ed::NodeId getId() const override { return m_id;}
         void deleteNode() override { m_pin->deletePin(); }
         const std::type_info & getOwnerType() { return m_pin->getOwnerType(); }
+        BaseExternalNodePin* pin() const { return m_pin; }
 
 
     private:
@@ -964,32 +743,16 @@ public:
     public:
 
         ExternalSocket(BaseExternalNodePin * pin)
-            : BaseSocket(pin)
+            : BaseSocket(static_cast<NodePinGui*>(pin))
             , m_pin(pin) {}
 
-        void drawExported() const {
-            if (!NodeEditor::registerPinId(getId(), "ExternalSocket::drawExported"))
-                return;
-            ed::BeginPin(getId(), m_pin->external_PinSide());
-            ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        void drawIcon() const override {}
+        SocketIconKind iconKind() const override { return SocketIconKind::Circle; }
 
         const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
 
         SocketType type() const override { return m_pin->external_type(); }
 
         unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override {
-            BaseSocket* socket = m_pin->realSocket();
-            if (socket && socket != this)
-                socket->print_insight();
-            else
-                m_pin->print_insight();
-        }
 
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->external_canConnect(p,err);}
 
@@ -1000,8 +763,6 @@ public:
         void update_links() override {}
 
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
-
-        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
 
         core::ContainerContext * getContainerContext() override { return m_pin->external_ContainerContext(); }
 
@@ -1015,34 +776,17 @@ public:
     public:
 
         InternalSocket(BaseExternalNodePin * pin)
-            : BaseSocket(pin)
+            : BaseSocket(static_cast<NodePinGui*>(pin))
             , m_pin(pin)
         {}
 
-        void drawExported() const {
-            // ed::PinKind::Output
-            if (!NodeEditor::registerPinId(getId(), "InternalSocket::drawExported"))
-                return;
-            ed::BeginPin(getId(), m_pin->internal_PinSide());
-            ImGui::Dummy(ImVec2(PIN_ICON_SIZE*0.5,PIN_ICON_SIZE));
-            ed::EndPin();
-        }
-
-        void drawIcon() const override {}
+        SocketIconKind iconKind() const override { return SocketIconKind::Circle; }
 
         const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
 
         SocketType type() const override { return m_pin->internal_type(); }
 
         unsigned getNbEvent() override { return 0; }
-
-        void print_insight() override {
-            BaseSocket* socket = m_pin->realSocket();
-            if (socket && socket != this)
-                socket->print_insight();
-            else
-                m_pin->print_insight();
-        }
 
         bool canConnect(BaseSocket * p,std::stringstream* err) override { return m_pin->internal_canConnect(p,err);}
 
@@ -1053,8 +797,6 @@ public:
         void update_links() override {}
 
         core::BaseConnectable * getConnectable() override { return m_pin->getConnectable(); }
-
-        void menuAction(BaseNodeViewer * fw) override { m_pin->menuAction(fw); }
 
         core::ContainerContext * getContainerContext() override { return m_pin->internal_ContainerContext(); }
     private:
@@ -1077,11 +819,7 @@ public:
 
     virtual const std::type_info & getOwnerType() = 0;
 
-    virtual void print_insight() = 0;
-
     virtual const char* getName() const override = 0;
-
-    virtual void menuAction(BaseNodeViewer* fw) = 0;
 
     virtual core::BaseConnectable * getConnectable() = 0;
 
@@ -1104,40 +842,13 @@ public:
 
     virtual BaseSocket * realSocket() = 0;
 
-    virtual void draw_expanded(BaseNodeViewer * fw, float x,float y) {
-        if (!begin_draw_node(x,y))
-            return;
-        draw(fw,0);
-        end_draw_node();
-    }
-
-    virtual float draw_grouped(BaseNodeViewer * fw, float x, bool is_input) {
-        auto text_size = ImGui::CalcTextSize(m_socket_internal.getName());
-        auto pos = ImGui::GetCursorPos();
-
-        if(!is_input) {
-            ImGui::SetCursorPos(pos + ImVec2(x - text_size.x - PIN_ICON_SIZE - size_padding_x(), 0.5f * text_size[1]));
-            ImGui::Text("%s", m_socket_internal.getName());
-            ImGui::SameLine();
-            // ImGui::SetCursorPos(pos + ImVec2{x + text_size[0], 0});
-        }
-        draw(fw,0);
-        if(is_input) {
-            ImGui::SameLine();
-            ImGui::SetCursorPos(pos + ImVec2{PIN_ICON_SIZE, 0.5f * text_size[1]});
-            ImGui::Text("%s", m_socket_internal.getName());
-        }
-
-        return text_size.x + PIN_ICON_SIZE + size_padding_x();
-    }
-
     InternalSocket * getInternalSocket() { return &m_socket_internal; }
 
     ExternalSocket * getExternalSocket() { return &m_socket_external; }
 
     ed::NodeId getAnchorNodeId() const { return m_node.getId(); }
 
-    virtual void drawIcon() = 0;
+    virtual IconKind iconKind() const = 0;
 
 protected:
     virtual void deletePin() = 0; // only call by node
@@ -1146,35 +857,6 @@ protected:
     ExternalSocket m_socket_external;
     NodeExportedContainer m_node;
 
-    bool begin_draw_node(float x,float y) {
-        if (!NodeEditor::registerNodeId(m_node.getId(), "external pin node"))
-            return false;
-        // ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0f,0.9f,0.8f,0.8f));
-        ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
-        ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
-        ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
-        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
-        ed::PushStyleVar(ed::StyleVar_NodePadding,ImVec4(1,1,1,1));
-        ed::PushStyleVar(ed::StyleVar_NodeRounding,3);
-        ed::PushStyleVar(ed::StyleVar_PinBorderWidth,0);
-
-        ed::BeginNode(m_node.getId()); // ID décalé pour éviter collision
-        ed::SetNodePosition(m_node.getId(), ImVec2(x, y));
-        return true;
-    }
-
-    void end_draw_node() {
-        ed::EndNode();
-        // ed::PopStyleColor();
-
-        ed::PopStyleColor();
-        ed::PopStyleColor();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-        ed::PopStyleVar();
-    }
 };
 
 

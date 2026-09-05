@@ -5,7 +5,7 @@
 
 namespace assist::visual {
 
-void BlockNodeGui::drawAdditionalTooltip() {
+void BlockNodeGui::appendTooltipData() {
     bool hasTasks = false;
     for (core::BaseNode* child : m_block->getNodes()) {
         auto* container = dynamic_cast<core::TaskContainer*>(child);
@@ -19,7 +19,7 @@ void BlockNodeGui::drawAdditionalTooltip() {
             if (const char* help = task->getHelp(); help && *help)
                 ImGui::TextWrapped("%s", help);
             if (auto* signals = dynamic_cast<core::SignalContainer*>(task))
-                fill_signal_message(signals);
+                FramePin::drawSignalInsight(signals);
         }
     }
 }

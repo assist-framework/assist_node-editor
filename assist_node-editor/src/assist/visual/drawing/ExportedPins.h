@@ -113,32 +113,7 @@ public:
 
     const char * getName() const override { return m_owner->getName(); }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
-    }
-
-    void menuAction(BaseNodeViewer * ) override {
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            // if (ImGui::MenuItem("Delete")) {
-            //     ImGui::CloseCurrentPopup();
-            //     querry_deletePin();
-            // }
-
-            ImGui::EndPopup();
-        }
-    }
 
     BaseSocket * realSocket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
@@ -150,10 +125,7 @@ public:
         return NULL;
     }
 
-    void drawIcon() override {
-        auto s = realSocket();
-        if(s) s->drawIcon();
-    }
+    IconKind iconKind() const override { return IconKind::Proxy; }
 
     core::InputProxy * get_proxy() { return m_owner; }
 
@@ -161,21 +133,8 @@ protected:
     core::InputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned ) override {
-        auto p = ImGui::GetCursorPos();
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unExport(); }
@@ -264,31 +223,7 @@ public:
 
     const char * getName() const override { return m_owner->getName(); }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner->getConnectable(),[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::Text(" - %s:%s",m_owner->getConnectable()->getConnectableOwner()->getContainerContext()->getName(), m_owner->getConnectable()->getName());
-    }
-
-    void menuAction(BaseNodeViewer * ) override {
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            // if (ImGui::MenuItem("Delete")) {
-            //     querry_deletePin();
-            // }
-
-            ImGui::EndPopup();
-        }
-    }
 
     BaseSocket * realSocket() override {
         auto pin = NodeEditor::toPinGui(m_owner->getConnectable());
@@ -300,10 +235,7 @@ public:
         return NULL;
     }
 
-    void drawIcon() override {
-        auto s = realSocket();
-        if(s) s->drawIcon();
-    }
+    IconKind iconKind() const override { return IconKind::Proxy; }
 
     core::OutputProxy* get_proxy() { return m_owner; }
 
@@ -311,20 +243,8 @@ protected:
     core::OutputProxy * m_owner;
     std::shared_ptr<LinkGui> m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned x) override {
-        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unExport(); }
@@ -474,60 +394,11 @@ public:
         }
     }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::TextWrapped("%s", m_owner->getHelp());
-        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (!group) return;
-        ImGui::SeparatorText("Multiplexed inputs");
-        for (BaseSocket* socket : group->all_input_sockets()) {
-            if (!isMultiplexed(socket)) continue;
-            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
-            socket->print_insight();
-        }
-    }
-
-    void menuAction(BaseNodeViewer * ) override {
-        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (! group_gui) return;
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            if (ImGui::MenuItem("Delete")) {
-                querry_deletePin();
-            }
-
-            if (ImGui::BeginMenu("Multiplex")) {
-                for (auto s : group_gui->all_input_sockets()) {
-                    if (!internal_canConnect(s,NULL)) continue;
-
-                    bool ismultiplex = isMultiplexed(s);
-                    std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
-                    if (ImGui::Checkbox(name.c_str(),&ismultiplex)) {
-                        if (ismultiplex) internal_connect(s);
-                        else internal_disconnect(s);
-                    }
-                }
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndPopup();
-        }
-    }
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void drawIcon() override;
+    IconKind iconKind() const override { return IconKind::MultiplexLink; }
 
     BaseSocket * realSocket() override { return &m_socket_external; }
 
@@ -535,21 +406,8 @@ protected:
     core::BaseMultiplexorLinkInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned ) override {
-        auto p = ImGui::GetCursorPos();
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unexport(); }
@@ -676,58 +534,9 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::TextWrapped("%s", m_owner->getHelp());
-        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (!group) return;
-        ImGui::SeparatorText("Multiplexed outputs");
-        for (BaseSocket* socket : group->all_output_sockets()) {
-            if (!isMultiplexed(socket)) continue;
-            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
-            socket->print_insight();
-        }
-    }
 
-    void menuAction(BaseNodeViewer * ) override {
-        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (! group_gui) return;
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            if (ImGui::MenuItem("Delete")) {
-                querry_deletePin();
-            }
-
-            if (ImGui::BeginMenu("Multiplex")) {
-                for (auto s : group_gui->all_output_sockets()) {
-                    if (!internal_canConnect(s,NULL)) continue;
-
-                    bool ismultiplex = isMultiplexed(s);
-                    std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
-                    if (ImGui::Checkbox(name.c_str(),&ismultiplex)) {
-                        if (ismultiplex) internal_connect(s);
-                        else internal_disconnect(s);
-                    }
-                }
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndPopup();
-        }
-    }
-
-    void drawIcon() override;
+    IconKind iconKind() const override { return IconKind::MultiplexLink; }
 
     BaseSocket * realSocket() override { return &m_socket_external; }
 
@@ -735,20 +544,8 @@ protected:
     core::BaseMultiplexorLinkOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned x) override {
-        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unexport(); }
@@ -883,60 +680,11 @@ public:
         }
     }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::TextWrapped("%s", m_owner->getHelp());
-        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (!group) return;
-        ImGui::SeparatorText("Multiplexed signal inputs");
-        for (BaseSocket* socket : group->all_input_sockets()) {
-            if (!isMultiplexed(socket)) continue;
-            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
-            socket->print_insight();
-        }
-    }
-
-    void menuAction(BaseNodeViewer * ) override {
-        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (! group_gui) return;
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            if (ImGui::MenuItem("Delete")) {
-                querry_deletePin();
-            }
-
-            if (ImGui::BeginMenu("Multiplex")) {
-                for (auto s : group_gui->all_input_sockets()) {
-                    if (!internal_canConnect(s,NULL)) continue;
-
-                    bool ismultiplex = isMultiplexed(s);
-                    std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
-                    if (ImGui::Checkbox(name.c_str(),&ismultiplex)) {
-                        if (ismultiplex) internal_connect(s);
-                        else internal_disconnect(s);
-                    }
-                }
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndPopup();
-        }
-    }
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void drawIcon() override;
+    IconKind iconKind() const override { return IconKind::MultiplexSignal; }
 
     BaseSocket * realSocket() override { return &m_socket_external; }
 
@@ -944,21 +692,8 @@ protected:
     core::BaseMultiplexorSignalInputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned ) override{
-        auto p = ImGui::GetCursorPos();
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unexport(); }
@@ -1085,58 +820,9 @@ public:
 
     const char * getName() const override { return getMultiplex()->getName(); }
 
-    void draw_hoover(BaseNodeViewer * fw) {
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-            fw->draw_tool_tip(m_owner,[this](){ print_insight(); });
-        }
-    }
 
-    void print_insight() override {
-        ImGui::Text("%s : %s",getName(),core::helper::NameDecoder::decodeFullName(getOwnerType()).c_str());
-        ImGui::TextWrapped("%s", m_owner->getHelp());
-        auto* group = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (!group) return;
-        ImGui::SeparatorText("Multiplexed signal outputs");
-        for (BaseSocket* socket : group->all_output_sockets()) {
-            if (!isMultiplexed(socket)) continue;
-            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
-            socket->print_insight();
-        }
-    }
 
-    void menuAction(BaseNodeViewer * ) override {
-        auto group_gui = NodeEditor::toGui<ContextNodeGui>(m_owner->getNodeContext());
-        if (! group_gui) return;
-
-        if (ImGui::BeginPopup("Pin Menu")) {
-            std::string name = m_owner->getName();
-            if (ImGui::InputText("##rename",&name)) {
-                m_owner->setName(name);
-            }
-            if (ImGui::MenuItem("Delete")) {
-                querry_deletePin();
-            }
-
-            if (ImGui::BeginMenu("Multiplex")) {
-                for (auto s : group_gui->all_output_sockets()) {
-                    if (!internal_canConnect(s,NULL)) continue;
-
-                    bool ismultiplex = isMultiplexed(s);
-                    std::string name = std::string(s->getConnectable()->getConnectableOwner()->getName()) + "::" + s->getName();
-                    if (ImGui::Checkbox(name.c_str(),&ismultiplex)) {
-                        if (ismultiplex) internal_connect(s);
-                        else internal_disconnect(s);
-                    }
-                }
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndPopup();
-        }
-    }
-
-    void drawIcon() override;
+    IconKind iconKind() const override { return IconKind::MultiplexSignal; }
 
     BaseSocket * realSocket() override { return &m_socket_external; }
 
@@ -1144,20 +830,8 @@ protected:
     core::BaseMultiplexorSignalOutputAccessor * m_owner;
     std::vector<std::shared_ptr<LinkGui> > m_internal_link;
 
-    float do_draw(BaseNodeViewer * fw,unsigned x) override {
-        auto p = ImGui::GetCursorPos() + ImVec2(x,0);
-
-        ImGui::SetCursorPos(p);
-        drawIcon();
-
-        ImGui::SetCursorPos(p);
-        m_socket_internal.drawExported();
-        draw_hoover(fw);
-        ImGui::SetCursorPos(ImVec2(p.x+PIN_ICON_SIZE*0.5,p.y));
-        m_socket_external.drawExported();
-        draw_hoover(fw);
-
-        return 40.0;
+    void buildFrame(FramePin& frame) override {
+        frame.layout = FramePinLayout::External;
     }
 
     void deletePin() override { m_owner->unexport(); }

@@ -18,6 +18,7 @@ class BaseNodeViewer;
 class LinkGui;
 class NodePinGui;
 class BaseSocket;
+struct FrameNode;
 
 inline double size_padding_x() {
     return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
@@ -67,6 +68,7 @@ public:
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
     friend class NodeEditor;
+    friend struct FrameNode;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
@@ -80,37 +82,6 @@ public:
         ed::DeleteNode(m_ID);
     }
 
-    float doDrawHeader(float size, const char * name, const char * subname = "") {
-        double name_size = ImGui::CalcTextSize(name).x;
-        double subname_size = ImGui::CalcTextSize(subname).x;
-
-        float px = ImGui::GetCursorPosX();
-
-        float extra_space = 0;
-        if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(this)) {
-            ImGui::PushID(expandable->getParam("expanded"));
-            if (expandable->isExpanded()) {
-                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->shrink();
-            } else {
-                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->expand();
-            }
-            ImGui::PopID();
-
-            ImGui::SameLine();
-            extra_space += PIN_ICON_SIZE;
-        }
-
-        ImGui::SetCursorPosX(px + extra_space + (size - extra_space - name_size) * 0.5);
-        ImGui::TextUnformatted(name);
-
-        if(subname_size > 0) {
-            ImGui::SetCursorPosX(px + extra_space + (size - extra_space - subname_size) * 0.5);
-            ImGui::TextUnformatted(subname);
-        }
-
-        return std::max(name_size,subname_size) + extra_space;
-    }
-
     virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 
     virtual const char * getName() const = 0;
@@ -119,11 +90,14 @@ public:
 
     virtual core::BaseNode::SPtr duplicate(BaseNodeViewer * fw) = 0;
 
-    virtual void renderWidget(int tabs_y, BaseNodeViewer * fw) = 0;
-
     virtual Iterable<BaseSocket> input_sockets() = 0;
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
+
+    /// Capture plugin-specific, transient presentation data for this frame.
+    /// Implementations must only build the frame scene; rendering belongs to
+    /// the resulting FrameNodeRenderer.
+    virtual void buildFrame(FrameNode&) const {}
 
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 
@@ -187,8 +161,6 @@ public:
     const std::string & getTag() {
         return p_tag.getValue();
     }
-
-    virtual void draw(BaseNodeViewer * fw) = 0;
 
     Vec2d const& getHeaderSize() const { return m_header_size; }
 

@@ -104,8 +104,6 @@ public:
 
     std::unordered_set<LinkGui * > & getLinks() { return m_links; }
 
-    static double drawPins(BaseNodeViewer *fw, Iterable<NodePinGui> pins, float width);
-
     static void update_layout(core::ContainerContext * ctx,int iterations = 8) { UpdateLayout::update_layout(ctx,iterations); }
 
 private:

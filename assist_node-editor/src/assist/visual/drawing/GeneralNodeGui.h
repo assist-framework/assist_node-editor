@@ -9,6 +9,7 @@
 namespace assist::visual {
 
 class GeneralNodeGui : public BaseNodeGui {
+    friend struct FrameNode;
 public:
 
     typedef std::shared_ptr<GeneralNodeGui> SPtr;
@@ -19,12 +20,6 @@ public:
     , m_node(node) {}
 
     core::BaseNode * getNode() const { return m_node; }
-
-    virtual float drawHeader(BaseNodeViewer *fw, float size);
-
-    void drawPins(BaseNodeViewer * fw);
-
-    void draw(BaseNodeViewer * fw) override;
 
     void get_links(std::unordered_set<LinkGui*> & links) override;
 
@@ -43,8 +38,6 @@ public:
     void deleteNode() override;
 
     core::BaseNode::SPtr duplicate(BaseNodeViewer * fw) override;
-
-    void renderWidget(int , BaseNodeViewer * ) override;
 
     Iterable<BaseSocket> input_sockets() override {
         auto res = core::makeMultiIterable<BaseSocket>();
@@ -80,4 +73,3 @@ protected:
 };
 
 }
-

@@ -16,34 +16,7 @@ const char * BaseSocket::getName() {
 }
 
 void BaseSocket::notify_connected(BaseSocket* ) {
-    is_forced_visible = true;
-}
-
-void BaseSocket::draw(BaseNodeViewer * fw) {
-    if (!isVisible()) {
-        ImGui::Dummy(ImVec2(0,0));
-        return;
-    }
-
-    if (!NodeEditor::registerPinId(m_ID, "BaseSocket::draw")) {
-        ImGui::Dummy(ImVec2(0,0));
-        is_forced_visible = false;
-        return;
-    }
-
-    if (type()==OUTPUT) ed::BeginPin(m_ID, ed::PinKind::Output);
-    else ed::BeginPin(m_ID, ed::PinKind::Input);
-    drawIcon();
-    ed::EndPin();
-
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-        ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
-        fw->draw_tool_tip(getConnectable(),[this](){
-            print_insight();
-        });
-    }
-
-    is_forced_visible = false;
+    m_forcedVisibilityFrame = s_visibilityFrame;
 }
 
 static void updateLinkFrom(BaseSocket* source, NodePinGui * pin_src) {
