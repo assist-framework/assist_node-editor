@@ -124,6 +124,7 @@ static inline void draw_external_pins_menu(GroupNodeGui * group) {
 }
 
 void GroupNodeGui::menuAction(BaseNodeViewer* ) {
+    FrameNode::drawLayoutPolicyMenu(this);
     if (ImGui::BeginMenu("Expose pins")) {
         draw_external_pins_menu(this);
         ImGui::EndMenu();

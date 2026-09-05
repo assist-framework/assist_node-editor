@@ -8,11 +8,16 @@ class ContextNodeGui : public BaseNodeGui, public virtual ExpandableNodeGui {
     friend struct FrameNode;
 public:
 
+    Params<unsigned> p_layout_policy;
+
     ContextNodeGui(core::BaseNodeContext * node);
 
-    virtual Vec4f getColor(BaseNodeViewer * fw) = 0;
+    void buildFrame(FrameNode& frame) const override;
 
-    virtual void appendTooltipData() {}
+    FrameLayoutPolicy getLayoutPolicy() const;
+    void setLayoutPolicy(FrameLayoutPolicy policy);
+
+    virtual Vec4f getColor(BaseNodeViewer * fw) = 0;
 
     void fit_size_to_childs(BaseNodeViewer * fw);
 

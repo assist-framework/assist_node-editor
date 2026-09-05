@@ -75,6 +75,7 @@ public:
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
     Params<Vec2d> p_position;
+    Params<bool> p_position_initialized;
     Params<Vec2d> p_size;
     Params<std::string> p_tag;
 
@@ -94,9 +95,8 @@ public:
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
 
-    /// Capture plugin-specific, transient presentation data for this frame.
-    /// Implementations must only build the frame scene; rendering belongs to
-    /// the resulting FrameNodeRenderer.
+    /// Configure the transient scene record rebuilt for the current frame.
+    /// Implementations must not issue ImGui calls; FrameNode owns rendering.
     virtual void buildFrame(FrameNode&) const {}
 
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
@@ -139,11 +139,13 @@ public:
     void setPosition(double x,double y) {
         p_position.beginEdit() = Vec2d(x,y);
         p_position.endEdit();
+        p_position_initialized.setValue(true);
     }
 
     void translate(const Vec2d & t) {
         p_position.beginEdit() += t;
         p_position.endEdit();
+        p_position_initialized.setValue(true);
     }
 
     void setPosition(const Vec2d & pos) {
@@ -168,6 +170,10 @@ public:
 
     Vec2d get_absolute_position() const { return m_absolute_position; }
 
+    bool hasInitializedPosition() const {
+        return p_position_initialized.getValue() || p_position.getValue().norm() != 0;
+    }
+
 protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
@@ -175,6 +181,7 @@ protected:
 
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the editor canvas."))
+    , p_position_initialized(_init(false, "position_initialized", "Whether the saved editor position is intentional."))
     , p_size(_init(Vec2d{0, 0}, "size", "Saved width and height of the node in the editor canvas."))
     , p_tag(_init("tag", "Optional visual tag used to categorize and color the node."))
     , m_ID(this)

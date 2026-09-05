@@ -19,11 +19,29 @@ std::vector<BaseNodeGui*> ContextNodeGui::resolvedChildren() const {
 }
 
 ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
-: m_ID(this)
+: p_layout_policy(_init(static_cast<unsigned>(FrameLayoutPolicy::InitializeMissing),
+                        "layout_policy",
+                        "0: saved positions only, 1: initialize missing positions, 2: continuous layout."))
+, m_ID(this)
 , m_was_double_clicked(false)
 , m_node(node)
 , m_resize(this)
 {}
+
+void ContextNodeGui::buildFrame(FrameNode& frame) const {
+    frame.layoutPolicy = getLayoutPolicy();
+}
+
+FrameLayoutPolicy ContextNodeGui::getLayoutPolicy() const {
+    const unsigned value = p_layout_policy.getValue();
+    return value <= static_cast<unsigned>(FrameLayoutPolicy::Continuous)
+        ? static_cast<FrameLayoutPolicy>(value)
+        : FrameLayoutPolicy::InitializeMissing;
+}
+
+void ContextNodeGui::setLayoutPolicy(FrameLayoutPolicy policy) {
+    p_layout_policy.setValue(static_cast<unsigned>(policy));
+}
 
 void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
     if(getNodeContext()->getNodes().empty()) return;

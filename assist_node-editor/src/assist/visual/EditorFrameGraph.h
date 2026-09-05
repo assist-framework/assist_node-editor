@@ -27,13 +27,21 @@ class LinkGui;
 class BaseNodeViewer;
 class NodeView;
 class BaseWidget;
+class NodeActionGui;
+class ContextNodeGui;
 struct FrameNode;
 
-class FrameNodeRenderer {
-public:
-    virtual ~FrameNodeRenderer() = default;
-    virtual void draw(const FrameNode& node, BaseNodeViewer* view) = 0;
-    virtual void renderWidget(const FrameNode&, int, BaseNodeViewer*) {}
+enum class FrameNodeLayout : std::uint8_t {
+    Standard,
+    TreeRoot,
+    TreeBranch,
+    TreeLeaf
+};
+
+enum class FrameLayoutPolicy : std::uint8_t {
+    Stored,
+    InitializeMissing,
+    Continuous
 };
 
 enum class FramePinLayout : std::uint8_t {
@@ -110,10 +118,27 @@ struct FramePin {
     void collectLinks(std::unordered_set<LinkGui*>& links) const;
 };
 
+/**
+ * Complete transient presentation of one editor node.
+ *
+ * A FrameNode is rebuilt at the beginning of every editor frame from the
+ * persistent NodeGui objects.  It owns no model data: NodeGui remains the
+ * source of truth for saved position, size, expansion and visibility.  In the
+ * opposite direction, drawing writes measured position and size back to the
+ * NodeGui so serialization keeps the latest user-visible geometry.
+ *
+ * NodeGui::buildFrame() may only configure this structure (layout, pins,
+ * children, labels and policy).  All ImGui/imgui-node-editor calls live in
+ * FrameNode, FramePin or FrameLink.  TreeRoot/TreeBranch/TreeLeaf are data
+ * variants rendered by this same class; they are not renderer subclasses.
+ */
 struct FrameNode {
     core::BaseNode* model = nullptr;
     BaseNodeGui* gui = nullptr;
+    NodeActionGui* actionGui = nullptr;
     FrameNode* parent = nullptr;
+    FrameNodeLayout layout = FrameNodeLayout::Standard;
+    FrameLayoutPolicy layoutPolicy = FrameLayoutPolicy::Stored;
     GraphDomain domain = GraphDomain::None;
     std::vector<FrameNode*> children;
     std::vector<FramePin*> pins;
@@ -125,8 +150,20 @@ struct FrameNode {
     std::vector<FramePin*> outputPins;
     std::vector<FramePin*> taskPins;
     std::vector<FramePin*> headerPins;
-    std::shared_ptr<FrameNodeRenderer> renderer;
     BaseWidget* widget = nullptr;
+    ed::NodeId frameId;
+    ed::NodeId placeholderId;
+    std::string title;
+    std::string subtitle;
+    bool detached = false;
+    bool configured = false;
+    std::vector<BaseSocket*> externalInputs;
+    std::vector<BaseSocket*> externalOutputs;
+    FramePin* interfacePin = nullptr;
+    std::vector<std::unique_ptr<FrameNode>> ownedChildren;
+    std::vector<std::unique_ptr<FramePin>> ownedPins;
+    std::vector<std::string> tooltipLines;
+    std::vector<core::SignalContainer*> tooltipSignals;
 
     static float drawHeaderText(float width, const char* name, const char* subtitle = nullptr,
                                 BaseNodeGui* state = nullptr);
@@ -140,6 +177,18 @@ struct FrameNode {
     void drawExportedPins(BaseNodeViewer* view) const;
     void drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool inputs) const;
     void drawBoundaryAnchors(ImVec2 position, bool inputs) const;
+    FrameNode& addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
+                        NodeActionGui* childAction = nullptr);
+    FramePin* addPin(core::InternalDataOwner* owner, bool direct = true, bool header = false);
+    void finalizePins();
+    static void drawLayoutPolicyMenu(ContextNodeGui* context);
+
+private:
+    double drawExternalSockets(BaseNodeViewer* view, double width) const;
+    Vec2d drawTreeItem(BaseNodeViewer* view, double x, double y,
+                       double width, double indent, bool standalone = false) const;
+    void drawDetachedItems(BaseNodeViewer* view) const;
+    void drawTreeRoot(BaseNodeViewer* view) const;
 };
 
 struct FrameLink {

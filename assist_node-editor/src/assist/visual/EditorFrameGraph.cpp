@@ -8,6 +8,7 @@
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/tasks/TaskInputs.h>
 #include <assist/visual/NodeEditor.h>
+#include <assist/visual/UpdateLayout.h>
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
@@ -676,10 +677,235 @@ void FrameNode::drawBoundaryAnchors(ImVec2 position, bool inputs) const {
     }
 }
 
+FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
+                               NodeActionGui* childAction) {
+    auto child = std::make_unique<FrameNode>();
+    child->layout = childLayout;
+    child->layoutPolicy = layoutPolicy;
+    child->gui = childGui;
+    child->actionGui = childAction ? childAction : dynamic_cast<NodeActionGui*>(childGui);
+    child->parent = this;
+    child->domain = GraphDomain::Data | GraphDomain::Task;
+    if (childGui) child->frameId = childGui->getId();
+    FrameNode* result = child.get();
+    ownedChildren.push_back(std::move(child));
+    children.push_back(result);
+    return *result;
+}
+
+FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool header) {
+    if (!owner) return nullptr;
+    NodePinGui* pinGui = NodeEditor::toPinGui(owner);
+    if (!pinGui) return nullptr;
+    for (FramePin* existing : pins)
+        if (existing && existing->gui == pinGui) return existing;
+    auto pin = std::make_unique<FramePin>();
+    pin->model = owner;
+    pin->gui = pinGui;
+    pin->externalGui = dynamic_cast<BaseExternalNodePin*>(pinGui);
+    pin->domain = GraphDomain::Data | GraphDomain::Task;
+    pinGui->buildFrame(*pin);
+    FramePin* result = pin.get();
+    ownedPins.push_back(std::move(pin));
+    pins.push_back(result);
+    if (direct) directPins.push_back(result);
+    if (header) {
+        headerPins.push_back(result);
+        interfacePin = result;
+    }
+    return result;
+}
+
+void FrameNode::finalizePins() {
+    std::unordered_map<core::InternalDataOwner*, FramePin*> byOwner;
+    for (FramePin* pin : pins)
+        if (pin && pin->model) byOwner.emplace(pin->model, pin);
+    for (FramePin* pin : pins) {
+        if (!pin || !pin->task) continue;
+        for (auto* input : pin->task->get_inputs())
+            if (auto* owner = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                if (auto found = byOwner.find(owner); found != byOwner.end())
+                    pin->taskInputs.push_back(found->second);
+        for (auto* output : pin->task->getOutputSignals())
+            if (auto found = byOwner.find(output); found != byOwner.end())
+                pin->taskOutputs.push_back(found->second);
+    }
+}
+
+void FrameNode::drawLayoutPolicyMenu(ContextNodeGui* context) {
+    if (!context || !ImGui::BeginMenu("Layout policy")) return;
+    const FrameLayoutPolicy current = context->getLayoutPolicy();
+    if (ImGui::MenuItem("Saved positions", nullptr, current == FrameLayoutPolicy::Stored))
+        context->setLayoutPolicy(FrameLayoutPolicy::Stored);
+    if (ImGui::MenuItem("Initialize missing", nullptr,
+                        current == FrameLayoutPolicy::InitializeMissing)) {
+        context->setLayoutPolicy(FrameLayoutPolicy::InitializeMissing);
+        UpdateLayout::initialize_missing_layout(context->getNodeContext());
+    }
+    if (ImGui::MenuItem("Continuous", nullptr, current == FrameLayoutPolicy::Continuous))
+        context->setLayoutPolicy(FrameLayoutPolicy::Continuous);
+    ImGui::Separator();
+    if (ImGui::MenuItem("Recompute now"))
+        UpdateLayout::update_layout(context->getNodeContext());
+    ImGui::EndMenu();
+}
+
+double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
+    double inputWidth = 0, outputWidth = 0;
+    const float x = ImGui::GetCursorPosX(), y = ImGui::GetCursorPosY();
+    for (BaseSocket* socket : externalInputs) {
+        if (!socket || !socket->isForcedVisible()) continue;
+        const double textWidth = ImGui::CalcTextSize(socket->getName()).x;
+        FramePin::drawSocket(view, socket);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(socket->getName());
+        inputWidth = std::max(inputWidth, textWidth + PIN_ICON_SIZE);
+    }
+    ImGui::SetCursorPosY(y);
+    for (BaseSocket* socket : externalOutputs) {
+        if (!socket || !socket->isForcedVisible()) continue;
+        const ImVec2 text = ImGui::CalcTextSize(socket->getName());
+        const float pinY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(pinY + (PIN_ICON_SIZE - text.y) * 0.5f);
+        ImGui::SetCursorPosX(x + width - text.x - PIN_ICON_SIZE - size_padding_x());
+        ImGui::TextUnformatted(socket->getName());
+        ImGui::SetCursorPosX(x + width - PIN_ICON_SIZE - size_padding_x());
+        ImGui::SetCursorPosY(pinY);
+        FramePin::drawSocket(view, socket);
+        outputWidth = std::max(outputWidth, static_cast<double>(text.x + PIN_ICON_SIZE));
+    }
+    ImGui::Dummy({0, 0});
+    return inputWidth + outputWidth;
+}
+
+Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
+                              double width, double indent, bool standalone) const {
+    if (layout == FrameNodeLayout::TreeBranch && detached && !standalone) {
+        if (!NodeEditor::registerNodeId(placeholderId, "FrameNode::treePlaceholder")) return {};
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0.6, 0.1, 0.0, 0.9));
+        ed::BeginNode(placeholderId);
+        ed::SetNodePosition(placeholderId, ImVec2(x, y));
+        ImGui::Dummy(ImVec2(width - indent, 0));
+        drawHeaderText(width - indent, title.c_str(), "[DETACHED]");
+        ed::EndNode();
+        ed::PopStyleColor();
+        return {width - indent, ed::GetNodeSize(placeholderId).y};
+    }
+
+    const ed::NodeId id = frameId ? frameId : (gui ? gui->getId() : ed::NodeId::Invalid);
+    if (!id || !NodeEditor::registerNodeId(id, "FrameNode::treeItem")) return {};
+    const bool leaf = layout == FrameNodeLayout::TreeLeaf;
+    const Vec4f color = leaf ? view->get_task_color() : Vec4f(1.0, 0.3, 0.0, 0.9);
+    const double contentWidth = std::max(1.0, width - indent);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+    ed::BeginNode(id);
+    ed::SetNodePosition(id, ImVec2(x + indent, y));
+    const ImVec2 origin = ImGui::GetCursorPos();
+    if (interfacePin) {
+        ImGui::SetCursorPosX(origin.x + contentWidth - PIN_ICON_SIZE);
+        interfacePin->draw(view, contentWidth);
+        ImGui::SetCursorPos(origin);
+    }
+    double resultWidth = std::max(contentWidth,
+        static_cast<double>(drawHeaderText(contentWidth - (leaf ? 10 : 0), title.c_str(),
+                                           subtitle.empty() ? nullptr : subtitle.c_str(), gui)));
+    resultWidth = std::max(resultWidth, FramePin::drawList(view, directPins,
+                                                           contentWidth + size_padding_x()));
+    if (!leaf && gui) {
+        auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
+        if (expandable && !expandable->isExpanded())
+            resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
+    }
+    ImGui::Dummy(ImVec2(contentWidth, 0));
+    ed::EndNode();
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    const float nodeHeight = ed::GetNodeSize(id).y;
+    double bottom = y;
+    auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
+    if (!leaf && expandable && expandable->isExpanded()) {
+        for (FrameNode* child : children) {
+            Vec2d childSize = child->drawTreeItem(view, x, bottom + nodeHeight, width, indent + 15);
+            resultWidth = std::max(resultWidth, childSize[0]);
+            bottom += childSize[1] + 2;
+        }
+        const ImVec2 actual = ed::GetNodePosition(id);
+        ImGui::GetWindowDrawList()->AddLine(
+            ImVec2(actual.x + 5, actual.y + nodeHeight),
+            ImVec2(actual.x + 5, actual.y + nodeHeight + bottom - y - 5),
+            ImColor(200, 200, 200, 255), 5.0f);
+    }
+    const double height = nodeHeight + bottom - y;
+    if (gui) {
+        gui->p_size.setValue({contentWidth, height});
+        const ImVec2 absolute = ed::GetNodePosition(id);
+        gui->m_absolute_position = {absolute.x, absolute.y};
+    }
+    return {resultWidth, height};
+}
+
+void FrameNode::drawDetachedItems(BaseNodeViewer* view) const {
+    if (layout == FrameNodeLayout::TreeBranch && detached && gui) {
+        const Vec2d position = gui->p_position.getValue();
+        drawTreeItem(view, position[0], position[1], gui->p_size.getValue()[0], 0, true);
+    }
+    for (FrameNode* child : children) child->drawDetachedItems(view);
+}
+
+void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
+    if (!gui || !NodeEditor::registerNodeId(gui->getId(), "FrameNode::treeRoot")) return;
+    const Vec2d position = gui->p_position.getValue();
+    const double width = gui->p_size.getValue()[0];
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0, 0.3, 0.0, 0.9));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.9f);
+    ed::BeginNode(gui->getId());
+    ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
+    const ImVec2 origin = ImGui::GetCursorPos();
+    gui->m_header_size[0] = drawHeaderText(width, title.c_str(),
+        subtitle.empty() ? nullptr : subtitle.c_str(), gui);
+    double requiredWidth = FramePin::drawList(view, directPins, width);
+    auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
+    if (expandable && !expandable->isExpanded())
+        requiredWidth = std::max(requiredWidth, drawExternalSockets(view, width));
+    gui->m_header_size[0] = std::max(gui->m_header_size[0], requiredWidth);
+    gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
+    ImGui::Dummy(ImVec2(width - size_padding_x(), 0));
+    ed::EndNode();
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    double contentWidth = width - size_padding_x();
+    double bottom = position[1] + ed::GetNodeSize(gui->getId()).y + 5;
+    if (expandable && expandable->isExpanded()) {
+        for (FrameNode* child : children) {
+            Vec2d size = child->drawTreeItem(view, position[0], bottom, contentWidth, 0);
+            contentWidth = std::max(contentWidth, size[0]);
+            bottom += size[1] + 2;
+        }
+        const ImVec2 actual = ed::GetNodePosition(gui->getId());
+        const float treeHeight = bottom - position[1];
+        ImGui::GetWindowDrawList()->AddRect(
+            ImVec2(actual.x, actual.y + ed::GetNodeSize(gui->getId()).y),
+            ImVec2(actual.x + contentWidth + 15, actual.y + treeHeight + 5),
+            ImColor(200, 200, 200, 200), ed::GetStyle().NodeRounding,
+            ImDrawFlags_RoundCornersAll, 3.0f);
+        gui->p_size.setValue({std::max(width, contentWidth + size_padding_x()),
+                              bottom - position[1] + size_padding_y()});
+    } else {
+        gui->p_size.setValue({std::max(width, gui->m_header_size[0] + size_padding_x()),
+                              gui->m_header_size[1] + size_padding_y()});
+    }
+    drawDetachedItems(view);
+    const ImVec2 absolute = ed::GetNodePosition(gui->getId());
+    gui->m_absolute_position = {absolute.x, absolute.y};
+}
+
 void FrameNode::draw(BaseNodeViewer* view) const {
     if (!gui) return;
-    if (renderer) {
-        renderer->draw(*this, view);
+    if (layout == FrameNodeLayout::TreeRoot) {
+        drawTreeRoot(view);
         return;
     }
 
@@ -721,13 +947,17 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
         if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
             auto* tooltipModel = model;
-            view->draw_tool_tip(tooltipModel, [state, tooltipModel]() {
+            view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
                 ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
                 ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
                 ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
                 ImGui::Separator();
                 ImGui::Text("%s", tooltipModel->getDescription());
-                state->appendTooltipData();
+                if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
+                for (const std::string& line : tooltipLines)
+                    ImGui::TextWrapped("%s", line.c_str());
+                for (core::SignalContainer* signals : tooltipSignals)
+                    FramePin::drawSignalInsight(signals);
             });
         }
         if (state->isExpanded()) {
@@ -808,10 +1038,6 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 }
 
 void FrameNode::renderWidget(int tabsY, BaseNodeViewer* view) const {
-    if (renderer) {
-        renderer->renderWidget(*this, tabsY, view);
-        return;
-    }
     if (!gui) return;
     if (auto* context = dynamic_cast<ExpandableNodeGui*>(gui); context && !context->isExpanded()) return;
     if (!children.empty()) {
@@ -932,11 +1158,23 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
             if (auto found = m_pinRecordIndex.find(output); found != m_pinRecordIndex.end())
                 pin.taskOutputs.push_back(found->second);
     }
+    for (FrameNode& node : m_nodeStorage) {
+        if (node.gui && !node.configured) node.gui->buildFrame(node);
+        node.configured = true;
+    }
     collectLinks();
     for (LinkGui* link : m_links)
         if (link) link->notify_connection_to_sockets();
-    for (FrameNode& node : m_nodeStorage)
-        if (node.gui) node.gui->buildFrame(node);
+    if (!m_contextNode)
+        UpdateLayout::initialize_missing_layout(context);
+    for (FrameNode& node : m_nodeStorage) {
+        auto* childContext = dynamic_cast<core::BaseNodeContext*>(node.model);
+        if (!childContext || node.layout != FrameNodeLayout::Standard) continue;
+        if (node.layoutPolicy == FrameLayoutPolicy::InitializeMissing)
+            UpdateLayout::initialize_missing_layout(childContext);
+        else if (node.layoutPolicy == FrameLayoutPolicy::Continuous)
+            UpdateLayout::update_layout(childContext);
+    }
     rebuildProjections();
 }
 

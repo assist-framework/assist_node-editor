@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "44f74a29569941cf",
+            "file_hash": "919f1c676ea9e74",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -151,25 +151,31 @@
                 "FrameNode": {
                     "members": {
                         "children": "std::vector<FrameNode*>",
+                        "configured": "bool",
                         "contextInputs": "std::vector<FramePin*>",
                         "contextOutputs": "std::vector<FramePin*>",
+                        "detached": "bool",
                         "directPins": "std::vector<FramePin*>",
                         "domain": "GraphDomain",
+                        "externalInputs": "std::vector<BaseSocket*>",
+                        "externalOutputs": "std::vector<BaseSocket*>",
+                        "frameId": "ed::NodeId",
                         "headerPins": "std::vector<FramePin*>",
                         "inoutPins": "std::vector<FramePin*>",
                         "inputPins": "std::vector<FramePin*>",
+                        "layout": "FrameNodeLayout",
+                        "layoutPolicy": "FrameLayoutPolicy",
                         "outputPins": "std::vector<FramePin*>",
+                        "ownedChildren": "std::vector<std::unique_ptr<FrameNode>>",
+                        "ownedPins": "std::vector<std::unique_ptr<FramePin>>",
                         "pins": "std::vector<FramePin*>",
-                        "renderer": "std::shared_ptr<FrameNodeRenderer>",
-                        "taskPins": "std::vector<FramePin*>"
+                        "placeholderId": "ed::NodeId",
+                        "subtitle": "std::string",
+                        "taskPins": "std::vector<FramePin*>",
+                        "title": "std::string",
+                        "tooltipLines": "std::vector<std::string>",
+                        "tooltipSignals": "std::vector<core::SignalContainer*>"
                     },
-                    "namespace": "assist::visual"
-                },
-                "FrameNodeRenderer": {
-                    "methods": [
-                        "~FrameNodeRenderer()",
-                        "void renderWidget(const FrameNode&, int, BaseNodeViewer*)"
-                    ],
                     "namespace": "assist::visual"
                 },
                 "FramePin": {
@@ -185,7 +191,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "bd710fe0b5878f96",
+            "file_hash": "1b6d6cce1c5b70e0",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
@@ -272,7 +278,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "ca336dd193ad22e2",
+            "file_hash": "5ff8dae3f22e8cd2",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
@@ -467,9 +473,16 @@
                         "y": "double"
                     },
                     "namespace": "assist::visual"
+                },
+                "SavedPosition": {
+                    "members": {
+                        "initialized": "bool",
+                        "position": "Vec2d"
+                    },
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "191d6c64a7bdaa9f",
+            "file_hash": "ddbf5f473880d3cd",
             "include_path": "assist/visual/UpdateLayout.cpp"
         },
         "src/assist/visual/UpdateLayout.h": {
@@ -490,7 +503,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "4cf6c44fbc6eb8a4",
+            "file_hash": "40d26fcdd62bb41d",
             "include_path": "assist/visual/UpdateLayout.h"
         },
         "src/assist/visual/drawing/BaseNodeGui.cpp": {
@@ -509,6 +522,7 @@
                             "base_calls": [],
                             "initializers": [
                                 "p_position(_init(Vec2d{0, 0}, \"position\", \"Saved position of the node in the editor canvas.\"))",
+                                "p_position_initialized(_init(false, \"position_initialized\", \"Whether the saved editor position is intentional.\"))",
                                 "p_size(_init(Vec2d{0, 0}, \"size\", \"Saved width and height of the node in the editor canvas.\"))",
                                 "p_tag(_init(\"tag\", \"Optional visual tag used to categorize and color the node.\"))",
                                 "m_ID(this)"
@@ -520,6 +534,7 @@
                         "m_absolute_position": "Vec2d",
                         "m_header_size": "Vec2d",
                         "p_position": "Params<Vec2d>",
+                        "p_position_initialized": "Params<bool>",
                         "p_size": "Params<Vec2d>",
                         "p_tag": "Params<std::string>"
                     },
@@ -543,6 +558,7 @@
                         "std::string & getTag()",
                         "Vec2d & getHeaderSize() const",
                         "Vec2d get_absolute_position() const",
+                        "bool hasInitializedPosition() const",
                         "BaseNodeGui()"
                     ],
                     "namespace": "assist::visual"
@@ -577,11 +593,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "f291ca99a6811443",
+            "file_hash": "84f3bf858adc2ba8",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "1074c0d7b89b607d",
+            "file_hash": "735d76c3cfbc79f2",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -609,11 +625,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "affc558c4a2ca977",
+            "file_hash": "fe492a82ddac260d",
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "8f33fde1ed3e330d",
+            "file_hash": "a97188a843d61369",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -626,10 +642,10 @@
                     "members": {
                         "m_ID": "ed::NodeId",
                         "m_resize": "ResizeAreaGui",
-                        "m_was_double_clicked": "bool"
+                        "m_was_double_clicked": "bool",
+                        "p_layout_policy": "Params<unsigned>"
                     },
                     "methods": [
-                        "void appendTooltipData()",
                         "ContextNodeGui * can_group(ax::NodeEditor::NodeId id, ImVec2 pos,  NodeView * fw)",
                         "core::BaseNodeContext * getNodeContext() const",
                         "bool was_double_clicked()",
@@ -642,7 +658,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "340d5ccaaac7cfbc",
+            "file_hash": "e42810722bfd2a83",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
@@ -998,7 +1014,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "cb9e6f0af9cd5756",
+            "file_hash": "7b15bda2d2086976",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {

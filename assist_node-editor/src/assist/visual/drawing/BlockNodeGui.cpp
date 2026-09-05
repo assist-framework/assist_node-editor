@@ -5,21 +5,18 @@
 
 namespace assist::visual {
 
-void BlockNodeGui::appendTooltipData() {
-    bool hasTasks = false;
+void BlockNodeGui::buildFrame(FrameNode& frame) const {
+    ContextNodeGui::buildFrame(frame);
     for (core::BaseNode* child : m_block->getNodes()) {
         auto* container = dynamic_cast<core::TaskContainer*>(child);
         if (!container) continue;
         for (core::BaseLocalTask* task : container->getTasks()) {
-            if (!hasTasks) {
-                ImGui::SeparatorText("Tasks");
-                hasTasks = true;
-            }
-            ImGui::Text("%s - executions: %ld", task->getName(), task->getNbExec());
+            frame.tooltipLines.push_back(std::string(task->getName()) + " - executions: "
+                                         + std::to_string(task->getNbExec()));
             if (const char* help = task->getHelp(); help && *help)
-                ImGui::TextWrapped("%s", help);
+                frame.tooltipLines.emplace_back(help);
             if (auto* signals = dynamic_cast<core::SignalContainer*>(task))
-                FramePin::drawSignalInsight(signals);
+                frame.tooltipSignals.push_back(signals);
         }
     }
 }
@@ -34,6 +31,7 @@ void BlockNodeGui::deleteNode() {
 }
 
 void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
+    FrameNode::drawLayoutPolicyMenu(this);
     ImGui::Text("%s", m_block->getName());
     ImGui::Separator();
 
