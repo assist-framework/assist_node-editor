@@ -1,10 +1,20 @@
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
+
+void GeneralNodeGui::buildFrame(FrameNode& frame) const {
+    auto* self = const_cast<GeneralNodeGui*>(this);
+    frame.resolveColor = [self](BaseNodeViewer* view) { return self->getColor(view); };
+    frame.drawResize = [self](BaseNodeViewer* view) {
+        self->m_resize.draw_resize(view->get_resizePadding());
+    };
+    frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
+}
 
 void GeneralNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto node = getNode();

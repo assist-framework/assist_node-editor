@@ -99,6 +99,10 @@ public:
     /// Implementations must not issue ImGui calls; FrameNode owns rendering.
     virtual void buildFrame(FrameNode&) const {}
 
+    /// Whether model children must be materialized in the transient frame.
+    /// This is a construction hint, not a rendering hook.
+    virtual bool frameChildrenVisible() const { return false; }
+
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 
     ed::NodeId getId() const override { return m_ID; }

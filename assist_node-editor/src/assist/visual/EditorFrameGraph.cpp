@@ -60,19 +60,26 @@ float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width) 
     ImGui::SetCursorPos(origin);
 
     float extra = 0;
-    if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(node.gui)) {
-        ImGui::PushID(expandable->getParam("expanded"));
-        if (expandable->isExpanded()) {
-            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down)) expandable->shrink();
+    if (node.expandable) {
+        // The frame record is rebuilt and may move between mouse-down and
+        // mouse-up. Use the persistent GUI address as the ImGui interaction
+        // scope so a click survives reconstruction of the transient scene.
+        ImGui::PushID(node.gui ? static_cast<const void*>(node.gui)
+                               : static_cast<const void*>(&node));
+        if (node.expanded) {
+            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down) && node.setExpanded)
+                node.setExpanded(false);
         } else if (ImGui::ArrowButton("##expanded", ImGuiDir_Right)) {
-            expandable->expand();
+            if (node.setExpanded) node.setExpanded(true);
         }
         ImGui::PopID();
         ImGui::SameLine();
         extra = PIN_ICON_SIZE;
     }
-    const char* name = node.model->getName();
-    std::string subname = node.model->getClassName();
+    // Labels belong to the resolved presentation. A NodeGui/plugin may replace
+    // either value (for example with a class suffix) without changing draw().
+    const char* name = node.title.c_str();
+    const std::string& subname = node.subtitle;
     float nameWidth = ImGui::CalcTextSize(name).x;
     float subnameWidth = ImGui::CalcTextSize(subname.c_str()).x;
     float x = ImGui::GetCursorPosX();
@@ -173,17 +180,19 @@ void drawConnectableInsight(BaseSocket* socket) {
 
 } // namespace
 
-float FrameNode::drawHeaderText(float width, const char* name, const char* subtitle, BaseNodeGui* state) {
+float FrameNode::drawHeaderText(float width, const char* name, const char* subtitle, const FrameNode* options) {
     // Header rendering is shared by regular nodes and tree entries. The
     // expandable button is deliberately handled here so plugins only provide
     // state and labels; they never need to reproduce header geometry.
     float extra = 0.f;
-    if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(state)) {
-        ImGui::PushID(expandable->getParam("expanded"));
-        if (expandable->isExpanded()) {
-            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down)) expandable->shrink();
+    if (options && options->expandable) {
+        ImGui::PushID(options->gui ? static_cast<const void*>(options->gui)
+                                   : static_cast<const void*>(options));
+        if (options->expanded) {
+            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down) && options->setExpanded)
+                options->setExpanded(false);
         } else if (ImGui::ArrowButton("##expanded", ImGuiDir_Right)) {
-            expandable->expand();
+            if (options->setExpanded) options->setExpanded(true);
         }
         ImGui::PopID();
         ImGui::SameLine();
@@ -407,7 +416,6 @@ void FramePin::drawSocketIcon(const BaseSocket& socket) {
     case SocketIconKind::Circle: PinIcon::drawCircle(list, rect, fill, color, socket.type(), inner); break;
     case SocketIconKind::Flow: PinIcon::drawFlow(list, rect, fill, color, socket.type(), inner); break;
     case SocketIconKind::Grid: PinIcon::drawGrid(list, rect, fill, color, socket.type(), inner); break;
-    case SocketIconKind::Sofa: PinIcon::drawSofa(list, rect, color, inner); break;
     }
     ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
 }
@@ -678,14 +686,15 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
     // Standard expanded contexts keep child positions relative to the context.
     // Translate only for this draw, then immediately restore persistent state.
     float z = ed::GetNodeZPosition(gui->getId());
-    auto* context = dynamic_cast<ContextNodeGui*>(gui);
-    Vec4f color = context->getColor(view);
+    Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     for (FrameNode* child : children) {
         if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
         ed::SetNodeZPosition(child->gui->getId(), z + 1);
         ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(color[0], color[1], color[2], 255));
         ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 3);
-        child->gui->translate(offset); child->draw(view); child->gui->translate(-offset);
+        if (child->translatePersistent) child->translatePersistent(offset);
+        child->draw(view);
+        if (child->translatePersistent) child->translatePersistent(-offset);
         ed::PopStyleColor(); ed::PopStyleVar();
     }
 }
@@ -765,7 +774,7 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
     child->layout = childLayout;
     child->layoutPolicy = layoutPolicy;
     child->gui = childGui;
-    child->actionGui = childAction ? childAction : dynamic_cast<NodeActionGui*>(childGui);
+    child->actionGui = childAction ? childAction : childGui;
     child->parent = this;
     child->domain = GraphDomain::Data | GraphDomain::Task;
     if (childGui) child->frameId = childGui->getId();
@@ -874,7 +883,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     // column width. This prevents size feedback from Node Editor padding.
     double measured = std::max(ImGui::CalcTextSize(title.c_str()).x,
         ImGui::CalcTextSize(subtitle.c_str()).x);
-    if (dynamic_cast<ExpandableNodeGui*>(gui)) measured += PIN_ICON_SIZE;
+    if (expandable) measured += PIN_ICON_SIZE;
     if (interfacePin) measured += PIN_ICON_SIZE;
 
     double inputWidth = 0, outputWidth = 0, otherWidth = 0;
@@ -947,9 +956,8 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     }
     double resultWidth = std::max(contentWidth,
         static_cast<double>(drawHeaderText(contentWidth - (leaf ? 10 : 0), title.c_str(),
-                                           subtitle.empty() ? nullptr : subtitle.c_str(), gui)));
-    const bool collapsed = !leaf && gui && dynamic_cast<ExpandableNodeGui*>(gui)
-        && !dynamic_cast<ExpandableNodeGui*>(gui)->isExpanded();
+                                           subtitle.empty() ? nullptr : subtitle.c_str(), this)));
+    const bool collapsed = !leaf && expandable && !expanded;
     const bool hasExternal = collapsed && (std::any_of(externalInputs.begin(), externalInputs.end(),
         [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
         || std::any_of(externalOutputs.begin(), externalOutputs.end(),
@@ -958,8 +966,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     resultWidth = std::max(resultWidth, FramePin::drawList(view, directPins,
                                                            contentWidth + size_padding_x()));
     if (!leaf && gui) {
-        auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
-        if (expandable && !expandable->isExpanded())
+        if (expandable && !expanded)
             resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
     }
     // Width must be constrained from the node-local origin. Pin rendering may
@@ -980,8 +987,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     resultWidth = std::max(resultWidth,
         static_cast<double>(actual.x - x + actualSize.x));
     double bottom = y;
-    auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
-    if (!leaf && expandable && expandable->isExpanded()) {
+    if (!leaf && expandable && expanded) {
         for (FrameNode* child : children) {
             Vec2d childSize = child->drawTreeItem(view, x, bottom + nodeHeight, width, indent + 15);
             resultWidth = std::max(resultWidth, childSize[0]);
@@ -1027,9 +1033,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
     const ImVec2 origin = ImGui::GetCursorPos();
     gui->m_header_size[0] = drawHeaderText(width, title.c_str(),
-        subtitle.empty() ? nullptr : subtitle.c_str(), gui);
-    auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
-    const bool hasExternal = expandable && !expandable->isExpanded()
+        subtitle.empty() ? nullptr : subtitle.c_str(), this);
+    const bool hasExternal = expandable && !expanded
         && (std::any_of(externalInputs.begin(), externalInputs.end(),
             [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
             || std::any_of(externalOutputs.begin(), externalOutputs.end(),
@@ -1037,7 +1042,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (hasVisiblePins(directPins) || hasExternal)
         drawSectionSeparator(width - size_padding_x());
     double requiredWidth = FramePin::drawList(view, directPins, width);
-    if (expandable && !expandable->isExpanded())
+    if (expandable && !expanded)
         requiredWidth = std::max(requiredWidth, drawExternalSockets(view, width));
     gui->m_header_size[0] = std::max(gui->m_header_size[0], requiredWidth);
     gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
@@ -1050,7 +1055,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     const ImVec2 rootSize = ed::GetNodeSize(gui->getId());
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y + 5;
-    if (expandable && expandable->isExpanded()) {
+    if (expandable && expanded) {
         for (FrameNode* child : children) {
             Vec2d size = child->drawTreeItem(view, position[0], bottom, contentWidth, 0);
             rectangleWidth = std::max(rectangleWidth, size[0]);
@@ -1085,13 +1090,14 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
     // Context rendering is migrated separately because it owns nested canvas
     // geometry. Ordinary nodes are rendered entirely from this resolved record.
-    if (auto* state = dynamic_cast<ContextNodeGui*>(gui)) {
+    if (contextCanvas) {
         // Contexts own a child canvas area. Collapsed mode renders exported
         // pins as header rows; expanded mode draws children and boundary
         // overlays after the context node itself has been submitted.
+        auto* state = gui;
         if (!NodeEditor::registerNodeId(state->getId(), "FrameNode::drawContext")) return;
-        state->m_was_double_clicked = false;
-        Vec4f color = state->getColor(view);
+        if (beginDraw) beginDraw();
+        Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         Vec2d const& position = state->p_position.getValue();
         Vec2d& size = state->p_size.beginEdit();
@@ -1106,7 +1112,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         const bool hasTasks = hasVisiblePins(taskPins);
         if (hasData || hasTasks) drawSectionSeparator(size[0] - size_padding_x());
         double pinsWidth = 0;
-        if (!state->isExpanded()) {
+        if (!expanded) {
             if (hasData) pinsWidth = drawDataAndExportedPins(view);
             if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
             if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
@@ -1118,7 +1124,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
             if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
             state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
-            if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) state->fit_size_to_childs(view);
+            if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && fitChildren) fitChildren(view);
             ImGui::Dummy(ImVec2(size[0] - size_padding_x(), 0));
         }
         ImVec2 p0(position[0], position[1]);
@@ -1144,10 +1150,10 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                     FramePin::drawSignalInsight(signals);
             });
         }
-        if (state->isExpanded()) {
+        if (expanded) {
             drawExportedPins(view);
             drawChildren(view, state->p_position.getValue() + Vec2d(0, state->m_header_size[1]));
-            state->m_resize.draw_resize(view->get_resizePadding(), p0, extent);
+            if (drawContextResize) drawContextResize(view, p0, extent);
         }
         state->p_size.endEdit();
         ImVec2 absolute = ed::GetNodePosition(state->getId());
@@ -1156,8 +1162,8 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     }
 
     // Ordinary nodes share one header/data/task/widget section layout.
-    auto* state = dynamic_cast<GeneralNodeGui*>(gui);
-    if (!state || !NodeEditor::registerNodeId(state->m_ID, "FrameNode::draw"))
+    auto* state = gui;
+    if (!NodeEditor::registerNodeId(state->m_ID, "FrameNode::draw"))
         return;
 
     Vec2d const& position = state->p_position.getValue();
@@ -1177,7 +1183,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         });
     }
 
-    Vec4f color = state->getColor(view);
+    Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::BeginNode(state->m_ID);
@@ -1213,7 +1219,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
-    state->m_resize.draw_resize(view->get_resizePadding());
+    if (drawResize) drawResize(view);
     state->p_size.endEdit();
     ImVec2 absolute = ed::GetNodePosition(state->getId());
     state->m_absolute_position = Vec2d(absolute.x, absolute.y);
@@ -1224,7 +1230,7 @@ void FrameNode::renderWidget(int tabsY, BaseNodeViewer* view) const {
     // Cull them in canvas coordinates and compensate for zoom when mapping to
     // the host window's local cursor coordinates.
     if (!gui) return;
-    if (auto* context = dynamic_cast<ExpandableNodeGui*>(gui); context && !context->isExpanded()) return;
+    if (expandable && !expanded) return;
     if (!children.empty()) {
         for (FrameNode* child : children)
             if (EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain))
@@ -1314,8 +1320,7 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
             pinCount += iterableSize(child->inputProxies()) + iterableSize(child->inputMultiplex());
             pinCount += iterableSize(child->outputProxies()) + iterableSize(child->outputMultiplex());
             BaseNodeGui* gui = NodeEditor::toGui(node);
-            auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
-            if (forceChildren || (expandable && expandable->isExpanded()))
+            if (forceChildren || (gui && gui->frameChildrenVisible()))
                 for (auto* nested : child->getNodes())
                     countNode(nested, false);
         }
@@ -1408,6 +1413,10 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     frameNode.parent = parent;
     frameNode.domain = classifyNode(node);
     frameNode.widget = visual::get_widget(node);
+    // Generic defaults are resolved during scene construction. Specialized
+    // NodeGui::buildFrame implementations may override them declaratively.
+    frameNode.title = node->getName();
+    frameNode.subtitle = node->getClassName();
     m_guiIndex.emplace(node, gui);
     m_nodeIndex.emplace(node, &frameNode);
     m_nodeGuiIndex.emplace(gui, &frameNode);
@@ -1423,8 +1432,7 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     // Collapsed contexts normally omit their children. forceChildren is used
     // for the context currently opened by NodeView, whose children are roots.
     if (auto* childContext = dynamic_cast<core::BaseNodeContext*>(node)) {
-        auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
-        if (forceChildren || (expandable && expandable->isExpanded()))
+        if (forceChildren || gui->frameChildrenVisible())
             for (auto* child : childContext->getNodes())
                 if (auto* childRecord = addNode(child, &frameNode))
                     frameNode.children.push_back(childRecord);

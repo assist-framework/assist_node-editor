@@ -67,6 +67,12 @@ Persistent objects may parameterize rendering; they must not become renderers
 again. Conversely, a frame record must not become a second source of saved
 state.
 
+`FrameNode` receives behavior through resolved options and narrow callbacks:
+`contextCanvas`, `expandable`, `expanded`, `setExpanded`, `resolveColor`,
+`fitChildren`, resize callbacks and `translatePersistent`. The renderer tests
+these options; it never discovers a `NodeGui` subtype with `dynamic_cast`.
+Names and class suffixes likewise travel through `title` and `subtitle`.
+
 ## One FrameNode, several layouts
 
 `FrameNodeLayout` selects data interpreted by the single `FrameNode::draw`

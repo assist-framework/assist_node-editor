@@ -19,6 +19,8 @@ public:
     : m_resize(this)
     , m_node(node) {}
 
+    void buildFrame(FrameNode& frame) const override;
+
     core::BaseNode * getNode() const { return m_node; }
 
     void get_links(std::unordered_set<LinkGui*> & links) override;

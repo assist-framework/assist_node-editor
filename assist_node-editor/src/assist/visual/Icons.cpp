@@ -655,20 +655,5 @@ void PinIcon::drawInterface(
         t);
 }
 
-void PinIcon::drawSofa(ImDrawList* drawList, const ImRect& rect, ImU32 color, ImU32 innerColor)
-{
-    const float width = rect.GetWidth();
-    const float scale = width / 24.0f;
-    const ImVec2 center = rect.GetCenter();
-    const ImVec2 left(-0.5f, 0.5f), right(0.5f, 0.5f), top(0.f, -0.4f);
-    drawList->PathClear();
-    drawList->PathLineTo(center + 0.5f * width * left);
-    drawList->PathLineTo(center + 0.5f * width * right);
-    drawList->PathLineTo(center + 0.5f * width * top);
-    drawList->PathLineTo(center + 0.5f * width * left);
-    if (innerColor & 0xFF000000)
-        drawList->AddConvexPolyFilled(drawList->_Path.Data, drawList->_Path.Size, innerColor);
-    drawList->PathStroke(color, false, 2.0f * scale);
-}
 
 }

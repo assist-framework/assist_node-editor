@@ -1,5 +1,6 @@
 #include "assist/core/type/Vec.h"
 #include <assist/visual/drawing/ContextNodeGui.h>
+#include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/ExportedPins.h>
 #include <limits>
 
@@ -29,7 +30,21 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 {}
 
 void ContextNodeGui::buildFrame(FrameNode& frame) const {
+    auto* self = const_cast<ContextNodeGui*>(this);
     frame.layoutPolicy = getLayoutPolicy();
+    frame.contextCanvas = true;
+    frame.expandable = true;
+    frame.expanded = isExpanded();
+    frame.setExpanded = [self](bool expanded) {
+        if (expanded) self->expand(); else self->shrink();
+    };
+    frame.resolveColor = [self](BaseNodeViewer* view) { return self->getColor(view); };
+    frame.fitChildren = [self](BaseNodeViewer* view) { self->fit_size_to_childs(view); };
+    frame.drawContextResize = [self](BaseNodeViewer* view, ImVec2 position, ImVec2 size) {
+        self->m_resize.draw_resize(view->get_resizePadding(), position, size);
+    };
+    frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
+    frame.beginDraw = [self]() { self->m_was_double_clicked = false; };
 }
 
 FrameLayoutPolicy ContextNodeGui::getLayoutPolicy() const {

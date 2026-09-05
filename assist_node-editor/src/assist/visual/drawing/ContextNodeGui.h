@@ -13,6 +13,7 @@ public:
     ContextNodeGui(core::BaseNodeContext * node);
 
     void buildFrame(FrameNode& frame) const override;
+    bool frameChildrenVisible() const override { return isExpanded(); }
 
     FrameLayoutPolicy getLayoutPolicy() const;
     void setLayoutPolicy(FrameLayoutPolicy policy);

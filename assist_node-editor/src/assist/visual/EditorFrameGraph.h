@@ -8,6 +8,7 @@
 #include <unordered_set>
 #include <vector>
 #include <memory>
+#include <functional>
 
 namespace assist::core {
 class BaseNode;
@@ -167,6 +168,18 @@ struct FrameNode {
     std::string subtitle;
     bool detached = false;
     bool configured = false;
+    /// Rendering options resolved by NodeGui::buildFrame. FrameNode never
+    /// discovers GUI subclasses during drawing.
+    bool contextCanvas = false;
+    bool expandable = false;
+    bool expanded = true;
+    std::function<void(bool)> setExpanded;
+    std::function<Vec4f(BaseNodeViewer*)> resolveColor;
+    std::function<void(BaseNodeViewer*)> fitChildren;
+    std::function<void(BaseNodeViewer*)> drawResize;
+    std::function<void(BaseNodeViewer*, ImVec2, ImVec2)> drawContextResize;
+    std::function<void(Vec2d)> translatePersistent;
+    std::function<void()> beginDraw;
     std::vector<BaseSocket*> externalInputs;
     std::vector<BaseSocket*> externalOutputs;
     FramePin* interfacePin = nullptr;
@@ -177,7 +190,7 @@ struct FrameNode {
     std::vector<core::SignalContainer*> tooltipSignals;
 
     static float drawHeaderText(float width, const char* name, const char* subtitle = nullptr,
-                                BaseNodeGui* state = nullptr);
+                                const FrameNode* options = nullptr);
 
     void draw(BaseNodeViewer* view) const;
     void renderWidget(int tabsY, BaseNodeViewer* view) const;
