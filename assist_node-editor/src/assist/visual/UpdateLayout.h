@@ -18,6 +18,10 @@ public:
 
     static void update_layout(core::ContainerContext * ctx,int iterations = 8);
 
+    /// Position only nodes that have no saved position. Existing positions are
+    /// used as anchors and are never overwritten.
+    static void initialize_missing_layout(core::ContainerContext* ctx, int iterations = 8);
+
     static std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx);
 
     static Vec2d getNodeSize(BaseNodeGui* gui);

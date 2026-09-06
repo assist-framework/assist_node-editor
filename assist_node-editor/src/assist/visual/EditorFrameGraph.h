@@ -1,0 +1,281 @@
+#pragma once
+
+#include <node-editor.h>
+#include <assist/core/type/Vec.h>
+
+#include <cstdint>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+#include <memory>
+#include <functional>
+
+namespace assist::core {
+class BaseNode;
+class ContainerContext;
+class InternalDataOwner;
+class BaseLocalTask;
+class SignalContainer;
+}
+
+namespace assist::visual {
+
+class BaseNodeGui;
+class NodePinGui;
+class BaseExternalNodePin;
+class BaseSocket;
+class LinkGui;
+class BaseNodeViewer;
+class NodeView;
+class BaseWidget;
+class NodeActionGui;
+class ContextNodeGui;
+struct FrameNode;
+
+enum class FrameNodeLayout : std::uint8_t {
+    /// Freely positioned, persistent editor node or context.
+    Standard,
+    /// Root of an attached column/tree presentation.
+    TreeRoot,
+    /// Expandable and optionally detachable tree entry.
+    TreeBranch,
+    /// Non-expandable tree entry, such as a SOFA object.
+    TreeLeaf
+};
+
+enum class FrameLayoutPolicy : std::uint8_t {
+    Stored,
+    InitializeMissing,
+    Continuous
+};
+
+enum class FramePinLayout : std::uint8_t {
+    None,
+    Interface,
+    InOutLabel,
+    BareInOut,
+    InputLabel,
+    OutputLabel,
+    OutputOnly,
+    Task,
+    External
+};
+
+/// Logical projections supported by the editor presentation layer.
+/// Mixed preserves the historical editor. DataFlow and TaskFlow are deliberately
+/// separate so the same resolved frame can feed two independent canvases.
+enum class GraphProjection : std::uint8_t {
+    Mixed,
+    DataFlow,
+    TaskFlow
+};
+
+enum class GraphDomain : std::uint8_t {
+    None      = 0,
+    Data      = 1 << 0,
+    Task      = 1 << 1,
+    Container = 1 << 2
+};
+
+constexpr GraphDomain operator|(GraphDomain lhs, GraphDomain rhs) {
+    return static_cast<GraphDomain>(
+        static_cast<std::uint8_t>(lhs) | static_cast<std::uint8_t>(rhs));
+}
+
+constexpr GraphDomain& operator|=(GraphDomain& lhs, GraphDomain rhs) {
+    lhs = lhs | rhs;
+    return lhs;
+}
+
+constexpr bool hasDomain(GraphDomain value, GraphDomain flag) {
+    return (static_cast<std::uint8_t>(value) & static_cast<std::uint8_t>(flag)) != 0;
+}
+
+struct FramePin {
+    // Resolved, non-owning references. No factory lookup is needed while drawing.
+    core::InternalDataOwner* model = nullptr;
+    NodePinGui* gui = nullptr;
+    BaseExternalNodePin* externalGui = nullptr;
+    GraphDomain domain = GraphDomain::None;
+    bool multiplexMember = false;
+    bool multiplexEndpoint = false;
+    FramePinLayout layout = FramePinLayout::None;
+    std::string label;
+    BaseSocket* inputSocket = nullptr;
+    BaseSocket* outputSocket = nullptr;
+    core::BaseLocalTask* task = nullptr;
+    std::vector<FramePin*> taskInputs;
+    std::vector<FramePin*> taskOutputs;
+    float draw(BaseNodeViewer* view, unsigned width) const;
+    static void drawSocket(BaseNodeViewer* view, BaseSocket* socket);
+    static void drawSocketInsight(BaseSocket* socket);
+    static void drawSignalInsight(core::SignalContainer* container);
+    static void drawSocketMenu(BaseSocket* socket);
+    static void socketDoubleClick(BaseSocket* socket);
+    static void drawSocketIcon(const BaseSocket& socket);
+    static void drawExportedSocket(BaseSocket* socket, ed::PinKind kind);
+    static void drawExternalIcon(BaseExternalNodePin* pin);
+    static void drawExternalInsight(BaseExternalNodePin* pin);
+    static void drawExternalMenu(BaseExternalNodePin* pin);
+    static void drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin);
+    static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
+    float drawGrouped(BaseNodeViewer* view, float width, bool input) const;
+    void drawExpanded(BaseNodeViewer* view, float x, float y) const;
+    void collectLinks(std::unordered_set<LinkGui*>& links) const;
+};
+
+/**
+ * Complete transient presentation of one editor node.
+ *
+ * A FrameNode is rebuilt at the beginning of every editor frame from the
+ * persistent NodeGui objects.  It owns no model data: NodeGui remains the
+ * source of truth for saved position, size, expansion and visibility.  In the
+ * opposite direction, drawing writes measured position and size back to the
+ * NodeGui so serialization keeps the latest user-visible geometry.
+ *
+ * NodeGui::buildFrame() may only configure this structure (layout, pins,
+ * children, labels and policy).  All ImGui/imgui-node-editor calls live in
+ * FrameNode, FramePin or FrameLink.  TreeRoot/TreeBranch/TreeLeaf are data
+ * variants rendered by this same class; they are not renderer subclasses.
+ */
+struct FrameNode {
+    core::BaseNode* model = nullptr;
+    BaseNodeGui* gui = nullptr;
+    NodeActionGui* actionGui = nullptr;
+    FrameNode* parent = nullptr;
+    FrameNodeLayout layout = FrameNodeLayout::Standard;
+    FrameLayoutPolicy layoutPolicy = FrameLayoutPolicy::Stored;
+    GraphDomain domain = GraphDomain::None;
+    /// Attached presentation hierarchy. It may differ from model ownership.
+    std::vector<FrameNode*> children;
+    /// Every pin belonging to this presentation record (link collection).
+    std::vector<FramePin*> pins;
+    /// Pins rendered directly in this node, before classification below.
+    std::vector<FramePin*> directPins;
+    /// Exported boundary pins of a context.
+    std::vector<FramePin*> contextInputs;
+    std::vector<FramePin*> contextOutputs;
+    /// Stable draw lists produced by finalizePins/prepareDrawLists.
+    std::vector<FramePin*> inoutPins;
+    std::vector<FramePin*> inputPins;
+    std::vector<FramePin*> outputPins;
+    std::vector<FramePin*> taskPins;
+    std::vector<FramePin*> headerPins;
+    BaseWidget* widget = nullptr;
+    ed::NodeId frameId;
+    ed::NodeId placeholderId;
+    std::string title;
+    std::string subtitle;
+    bool detached = false;
+    bool configured = false;
+    /// Rendering options resolved by NodeGui::buildFrame. FrameNode never
+    /// discovers GUI subclasses during drawing.
+    bool contextCanvas = false;
+    bool expandable = false;
+    bool expanded = true;
+    std::function<void(bool)> setExpanded;
+    std::function<Vec4f(BaseNodeViewer*)> resolveColor;
+    std::function<void(BaseNodeViewer*)> fitChildren;
+    std::function<void(BaseNodeViewer*)> drawResize;
+    std::function<void(BaseNodeViewer*, ImVec2, ImVec2)> drawContextResize;
+    std::function<void(Vec2d)> translatePersistent;
+    std::function<void()> beginDraw;
+    std::vector<BaseSocket*> externalInputs;
+    std::vector<BaseSocket*> externalOutputs;
+    FramePin* interfacePin = nullptr;
+    /// Presentation-only records owned for exactly this EditorFrameGraph frame.
+    std::vector<std::unique_ptr<FrameNode>> ownedChildren;
+    std::vector<std::unique_ptr<FramePin>> ownedPins;
+    std::vector<std::string> tooltipLines;
+    std::vector<core::SignalContainer*> tooltipSignals;
+
+    static float drawHeaderText(float width, const char* name, const char* subtitle = nullptr,
+                                const FrameNode* options = nullptr);
+
+    void draw(BaseNodeViewer* view) const;
+    void renderWidget(int tabsY, BaseNodeViewer* view) const;
+    void collectLinks(std::unordered_set<LinkGui*>& links) const;
+    double drawPins(BaseNodeViewer* view, bool tasks) const;
+    double drawDataAndExportedPins(BaseNodeViewer* view) const;
+    void drawChildren(BaseNodeViewer* view, Vec2d offset) const;
+    void drawExportedPins(BaseNodeViewer* view) const;
+    void drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool inputs) const;
+    void drawBoundaryAnchors(ImVec2 position, bool inputs) const;
+    FrameNode& addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
+                        NodeActionGui* childAction = nullptr);
+    FramePin* addPin(core::InternalDataOwner* owner, bool direct = true, bool header = false);
+    void finalizePins();
+    static void drawLayoutPolicyMenu(ContextNodeGui* context);
+
+private:
+    /// Measures one shared SOFA tree column; indentation is included in the
+    /// required column width and later subtracted from each child's body width.
+    double measureTreeContentWidth(double indent = 0.0) const;
+    double drawExternalSockets(BaseNodeViewer* view, double width) const;
+    Vec2d drawTreeItem(BaseNodeViewer* view, double x, double y,
+                       double width, double indent, bool standalone = false) const;
+    void drawDetachedItems(BaseNodeViewer* view) const;
+    void drawTreeRoot(BaseNodeViewer* view) const;
+};
+
+struct FrameLink {
+    LinkGui* gui = nullptr;
+    FramePin* input = nullptr;
+    FramePin* output = nullptr;
+    GraphDomain domain = GraphDomain::None;
+
+    void draw(NodeView* view) const;
+};
+
+/// Per-frame, non-owning resolved view of the Assist model.
+/// GUI ownership remains in InternalData. This object only guarantees stable
+/// lookup and traversal for the duration of one NodeView::draw call.
+class EditorFrameGraph {
+public:
+    void build(core::ContainerContext* context);
+    void collectLinks();
+    void clear();
+
+    BaseNodeGui* findGui(core::BaseNode* model) const;
+    NodePinGui* findPin(core::InternalDataOwner* model) const;
+    FrameNode* findNode(core::BaseNode* model) const;
+    FramePin* findPin(NodePinGui* gui) const;
+    FrameLink* findLink(LinkGui* gui) const;
+
+    static bool accepts(GraphProjection projection, GraphDomain domain);
+
+    const std::vector<FrameNode*>& roots() const { return m_roots; }
+    FrameNode* contextNode() const { return m_contextNode; }
+    const std::vector<FrameNode*>& nodes(GraphProjection projection) const;
+    const std::vector<FrameLink*>& links(GraphProjection projection) const;
+    const std::unordered_set<LinkGui*>& links() const { return m_links; }
+
+private:
+    FrameNode* addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren = false);
+    FramePin* addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct = true);
+    void addPins(FrameNode& node);
+    void prepareDrawLists(FrameNode& node);
+    void rebuildProjections();
+
+    std::vector<FrameNode> m_nodeStorage;
+    std::vector<FramePin> m_pinStorage;
+    std::vector<FrameLink> m_linkStorage;
+    std::vector<FrameNode*> m_roots;
+    FrameNode* m_contextNode = nullptr;
+    std::vector<FrameNode*> m_mixedNodes;
+    std::vector<FrameNode*> m_dataNodes;
+    std::vector<FrameNode*> m_taskNodes;
+    std::vector<FrameLink*> m_mixedLinks;
+    std::vector<FrameLink*> m_dataLinks;
+    std::vector<FrameLink*> m_taskLinks;
+    std::unordered_map<core::BaseNode*, BaseNodeGui*> m_guiIndex;
+    std::unordered_map<core::BaseNode*, FrameNode*> m_nodeIndex;
+    std::unordered_map<BaseNodeGui*, FrameNode*> m_nodeGuiIndex;
+    std::unordered_map<core::InternalDataOwner*, NodePinGui*> m_pinIndex;
+    std::unordered_map<core::InternalDataOwner*, FramePin*> m_pinRecordIndex;
+    std::unordered_map<NodePinGui*, FramePin*> m_pinGuiIndex;
+    std::unordered_set<LinkGui*> m_links;
+    std::unordered_map<LinkGui*, FrameLink*> m_linkIndex;
+};
+
+} // namespace assist::visual

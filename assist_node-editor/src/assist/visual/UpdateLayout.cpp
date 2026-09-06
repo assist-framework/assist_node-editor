@@ -761,6 +761,48 @@ void UpdateLayout::update_layout(core::ContainerContext * ctx,int iterations) {
     applyAutoLayout(subgraphs,iterations);
 }
 
+void UpdateLayout::initialize_missing_layout(core::ContainerContext* ctx, int iterations) {
+    if (!ctx) return;
+    auto subgraphs = buildPreparedSubGraphs(ctx);
+    struct SavedPosition { Vec2d position; bool initialized; };
+    std::unordered_map<BaseNodeGui*, SavedPosition> saved;
+    bool hasMissing = false;
+    for (const auto& subgraph : subgraphs) {
+        for (BaseNodeGui* gui : subgraph.nodes) {
+            if (!gui || saved.count(gui)) continue;
+            if (gui->getSize().norm() == 0)
+                gui->p_size.setValue(estimate_size_without_draw(gui));
+            const bool initialized = gui->hasInitializedPosition();
+            saved.emplace(gui, SavedPosition{gui->getPosition(), initialized});
+            hasMissing |= !initialized;
+        }
+    }
+
+    if (hasMissing) {
+        applyAutoLayout(subgraphs, iterations);
+        for (const auto& subgraph : subgraphs) {
+            Vec2d anchorOffset{0, 0};
+            bool hasAnchor = false;
+            for (BaseNodeGui* gui : subgraph.nodes) {
+                auto found = saved.find(gui);
+                if (found == saved.end() || !found->second.initialized) continue;
+                anchorOffset = found->second.position - gui->getPosition();
+                hasAnchor = true;
+                break;
+            }
+            for (BaseNodeGui* gui : subgraph.nodes) {
+                auto found = saved.find(gui);
+                if (found == saved.end()) continue;
+                if (found->second.initialized)
+                    gui->setPosition(found->second.position);
+                else if (hasAnchor)
+                    gui->setPosition(gui->getPosition() + anchorOffset);
+            }
+        }
+    }
+
+}
+
 
 
 

@@ -21,8 +21,6 @@ public:
         ed::DeleteLink(m_linkID);
     }
 
-    void draw_link(NodeView * fw);
-
     void disconnect();
 
     void notify_connection_to_sockets();
@@ -37,6 +35,9 @@ public:
 
     void setColor(const ImVec4 & c) { m_color = c; }
 
+    float getWidth() const { return m_width; }
+    ImVec4 getColor() const { return m_color; }
+
 protected:
     ed::LinkId m_linkID;
     BaseSocket * m_pinIn;
@@ -46,4 +47,3 @@ protected:
 };
 
 }
-

@@ -18,13 +18,15 @@ public:
     BlockNodeGui(core::BlockNode * node)
     : ContextNodeGui(node)
     , m_block(node) {
-        NodeEditor::update_layout(node);
+        UpdateLayout::initialize_missing_layout(node);
         visual::BlockPositionFactory::invoke(m_block);
     }
 
     virtual ~BlockNodeGui() { }
 
     Vec4f getColor(BaseNodeViewer * fw) override;
+
+    void buildFrame(FrameNode& frame) const override;
 
     virtual void menuAction(BaseNodeViewer * fw) override;
 
@@ -42,4 +44,3 @@ private:
 };
 
 }
-

@@ -1,10 +1,20 @@
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/core/model/links/Interface.h>
 
 namespace assist::visual {
+
+void GeneralNodeGui::buildFrame(FrameNode& frame) const {
+    auto* self = const_cast<GeneralNodeGui*>(this);
+    frame.resolveColor = [self](BaseNodeViewer* view) { return self->getColor(view); };
+    frame.drawResize = [self](BaseNodeViewer* view) {
+        self->m_resize.draw_resize(view->get_resizePadding());
+    };
+    frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
+}
 
 void GeneralNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto node = getNode();
@@ -12,7 +22,6 @@ void GeneralNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
 
     TreeViewFactory::invoke(node);
 }
-
 const char * GeneralNodeGui::getName() const {
     return m_node->getName();
 }
@@ -126,43 +135,6 @@ void GeneralNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
     }
 }
 
-float GeneralNodeGui::drawHeader(BaseNodeViewer *fw, float size) {
-    auto node = getNode();
-    if(!node) return 0.0;
-
-
-    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node)) {
-        ImVec2 posc = ImGui::GetCursorPos();
-        ImGui::SetCursorPosX(posc.x + size - PIN_ICON_SIZE);
-        auto pin = NodeEditor::toPinGui(interface->getDataInterface());
-        pin->draw(fw,0);
-        ImGui::SetCursorPos(posc);
-    }
-
-    return doDrawHeader(size, node->getName(), node->getClassName().c_str());
-}
-
-void GeneralNodeGui::drawPins(BaseNodeViewer * fw) {
-    ImVec2 posc = ImGui::GetCursorPos();
-
-    auto res = core::makeMultiIterable<NodePinGui>();
-    res.addTransform(m_node->getParams(),[](auto p) { return NodeEditor::toPinGui(p->toConnectable()); });
-
-    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        res.addTransform(link_container->getLinks(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataIn(),[](auto p) { return NodeEditor::toPinGui(p); });
-        res.addTransform(link_container->getDataOut(),[](auto p) { return NodeEditor::toPinGui(p); });
-    }
-
-    if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node))
-        res.addTransform(task_container->getTasks(),[](auto p) { return NodeEditor::toPinGui(p); });
-
-    double new_w = NodeEditor::drawPins(fw,std::move(res),p_size.getValue()[0]);
-
-    m_header_size[0] = std::max(m_header_size[0],new_w);
-    m_header_size[1] += ImGui::GetCursorPosY() - posc.y;
-}
-
 void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
     for (auto param : m_node->getParams()) {
         auto data_param = NodeEditor::toPinGui(param);
@@ -197,102 +169,6 @@ Vec4f GeneralNodeGui::getColor(BaseNodeViewer * fw) {
     }
 
     return fw->get_task_color();
-}
-
-void GeneralNodeGui::draw(BaseNodeViewer * fw) {
-    Vec2d const& position = p_position.getValue();
-    Vec2d & size = p_size.beginEdit();
-
-    if (ed::GetHoveredNode() == getId()) {
-        fw->draw_tool_tip(m_node,[this](){
-            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f); // ~35 caractères
-            ImGui::Text("Class: %s",core::helper::NameDecoder::decodeClassName(typeid(*m_node)).c_str());
-            ImGui::Text("Template: %s",core::helper::NameDecoder::decodeTemplateName(typeid(*m_node)).c_str());
-            ImGui::Text("Namespace: %s",core::helper::NameDecoder::decodeNamespaceName(typeid(*m_node)).c_str());
-            ImGui::Separator();
-            // ImGui::Text("%s",m_node->getDescription());
-            ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255)); // gris
-            ImGui::Text("%s", m_node->getDescription());
-            ImGui::PopStyleColor();
-            ImGui::PopTextWrapPos();
-        });
-    }
-
-    //    auto alpha = fw->p_alpha.getValue();
-    Vec4f c = getColor(fw);
-
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(c[0],c[1],c[2],c[3]));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, c[3]);
-
-    ed::BeginNode(m_ID);
-
-    ed::SetNodePosition(getId(), ImVec2(position[0], position[1]));
-    ImVec2 posc = ImGui::GetCursorPos();
-
-    ImGui::Dummy(ImVec2(size[0]-size_padding_x(), size[1]-size_padding_y()));
-    ImGui::SetCursorPos(posc);
-
-    m_header_size[0] = drawHeader(fw, size[0]-size_padding_x()) + size_padding_x();
-    m_header_size[1] = ImGui::GetCursorPosY() - posc.y + size_padding_y();
-
-    ImGui::Spacing();
-    ImGui::GetWindowDrawList()->AddRectFilled(
-                ImGui::GetCursorScreenPos(),
-                ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
-            ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-
-    drawPins(fw);
-
-    if (size[0]<m_header_size[0]) size[0] = m_header_size[0];
-    if (size[1]<m_header_size[1]) size[1] = m_header_size[1];
-
-    double widget_size = size[1]-m_header_size[1];
-
-    if (widget_size>20) {
-        ImGui::GetWindowDrawList()->AddRectFilled(
-                    ImGui::GetCursorScreenPos(),
-                    ImGui::GetCursorScreenPos() + ImVec2(size[0]-size_padding_x(), 0),
-                ImColor(250, 250, 250), ImGui::GetTextLineHeight() * 0.25f);
-    }
-
-    ed::EndNode();
-
-    ImGui::PopStyleVar();
-    ed::PopStyleColor();
-
-    m_resize.draw_resize(fw->get_resizePadding());
-    p_size.endEdit();
-
-    auto p = ed::GetNodePosition(getId());
-    m_absolute_position = Vec2d(p.x,p.y);
-}
-
-void GeneralNodeGui::renderWidget(int tabs_y, BaseNodeViewer * /*fw*/) {
-    auto pos = ed::GetNodePosition(getId());
-    auto size = ed::GetNodeSize(getId());
-
-    Vec2d widget_pos(pos.x + 6,pos.y+m_header_size[1] + 6);
-    Vec2d widget_size(size.x - 12,size.y - m_header_size[1] - 12);
-    if (widget_size[1]<=20) return;
-
-    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect();
-    if (! view_rect.Overlaps(ImRect(widget_pos[0],widget_pos[1],
-                                    widget_pos[0]+widget_size[0],
-                                    widget_pos[1]+widget_size[1]))) return;
-
-    auto widget = visual::get_widget(m_node);
-    if (widget==NULL) return;
-
-    double pos_x = (widget_pos[0] - view_rect.Min.x)/ed::GetCurrentZoom();
-    double pos_y = (widget_pos[1] - view_rect.Min.y)/ed::GetCurrentZoom() + tabs_y;
-    double width = widget_size[0]/ed::GetCurrentZoom();
-    double height = widget_size[1]/ed::GetCurrentZoom();
-
-    ImGuiID id((long) widget);
-    ImGui::SetCursorPos(ImVec2(pos_x,pos_y));
-    ImGui::BeginChild(id, ImVec2(width,height));
-    widget->draw();
-    ImGui::EndChild();
 }
 
 }

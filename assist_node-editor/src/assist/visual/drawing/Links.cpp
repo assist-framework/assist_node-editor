@@ -3,6 +3,8 @@
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/drawing/ExportedPins.h>
+#include <assist/visual/NodeEditor.h>
+#include <assist/visual/EditorFrameGraph.h>
 
 namespace assist::visual {
 
@@ -109,23 +111,30 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-void LinkGui::draw_link(NodeView * ) {
-    if (m_pinIn == NULL || m_pinOut==NULL) return;
+void FrameLink::draw(NodeView * ) const {
+    if (!gui) return;
+    BaseSocket* pinIn = gui->getInputSocket();
+    BaseSocket* pinOut = gui->getOutputSocket();
+    if (!pinIn || !pinOut) return;
+    ed::LinkId id = gui->getId();
+    if (!NodeEditor::registerLinkId(id, "FrameLink::draw")) return;
+    ImVec4 color = gui->getColor();
+    float width = gui->getWidth();
 
-    if (m_pinIn->getContainerContext() == m_pinOut->getContainerContext()) {
-        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(), m_color, m_width);
+    if (pinIn->getContainerContext() == pinOut->getContainerContext()) {
+        ed::Link(id,pinIn->getId(),pinOut->getId(), color, width);
     } else {
-        auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+        auto lca = core::Context::findLCA(pinIn->getContainerContext(),pinOut->getContainerContext());
         if (lca) {
-            auto socket_input = findSocket(m_pinIn, lca, INPUT);
-            auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
+            auto socket_input = findSocket(pinIn, lca, INPUT);
+            auto socket_output = findSocket(pinOut,lca, OUTPUT);
 
             if (socket_input && socket_output) {
-                ed::Link(m_linkID,socket_input->getId(),socket_output->getId(),m_color, m_width);
+                ed::Link(id,socket_input->getId(),socket_output->getId(),color, width);
                 return;
             }
         }
-        ed::Link(m_linkID,m_pinIn->getId(),m_pinOut->getId(),ImColor(0,0,0), m_width);
+        ed::Link(id,pinIn->getId(),pinOut->getId(),ImColor(0,0,0), width);
     }
 
 
@@ -166,4 +175,3 @@ void LinkGui::draw_link(NodeView * ) {
 }
 
 }
-

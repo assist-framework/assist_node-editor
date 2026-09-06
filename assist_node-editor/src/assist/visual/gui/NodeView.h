@@ -18,6 +18,7 @@
 
 #include <assist/visual/custom_gui/CustomGUI/NamespaceMapEntries.h>
 #include <assist/visual/NodeEditor.h>
+#include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/Links.h>
 #include <assist/visual/drawing/Socket.h>
 #include <assist/visual/drawing/ContextNodeGui.h>
@@ -52,6 +53,7 @@ public:
     , m_show_widget(true)
     , m_show_flow(false)
     , m_context_view(core::Context::getRootContext())
+    , m_projection(GraphProjection::Mixed)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -86,7 +88,7 @@ public:
 		}
     }
 
-	virtual std::string getName()
+    virtual std::string getName()
 	{
 		return std::string("NodeView");
 	}
@@ -195,6 +197,9 @@ public:
             }
         }
     }
+
+    void setProjection(GraphProjection projection) { m_projection = projection; }
+    GraphProjection getProjection() const { return m_projection; }
 
     inline void showLabel (const char* label) {
         ImGui::BeginTooltip();
@@ -365,7 +370,7 @@ public:
 
         auto pinid = ed::GetDoubleClickedPin();
         BaseSocket * puigui = pinid.AsPointer<BaseSocket>();
-        if (puigui) puigui->doubleClickAction(this);
+        if (puigui) FramePin::socketDoubleClick(puigui);
     }
 
     void actionNodeMenu(MainWindow * /*mw*/) {
@@ -381,7 +386,10 @@ public:
         ed::Suspend();        
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Node Menu")) {
-            actiongui->menuAction(this);
+            if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
+                FramePin::drawExternalMenu(exported->pin());
+            else
+                actiongui->menuAction(this);
             ImGui::EndPopup();
         }
         ImGui::PopStyleVar();
@@ -401,7 +409,12 @@ public:
         ed::Suspend();
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-        pin_gui->menuAction(this);
+        if (FramePin* framePin = m_frameGraph.findPin(pin_gui->get_pin())) {
+            if (framePin->externalGui)
+                FramePin::drawExternalMenu(framePin->externalGui);
+            else
+                FramePin::drawSocketMenu(pin_gui);
+        }
         ImGui::PopStyleVar();
 
         ed::Resume();
@@ -429,12 +442,9 @@ public:
         ImGui::GetStyle().ScaleAllSizes(zoom);
         // ImGui::SetWindowFontScale(zoom);
 
-        for (auto n : m_context_view->getNodes()) {
-            BaseNodeGui * gui = NodeEditor::toGui(n);
-            if (! gui) continue;
-
-            gui->renderWidget(tabs_y,this);
-        }
+        for (FrameNode* node : m_frameGraph.roots())
+            if (EditorFrameGraph::accepts(m_projection, node->domain))
+                node->renderWidget(tabs_y,this);
 
 
         // ImGui::GetStyle().FontScaleDpi = s;
@@ -448,17 +458,8 @@ public:
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
-
-        // Gather connected links
-        for (auto n : m_context_view->getNodes()) {
-            auto gui = NodeEditor::toGui(n);
-            if (gui==NULL) continue;
-            
-            gui->get_links(m_links);
-        }
-        // Gather connected links inside context
-        if(auto gui = NodeEditor::toGui(dynamic_cast<core::BaseNode*>(m_context_view)))
-            gui->get_links(m_links);
+        for (FrameLink* link : m_frameGraph.links(m_projection))
+            m_links.insert(link->gui);
 
         // Update visibility flags
         for(LinkGui* link : m_links) {            
@@ -466,11 +467,9 @@ public:
         }
 
         // Then draw nodes
-        for (auto n : m_context_view->getNodes()) {
-            auto gui = NodeEditor::toGui(n);
-            
-            gui->draw(this); // if nodes are group they will push themself in the group ==> not display here
-        }
+        for (FrameNode* node : m_frameGraph.roots())
+            if (EditorFrameGraph::accepts(m_projection, node->domain))
+                node->draw(this);
     }
 
     inline void showLinks() {
@@ -481,7 +480,8 @@ public:
         //node editor will not crash, it will simply not render the link which is what we want
         for (auto l : m_links) {
             if (! m_user_delete_link.count(l))
-               l->draw_link(this);
+               if (FrameLink* frameLink = m_frameGraph.findLink(l))
+                   frameLink->draw(this);
         }
     }
 
@@ -493,6 +493,10 @@ public:
         m_user_delete_link.clear();
 
         m_tooltip = NULL;
+
+        m_frameGraph.build(m_context_view);
+        NodeEditor::setActiveFrameGraph(&m_frameGraph);
+        NodeEditor::setActiveProjection(m_projection);
 
         ImGui::BeginChild("NodeView");
 
@@ -528,16 +532,17 @@ public:
 
 
         ed::Begin("Node editor");
+            NodeEditor::beginDrawFrame();
             showNodes();
 
             if (d_show_external.getValue()) {
-                if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-                    if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+                if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+                    if(FrameNode* node = m_frameGraph.contextNode()) {
                         auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                         auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                        gui->draw_context_input_pin_anchor(corner);
+                        node->drawBoundaryAnchors(corner, true);
                         corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                        gui->draw_context_output_pin_anchor(corner);
+                        node->drawBoundaryAnchors(corner, false);
                     }
                 }
             }
@@ -561,13 +566,13 @@ public:
 
 
         if (d_show_external.getValue()) {
-            if(auto node = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-                if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(node))) {
+                if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+                if(FrameNode* node = m_frameGraph.contextNode()) {
                     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                     auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                    gui->draw_context_input_pin_icons(this, corner);
+                    node->drawBoundaryIcons(this, corner, true);
                     corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                    gui->draw_context_output_pin_icons(this, corner);
+                    node->drawBoundaryIcons(this, corner, false);
                 }
             }
         }
@@ -598,6 +603,9 @@ public:
                 prev_tooltip_size = ImGui::GetWindowSize();
             ImGui::EndTooltip();
         }
+
+        NodeEditor::setActiveFrameGraph(nullptr);
+        NodeEditor::setActiveProjection(GraphProjection::Mixed);
     }
 
     void handleViewResetPosition() {
@@ -871,9 +879,11 @@ private:
 
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
+    GraphProjection m_projection;
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
+    EditorFrameGraph m_frameGraph;
 };
 
 

@@ -5,9 +5,29 @@
 
 namespace assist::visual {
 
+void BlockNodeGui::buildFrame(FrameNode& frame) const {
+    ContextNodeGui::buildFrame(frame);
+    for (core::BaseNode* child : m_block->getNodes()) {
+        auto* container = dynamic_cast<core::TaskContainer*>(child);
+        if (!container) continue;
+        for (core::BaseLocalTask* task : container->getTasks()) {
+            frame.tooltipLines.push_back(std::string(task->getName()) + " - executions: "
+                                         + std::to_string(task->getNbExec()));
+            if (const char* help = task->getHelp(); help && *help)
+                frame.tooltipLines.emplace_back(help);
+            if (auto* signals = dynamic_cast<core::SignalContainer*>(task))
+                frame.tooltipSignals.push_back(signals);
+        }
+    }
+}
+
 void BlockNodeGui::drawTreeMenu(BaseNodeViewer * ) {
     if(!m_block) return;
     TreeViewFactory::invoke(m_block);
+    // ImGui::Separator();
+    // for (auto p : getParams()) {
+    //     draw_tree_param(p);
+    // }
 }
 
 void BlockNodeGui::deleteNode() {
@@ -15,8 +35,23 @@ void BlockNodeGui::deleteNode() {
 }
 
 void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
+    FrameNode::drawLayoutPolicyMenu(this);
     ImGui::Text("%s", m_block->getName());
     ImGui::Separator();
+
+    if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (core::BaseParams* parameter : m_block->getParams()) {
+            NodePinGui* pin = NodeEditor::toPinGui(parameter->toConnectable());
+            if (!pin) continue;
+
+            ImGui::PushID(parameter);
+            bool visible = pin->isVisible();
+            if (ImGui::Checkbox(parameter->getName(), &visible))
+                pin->setVisible(visible);
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
+    }
 
     if(ImGui::Button("Convert to editable group")) {
         auto group = std::make_shared<core::GroupNode>();

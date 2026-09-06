@@ -9,6 +9,15 @@ enum SocketType {
     OUTPUT = 1
 };
 
+enum class SocketIconKind {
+    CircleDiamond,
+    Diamond,
+    Interface,
+    Circle,
+    Flow,
+    Grid
+};
+
 class PinIcon {
 public :
 

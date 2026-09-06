@@ -7,12 +7,12 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 
 include_directories(src/)
 
-file(GLOB_RECURSE HEADER_FILES
+file(GLOB_RECURSE HEADER_FILES CONFIGURE_DEPENDS
     "src/*.h"
     "src/*.inl"
 )
 
-file(GLOB_RECURSE SOURCE_FILES
+file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
     "src/*.cpp"
 )
 

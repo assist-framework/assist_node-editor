@@ -18,6 +18,7 @@ class BaseNodeViewer;
 class LinkGui;
 class NodePinGui;
 class BaseSocket;
+struct FrameNode;
 
 inline double size_padding_x() {
     return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
@@ -67,48 +68,19 @@ public:
 class BaseNodeGui : public NodeActionGui, public core::InternalData {
     friend class ResizeArea;
     friend class NodeEditor;
+    friend struct FrameNode;
 public:
 
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
     Params<Vec2d> p_position;
+    Params<bool> p_position_initialized;
     Params<Vec2d> p_size;
     Params<std::string> p_tag;
 
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
-    }
-
-    float doDrawHeader(float size, const char * name, const char * subname = "") {
-        double name_size = ImGui::CalcTextSize(name).x;
-        double subname_size = ImGui::CalcTextSize(subname).x;
-
-        float px = ImGui::GetCursorPosX();
-
-        float extra_space = 0;
-        if(auto * expandable = dynamic_cast<ExpandableNodeGui*>(this)) {
-            ImGui::PushID(expandable->getParam("expanded"));
-            if (expandable->isExpanded()) {
-                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Down)) expandable->shrink();
-            } else {
-                if (ImGui::ArrowButton("##OUTPUT",ImGuiDir_Right)) expandable->expand();
-            }
-            ImGui::PopID();
-
-            ImGui::SameLine();
-            extra_space += PIN_ICON_SIZE;
-        }
-
-        ImGui::SetCursorPosX(px + extra_space + (size - extra_space - name_size) * 0.5);
-        ImGui::TextUnformatted(name);
-
-        if(subname_size > 0) {
-            ImGui::SetCursorPosX(px + extra_space + (size - extra_space - subname_size) * 0.5);
-            ImGui::TextUnformatted(subname);
-        }
-
-        return std::max(name_size,subname_size) + extra_space;
     }
 
     virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
@@ -119,11 +91,17 @@ public:
 
     virtual core::BaseNode::SPtr duplicate(BaseNodeViewer * fw) = 0;
 
-    virtual void renderWidget(int tabs_y, BaseNodeViewer * fw) = 0;
-
     virtual Iterable<BaseSocket> input_sockets() = 0;
 
     virtual Iterable<BaseSocket> output_sockets() = 0;
+
+    /// Configure the transient scene record rebuilt for the current frame.
+    /// Implementations must not issue ImGui calls; FrameNode owns rendering.
+    virtual void buildFrame(FrameNode&) const {}
+
+    /// Whether model children must be materialized in the transient frame.
+    /// This is a construction hint, not a rendering hook.
+    virtual bool frameChildrenVisible() const { return false; }
 
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 
@@ -165,11 +143,13 @@ public:
     void setPosition(double x,double y) {
         p_position.beginEdit() = Vec2d(x,y);
         p_position.endEdit();
+        p_position_initialized.setValue(true);
     }
 
     void translate(const Vec2d & t) {
         p_position.beginEdit() += t;
         p_position.endEdit();
+        p_position_initialized.setValue(true);
     }
 
     void setPosition(const Vec2d & pos) {
@@ -188,13 +168,15 @@ public:
         return p_tag.getValue();
     }
 
-    virtual void draw(BaseNodeViewer * fw) = 0;
-
     Vec2d const& getHeaderSize() const { return m_header_size; }
 
     virtual core::ContainerContext * getContext() const = 0;
 
     Vec2d get_absolute_position() const { return m_absolute_position; }
+
+    bool hasInitializedPosition() const {
+        return p_position_initialized.getValue() || p_position.getValue().norm() != 0;
+    }
 
 protected:
     Vec2d m_header_size;
@@ -203,6 +185,7 @@ protected:
 
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the editor canvas."))
+    , p_position_initialized(_init(false, "position_initialized", "Whether the saved editor position is intentional."))
     , p_size(_init(Vec2d{0, 0}, "size", "Saved width and height of the node in the editor canvas."))
     , p_tag(_init("tag", "Optional visual tag used to categorize and color the node."))
     , m_ID(this)
