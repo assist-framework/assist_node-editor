@@ -26,6 +26,10 @@
 namespace assist::visual {
 namespace {
 
+// Task rows are ImGui items but not imgui-node-editor pins. Remember when one
+// has claimed the tooltip so a surrounding context does not overwrite it.
+thread_local bool taskTooltipClaimed = false;
+
 bool hasVisiblePins(const std::vector<FramePin*>& pins) {
     for (FramePin* pin : pins)
         if (pin && pin->gui && pin->gui->isVisible() && NodeEditor::accepts(pin->gui)) return true;
@@ -282,7 +286,8 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         bool selected = false;
         ImGui::SetCursorPosX(x + (width - nameWidth) * 0.5f);
         ImGui::Selectable("", &selected, 0, ImVec2(nameWidth, 0));
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            taskTooltipClaimed = true;
             view->draw_tool_tip(task, [task = task]() {
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.f);
                 ImGui::Text("%s", core::helper::NameDecoder::decodeFullName(typeid(*task)).c_str());
@@ -295,6 +300,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
                 ImGui::Text("Inputs:"); for (auto* value : task->get_inputs()) ImGui::Text(" - %s", value->toString().c_str());
                 ImGui::PopTextWrapPos();
             });
+        }
         ImGui::SameLine();
         ImGui::SetCursorPosX(x + (width - nameWidth) * 0.5f);
         ImGui::TextColored(task->isTaskValid() ? ImVec4(0, 250, 0, 255) : ImVec4(250, 0, 0, 255), "%s", label.c_str());
@@ -1098,6 +1104,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     // Single canvas rendering entry point. Layout selects behavior as data;
     // there are intentionally no specialized FrameNode renderer subclasses.
     if (!gui) return;
+    taskTooltipClaimed = false;
     if (layout == FrameNodeLayout::TreeRoot) {
         drawTreeRoot(view);
         return;
@@ -1151,7 +1158,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ed::PopStyleColor();
 
         if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()
-            && !ImGui::IsAnyItemHovered()) {
+            && !taskTooltipClaimed) {
             auto* tooltipModel = model;
             view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
                 ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
