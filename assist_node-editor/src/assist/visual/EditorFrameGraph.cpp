@@ -525,8 +525,7 @@ void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
     core::BaseConnectable* connectable = pin->getConnectable();
     if (connectable && connectable->getHelp() && *connectable->getHelp())
         ImGui::TextWrapped("%s", connectable->getHelp());
-    auto* group = context ? NodeEditor::toGui<ContextNodeGui>(context) : nullptr;
-    if (!group || !heading) return;
+    if (!context || !heading) return;
     ImGui::SeparatorText(heading);
     auto drawMembers = [pin](auto&& sockets) {
         for (BaseSocket* socket : sockets) {
@@ -540,10 +539,24 @@ void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
             drawSocketInsight(socket);
         }
     };
-    if (dynamic_cast<MultiplexLinkPinInput*>(pin) || dynamic_cast<MultiplexSignalPinInput*>(pin))
-        drawMembers(group->all_input_sockets());
-    else
-        drawMembers(group->all_output_sockets());
+    const bool inputs = dynamic_cast<MultiplexLinkPinInput*>(pin)
+        || dynamic_cast<MultiplexSignalPinInput*>(pin);
+
+    // Do not require ContextNodeGui here: SOFA contexts use SofaNodeRefGui.
+    // The frame graph already contains every relevant pin, so traverse that
+    // neutral representation and reuse the normal socket insight renderer.
+    auto* contextNode = dynamic_cast<core::BaseNode*>(context);
+    FrameNode* root = contextNode ? NodeEditor::findResolvedNode(contextNode) : nullptr;
+    std::function<void(FrameNode*)> drawFrameMembers = [&](FrameNode* node) {
+        if (!node) return;
+        for (FramePin* member : node->pins) {
+            if (!member || !member->gui || member->externalGui == pin) continue;
+            if (inputs) drawMembers(member->gui->input_sockets());
+            else drawMembers(member->gui->output_sockets());
+        }
+        for (FrameNode* child : node->children) drawFrameMembers(child);
+    };
+    drawFrameMembers(root);
 }
 
 void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
@@ -866,9 +879,11 @@ double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const 
         const ImVec2 text = ImGui::CalcTextSize(socket->getName());
         const float pinY = ImGui::GetCursorPosY();
         ImGui::SetCursorPosY(pinY + (PIN_ICON_SIZE - text.y) * 0.5f);
-        ImGui::SetCursorPosX(x + width - text.x - PIN_ICON_SIZE - size_padding_x());
+        // `width` is already the usable tree-item width. Subtracting node
+        // padding again shifts these sockets left of the interface column.
+        ImGui::SetCursorPosX(x + width - text.x - PIN_ICON_SIZE);
         ImGui::TextUnformatted(socket->getName());
-        ImGui::SetCursorPosX(x + width - PIN_ICON_SIZE - size_padding_x());
+        ImGui::SetCursorPosX(x + width - PIN_ICON_SIZE);
         ImGui::SetCursorPosY(pinY);
         FramePin::drawSocket(view, socket);
         outputWidth = std::max(outputWidth, static_cast<double>(text.x + PIN_ICON_SIZE));
@@ -1135,14 +1150,17 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ed::EndNode();
         ed::PopStyleColor();
 
-        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()
+            && !ImGui::IsAnyItemHovered()) {
             auto* tooltipModel = model;
             view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
                 ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
                 ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
                 ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
                 ImGui::Separator();
-                ImGui::Text("%s", tooltipModel->getDescription());
+                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                ImGui::TextWrapped("%s", tooltipModel->getDescription());
+                ImGui::PopStyleColor();
                 if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
                 for (const std::string& line : tooltipLines)
                     ImGui::TextWrapped("%s", line.c_str());
