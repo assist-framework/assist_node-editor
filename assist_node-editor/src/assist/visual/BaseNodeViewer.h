@@ -10,6 +10,10 @@ class ContextNodeGui;
 
 class BaseNodeViewer {
 public:
+    virtual void beginDrawFrame() = 0;
+    virtual bool registerNodeId(ed::NodeId id) = 0;
+    virtual bool registerPinId(ed::PinId id) = 0;
+    virtual bool registerLinkId(ed::LinkId id) = 0;
 
     virtual void draw_tool_tip(core::Allocator * t,std::function<void()> d) = 0;
 

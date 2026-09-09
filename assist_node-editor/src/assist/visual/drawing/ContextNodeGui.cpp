@@ -27,12 +27,13 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_was_double_clicked(false)
 , m_node(node)
 , m_resize(this)
-{}
+{ setLayout(FrameNodeLayout::ChildCanvas); }
 
 void ContextNodeGui::buildFrame(FrameNode& frame) const {
     auto* self = const_cast<ContextNodeGui*>(this);
     frame.layoutPolicy = getLayoutPolicy();
-    frame.contextCanvas = true;
+    frame.layout = getLayout();
+    frame.contextCanvas = frame.layout == FrameNodeLayout::ChildCanvas;
     frame.expandable = true;
     frame.expanded = isExpanded();
     frame.setExpanded = [self](bool expanded) {
@@ -45,6 +46,39 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
     };
     frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
     frame.beginDraw = [self]() { self->m_was_double_clicked = false; };
+    frame.tooltipOwner = m_node;
+    frame.title = m_node->getName();
+    frame.subtitle = m_node->getClassName();
+    for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
+    if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+        for (auto* pin : links->getLinks()) frame.addPin(pin);
+        for (auto* pin : links->getDataIn()) frame.addPin(pin);
+        for (auto* pin : links->getDataOut()) frame.addPin(pin);
+    }
+    if (auto* tasks = dynamic_cast<core::TaskContainer*>(m_node)) {
+        for (auto* task : tasks->getTasks()) {
+            frame.addPin(task);
+            for (auto* input : task->get_inputs())
+                if (auto* owner = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                    frame.addPin(owner, false);
+            for (auto* output : task->getOutputSignals()) frame.addPin(output, false);
+        }
+    }
+    for (auto* pin : m_node->inputProxies())
+        if (auto* record = frame.addPin(pin, false)) frame.contextInputs.push_back(record);
+    for (auto* pin : m_node->inputMultiplex())
+        if (auto* record = frame.addPin(pin, false)) frame.contextInputs.push_back(record);
+    for (auto* pin : m_node->outputProxies())
+        if (auto* record = frame.addPin(pin, false)) frame.contextOutputs.push_back(record);
+    for (auto* pin : m_node->outputMultiplex())
+        if (auto* record = frame.addPin(pin, false)) frame.contextOutputs.push_back(record);
+    frame.finalizePins();
+    frame.applyLayout = [self](FrameLayoutPolicy policy) {
+        if (policy == FrameLayoutPolicy::InitializeMissing)
+            UpdateLayout::initialize_missing_layout(self->getNodeContext());
+        else if (policy == FrameLayoutPolicy::Continuous)
+            UpdateLayout::update_layout(self->getNodeContext());
+    };
 }
 
 FrameLayoutPolicy ContextNodeGui::getLayoutPolicy() const {

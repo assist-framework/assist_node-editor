@@ -33,8 +33,20 @@ class NodeView : public BaseCustomGUI, public BaseNodeViewer {
 
 public:
 
+    void beginDrawFrame() override { m_drawnNodeIds.clear(); m_drawnPinIds.clear(); m_drawnLinkIds.clear(); }
+    bool registerNodeId(ed::NodeId id) override { return m_drawnNodeIds.insert(id.Get()).second; }
+    bool registerPinId(ed::PinId id) override { return m_drawnPinIds.insert(id.Get()).second; }
+    bool registerLinkId(ed::LinkId id) override { return m_drawnLinkIds.insert(id.Get()).second; }
+
     static const char* getDescription() {
         return "Explore and edit the live Assist graph as an interactive node canvas.";
+    }
+
+    void fitAll() { m_change_context = true; }
+    void selectNode(BaseNodeGui* node) {
+        if (!node) return;
+        ed::SetCurrentEditor(m_Editor);
+        ed::SelectNode(node->getId());
     }
 
     Params<ImRect> d_viewLocation;
@@ -388,8 +400,10 @@ public:
         if (ImGui::BeginPopup("Node Menu")) {
             if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
                 FramePin::drawExternalMenu(exported->pin());
-            else
+            else {
+                actiongui->drawLayoutMenu();
                 actiongui->menuAction(this);
+            }
             ImGui::EndPopup();
         }
         ImGui::PopStyleVar();
@@ -532,7 +546,7 @@ public:
 
 
         ed::Begin("Node editor");
-            NodeEditor::beginDrawFrame();
+            beginDrawFrame();
             showNodes();
 
             if (d_show_external.getValue()) {
@@ -540,9 +554,9 @@ public:
                     if(FrameNode* node = m_frameGraph.contextNode()) {
                         auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                         auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                        node->drawBoundaryAnchors(corner, true);
+                        node->drawBoundaryAnchors(this, corner, true);
                         corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                        node->drawBoundaryAnchors(corner, false);
+                        node->drawBoundaryAnchors(this, corner, false);
                     }
                 }
             }
@@ -644,10 +658,9 @@ public:
     }
 
     void processActions() {
-        static ImVec2 last_drag_pos = {0, 0};
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) {
-            last_drag_pos = {0, 0};
+            m_last_drag_pos = {0, 0};
             return;
         }
 
@@ -880,10 +893,12 @@ private:
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
     GraphProjection m_projection;
+    ImVec2 m_last_drag_pos = {0, 0};
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
     EditorFrameGraph m_frameGraph;
+    std::unordered_set<std::uintptr_t> m_drawnNodeIds, m_drawnPinIds, m_drawnLinkIds;
 };
 
 

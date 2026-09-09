@@ -13,7 +13,16 @@ public:
     ContextNodeGui(core::BaseNodeContext * node);
 
     void buildFrame(FrameNode& frame) const override;
-    bool frameChildrenVisible() const override { return isExpanded(); }
+    bool frameChildrenVisible() const override { return getLayout() != FrameNodeLayout::NoLayout; }
+    std::vector<core::BaseNode*> frameChildren() const override {
+        auto nodes = m_node->getNodes();
+        return {nodes.begin(), nodes.end()};
+    }
+    std::size_t framePinCount() const override {
+        return frameRangeSize(m_node->getConnectable()) + frameRangeSize(m_node->inputProxies())
+            + frameRangeSize(m_node->inputMultiplex()) + frameRangeSize(m_node->outputProxies())
+            + frameRangeSize(m_node->outputMultiplex());
+    }
 
     FrameLayoutPolicy getLayoutPolicy() const;
     void setLayoutPolicy(FrameLayoutPolicy policy);
@@ -78,6 +87,13 @@ public:
     }
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
+
+protected:
+    void onLayoutChanged(FrameNodeLayout ) override {
+//        if (layout != FrameNodeLayout::NoLayout) expand();
+    }
+
+public:
 
     ed::NodeId getId() const override { return m_ID; }
 

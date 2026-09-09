@@ -31,11 +31,35 @@
             "include_path": "assist/pylib/visual/imgui/BaseNodeGui.cpp"
         },
         "src/assist/pylib/visual/imgui/NodeEditor.cpp": {
-            "file_hash": "82a154a4ffb1409a",
+            "factories": {
+                "AssistPython": {
+                    "RegisterPyBinding": [
+                        {
+                            "class": "NodeView",
+                            "namespace": "assist::visual",
+                            "params": [
+                                "\"fit_all\"",
+                                "\"Fit all visible nodes on the next application frame.\"",
+                                "[] (PyObject* self, PyObject*, PyObject*) -> PyObject* {    auto* view = AssistPython::reinterpret_self<assist::visual::NodeView>(self);    if (!view) return AssistPython::returnError(\"NodeView is null\");    view->fitAll(); return AssistPython::returnNone();}"
+                            ]
+                        },
+                        {
+                            "class": "NodeView",
+                            "namespace": "assist::visual",
+                            "params": [
+                                "\"select_node\"",
+                                "\"Select a node in this NodeView.\"",
+                                "[] (PyObject* self, PyObject* args, PyObject*) -> PyObject* {    auto parsed = AssistPython::parseArguments<assist::core::BaseNode>(args);    if (!parsed->isValid()) return AssistPython::returnError(parsed->error());    auto* view = AssistPython::reinterpret_self<assist::visual::NodeView>(self);    if (!view) return AssistPython::returnError(\"NodeView is null\");    view->selectNode(assist::visual::NodeEditor::toGui(parsed->get<0>()));    return AssistPython::returnNone();}"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_hash": "70e0b4df94a44706",
             "include_path": "assist/pylib/visual/imgui/NodeEditor.cpp"
         },
         "src/initPlugin.cpp": {
-            "file_hash": "3f3111952dd6dcdc",
+            "file_hash": "5c23c1310aeebfa8",
             "include_path": "initPlugin.cpp"
         }
     }

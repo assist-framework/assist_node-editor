@@ -20,6 +20,7 @@ public:
     , m_node(node) {}
 
     void buildFrame(FrameNode& frame) const override;
+    std::size_t framePinCount() const override { return frameRangeSize(m_node->getConnectable()); }
 
     core::BaseNode * getNode() const { return m_node; }
 

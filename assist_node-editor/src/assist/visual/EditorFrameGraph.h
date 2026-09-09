@@ -2,6 +2,7 @@
 
 #include <node-editor.h>
 #include <assist/core/type/Vec.h>
+#include <assist/visual/NodeLayout.h>
 #include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
@@ -17,6 +18,7 @@ class ContainerContext;
 class InternalDataOwner;
 class BaseLocalTask;
 class SignalContainer;
+class Allocator;
 
 }
 
@@ -32,18 +34,8 @@ class NodeView;
 class BaseWidget;
 class NodeActionGui;
 class ContextNodeGui;
+class EditorFrameGraph;
 struct FrameNode;
-
-enum class FrameNodeLayout : std::uint8_t {
-    /// Freely positioned, persistent editor node or context.
-    Standard,
-    /// Root of an attached column/tree presentation.
-    TreeRoot,
-    /// Expandable and optionally detachable tree entry.
-    TreeBranch,
-    /// Non-expandable tree entry, such as a SOFA object.
-    TreeLeaf
-};
 
 enum class FrameLayoutPolicy : std::uint8_t {
     Stored,
@@ -109,6 +101,8 @@ struct FramePin {
     core::BaseLocalTask* task = nullptr;
     std::vector<FramePin*> taskInputs;
     std::vector<FramePin*> taskOutputs;
+    std::vector<core::InternalDataOwner*> taskInputModels;
+    std::vector<core::InternalDataOwner*> taskOutputModels;
 
     float draw(BaseNodeViewer* view, unsigned width) const;
     static void drawSocket(BaseNodeViewer* view, BaseSocket* socket);
@@ -117,7 +111,7 @@ struct FramePin {
     static void drawSocketMenu(BaseSocket* socket);
     static void socketDoubleClick(BaseSocket* socket);
     static void drawSocketIcon(const BaseSocket& socket);
-    static void drawExportedSocket(BaseSocket* socket, ed::PinKind kind);
+    static void drawExportedSocket(BaseNodeViewer* view, BaseSocket* socket, ed::PinKind kind);
     static void drawExternalIcon(BaseExternalNodePin* pin);
     static void drawExternalInsight(BaseExternalNodePin* pin);
     static void drawExternalMenu(BaseExternalNodePin* pin);
@@ -158,6 +152,8 @@ struct FramePin {
 
 struct FrameNode {
 
+    EditorFrameGraph* graph = nullptr;
+
     core::BaseNode* model = nullptr;
 
     BaseNodeGui* gui = nullptr;
@@ -166,7 +162,7 @@ struct FrameNode {
 
     FrameNode* parent = nullptr;
 
-    FrameNodeLayout layout = FrameNodeLayout::Standard;
+    FrameNodeLayout layout = FrameNodeLayout::NoLayout;
 
     FrameLayoutPolicy layoutPolicy = FrameLayoutPolicy::Stored;
 
@@ -239,6 +235,7 @@ struct FrameNode {
     std::function<void(Vec2d)> translatePersistent;
 
     std::function<void()> beginDraw;
+    std::function<void(FrameLayoutPolicy)> applyLayout;
 
     std::vector<BaseSocket*> externalInputs;
 
@@ -256,6 +253,7 @@ struct FrameNode {
     std::vector<std::string> tooltipLines;
 
     std::vector<core::SignalContainer*> tooltipSignals;
+    core::Allocator* tooltipOwner = nullptr;
 
     static float drawHeaderText(float width, const char* name, const char* subtitle = nullptr,
 
@@ -277,7 +275,7 @@ struct FrameNode {
 
     void drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool inputs) const;
 
-    void drawBoundaryAnchors(ImVec2 position, bool inputs) const;
+    void drawBoundaryAnchors(BaseNodeViewer* view, ImVec2 position, bool inputs) const;
 
     FrameNode& addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
 
@@ -319,7 +317,7 @@ struct FrameLink {
 
     GraphDomain domain = GraphDomain::None;
 
-    void draw(NodeView* view) const;
+    void draw(BaseNodeViewer* view) const;
 
 };
 
@@ -332,6 +330,8 @@ struct FrameLink {
 class EditorFrameGraph {
 
 public:
+
+    friend struct FrameNode;
 
     void build(core::ContainerContext* context);
 
@@ -366,8 +366,6 @@ private:
     FrameNode* addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren = false);
 
     FramePin* addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct = true);
-
-    void addPins(FrameNode& node);
 
     void prepareDrawLists(FrameNode& node);
 

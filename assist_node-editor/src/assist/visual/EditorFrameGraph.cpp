@@ -19,7 +19,6 @@
 #include <assist/core/model/links/Interface.h>
 #include <assist/visual/widget/WidgetFactory.h>
 #include <assist/visual/window/MainWindow.h>
-#include <functional>
 #include <cmath>
 #include <algorithm>
 
@@ -279,15 +278,15 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         drawExternalIcon(externalGui);
         ImGui::SetCursorPos(position);
         if (gui && gui->getPinType() == NodePinGui::PIN_OUTPUT) {
-            drawExportedSocket(externalGui->getInternalSocket(), externalGui->internal_PinSide());
+            drawExportedSocket(view, externalGui->getInternalSocket(), externalGui->internal_PinSide());
             drawExternalTooltip(view, externalGui);
             ImGui::SetCursorPos(position + ImVec2(PIN_ICON_SIZE * 0.5f, 0));
-            drawExportedSocket(externalGui->getExternalSocket(), externalGui->external_PinSide());
+            drawExportedSocket(view, externalGui->getExternalSocket(), externalGui->external_PinSide());
         } else {
-            drawExportedSocket(externalGui->getExternalSocket(), externalGui->external_PinSide());
+            drawExportedSocket(view, externalGui->getExternalSocket(), externalGui->external_PinSide());
             drawExternalTooltip(view, externalGui);
             ImGui::SetCursorPos(position + ImVec2(PIN_ICON_SIZE * 0.5f, 0));
-            drawExportedSocket(externalGui->getInternalSocket(), externalGui->internal_PinSide());
+            drawExportedSocket(view, externalGui->getInternalSocket(), externalGui->internal_PinSide());
         }
         drawExternalTooltip(view, externalGui);
         return 40.f;
@@ -344,7 +343,7 @@ void FramePin::drawSocket(BaseNodeViewer* view, BaseSocket* socket) {
     // imgui-node-editor cannot safely receive the same pin ID twice during one
     // frame. The guard turns a model/configuration error into a skipped pin
     // instead of a frozen canvas.
-    if (!NodeEditor::registerPinId(socket->getId(), "FramePin::drawSocket")) {
+    if (!view->registerPinId(socket->getId())) {
         ImGui::Dummy(ImVec2(0, 0));
         socket->finishFrame();
         return;
@@ -462,7 +461,7 @@ float FramePin::drawGrouped(BaseNodeViewer* view, float width, bool input) const
 void FramePin::drawExpanded(BaseNodeViewer* view, float x, float y) const {
     // Expanded contexts draw exported pins as overlay anchors around the child
     // area rather than as rows in the context header.
-    if (!externalGui || !NodeEditor::registerNodeId(externalGui->getAnchorNodeId(), "FramePin::drawExpanded")) return;
+    if (!externalGui || !view->registerNodeId(externalGui->getAnchorNodeId())) return;
     ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
     ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
     ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 1);
@@ -478,10 +477,10 @@ void FramePin::drawExpanded(BaseNodeViewer* view, float x, float y) const {
     ed::PopStyleVar(5);
 }
 
-void FramePin::drawExportedSocket(BaseSocket* socket, ed::PinKind kind) {
+void FramePin::drawExportedSocket(BaseNodeViewer* view, BaseSocket* socket, ed::PinKind kind) {
     // External pins own two sockets (inside/outside). Both IDs must be
     // submitted with the direction seen from the current context boundary.
-    if (!socket || !NodeEditor::registerPinId(socket->getId(), "FramePin::drawExportedSocket")) return;
+    if (!socket || !view->registerPinId(socket->getId())) return;
     ed::BeginPin(socket->getId(), kind);
     ImGui::Dummy(ImVec2(PIN_ICON_SIZE * 0.5f, PIN_ICON_SIZE));
     ed::EndPin();
@@ -746,7 +745,6 @@ void FrameNode::drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool in
     // Boundary icons live in an overlay child window. They are visual hover
     // targets; invisible anchor nodes below provide the actual editor pins.
     auto const& boundary = inputs ? contextInputs : contextOutputs;
-    auto* context = dynamic_cast<core::Allocator*>(model);
     for (FramePin* pin : boundary) {
         if (pin->multiplexMember || !pin->externalGui ||
             !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) continue;
@@ -757,7 +755,7 @@ void FrameNode::drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool in
         ImGui::EndChild();
         ImGui::PopID();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-            view->draw_tool_tip(context, [pin]() {
+            view->draw_tool_tip(tooltipOwner, [pin]() {
                 ImGui::Text("%s", pin->externalGui->getName());
                 ImGui::SeparatorText("Connected outside this context");
                 if (pin->multiplexEndpoint) {
@@ -773,7 +771,7 @@ void FrameNode::drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool in
     }
 }
 
-void FrameNode::drawBoundaryAnchors(ImVec2 position, bool inputs) const {
+void FrameNode::drawBoundaryAnchors(BaseNodeViewer* view, ImVec2 position, bool inputs) const {
     // imgui-node-editor links require pins inside nodes. Transparent one-pixel
     // nodes bridge overlay boundary icons to the canvas link system.
     position += inputs ? ImVec2{21.f, 11.f} : ImVec2{5.f, 11.f};
@@ -784,8 +782,7 @@ void FrameNode::drawBoundaryAnchors(ImVec2 position, bool inputs) const {
             !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) continue;
         auto nodeId = pin->externalGui->getAnchorNodeId();
         auto pinId = pin->externalGui->getInternalSocket()->getId();
-        if (!NodeEditor::registerNodeId(nodeId, "context boundary") ||
-            !NodeEditor::registerPinId(pinId, "context boundary")) { position.y += 25.f; continue; }
+        if (!view->registerNodeId(nodeId) || !view->registerPinId(pinId)) { position.y += 25.f; continue; }
         ed::PushStyleVar(ed::StyleVar_NodePadding, {0, 0, 0, 0});
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.f);
         ed::BeginNode(nodeId);
@@ -803,6 +800,7 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
     // Plugin-created children are owned by this transient record. They do not
     // create persistent GUI ownership or survive the current frame graph.
     auto child = std::make_unique<FrameNode>();
+    child->graph = graph;
     child->layout = childLayout;
     child->layoutPolicy = layoutPolicy;
     child->gui = childGui;
@@ -817,46 +815,20 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
 }
 
 FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool header) {
-    // Reuse the graph-wide record when the model traversal already discovered
-    // this pin. Presentation-only pins fall back to ownedPins.
-    if (!owner) return nullptr;
-    NodePinGui* pinGui = NodeEditor::toPinGui(owner);
-    if (!pinGui) return nullptr;
-    for (FramePin* existing : pins)
-        if (existing && existing->gui == pinGui) return existing;
-    auto pin = std::make_unique<FramePin>();
-    pin->model = owner;
-    pin->gui = pinGui;
-    pin->externalGui = dynamic_cast<BaseExternalNodePin*>(pinGui);
-    pin->domain = GraphDomain::Data | GraphDomain::Task;
-    pinGui->buildFrame(*pin);
-    FramePin* result = pin.get();
-    ownedPins.push_back(std::move(pin));
-    pins.push_back(result);
-    if (direct) directPins.push_back(result);
-    if (header) {
-        headerPins.push_back(result);
-        interfacePin = result;
+    if (graph) {
+        FramePin* result = graph->addPin(owner, this, classifyPin(owner), direct);
+        if (result && header) {
+            if (std::find(headerPins.begin(), headerPins.end(), result) == headerPins.end())
+                headerPins.push_back(result);
+            interfacePin = result;
+        }
+        return result;
     }
-    return result;
+    return nullptr;
 }
 
 void FrameNode::finalizePins() {
-    // This must run after all task dependencies were added. It classifies the
-    // direct draw order and resolves nested task inputs/outputs by owner.
-    std::unordered_map<core::InternalDataOwner*, FramePin*> byOwner;
-    for (FramePin* pin : pins)
-        if (pin && pin->model) byOwner.emplace(pin->model, pin);
-    for (FramePin* pin : pins) {
-        if (!pin || !pin->task) continue;
-        for (auto* input : pin->task->get_inputs())
-            if (auto* owner = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                if (auto found = byOwner.find(owner); found != byOwner.end())
-                    pin->taskInputs.push_back(found->second);
-        for (auto* output : pin->task->getOutputSignals())
-            if (auto found = byOwner.find(output); found != byOwner.end())
-                pin->taskOutputs.push_back(found->second);
-    }
+    // Task sub-pins are resolved once all NodeGui/NodePinGui composition is complete.
 }
 
 void FrameNode::drawLayoutPolicyMenu(ContextNodeGui* context) {
@@ -960,8 +932,9 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         // A detached branch is represented twice conceptually but never with
         // the same ID: a placeholder remains in the tree and the real node is
         // drawn later at its saved standalone position.
-        if (!NodeEditor::registerNodeId(placeholderId, "FrameNode::treePlaceholder")) return {};
-        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0.6, 0.1, 0.0, 0.9));
+        if (!view->registerNodeId(placeholderId)) return {};
+        const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         ed::BeginNode(placeholderId);
         ed::SetNodePosition(placeholderId, ImVec2(x, y));
         ImGui::Dummy(ImVec2(width - indent, 0));
@@ -972,9 +945,9 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     }
 
     const ed::NodeId id = frameId ? frameId : (gui ? gui->getId() : ed::NodeId::Invalid);
-    if (!id || !NodeEditor::registerNodeId(id, "FrameNode::treeItem")) return {};
+    if (!id || !view->registerNodeId(id)) return {};
     const bool leaf = layout == FrameNodeLayout::TreeLeaf;
-    const Vec4f color = leaf ? view->get_task_color() : Vec4f(1.0, 0.3, 0.0, 0.9);
+    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     // `width` is the common tree column. Indentation consumes space on the
     // left, so every attached item keeps the same right edge.
     const double contentWidth = std::max(1.0, width - indent);
@@ -1048,7 +1021,7 @@ void FrameNode::drawDetachedItems(BaseNodeViewer* view) const {
     // now draw each real detached branch at its persistent canvas position.
     if (layout == FrameNodeLayout::TreeBranch && detached && gui) {
         const Vec2d position = gui->p_position.getValue();
-        drawTreeItem(view, position[0], position[1], gui->p_size.getValue()[0], 0, true);
+        drawTreeItem(view, position[0], position[1], measureTreeContentWidth(), 0, true);
     }
     for (FrameNode* child : children) child->drawDetachedItems(view);
 }
@@ -1057,12 +1030,13 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     // The root orchestrates the SOFA column. Width is calculated before any
     // node submission; the decoration rectangle is calculated afterwards from
     // actual right/bottom extents and never fed back into the layout width.
-    if (!gui || !NodeEditor::registerNodeId(gui->getId(), "FrameNode::treeRoot")) return;
+    if (!gui || !view->registerNodeId(gui->getId())) return;
     const Vec2d position = gui->p_position.getValue();
     const double contentWidth = measureTreeContentWidth();
     const double width = contentWidth + size_padding_x();
-    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(1.0, 0.3, 0.0, 0.9));
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.9f);
+    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::BeginNode(gui->getId());
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
     const ImVec2 origin = ImGui::GetCursorPos();
@@ -1130,7 +1104,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         // pins as header rows; expanded mode draws children and boundary
         // overlays after the context node itself has been submitted.
         auto* state = gui;
-        if (!NodeEditor::registerNodeId(state->getId(), "FrameNode::drawContext")) return;
+        if (!view->registerNodeId(state->getId())) return;
         if (beginDraw) beginDraw();
         Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
@@ -1159,7 +1133,16 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
             if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
             state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
-            if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && fitChildren) fitChildren(view);
+            if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+                if (fitChildren) fitChildren(view);
+                else for (FrameNode* child : children) {
+                    if (!child || !child->gui) continue;
+                    const Vec2d childPos = child->gui->p_position.getValue();
+                    const Vec2d childSize = child->gui->p_size.getValue();
+                    size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
+                    size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
+                }
+            }
             ImGui::Dummy(ImVec2(size[0] - size_padding_x(), 0));
         }
         ImVec2 p0(position[0], position[1]);
@@ -1201,7 +1184,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
     // Ordinary nodes share one header/data/task/widget section layout.
     auto* state = gui;
-    if (!NodeEditor::registerNodeId(state->m_ID, "FrameNode::draw"))
+    if (!view->registerNodeId(state->m_ID))
         return;
 
     Vec2d const& position = state->p_position.getValue();
@@ -1334,40 +1317,6 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     if (!context)
         return;
 
-    // Pointer stability is required because FrameNode stores child pointers.
-    // Reserve the complete subtree before inserting any record.
-    std::size_t nodeCount = 0;
-    std::size_t pinCount = 0;
-    std::function<void(core::BaseNode*, bool)> countNode = [&](core::BaseNode* node, bool forceChildren) {
-        ++nodeCount;
-        pinCount += iterableSize(node->getParams());
-        if (dynamic_cast<core::BaseDataNode*>(node))
-            ++pinCount;
-        if (auto* links = dynamic_cast<core::BaseLinkContainer*>(node))
-            pinCount += iterableSize(links->getLinks()) + iterableSize(links->getDataIn()) + iterableSize(links->getDataOut());
-        if (auto* tasks = dynamic_cast<core::TaskContainer*>(node)) {
-            for (auto* task : tasks->getTasks()) {
-                ++pinCount;
-                for (auto* input : task->get_inputs())
-                    if (dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                        ++pinCount;
-                pinCount += iterableSize(task->getOutputSignals());
-            }
-        }
-        if (auto* child = dynamic_cast<core::BaseNodeContext*>(node)) {
-            pinCount += iterableSize(child->inputProxies()) + iterableSize(child->inputMultiplex());
-            pinCount += iterableSize(child->outputProxies()) + iterableSize(child->outputMultiplex());
-            BaseNodeGui* gui = NodeEditor::toGui(node);
-            if (forceChildren || (gui && gui->frameChildrenVisible()))
-                for (auto* nested : child->getNodes())
-                    countNode(nested, false);
-        }
-    };
-    if (auto* contextNode = dynamic_cast<core::BaseNode*>(context))
-        countNode(contextNode, true);
-    else
-        for (auto* node : context->getNodes()) countNode(node, false);
-
     // First materialization pass: build the node/pin records and all lookup
     // indexes. The currently opened context is retained as m_contextNode but
     // its children become the visible canvas roots.
@@ -1391,12 +1340,11 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     // instead of querying factories during FramePin::draw.
     for (FramePin& pin : m_pinStorage) {
         if (!pin.task) continue;
-        for (auto* input : pin.task->get_inputs())
-            if (auto* owner = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-                    pin.taskInputs.push_back(found->second);
-        for (auto* output : pin.task->getOutputSignals())
-            if (auto found = m_pinRecordIndex.find(output); found != m_pinRecordIndex.end())
+        for (auto* owner : pin.taskInputModels)
+            if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
+                pin.taskInputs.push_back(found->second);
+        for (auto* owner : pin.taskOutputModels)
+            if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
                 pin.taskOutputs.push_back(found->second);
     }
     // Node-specific configuration runs after pin configuration. SOFA and other
@@ -1418,12 +1366,8 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     if (!m_contextNode)
         UpdateLayout::initialize_missing_layout(context);
     for (FrameNode& node : m_nodeStorage) {
-        auto* childContext = dynamic_cast<core::BaseNodeContext*>(node.model);
-        if (!childContext || node.layout != FrameNodeLayout::Standard) continue;
-        if (node.layoutPolicy == FrameLayoutPolicy::InitializeMissing)
-            UpdateLayout::initialize_missing_layout(childContext);
-        else if (node.layoutPolicy == FrameLayoutPolicy::Continuous)
-            UpdateLayout::update_layout(childContext);
+        if (node.layout != FrameNodeLayout::NoLayout && node.applyLayout)
+            node.applyLayout(node.layoutPolicy);
     }
     // Cache filtered views once so mixed and split canvases read the same
     // resolved scene without reclassifying nodes during draw.
@@ -1444,6 +1388,7 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 
     m_nodeStorage.push_back({});
     FrameNode& frameNode = m_nodeStorage.back();
+    frameNode.graph = this;
     frameNode.model = node;
     frameNode.gui = gui;
     frameNode.parent = parent;
@@ -1457,9 +1402,8 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     m_nodeIndex.emplace(node, &frameNode);
     m_nodeGuiIndex.emplace(gui, &frameNode);
 
-    // Collect every render-relevant model endpoint while factory access is
-    // allowed, then derive ordered lists used by the generic renderer.
-    addPins(frameNode);
+    gui->buildFrame(frameNode);
+    frameNode.configured = true;
     prepareDrawLists(frameNode);
 
     if (frameNode.domain == GraphDomain::None)
@@ -1467,12 +1411,10 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 
     // Collapsed contexts normally omit their children. forceChildren is used
     // for the context currently opened by NodeView, whose children are roots.
-    if (auto* childContext = dynamic_cast<core::BaseNodeContext*>(node)) {
-        if (forceChildren || gui->frameChildrenVisible())
-            for (auto* child : childContext->getNodes())
-                if (auto* childRecord = addNode(child, &frameNode))
-                    frameNode.children.push_back(childRecord);
-    }
+    if (forceChildren || gui->frameChildrenVisible())
+        for (auto* child : gui->frameChildren())
+            if (auto* childRecord = addNode(child, &frameNode))
+                frameNode.children.push_back(childRecord);
     return &frameNode;
 }
 
@@ -1495,14 +1437,23 @@ FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* no
     // model paths resolve to the same persistent pin GUI.
     if (!owner)
         return nullptr;
+    auto attach = [node, domain, direct](FramePin* pin) {
+        if (!node || !pin) return pin;
+        if (std::find(node->pins.begin(), node->pins.end(), pin) == node->pins.end())
+            node->pins.push_back(pin);
+        if (direct && std::find(node->directPins.begin(), node->directPins.end(), pin) == node->directPins.end())
+            node->directPins.push_back(pin);
+        node->domain |= domain;
+        return pin;
+    };
     if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-        return found->second;
+        return attach(found->second);
 
     NodePinGui* gui = NodeEditor::toPinGui(owner);
     if (!gui)
         return nullptr;
     if (auto found = m_pinGuiIndex.find(gui); found != m_pinGuiIndex.end())
-        return found->second;
+        return attach(found->second);
 
     // Snapshot multiplex classification now. Rendering should not need RTTI or
     // proxy traversal merely to decide whether a row belongs in the boundary.
@@ -1529,58 +1480,6 @@ FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* no
     if (node)
         node->domain |= domain;
     return result;
-}
-
-void EditorFrameGraph::addPins(FrameNode& node) {
-    // Normalize heterogeneous Assist capabilities into one flat presentation
-    // record. A node can simultaneously contribute parameters, links and tasks.
-    auto* model = node.model;
-    for (auto* parameter : model->getParams())
-        addPin(parameter->toConnectable(), &node, GraphDomain::Data);
-
-    // Data nodes are themselves connectables and are rendered as a pin by
-    // DataNodeGui in addition to any parameters they own.
-    if (auto* data = dynamic_cast<core::BaseDataNode*>(model))
-        if (auto* pin = addPin(data, &node, GraphDomain::Data, false)) node.headerPins.push_back(pin);
-
-    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(model)) {
-        if (auto* pin = addPin(interface->getDataInterface(), &node, GraphDomain::Data, false)) {
-            node.headerPins.push_back(pin);
-            node.interfacePin = pin;
-        }
-    }
-
-    if (auto* links = dynamic_cast<core::BaseLinkContainer*>(model)) {
-        for (auto* pin : links->getLinks()) addPin(pin, &node, GraphDomain::Data);
-        for (auto* pin : links->getDataIn()) addPin(pin, &node, GraphDomain::Data);
-        for (auto* pin : links->getDataOut()) addPin(pin, &node, GraphDomain::Data);
-    }
-    // Task dependency pins are collected but not direct rows: finalizePins()
-    // nests them under their owning task row.
-    if (auto* tasks = dynamic_cast<core::TaskContainer*>(model)) {
-        for (auto* task : tasks->getTasks()) {
-            addPin(task, &node, GraphDomain::Task);
-            for (auto* input : task->get_inputs())
-                if (auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
-                    addPin(connectable, &node, GraphDomain::Task, false);
-            for (auto* output : task->getOutputSignals())
-                addPin(output, &node, GraphDomain::Task, false);
-        }
-    }
-
-    // Context proxies describe crossings of the context boundary. Keep them
-    // separate from ordinary data so collapsed and expanded contexts can use
-    // different presentations without rediscovering them.
-    if (auto* context = dynamic_cast<core::BaseNodeContext*>(model)) {
-        for (auto* pin : context->inputProxies())
-            if (auto* record = addPin(pin, &node, classifyPin(pin), false)) node.contextInputs.push_back(record);
-        for (auto* pin : context->inputMultiplex())
-            if (auto* record = addPin(pin, &node, classifyPin(pin), false)) node.contextInputs.push_back(record);
-        for (auto* pin : context->outputProxies())
-            if (auto* record = addPin(pin, &node, classifyPin(pin), false)) node.contextOutputs.push_back(record);
-        for (auto* pin : context->outputMultiplex())
-            if (auto* record = addPin(pin, &node, classifyPin(pin), false)) node.contextOutputs.push_back(record);
-    }
 }
 
 void EditorFrameGraph::collectLinks() {

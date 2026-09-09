@@ -111,13 +111,13 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
-void FrameLink::draw(NodeView * ) const {
+void FrameLink::draw(BaseNodeViewer * view) const {
     if (!gui) return;
     BaseSocket* pinIn = gui->getInputSocket();
     BaseSocket* pinOut = gui->getOutputSocket();
     if (!pinIn || !pinOut) return;
     ed::LinkId id = gui->getId();
-    if (!NodeEditor::registerLinkId(id, "FrameLink::draw")) return;
+    if (!view->registerLinkId(id)) return;
     ImVec4 color = gui->getColor();
     float width = gui->getWidth();
 

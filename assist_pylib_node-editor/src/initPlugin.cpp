@@ -7,8 +7,37 @@
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/Context.h>
 #include <assist/visual/NodeEditor.h>
+#include <assist/visual/gui/NodeView.h>
+#include <assist/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/visual/window/MainWindow.h>
 
 namespace assist::pylib::imgui {
+
+static visual::NodeView* s_viewer = nullptr;
+
+static PyObject* create_viewer(PyObject*, PyObject* args) {
+    auto parsed = AssistPython::parseArguments<visual::MainWindow>(args);
+    if (!parsed->isValid()) return AssistPython::returnError(parsed->error());
+    auto* gui = core::Context::getRootContext()->internalData().get_or_create<visual::CustomGuiContainer>();
+    s_viewer = dynamic_cast<visual::NodeView*>(gui->createCustomGUI("NodeView"));
+    if (!s_viewer) return AssistPython::returnError("Cannot create NodeView");
+    s_viewer->setWindowId(parsed->get<0>()->getId());
+    return AssistPython::returnNone();
+}
+
+static PyObject* fit_all(PyObject*, PyObject*) {
+    if (!s_viewer) return AssistPython::returnError("Create a NodeView first");
+    s_viewer->fitAll(); return AssistPython::returnNone();
+}
+
+static PyObject* select_node(PyObject*, PyObject* args) {
+    auto parsed = AssistPython::parseArguments<std::string>(args);
+    if (!parsed->isValid()) return AssistPython::returnError(parsed->error());
+    if (!s_viewer) return AssistPython::returnError("Create a NodeView first");
+    auto* node = core::Context::getRootContext()->getNode(*parsed->get<0>());
+    s_viewer->selectNode(visual::NodeEditor::toGui(node));
+    return AssistPython::returnNone();
+}
 
 PyObject * get_gui(PyObject */*self*/, PyObject * args) {
 
@@ -42,6 +71,9 @@ PyObject * get_gui(PyObject */*self*/, PyObject * args) {
 static PyModuleDef * getModule() {
     static PyMethodDef module_commands[] = {
         {"get_gui",  get_gui, METH_VARARGS, "Return the node-editor GUI object for a node name or node object."},
+        {"create_viewer", create_viewer, METH_VARARGS, "Attach a node viewer to a window."},
+        {"fit_all", fit_all, METH_NOARGS, "Fit the node viewer to its content."},
+        {"select_node", select_node, METH_VARARGS, "Select a node by name."},
         {NULL, NULL, 0, NULL}        /* Sentinel */
     };
 

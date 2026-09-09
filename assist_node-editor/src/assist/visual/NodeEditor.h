@@ -25,14 +25,6 @@ public:
     static FrameNode* findResolvedNode(core::BaseNode* node);
     static bool accepts(NodePinGui* pin);
 
-    /// Guards the actual IDs submitted to imgui-node-editor during one canvas
-    /// frame.  The frame graph deduplicates model objects, but two different
-    /// GUI objects can still expose the same numeric editor ID.
-    static void beginDrawFrame();
-    static bool registerNodeId(ed::NodeId id, const char* origin);
-    static bool registerPinId(ed::PinId id, const char* origin);
-    static bool registerLinkId(ed::LinkId id, const char* origin);
-
     static NodeEditor * & getContext() {
         static NodeEditor * editor = NULL;
         if (editor == NULL) {

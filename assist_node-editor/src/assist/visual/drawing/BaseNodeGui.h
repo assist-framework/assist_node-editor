@@ -4,8 +4,13 @@
 #include <assist/core/model/Base.h>
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/visual/widget/WidgetData.h>
+#include <assist/visual/NodeLayout.h>
+#include <iterator>
 
 namespace assist::visual {
+
+template<class Range>
+std::size_t frameRangeSize(Range range) { return std::distance(range.begin(), range.end()); }
 
 #define VALID_ALPHA 255
 #define INVALID_ALPHA 150
@@ -57,6 +62,8 @@ public:
 
     virtual void drawTreeMenu(BaseNodeViewer * fw) = 0;
 
+    virtual void drawLayoutMenu() {}
+
     virtual ed::NodeId getId() const = 0;
 
     virtual void deleteNode() {}
@@ -78,6 +85,7 @@ public:
     Params<bool> p_position_initialized;
     Params<Vec2d> p_size;
     Params<std::string> p_tag;
+    Params<unsigned> p_layout;
 
     virtual ~BaseNodeGui() {
         ed::DeleteNode(m_ID);
@@ -102,6 +110,20 @@ public:
     /// Whether model children must be materialized in the transient frame.
     /// This is a construction hint, not a rendering hook.
     virtual bool frameChildrenVisible() const { return false; }
+    virtual std::vector<core::BaseNode*> frameChildren() const { return {}; }
+    virtual std::size_t framePinCount() const { return 0; }
+
+    FrameNodeLayout getLayout() const {
+        const unsigned value = p_layout.getValue();
+        return value <= static_cast<unsigned>(FrameNodeLayout::TreeRoot)
+            ? static_cast<FrameNodeLayout>(value) : FrameNodeLayout::NoLayout;
+    }
+
+    void setLayout(FrameNodeLayout layout) {
+        p_layout.setValue(static_cast<unsigned>(layout));
+        onLayoutChanged(layout);
+    }
+    void drawLayoutMenu() override;
 
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 
@@ -179,6 +201,7 @@ public:
     }
 
 protected:
+    virtual void onLayoutChanged(FrameNodeLayout) {}
     Vec2d m_header_size;
     ed::NodeId m_ID;
     Vec2d m_absolute_position;
@@ -188,6 +211,7 @@ protected:
     , p_position_initialized(_init(false, "position_initialized", "Whether the saved editor position is intentional."))
     , p_size(_init(Vec2d{0, 0}, "size", "Saved width and height of the node in the editor canvas."))
     , p_tag(_init("tag", "Optional visual tag used to categorize and color the node."))
+    , p_layout(_init(static_cast<unsigned>(FrameNodeLayout::NoLayout), "layout", "Node child layout."))
     , m_ID(this)
     {}
 

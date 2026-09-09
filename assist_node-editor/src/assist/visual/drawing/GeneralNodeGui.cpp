@@ -4,8 +4,22 @@
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/core/model/links/Interface.h>
+#include <assist/core/model/BaseData.h>
+#include <assist/core/model/BaseLinks.h>
 
 namespace assist::visual {
+
+void BaseNodeGui::drawLayoutMenu() {
+    if (!ImGui::BeginMenu("Layout")) return;
+    const auto current = getLayout();
+    if (ImGui::MenuItem("No layout", nullptr, current == FrameNodeLayout::NoLayout))
+        setLayout(FrameNodeLayout::NoLayout);
+    if (ImGui::MenuItem("Child rectangles", nullptr, current == FrameNodeLayout::ChildCanvas))
+        setLayout(FrameNodeLayout::ChildCanvas);
+    if (ImGui::MenuItem("Tree view", nullptr, current == FrameNodeLayout::TreeRoot))
+        setLayout(FrameNodeLayout::TreeRoot);
+    ImGui::EndMenu();
+}
 
 void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     auto* self = const_cast<GeneralNodeGui*>(this);
@@ -14,6 +28,29 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
         self->m_resize.draw_resize(view->get_resizePadding());
     };
     frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
+    frame.layout = getLayout();
+    frame.title = m_node->getName();
+    frame.subtitle = m_node->getClassName();
+    for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
+    if (auto* data = dynamic_cast<core::BaseDataNode*>(m_node))
+        if (auto* pin = frame.addPin(data, false)) frame.headerPins.push_back(pin);
+    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(m_node))
+        frame.addPin(interface->getDataInterface(), false, true);
+    if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
+        for (auto* pin : links->getLinks()) frame.addPin(pin);
+        for (auto* pin : links->getDataIn()) frame.addPin(pin);
+        for (auto* pin : links->getDataOut()) frame.addPin(pin);
+    }
+    if (auto* tasks = dynamic_cast<core::TaskContainer*>(m_node)) {
+        for (auto* task : tasks->getTasks()) {
+            frame.addPin(task);
+            for (auto* input : task->get_inputs())
+                if (auto* owner = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                    frame.addPin(owner, false);
+            for (auto* output : task->getOutputSignals()) frame.addPin(output, false);
+        }
+    }
+    frame.finalizePins();
 }
 
 void GeneralNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {

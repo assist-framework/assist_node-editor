@@ -668,6 +668,10 @@ public:
         frame.layout = FramePinLayout::Task;
         frame.label = m_task ? m_task->getName() : "";
         frame.task = m_task;
+        for (auto* input : m_task->get_inputs())
+            if (auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                frame.taskInputModels.push_back(connectable);
+        for (auto* output : m_task->getOutputSignals()) frame.taskOutputModels.push_back(output);
     }
 
     void get_links(std::unordered_set<LinkGui*> & links) override {
