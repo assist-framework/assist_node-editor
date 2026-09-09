@@ -61,6 +61,22 @@ static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca,
 void LinkGui::disconnect() {
     if (m_pinIn == NULL || m_pinOut==NULL) return;
 
+    // An internal proxy link owns the GUI object which owns this LinkGui.
+    // Disconnect it once and return immediately: unexporting may destroy both
+    // the proxy GUI and this link before the call returns.
+    if (auto* external = dynamic_cast<BaseExternalNodePin*>(m_pinIn->get_pin())) {
+        if (m_pinIn == external->getInternalSocket()) {
+            m_pinIn->disconnect(m_pinOut);
+            return;
+        }
+    }
+    if (auto* external = dynamic_cast<BaseExternalNodePin*>(m_pinOut->get_pin())) {
+        if (m_pinOut == external->getInternalSocket()) {
+            m_pinOut->disconnect(m_pinIn);
+            return;
+        }
+    }
+
     // if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
     //     auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
     //     if (lca) {

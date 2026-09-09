@@ -827,7 +827,16 @@ FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool he
 }
 
 void FrameNode::finalizePins() {
-    // Task sub-pins are resolved once all NodeGui/NodePinGui composition is complete.
+    inoutPins.clear(); inputPins.clear(); outputPins.clear(); taskPins.clear();
+    for (FramePin* pin : directPins) {
+        if (!pin || !pin->gui) continue;
+        switch (pin->gui->getPinType()) {
+        case NodePinGui::PIN_INOUT: inoutPins.push_back(pin); break;
+        case NodePinGui::PIN_INPUT: inputPins.push_back(pin); break;
+        case NodePinGui::PIN_OUTPUT: outputPins.push_back(pin); break;
+        case NodePinGui::PIN_TASK: taskPins.push_back(pin); break;
+        }
+    }
 }
 
 double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
@@ -930,6 +939,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // `width` is the common tree column. Indentation consumes space on the
     // left, so every attached item keeps the same right edge.
     const double contentWidth = std::max(1.0, width - indent);
+    const double requestedHeight = leaf && gui ? gui->p_size.getValue()[1] : 0.0;
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::BeginNode(id);
@@ -948,9 +958,14 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
         || std::any_of(externalOutputs.begin(), externalOutputs.end(),
         [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
-    if (hasVisiblePins(directPins) || hasExternal) drawSectionSeparator(contentWidth);
-    resultWidth = std::max(resultWidth, FramePin::drawList(view, directPins,
-                                                           contentWidth + size_padding_x()));
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal) drawSectionSeparator(contentWidth);
+    resultWidth = std::max(resultWidth,
+        hasBoundary ? drawDataAndExportedPins(view)
+                    : FramePin::drawList(view, directPins, contentWidth + size_padding_x()));
+    if (hasBoundary && hasVisiblePins(taskPins))
+        resultWidth = std::max(resultWidth,
+            FramePin::drawList(view, taskPins, contentWidth + size_padding_x()));
     if (!leaf && gui) {
         if (expandable && !expanded)
             resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
@@ -959,13 +974,16 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // leave the cursor shifted to the right; using that cursor would add the
     // shift (and visually the tree indentation) to the node width.
     ImGui::SetCursorPosX(origin.x);
-    ImGui::Dummy(ImVec2(contentWidth, 0));
+    const double usedHeight = ImGui::GetCursorPosY() - origin.y;
+    ImGui::Dummy(ImVec2(contentWidth,
+        std::max(0.0, requestedHeight - usedHeight - size_padding_y())));
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     const ImVec2 actual = ed::GetNodePosition(id);
     const ImVec2 actualSize = ed::GetNodeSize(id);
+    if (leaf && drawResize) drawResize(view);
     const float nodeHeight = actualSize.y;
     // Node Editor may enlarge a node beyond our requested content width (long
     // labels, interface pins, padding). Propagate its measured right edge to
@@ -1013,6 +1031,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     const Vec2d position = gui->p_position.getValue();
     const double contentWidth = measureTreeContentWidth();
     const double width = contentWidth + size_padding_x();
+    const double requestedHeight = children.empty() ? gui->p_size.getValue()[1] : 0.0;
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
@@ -1026,20 +1045,26 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
             [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
             || std::any_of(externalOutputs.begin(), externalOutputs.end(),
             [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
-    if (hasVisiblePins(directPins) || hasExternal)
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal)
         drawSectionSeparator(width - size_padding_x());
-    double requiredWidth = FramePin::drawList(view, directPins, width);
+    double requiredWidth = hasBoundary
+        ? drawDataAndExportedPins(view) : FramePin::drawList(view, directPins, width);
+    if (hasBoundary && hasVisiblePins(taskPins))
+        requiredWidth = std::max(requiredWidth, FramePin::drawList(view, taskPins, width));
     if (expandable && !expanded)
         requiredWidth = std::max(requiredWidth, drawExternalSockets(view, width));
     gui->m_header_size[0] = std::max(gui->m_header_size[0], requiredWidth);
     gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
     ImGui::SetCursorPosX(origin.x);
-    ImGui::Dummy(ImVec2(width - size_padding_x(), 0));
+    ImGui::Dummy(ImVec2(width - size_padding_x(),
+        std::max(0.0, requestedHeight - gui->m_header_size[1] - size_padding_y())));
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     const ImVec2 rootSize = ed::GetNodeSize(gui->getId());
+    if (children.empty() && drawResize) drawResize(view);
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y + 5;
     if (expandable && expanded) {
@@ -1114,12 +1139,25 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
             if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
                 if (fitChildren) fitChildren(view);
-                else for (FrameNode* child : children) {
+                else {
+                    double minChildX = 0.0;
+                    for (FrameNode* child : children)
+                        if (child && child->gui)
+                            minChildX = std::min(minChildX, child->gui->p_position.getValue()[0]);
+                    if (minChildX < 0.0) {
+                        state->p_position.beginEdit()[0] += minChildX;
+                        state->p_position.endEdit();
+                        size[0] -= minChildX;
+                        for (FrameNode* child : children)
+                            if (child && child->gui) child->gui->translate({-minChildX, 0.0});
+                    }
+                    for (FrameNode* child : children) {
                     if (!child || !child->gui) continue;
                     const Vec2d childPos = child->gui->p_position.getValue();
                     const Vec2d childSize = child->gui->p_size.getValue();
                     size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
                     size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
+                    }
                 }
             }
             ImGui::Dummy(ImVec2(size[0] - size_padding_x(), 0));
@@ -1199,14 +1237,18 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     for (FramePin* pin : inoutPins) dataPins.push_back(pin);
     for (FramePin* pin : inputPins) dataPins.push_back(pin);
     for (FramePin* pin : outputPins) dataPins.push_back(pin);
-    const bool hasData = hasVisiblePins(dataPins);
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    const bool hasData = hasVisiblePins(dataPins) || hasBoundary;
     const bool hasTasks = hasVisiblePins(taskPins);
     const bool hasWidgetSection = widget && size[1] - state->m_header_size[1] > 20;
     if (hasData || hasTasks || hasWidgetSection)
         drawSectionSeparator(size[0] - size_padding_x());
 
     ImVec2 pinOrigin = ImGui::GetCursorPos();
-    double pinWidth = hasData ? FramePin::drawList(view, dataPins, size[0]) : 0;
+    double pinWidth = hasData
+        ? (hasBoundary ? drawDataAndExportedPins(view)
+                       : FramePin::drawList(view, dataPins, size[0]))
+        : 0;
     if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
     if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, size[0]));
     if (hasWidgetSection && (hasData || hasTasks))
@@ -1397,15 +1439,7 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 void EditorFrameGraph::prepareDrawLists(FrameNode& node) {
     // Preserve collection order within each semantic section. Exported
     // boundary and header pins have separate lists and are not duplicated here.
-    for (FramePin* pin : node.directPins) {
-        if (!pin || !pin->gui) continue;
-        switch (pin->gui->getPinType()) {
-        case NodePinGui::PIN_INOUT: node.inoutPins.push_back(pin); break;
-        case NodePinGui::PIN_INPUT: node.inputPins.push_back(pin); break;
-        case NodePinGui::PIN_OUTPUT: node.outputPins.push_back(pin); break;
-        case NodePinGui::PIN_TASK: node.taskPins.push_back(pin); break;
-        }
-    }
+    node.finalizePins();
 }
 
 FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct) {

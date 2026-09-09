@@ -14,7 +14,7 @@ namespace assist::visual {
 class ResizeAreaGui : public NodeActionGui {
 public:
     ResizeAreaGui(BaseNodeGui * node)
-    : m_node(node) {}
+    : m_node(node), m_click_time(-1.0), m_resizing{false, false, false, false} {}
 
     void dragAction(BaseNodeViewer * fw, Vec2d displacement) override { m_node->dragAction(fw, displacement); }
 
@@ -91,4 +91,3 @@ public:
 };
 
 }
-

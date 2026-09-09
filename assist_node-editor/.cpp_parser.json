@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "719998523ea0d6ae",
+            "file_hash": "baa3b1fda577d023",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -616,7 +616,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "624d288bb728f028",
+            "file_hash": "c532ecc94fae5b12",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
@@ -1073,7 +1073,7 @@
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "48d979f4f66737e6",
+            "file_hash": "19556b123ea35769",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -1708,7 +1708,9 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_node(node)"
+                                "m_node(node)",
+                                "m_click_time(-1.0)",
+                                "m_resizing{false, false, false, false}"
                             ]
                         }
                     ],
@@ -1729,7 +1731,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "374e79d9e6e16d9",
+            "file_hash": "bc064b37130a0a5e",
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {

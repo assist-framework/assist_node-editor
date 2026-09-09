@@ -115,7 +115,7 @@ public:
 
     FrameNodeLayout getLayout() const {
         const unsigned value = p_layout.getValue();
-        return value <= static_cast<unsigned>(FrameNodeLayout::TreeRoot)
+        return value <= static_cast<unsigned>(FrameNodeLayout::TreeLeaf)
             ? static_cast<FrameNodeLayout>(value) : FrameNodeLayout::NoLayout;
     }
 
