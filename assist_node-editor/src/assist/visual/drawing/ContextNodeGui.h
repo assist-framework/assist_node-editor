@@ -8,8 +8,6 @@ class ContextNodeGui : public BaseNodeGui, public virtual ExpandableNodeGui {
     friend struct FrameNode;
 public:
 
-    Params<unsigned> p_layout_policy;
-
     ContextNodeGui(core::BaseNodeContext * node);
 
     void buildFrame(FrameNode& frame) const override;
@@ -23,9 +21,6 @@ public:
             + frameRangeSize(m_node->inputMultiplex()) + frameRangeSize(m_node->outputProxies())
             + frameRangeSize(m_node->outputMultiplex());
     }
-
-    FrameLayoutPolicy getLayoutPolicy() const;
-    void setLayoutPolicy(FrameLayoutPolicy policy);
 
     virtual Vec4f getColor(BaseNodeViewer * fw) = 0;
 
@@ -87,11 +82,6 @@ public:
     }
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();
-
-protected:
-    void onLayoutChanged(FrameNodeLayout ) override {
-//        if (layout != FrameNodeLayout::NoLayout) expand();
-    }
 
 public:
 

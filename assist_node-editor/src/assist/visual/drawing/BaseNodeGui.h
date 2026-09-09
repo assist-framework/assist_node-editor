@@ -39,7 +39,7 @@ public:
     Params<bool> is_expanded;
 
     ExpandableNodeGui()
-        : is_expanded(_init(false, "expanded", "Display the node's detailed content and controls."))
+    : is_expanded(_init(false, "expanded", "Display the node's detailed content and controls."))
     {}
 
     bool isExpanded() const { return is_expanded.getValue(); }
@@ -121,7 +121,6 @@ public:
 
     void setLayout(FrameNodeLayout layout) {
         p_layout.setValue(static_cast<unsigned>(layout));
-        onLayoutChanged(layout);
     }
     void drawLayoutMenu() override;
 
@@ -201,7 +200,7 @@ public:
     }
 
 protected:
-    virtual void onLayoutChanged(FrameNodeLayout) {}
+
     Vec2d m_header_size;
     ed::NodeId m_ID;
     Vec2d m_absolute_position;

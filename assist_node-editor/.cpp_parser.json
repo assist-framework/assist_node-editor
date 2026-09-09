@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "4e3a09e04bf9e673",
+            "file_hash": "719998523ea0d6ae",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -150,7 +150,6 @@
                 },
                 "FrameNode": {
                     "members": {
-                        "applyLayout": "std::function<void(FrameLayoutPolicy)>",
                         "beginDraw": "std::function<void()>",
                         "children": "std::vector<FrameNode*>",
                         "configured": "bool",
@@ -172,7 +171,6 @@
                         "inoutPins": "std::vector<FramePin*>",
                         "inputPins": "std::vector<FramePin*>",
                         "layout": "FrameNodeLayout",
-                        "layoutPolicy": "FrameLayoutPolicy",
                         "outputPins": "std::vector<FramePin*>",
                         "ownedChildren": "std::vector<std::unique_ptr<FrameNode>>",
                         "ownedPins": "std::vector<std::unique_ptr<FramePin>>",
@@ -204,7 +202,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "fa967a778cdeafff",
+            "file_hash": "5fda6ce9df85d29e",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
@@ -583,7 +581,6 @@
                         "Vec2d & getHeaderSize() const",
                         "Vec2d get_absolute_position() const",
                         "bool hasInitializedPosition() const",
-                        "void onLayoutChanged(FrameNodeLayout)",
                         "BaseNodeGui()"
                     ],
                     "namespace": "assist::visual"
@@ -619,11 +616,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "13e281765e0ae5cb",
+            "file_hash": "624d288bb728f028",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "8478722a9c8d4560",
+            "file_hash": "9070aee1495a8433",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -655,7 +652,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "b47f0ea43554dc0d",
+            "file_hash": "f82a18b1f98c52b4",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -668,8 +665,7 @@
                     "members": {
                         "m_ID": "ed::NodeId",
                         "m_resize": "ResizeAreaGui",
-                        "m_was_double_clicked": "bool",
-                        "p_layout_policy": "Params<unsigned>"
+                        "m_was_double_clicked": "bool"
                     },
                     "methods": [
                         "bool frameChildrenVisible() const override",
@@ -679,7 +675,6 @@
                         "core::BaseNodeContext * getNodeContext() const",
                         "bool was_double_clicked()",
                         "void doubleClickAction(BaseNodeViewer * ) override",
-                        "void onLayoutChanged(FrameNodeLayout ) override",
                         "ed::NodeId getId() const override",
                         "std::type_info & getOwnerType() override",
                         "char * getName() const override",
@@ -688,7 +683,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e34a3532a31f280c",
+            "file_hash": "a841e8f65f54d46d",
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
@@ -1045,7 +1040,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "7b15bda2d2086976",
+            "file_hash": "cb9e6f0af9cd5756",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {

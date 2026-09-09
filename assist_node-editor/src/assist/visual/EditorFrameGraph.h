@@ -37,12 +37,6 @@ class ContextNodeGui;
 class EditorFrameGraph;
 struct FrameNode;
 
-enum class FrameLayoutPolicy : std::uint8_t {
-    Stored,
-    InitializeMissing,
-    Continuous
-};
-
 enum class FramePinLayout : std::uint8_t {
     None,
     Interface,
@@ -164,8 +158,6 @@ struct FrameNode {
 
     FrameNodeLayout layout = FrameNodeLayout::NoLayout;
 
-    FrameLayoutPolicy layoutPolicy = FrameLayoutPolicy::Stored;
-
     GraphDomain domain = GraphDomain::None;
 
     /// Attached presentation hierarchy. It may differ from model ownership.
@@ -235,7 +227,6 @@ struct FrameNode {
     std::function<void(Vec2d)> translatePersistent;
 
     std::function<void()> beginDraw;
-    std::function<void(FrameLayoutPolicy)> applyLayout;
 
     std::vector<BaseSocket*> externalInputs;
 
@@ -285,8 +276,6 @@ struct FrameNode {
 
     void finalizePins();
 
-    static void drawLayoutPolicyMenu(ContextNodeGui* context);
-
 private:
 
     /// Measures one shared SOFA tree column; indentation is included in the
@@ -328,7 +317,6 @@ struct FrameLink {
 /// lookup and traversal for the duration of one NodeView::draw call.
 
 class EditorFrameGraph {
-
 public:
 
     friend struct FrameNode;
@@ -364,53 +352,32 @@ public:
 private:
 
     FrameNode* addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren = false);
-
     FramePin* addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct = true);
-
     void prepareDrawLists(FrameNode& node);
-
     void rebuildProjections();
 
     std::deque<FrameNode> m_nodeStorage;
-
     std::deque<FramePin> m_pinStorage;
-
     std::deque<FrameLink> m_linkStorage;
-
     std::vector<FrameNode*> m_roots;
-
     FrameNode* m_contextNode = nullptr;
-
     std::vector<FrameNode*> m_mixedNodes;
-
     std::vector<FrameNode*> m_dataNodes;
-
     std::vector<FrameNode*> m_taskNodes;
-
     std::vector<FrameLink*> m_mixedLinks;
-
     std::vector<FrameLink*> m_dataLinks;
-
     std::vector<FrameLink*> m_taskLinks;
 
     // Per-frame indices provide O(1) resolution from persistent model/GUI
     // objects to their transient presentation records.
     std::unordered_map<core::BaseNode*, BaseNodeGui*> m_guiIndex;
-
     std::unordered_map<core::BaseNode*, FrameNode*> m_nodeIndex;
-
     std::unordered_map<BaseNodeGui*, FrameNode*> m_nodeGuiIndex;
-
     std::unordered_map<core::InternalDataOwner*, NodePinGui*> m_pinIndex;
-
     std::unordered_map<core::InternalDataOwner*, FramePin*> m_pinRecordIndex;
-
     std::unordered_map<NodePinGui*, FramePin*> m_pinGuiIndex;
-
     std::unordered_set<LinkGui*> m_links;
-
     std::unordered_map<LinkGui*, FrameLink*> m_linkIndex;
-
 };
 
 } // namespace assist::visual

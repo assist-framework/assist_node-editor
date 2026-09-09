@@ -802,7 +802,6 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
     auto child = std::make_unique<FrameNode>();
     child->graph = graph;
     child->layout = childLayout;
-    child->layoutPolicy = layoutPolicy;
     child->gui = childGui;
     child->actionGui = childAction ? childAction : childGui;
     child->parent = this;
@@ -829,26 +828,6 @@ FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool he
 
 void FrameNode::finalizePins() {
     // Task sub-pins are resolved once all NodeGui/NodePinGui composition is complete.
-}
-
-void FrameNode::drawLayoutPolicyMenu(ContextNodeGui* context) {
-    // The menu changes persistent policy. Explicit recomputation is kept
-    // separate from the automatic per-frame policy evaluation in build().
-    if (!context || !ImGui::BeginMenu("Layout policy")) return;
-    const FrameLayoutPolicy current = context->getLayoutPolicy();
-    if (ImGui::MenuItem("Saved positions", nullptr, current == FrameLayoutPolicy::Stored))
-        context->setLayoutPolicy(FrameLayoutPolicy::Stored);
-    if (ImGui::MenuItem("Initialize missing", nullptr,
-                        current == FrameLayoutPolicy::InitializeMissing)) {
-        context->setLayoutPolicy(FrameLayoutPolicy::InitializeMissing);
-        UpdateLayout::initialize_missing_layout(context->getNodeContext());
-    }
-    if (ImGui::MenuItem("Continuous", nullptr, current == FrameLayoutPolicy::Continuous))
-        context->setLayoutPolicy(FrameLayoutPolicy::Continuous);
-    ImGui::Separator();
-    if (ImGui::MenuItem("Recompute now"))
-        UpdateLayout::update_layout(context->getNodeContext());
-    ImGui::EndMenu();
 }
 
 double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
@@ -1365,10 +1344,7 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     // positions and must not initiate model traversal or placement work.
     if (!m_contextNode)
         UpdateLayout::initialize_missing_layout(context);
-    for (FrameNode& node : m_nodeStorage) {
-        if (node.layout != FrameNodeLayout::NoLayout && node.applyLayout)
-            node.applyLayout(node.layoutPolicy);
-    }
+
     // Cache filtered views once so mixed and split canvases read the same
     // resolved scene without reclassifying nodes during draw.
     rebuildProjections();
