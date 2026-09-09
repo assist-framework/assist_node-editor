@@ -58,10 +58,23 @@ double stablePixel(double value) {
 }
 
 float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width) {
-    ImVec2 origin = ImGui::GetCursorPos();
-    for (FramePin* pin : node.headerPins)
+    const ImVec2 origin = ImGui::GetCursorPos();
+
+    // Ordinary header pins keep their historical left-aligned placement.
+    // The interface pin is semantic and is anchored separately to the right.
+    for (FramePin* pin : node.headerPins) {
+        if (!pin || pin == node.interfacePin) continue;
         pin->draw(view, width);
+    }
     ImGui::SetCursorPos(origin);
+
+    // Interfaces represent the node boundary. Keep them consistently on the
+    // right side of the header, as is already done by the SOFA tree renderer.
+    if (node.interfacePin) {
+        ImGui::SetCursorPosX(origin.x + width - PIN_ICON_SIZE);
+        node.interfacePin->draw(view, width);
+        ImGui::SetCursorPos(origin);
+    }
 
     float extra = 0;
     if (node.expandable) {
@@ -1354,8 +1367,6 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
         countNode(contextNode, true);
     else
         for (auto* node : context->getNodes()) countNode(node, false);
-    m_nodeStorage.reserve(nodeCount);
-    m_pinStorage.reserve(pinCount);
 
     // First materialization pass: build the node/pin records and all lookup
     // indexes. The currently opened context is retained as m_contextNode but
@@ -1532,8 +1543,12 @@ void EditorFrameGraph::addPins(FrameNode& node) {
     if (auto* data = dynamic_cast<core::BaseDataNode*>(model))
         if (auto* pin = addPin(data, &node, GraphDomain::Data, false)) node.headerPins.push_back(pin);
 
-    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(model))
-        if (auto* pin = addPin(interface->getDataInterface(), &node, GraphDomain::Data, false)) node.headerPins.push_back(pin);
+    if (auto* interface = dynamic_cast<core::BaseInterfaceContainer*>(model)) {
+        if (auto* pin = addPin(interface->getDataInterface(), &node, GraphDomain::Data, false)) {
+            node.headerPins.push_back(pin);
+            node.interfacePin = pin;
+        }
+    }
 
     if (auto* links = dynamic_cast<core::BaseLinkContainer*>(model)) {
         for (auto* pin : links->getLinks()) addPin(pin, &node, GraphDomain::Data);
@@ -1589,7 +1604,6 @@ void EditorFrameGraph::collectLinks() {
 
     // Convert persistent links into resolved frame links. Endpoint FramePins
     // and domain are cached for projection filtering and tooltip/render use.
-    m_linkStorage.reserve(m_links.size());
     for (LinkGui* gui : m_links) {
         FramePin* input = nullptr;
         FramePin* output = nullptr;

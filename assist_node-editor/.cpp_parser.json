@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "20b14d747fd8c143",
+            "file_hash": "5cbdce8319a4707b",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -120,17 +120,17 @@
                         "m_dataNodes": "std::vector<FrameNode*>",
                         "m_guiIndex": "std::unordered_map<core::BaseNode*, BaseNodeGui*>",
                         "m_linkIndex": "std::unordered_map<LinkGui*, FrameLink*>",
-                        "m_linkStorage": "std::vector<FrameLink>",
+                        "m_linkStorage": "std::deque<FrameLink>",
                         "m_links": "std::unordered_set<LinkGui*>",
                         "m_mixedLinks": "std::vector<FrameLink*>",
                         "m_mixedNodes": "std::vector<FrameNode*>",
                         "m_nodeGuiIndex": "std::unordered_map<BaseNodeGui*, FrameNode*>",
                         "m_nodeIndex": "std::unordered_map<core::BaseNode*, FrameNode*>",
-                        "m_nodeStorage": "std::vector<FrameNode>",
+                        "m_nodeStorage": "std::deque<FrameNode>",
                         "m_pinGuiIndex": "std::unordered_map<NodePinGui*, FramePin*>",
                         "m_pinIndex": "std::unordered_map<core::InternalDataOwner*, NodePinGui*>",
                         "m_pinRecordIndex": "std::unordered_map<core::InternalDataOwner*, FramePin*>",
-                        "m_pinStorage": "std::vector<FramePin>",
+                        "m_pinStorage": "std::deque<FramePin>",
                         "m_roots": "std::vector<FrameNode*>",
                         "m_taskLinks": "std::vector<FrameLink*>",
                         "m_taskNodes": "std::vector<FrameNode*>"
@@ -201,7 +201,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "b67193f96cf0ea09",
+            "file_hash": "3cbfd03f32a90ca1",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
