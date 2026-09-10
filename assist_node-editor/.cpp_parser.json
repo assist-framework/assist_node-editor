@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "aad65798bcc17cdf",
+            "file_hash": "31191e1db61fd2a2",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -2126,6 +2126,7 @@
                                 "m_show_tasks(true)",
                                 "m_show_widget(true)",
                                 "m_show_flow(false)",
+                                "m_grouping_group(nullptr)",
                                 "m_context_view(core::RootContext::getRootContext())",
                                 "m_projection(GraphProjection::Mixed)"
                             ]
@@ -2200,6 +2201,8 @@
                         "void showLinks()",
                         "void draw(MainWindow * mw) override",
                         "void handleViewResetPosition()",
+                        "NodeActionGui * findNodeActionGui(ed::NodeId id) const",
+                        "bool isKnownNodeActionGui(const NodeActionGui* candidate) const",
                         "void processActions()",
                         "ax::NodeEditor::EditorContext * getEditor()",
                         "ax::NodeEditor::Detail::EditorContext * getNodeEditor()",
@@ -2242,7 +2245,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "38ff9795674f90fa",
+            "file_hash": "2a5bbc533ad63586",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {

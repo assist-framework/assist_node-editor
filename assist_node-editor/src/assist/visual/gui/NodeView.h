@@ -55,18 +55,19 @@ public:
     Params<bool> d_show_external;
 
     NodeView()
-    : d_viewLocation(_init("viewLocation", "Saved position and zoom of the node editor viewport."))
-    , d_menu_width(_init(200.0, "menu_width", "Width of the node editor side panel, in pixels."))
-    , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
-    , m_reset_view_later(0)
-    , m_save_view(true)
-    , m_show_data_links(true)
-    , m_show_signals(true)
-    , m_show_tasks(true)
-    , m_show_widget(true)
-    , m_show_flow(false)
-    , m_context_view(core::RootContext::getRootContext())
-    , m_projection(GraphProjection::Mixed)
+        : d_viewLocation(_init("viewLocation", "Saved position and zoom of the node editor viewport."))
+        , d_menu_width(_init(200.0, "menu_width", "Width of the node editor side panel, in pixels."))
+        , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
+        , m_reset_view_later(0)
+        , m_save_view(true)
+        , m_show_data_links(true)
+        , m_show_signals(true)
+        , m_show_tasks(true)
+        , m_show_widget(true)
+        , m_show_flow(false)
+        , m_grouping_group(nullptr)
+        , m_context_view(core::RootContext::getRootContext())
+        , m_projection(GraphProjection::Mixed)
     {
         ed::Config config;
         config.SettingsFile = NULL;
@@ -93,25 +94,25 @@ public:
     }
 
     ~NodeView()
-	{
-		if (m_Editor)
-		{
-			ed::DestroyEditor(m_Editor);
-			m_Editor = nullptr;
-		}
+    {
+        if (m_Editor)
+        {
+            ed::DestroyEditor(m_Editor);
+            m_Editor = nullptr;
+        }
     }
 
     virtual std::string getName()
-	{
-		return std::string("NodeView");
-	}
+    {
+        return std::string("NodeView");
+    }
 
     void testKeys() override {
         BaseCustomGUI::testKeys();
         const auto& io = ImGui::GetIO();
         if (io.KeyCtrl && !io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)) undo();
         if (io.KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y)
-            || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)))) redo();
+                           || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)))) redo();
         //Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
             std::map<BaseNodeGui*,core::BaseNode * > parentChildMap;
@@ -122,7 +123,7 @@ public:
             selectedNodes.resize(nodeCount);
 
 
-			//Node creation
+            //Node creation
             for(auto node: selectedNodes) {
                 NodeActionGui * actiongui = node.AsPointer<NodeActionGui>();
                 if (!actiongui) continue;
@@ -226,7 +227,7 @@ public:
         ImGui::EndTooltip();
     }
 
-	void mouseClickPorts() {
+    void mouseClickPorts() {
         if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
             ed::PinId startPinId = 0, endPinId = 0;
             if (ed::QueryNewLink(&startPinId, &endPinId)) {
@@ -253,7 +254,7 @@ public:
                             error_msg = dsttosrc.str();
                         } else if (srdtodst.str().size() && dsttosrc.str().size())  {
                             error_msg = std::string("Source to destination: ") + srdtodst.str()
-                                      + "\nDestination to source: " + dsttosrc.str();
+                                        + "\nDestination to source: " + dsttosrc.str();
                         } else {
                             error_msg = std::string("These pin types are not compatible:\n");
 
@@ -415,7 +416,7 @@ public:
         NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
         if (!actiongui) return;
 
-        ed::Suspend();        
+        ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Node Menu")) {
             if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
@@ -503,7 +504,7 @@ public:
             m_links.insert(link->gui);
 
         // Update visibility flags
-        for(LinkGui* link : m_links) {            
+        for(LinkGui* link : m_links) {
             link->notify_connection_to_sockets();
         }
 
@@ -515,14 +516,14 @@ public:
 
     inline void showLinks() {
         auto & m_links = NodeEditor::getContext()->m_links;
-        
+
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
         //If a link is connected to a pin that hass not been rendered at the previous step
         //node editor will not crash, it will simply not render the link which is what we want
         for (auto l : m_links) {
             if (! m_user_delete_link.count(l))
-               if (FrameLink* frameLink = m_frameGraph.findLink(l))
-                   frameLink->draw(this);
+                if (FrameLink* frameLink = m_frameGraph.findLink(l))
+                    frameLink->draw(this);
         }
     }
 
@@ -574,41 +575,41 @@ public:
 
 
         ed::Begin("Node editor");
-            beginDrawFrame();
-            showNodes();
+        beginDrawFrame();
+        showNodes();
 
-            if (d_show_external.getValue()) {
-                if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-                    if(FrameNode* node = m_frameGraph.contextNode()) {
-                        auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
-                        auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                        node->drawBoundaryAnchors(this, corner, true);
-                        corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                        node->drawBoundaryAnchors(this, corner, false);
-                    }
+        if (d_show_external.getValue()) {
+            if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+                if(FrameNode* node = m_frameGraph.contextNode()) {
+                    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
+                    auto corner = view_rect.GetTL() + ImVec2{15, 15};
+                    node->drawBoundaryAnchors(this, corner, true);
+                    corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
+                    node->drawBoundaryAnchors(this, corner, false);
                 }
             }
+        }
 
-            showLinks();
+        showLinks();
 
-            actionPinMenu(mw);
-            actionNodeMenu(mw);
-            actionContextMenu();
-            actionDoubleClick(mw);
+        actionPinMenu(mw);
+        actionNodeMenu(mw);
+        actionContextMenu();
+        actionDoubleClick(mw);
 
-            mouseClickPorts();
+        mouseClickPorts();
 
-            menuDelete();
+        menuDelete();
 
-            m_menu.drawInNodeED(this);
+        m_menu.drawInNodeED(this);
 
-            // AutoLayout::drawDebug(m_context_view);
+        // AutoLayout::drawDebug(m_context_view);
         ed::End();
 
 
 
         if (d_show_external.getValue()) {
-                if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+            if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
                 if(FrameNode* node = m_frameGraph.contextNode()) {
                     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                     auto corner = view_rect.GetTL() + ImVec2{15, 15};
@@ -628,22 +629,16 @@ public:
         ImGui::EndChild();
 
         if (m_tooltip) {
-            static ImVec2 prev_tooltip_size = {0, 0};
-            auto window_size = ImGui::GetWindowSize();
-            auto draw_pos = ImGui::GetMousePos() + ImVec2(16,16);
-
-            auto overshoot_x = draw_pos.x + prev_tooltip_size.x - window_size.x + 5;
-            if(overshoot_x > 0)
-                draw_pos.x = std::max(0.f, draw_pos.x - overshoot_x);
-            auto overshoot_y = draw_pos.y + prev_tooltip_size.y - window_size.y - 30;
-            if(overshoot_y > 0)
-                draw_pos.y = std::max(0.f, draw_pos.y - overshoot_y);
-
-            ImGui::SetNextWindowPos(draw_pos);
-            ImGui::BeginTooltip();
+            // Position the tooltip at the point where it is actually opened.
+            // BeginTooltip() otherwise auto-positions using the tooltip window's
+            // previous/estimated size, which can be wrong on the first frame when
+            // switching to a tooltip with very different contents.
+            const ImVec2 tooltip_pos = ImGui::GetMousePos() + ImVec2(16.0f, 16.0f);
+            ImGui::SetNextWindowPos(tooltip_pos, ImGuiCond_Always);
+            if (ImGui::BeginTooltip()) {
                 m_draw_tool_tip();
-                prev_tooltip_size = ImGui::GetWindowSize();
-            ImGui::EndTooltip();
+                ImGui::EndTooltip();
+            }
         }
 
         NodeEditor::setActiveFrameGraph(nullptr);
@@ -686,12 +681,63 @@ public:
         }
     }
 
+    NodeActionGui* findNodeActionGui(ed::NodeId id) const {
+        if (!m_context_view || !id) return nullptr;
+
+        std::vector<core::ContainerContext*> pending{m_context_view};
+        std::unordered_set<core::ContainerContext*> visited;
+
+        while (!pending.empty()) {
+            core::ContainerContext* context = pending.back();
+            pending.pop_back();
+            if (!context || !visited.insert(context).second) continue;
+
+            for (auto* node : context->getNodes()) {
+                if (!node) continue;
+
+                if (auto* gui = NodeEditor::toGui(node)) {
+                    if (gui->getId() == id) return gui;
+                }
+
+                if (auto* childContext = dynamic_cast<core::BaseNodeContext*>(node))
+                    pending.push_back(childContext);
+            }
+        }
+
+        return nullptr;
+    }
+
+    bool isKnownNodeActionGui(const NodeActionGui* candidate) const {
+        if (!candidate || !m_context_view) return false;
+
+        std::vector<core::ContainerContext*> pending{m_context_view};
+        std::unordered_set<core::ContainerContext*> visited;
+
+        while (!pending.empty()) {
+            core::ContainerContext* context = pending.back();
+            pending.pop_back();
+            if (!context || !visited.insert(context).second) continue;
+
+            for (auto* node : context->getNodes()) {
+                if (!node) continue;
+
+                if (NodeEditor::toGui(node) == candidate) return true;
+
+                if (auto* childContext = dynamic_cast<core::BaseNodeContext*>(node))
+                    pending.push_back(childContext);
+            }
+        }
+
+        return false;
+    }
+
     void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) {
             finishDragHistory();
             finishResizeHistory();
             m_last_drag_pos = {0, 0};
+            m_grouping_group = nullptr;
             return;
         }
 
@@ -701,7 +747,8 @@ public:
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
 
-                auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
+                auto* actionGui = findNodeActionGui(node->m_ID);
+                auto* gui = dynamic_cast<BaseNodeGui*>(actionGui);
                 if(!gui) continue;
 
                 if (!m_drag_before.count(gui)) m_drag_before[gui] = gui->getPosition();
@@ -722,12 +769,19 @@ public:
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
-            auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
-            if (!m_resize_gui) {
-                m_resize_gui = dynamic_cast<BaseNodeGui*>(obj);
-                if (m_resize_gui) m_resize_before = m_resize_gui->getSize();
+            // SizeAction is only accepted by imgui-node-editor for real Group nodes.
+            // Keep the historical pointer-backed ID lookup here: unlike the generic
+            // selected/dragged node list, synthetic anchor nodes cannot become m_SizedNode.
+            NodeActionGui* obj = a->m_SizedNode
+                                     ? a->m_SizedNode->ID().AsPointer<NodeActionGui>()
+                                     : nullptr;
+            if (obj) {
+                if (!m_resize_gui) {
+                    m_resize_gui = dynamic_cast<BaseNodeGui*>(obj);
+                    if (m_resize_gui) m_resize_before = m_resize_gui->getSize();
+                }
+                obj->resizeAction(this);
             }
-            obj->resizeAction(this);
         }
 
         if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
@@ -736,7 +790,7 @@ public:
                 do_group_or_ungroup();
             }
         } else {
-            m_grouping_group = NULL;
+            m_grouping_group = nullptr;
         }
     }
 
@@ -751,9 +805,13 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
+        m_grouping_group = nullptr;
+        if (!m_context_view) return;
+
         for (auto n : m_context_view->getNodes()) {
             if(auto g = dynamic_cast<core::GroupNode*>(n)) {
                 ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
+                if (!group_gui) continue;
 
                 auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
                 m_grouping_group = group_gui->can_group(id, pos, this);
@@ -785,19 +843,31 @@ public:
         bool move_back_nodes = false;
         Vec2d move_back_displacement(std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity());
 
+        // m_grouping_group is transient interaction state. Never dereference it
+        // unless it still belongs to the current model hierarchy.
+        if (m_grouping_group && !isKnownNodeActionGui(m_grouping_group))
+            m_grouping_group = nullptr;
+
         if(m_grouping_group) {
             new_context = m_grouping_group->getNodeContext();
-            move_back_nodes = m_grouping_group->getNodeContext()->getNodes().empty();
+            move_back_nodes = new_context && new_context->getNodes().empty();
             new_context_pos = ed::GetNodePosition(m_grouping_group->getId());
             new_context_pos.y += m_grouping_group->getHeaderSize()[1];
         } else {
             new_context = m_context_view;
         }
 
+        if (!new_context) {
+            m_grouping_group = nullptr;
+            m_drag_before.clear();
+            m_drag_active = false;
+            return;
+        }
+
         std::unordered_set<core::BaseNode*> selectedNodes;
         for (unsigned i=0;i<selectedNodesId.size();i++) {
-            NodeActionGui * act = selectedNodesId[i].AsPointer<NodeActionGui>();
-            if(act == m_grouping_group) continue;
+            NodeActionGui * act = findNodeActionGui(selectedNodesId[i]);
+            if (!act || act == m_grouping_group) continue;
             if (GeneralNodeGui* nodegui = dynamic_cast<GeneralNodeGui*>(act)) {
                 if(nodegui->getNode()->getContainerContext() == new_context) continue; // prevent inserting a node in its current group
                 selectedNodes.insert(nodegui->getNode());
@@ -814,7 +884,7 @@ public:
         for (auto* n : move_nodes)
             if (auto* gui = NodeEditor::toGui(n))
                 before_states.push_back({n, n->getContainerContext(),
-                    m_drag_before.count(gui) ? m_drag_before[gui] : gui->getPosition()});
+                                         m_drag_before.count(gui) ? m_drag_before[gui] : gui->getPosition()});
         new_context->moveNodes(move_nodes);
 
         //     if (n->getContainerContext()->)
@@ -852,16 +922,16 @@ public:
         }
 
         struct FullMoveState { core::BaseNode* node; core::ContainerContext* beforeContext;
-                               Vec2d beforePosition; core::ContainerContext* afterContext; Vec2d afterPosition; };
+            Vec2d beforePosition; core::ContainerContext* afterContext; Vec2d afterPosition; };
         std::vector<FullMoveState> moves;
         for (auto& state : before_states)
             if (auto* gui = NodeEditor::toGui(state.node))
                 moves.push_back({state.node, state.beforeContext, state.beforePosition,
                                  state.node->getContainerContext(), gui->getPosition()});
         if (!moves.empty()) record({
-            [moves]() { for (auto& s : moves) { s.beforeContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.beforePosition); } },
-            [moves]() { for (auto& s : moves) { s.afterContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.afterPosition); } }
-        });
+                [moves]() { for (auto& s : moves) { s.beforeContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.beforePosition); } },
+                [moves]() { for (auto& s : moves) { s.afterContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.afterPosition); } }
+            });
         m_drag_before.clear();
         m_drag_active = false;
 
@@ -999,9 +1069,9 @@ private:
             if (before != after) moved.push_back({gui, {before, after}});
         }
         if (!moved.empty()) record({
-            [moved]() { for (auto& e : moved) e.first->setPosition(e.second.first); },
-            [moved]() { for (auto& e : moved) e.first->setPosition(e.second.second); }
-        });
+                [moved]() { for (auto& e : moved) e.first->setPosition(e.second.first); },
+                [moved]() { for (auto& e : moved) e.first->setPosition(e.second.second); }
+            });
         m_drag_before.clear(); m_drag_active = false;
     }
 
@@ -1011,9 +1081,9 @@ private:
         auto before = m_resize_before;
         auto after = gui->getSize();
         if (before != after) record({
-            [gui, before]() { gui->resize(before[0], before[1]); },
-            [gui, after]() { gui->resize(after[0], after[1]); }
-        });
+                [gui, before]() { gui->resize(before[0], before[1]); },
+                [gui, after]() { gui->resize(after[0], after[1]); }
+            });
         m_resize_gui = nullptr;
     }
 

@@ -352,7 +352,6 @@ void FramePin::drawSocket(BaseNodeViewer* view, BaseSocket* socket) {
     drawSocketIcon(*socket);
     ed::EndPin();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-        ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
         view->draw_tool_tip(socket->getConnectable(), [socket]() { drawSocketInsight(socket); });
     }
     socket->finishFrame();
@@ -507,7 +506,6 @@ void FramePin::drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pi
     // The icon is the hover target, but the diagnostic content is resolved
     // from the real socket by drawExternalInsight.
     if (!view || !pin || !ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
-    ImGui::SetNextWindowPos(ed::CanvasToScreen(ImGui::GetMousePos()));
     view->draw_tool_tip(pin->getConnectable(), [pin]() { drawExternalInsight(pin); });
 }
 
@@ -1129,6 +1127,17 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         if (!view->registerNodeId(state->getId())) return;
         if (beginDraw) beginDraw();
         Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+
+        // Visual feedback while Ctrl-dragging a node over a compatible group.
+        // NodeView already resolves the target in m_grouping_group; the refactor
+        // only stopped reflecting that state in the FrameNode renderer.
+        const bool groupingTarget = view && view->getGroupingGroup() == state;
+        if (groupingTarget) {
+            color[0] = std::min(1.0f, color[0] * 1.35f + 0.08f);
+            color[1] = std::min(1.0f, color[1] * 1.35f + 0.08f);
+            color[2] = std::min(1.0f, color[2] * 1.35f + 0.08f);
+        }
+
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         Vec2d const& position = state->p_position.getValue();
         Vec2d& size = state->p_size.beginEdit();
@@ -1183,8 +1192,20 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ImVec2 p0(position[0], position[1]);
         ImVec2 extent(size[0], size[1]);
         ImGui::GetWindowDrawList()->AddRectFilled(
-            p0, p0 + extent, ImColor(color[0], color[1], color[2], 0.2),
+            p0, p0 + extent, ImColor(color[0], color[1], color[2], groupingTarget ? 0.35f : 0.2f),
             ImGui::GetTextLineHeight(), ImDrawFlags_RoundCornersAll);
+
+        // Expanded block/group contexts deliberately use a very transparent
+        // background so children remain visually dominant. Add a stronger
+        // outline around the exact same child-canvas area to make its extent
+        // readable without changing the fill or any interaction geometry.
+        if (expanded) {
+            ImGui::GetWindowDrawList()->AddRect(
+                p0, p0 + extent,
+                ImColor(0.8,0.8,0.8, groupingTarget ? 0.90f : 0.65f),
+                ImGui::GetTextLineHeight(), ImDrawFlags_RoundCornersAll, 3.0f);
+        }
+
         ed::EndNode();
         ed::PopStyleColor();
 
