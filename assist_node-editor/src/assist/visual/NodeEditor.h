@@ -18,6 +18,8 @@ public:
 
     static void setActiveFrameGraph(EditorFrameGraph* graph);
     static EditorFrameGraph* getActiveFrameGraph();
+    static void setActiveViewer(BaseNodeViewer* viewer);
+    static BaseNodeViewer* getActiveViewer();
     static void setActiveProjection(GraphProjection projection);
     static GraphProjection getActiveProjection();
     static BaseNodeGui* findResolvedGui(core::BaseNode* node);

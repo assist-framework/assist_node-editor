@@ -27,6 +27,7 @@ namespace assist::visual {
 
     namespace {
         thread_local EditorFrameGraph* activeFrameGraph = nullptr;
+        thread_local BaseNodeViewer* activeViewer = nullptr;
         thread_local GraphProjection activeProjection = GraphProjection::Mixed;
     }
 
@@ -37,6 +38,9 @@ namespace assist::visual {
     EditorFrameGraph* NodeEditor::getActiveFrameGraph() {
         return activeFrameGraph;
     }
+
+    void NodeEditor::setActiveViewer(BaseNodeViewer* viewer) { activeViewer = viewer; }
+    BaseNodeViewer* NodeEditor::getActiveViewer() { return activeViewer; }
 
     void NodeEditor::setActiveProjection(GraphProjection projection) {
         activeProjection = projection;

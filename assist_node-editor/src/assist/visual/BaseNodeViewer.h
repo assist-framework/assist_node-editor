@@ -36,6 +36,7 @@ public:
     virtual core::ContainerContext* getContext() = 0;
 
     virtual void setContext(core::ContainerContext* context) = 0;
+    virtual void setExpanded(ContextNodeGui* context, bool expanded) = 0;
 };
 
 }

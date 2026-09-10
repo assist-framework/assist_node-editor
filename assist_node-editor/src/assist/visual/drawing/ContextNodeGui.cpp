@@ -33,7 +33,8 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
     frame.expandable = true;
     frame.expanded = isExpanded();
     frame.setExpanded = [self](bool expanded) {
-        if (expanded) self->expand(); else self->shrink();
+        if (auto* viewer = NodeEditor::getActiveViewer()) viewer->setExpanded(self, expanded);
+        else if (expanded) self->expand(); else self->shrink();
     };
     frame.resolveColor = [self](BaseNodeViewer* view) { return self->getColor(view); };
     frame.fitChildren = [self](BaseNodeViewer* view) { self->fit_size_to_childs(view); };

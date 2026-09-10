@@ -9,16 +9,18 @@
 
 namespace assist::visual {
 
-void BaseNodeGui::drawLayoutMenu() {
-    if (!ImGui::BeginMenu("Layout")) return;
+bool BaseNodeGui::drawLayoutMenu() {
+    if (!ImGui::BeginMenu("Layout")) return false;
     const auto current = getLayout();
+    bool changed = false;
     if (ImGui::MenuItem("No layout", nullptr, current == FrameNodeLayout::NoLayout))
-        setLayout(FrameNodeLayout::NoLayout);
+        setLayout(FrameNodeLayout::NoLayout), changed = true;
     if (ImGui::MenuItem("Child rectangles", nullptr, current == FrameNodeLayout::ChildCanvas))
-        setLayout(FrameNodeLayout::ChildCanvas);
+        setLayout(FrameNodeLayout::ChildCanvas), changed = true;
     if (ImGui::MenuItem("Tree view", nullptr, current == FrameNodeLayout::TreeRoot))
-        setLayout(FrameNodeLayout::TreeRoot);
+        setLayout(FrameNodeLayout::TreeRoot), changed = true;
     ImGui::EndMenu();
+    return changed;
 }
 
 void GeneralNodeGui::buildFrame(FrameNode& frame) const {

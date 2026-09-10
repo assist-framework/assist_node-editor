@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <functional>
 
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
@@ -107,6 +108,10 @@ public:
 
     void testKeys() override {
         BaseCustomGUI::testKeys();
+        const auto& io = ImGui::GetIO();
+        if (io.KeyCtrl && !io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)) undo();
+        if (io.KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y)
+            || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)))) redo();
         //Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
             std::map<BaseNodeGui*,core::BaseNode * > parentChildMap;
@@ -276,6 +281,7 @@ public:
             if (m_startLinkPin && m_endLinkPin) {
                 m_startLinkPin->connect(m_endLinkPin);
                 m_endLinkPin->connect(m_startLinkPin);
+                recordConnection(m_startLinkPin, m_endLinkPin, true);
             }
             m_startLinkPin = nullptr;
             m_endLinkPin = nullptr;
@@ -290,7 +296,9 @@ public:
 
             while (ed::QueryDeletedLink(&linkId)) {
                 if (ed::AcceptDeletedItem()) {
-                    m_user_delete_link.insert(linkId.AsPointer<LinkGui>());
+                    auto* link = linkId.AsPointer<LinkGui>();
+                    recordConnection(link->getInputSocket(), link->getOutputSocket(), false);
+                    m_user_delete_link.insert(link);
                 }
             }
 
@@ -301,6 +309,10 @@ public:
                 {
                     NodeActionGui * actiongui = nodeId.AsPointer<NodeActionGui>();
                     if (!actiongui) continue;
+                    // Node ownership is private to its model context. Until the
+                    // editor has a reversible remove API, discard commands that
+                    // could retain endpoints owned by the deleted node.
+                    m_history.clear(); m_history_cursor = 0;
                     actiongui->deleteNode();
                 }
             }
@@ -360,6 +372,14 @@ public:
                         }
 
                         if (gui) gui->setPosition(position);
+                        auto* creation_context = node->getContainerContext();
+                        record({
+                            [node]() { node->setContainerContext(nullptr); },
+                            [node, creation_context, position]() {
+                                creation_context->moveNode(node);
+                                if (auto* restored = NodeEditor::toGui(node.get())) restored->setPosition(position);
+                            }
+                        });
                     }
                 }
             }
@@ -401,7 +421,14 @@ public:
             if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
                 FramePin::drawExternalMenu(exported->pin());
             else {
-                actiongui->drawLayoutMenu();
+                if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
+                    auto before = gui->getLayout();
+                    if (actiongui->drawLayoutMenu()) {
+                        auto after = gui->getLayout();
+                        record({[gui, before]() { gui->setLayout(before); },
+                                [gui, after]() { gui->setLayout(after); }});
+                    }
+                } else actiongui->drawLayoutMenu();
                 actiongui->menuAction(this);
             }
             ImGui::EndPopup();
@@ -510,6 +537,7 @@ public:
 
         m_frameGraph.build(m_context_view);
         NodeEditor::setActiveFrameGraph(&m_frameGraph);
+        NodeEditor::setActiveViewer(this);
         NodeEditor::setActiveProjection(m_projection);
 
         ImGui::BeginChild("NodeView");
@@ -619,6 +647,7 @@ public:
         }
 
         NodeEditor::setActiveFrameGraph(nullptr);
+        NodeEditor::setActiveViewer(nullptr);
         NodeEditor::setActiveProjection(GraphProjection::Mixed);
     }
 
@@ -660,17 +689,23 @@ public:
     void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) {
+            finishDragHistory();
+            finishResizeHistory();
             m_last_drag_pos = {0, 0};
             return;
         }
 
         if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+            finishResizeHistory();
             for (unsigned i=0;i<a->m_Objects.size();i++) {
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
 
                 auto gui = dynamic_cast<BaseNodeGui*>(node->m_ID.AsPointer<NodeActionGui>());
                 if(!gui) continue;
+
+                if (!m_drag_before.count(gui)) m_drag_before[gui] = gui->getPosition();
+                m_drag_active = true;
 
                 auto prev_pos = gui->get_absolute_position();
                 auto cur_pos = ed::GetNodePosition(gui->getId());
@@ -688,6 +723,10 @@ public:
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
             auto obj = a->m_SizedNode->ID().AsPointer<NodeActionGui>();
+            if (!m_resize_gui) {
+                m_resize_gui = dynamic_cast<BaseNodeGui*>(obj);
+                if (m_resize_gui) m_resize_before = m_resize_gui->getSize();
+            }
             obj->resizeAction(this);
         }
 
@@ -770,6 +809,12 @@ public:
 
         std::vector<core::BaseNode*> move_nodes;
         for (auto n : selectedNodes) move_nodes.push_back(n);
+        struct MoveState { core::BaseNode* node; core::ContainerContext* beforeContext; Vec2d beforePosition; };
+        std::vector<MoveState> before_states;
+        for (auto* n : move_nodes)
+            if (auto* gui = NodeEditor::toGui(n))
+                before_states.push_back({n, n->getContainerContext(),
+                    m_drag_before.count(gui) ? m_drag_before[gui] : gui->getPosition()});
         new_context->moveNodes(move_nodes);
 
         //     if (n->getContainerContext()->)
@@ -805,6 +850,20 @@ public:
         if (m_grouping_group) {
             NodeEditor::update_layout(m_grouping_group->getNodeContext());
         }
+
+        struct FullMoveState { core::BaseNode* node; core::ContainerContext* beforeContext;
+                               Vec2d beforePosition; core::ContainerContext* afterContext; Vec2d afterPosition; };
+        std::vector<FullMoveState> moves;
+        for (auto& state : before_states)
+            if (auto* gui = NodeEditor::toGui(state.node))
+                moves.push_back({state.node, state.beforeContext, state.beforePosition,
+                                 state.node->getContainerContext(), gui->getPosition()});
+        if (!moves.empty()) record({
+            [moves]() { for (auto& s : moves) { s.beforeContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.beforePosition); } },
+            [moves]() { for (auto& s : moves) { s.afterContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.afterPosition); } }
+        });
+        m_drag_before.clear();
+        m_drag_active = false;
 
         m_grouping_group=NULL;
     }
@@ -851,6 +910,14 @@ public:
 
     core::ContainerContext* getContext() override { return m_context_view; }
 
+    void setExpanded(ContextNodeGui* context, bool expanded) override {
+        if (!context || context->isExpanded() == expanded) return;
+        const bool before = context->isExpanded();
+        if (expanded) context->expand(); else context->shrink();
+        record({[context, before]() { before ? context->expand() : context->shrink(); },
+                [context, expanded]() { expanded ? context->expand() : context->shrink(); }});
+    }
+
     inline Vec2d getOrigin() {
         if(auto context = dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
             auto gui = NodeEditor::toGui(context);
@@ -860,6 +927,96 @@ public:
     }
 
 private:
+    struct HistoryEntry { std::function<void()> undo, redo; };
+
+    void record(HistoryEntry entry) {
+        if (m_replaying) return;
+        m_history.resize(m_history_cursor);
+        m_history.push_back(std::move(entry));
+        m_history_cursor = m_history.size();
+    }
+
+    void undo() {
+        if (!m_history_cursor) return;
+        m_replaying = true;
+        m_history[--m_history_cursor].undo();
+        m_replaying = false;
+    }
+
+    void redo() {
+        if (m_history_cursor >= m_history.size()) return;
+        m_replaying = true;
+        m_history[m_history_cursor++].redo();
+        m_replaying = false;
+    }
+
+    static BaseSocket* socketFor(core::BaseConnectable* connectable, SocketType type) {
+        auto* pin = NodeEditor::toPinGui(connectable);
+        if (!pin) return nullptr;
+        if (type == INPUT)
+            if (auto* input = dynamic_cast<InputPin*>(pin)) return input->getInSocket();
+        if (type == OUTPUT)
+            if (auto* output = dynamic_cast<OutputPin*>(pin)) return output->getOutSocket();
+        return nullptr;
+    }
+
+    static void connectEndpoints(core::BaseConnectable* a, SocketType at,
+                                 core::BaseConnectable* b, SocketType bt) {
+        auto* sa = socketFor(a, at); auto* sb = socketFor(b, bt);
+        if (!sa || !sb) return;
+        sa->connect(sb); sb->connect(sa);
+    }
+
+    static void disconnectEndpoints(core::BaseConnectable* a, SocketType at,
+                                    core::BaseConnectable* b, SocketType bt) {
+        auto* sa = socketFor(a, at); auto* sb = socketFor(b, bt);
+        if (!sa || !sb) return;
+        auto links = sa->get_raw_links();
+        for (auto& link : links) {
+            if ((link->getInputSocket() == sa && link->getOutputSocket() == sb)
+                || (link->getInputSocket() == sb && link->getOutputSocket() == sa)) {
+                link->disconnect(); return;
+            }
+        }
+    }
+
+    void recordConnection(BaseSocket* a, BaseSocket* b, bool creation) {
+        if (!a || !b) return;
+        auto* ac = a->getConnectable(); auto* bc = b->getConnectable();
+        auto at = a->type(); auto bt = b->type();
+        HistoryEntry entry{
+            [=]() { creation ? disconnectEndpoints(ac, at, bc, bt) : connectEndpoints(ac, at, bc, bt); },
+            [=]() { creation ? connectEndpoints(ac, at, bc, bt) : disconnectEndpoints(ac, at, bc, bt); }
+        };
+        record(std::move(entry));
+    }
+
+    void finishDragHistory() {
+        if (!m_drag_active) return;
+        std::vector<std::pair<BaseNodeGui*, std::pair<Vec2d, Vec2d>>> moved;
+        for (auto& [gui, before] : m_drag_before) {
+            auto after = gui->getPosition();
+            if (before != after) moved.push_back({gui, {before, after}});
+        }
+        if (!moved.empty()) record({
+            [moved]() { for (auto& e : moved) e.first->setPosition(e.second.first); },
+            [moved]() { for (auto& e : moved) e.first->setPosition(e.second.second); }
+        });
+        m_drag_before.clear(); m_drag_active = false;
+    }
+
+    void finishResizeHistory() {
+        if (!m_resize_gui) return;
+        auto* gui = m_resize_gui;
+        auto before = m_resize_before;
+        auto after = gui->getSize();
+        if (before != after) record({
+            [gui, before]() { gui->resize(before[0], before[1]); },
+            [gui, after]() { gui->resize(after[0], after[1]); }
+        });
+        m_resize_gui = nullptr;
+    }
+
     BaseSocket * m_startLinkPin;
     BaseSocket * m_endLinkPin;
     bool m_change_context;
@@ -894,6 +1051,13 @@ private:
     core::ContainerContext * m_context_view;
     GraphProjection m_projection;
     ImVec2 m_last_drag_pos = {0, 0};
+    std::vector<HistoryEntry> m_history;
+    std::size_t m_history_cursor = 0;
+    bool m_replaying = false;
+    bool m_drag_active = false;
+    std::map<BaseNodeGui*, Vec2d> m_drag_before;
+    BaseNodeGui* m_resize_gui = nullptr;
+    Vec2d m_resize_before{0, 0};
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;

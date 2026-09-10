@@ -62,7 +62,7 @@ public:
 
     virtual void drawTreeMenu(BaseNodeViewer * fw) = 0;
 
-    virtual void drawLayoutMenu() {}
+    virtual bool drawLayoutMenu() { return false; }
 
     virtual ed::NodeId getId() const = 0;
 
@@ -122,7 +122,7 @@ public:
     void setLayout(FrameNodeLayout layout) {
         p_layout.setValue(static_cast<unsigned>(layout));
     }
-    void drawLayoutMenu() override;
+    bool drawLayoutMenu() override;
 
     void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
 

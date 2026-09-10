@@ -79,7 +79,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "ee89318a344f8c9b",
+            "file_hash": "215f52fc1e6f3c2f",
             "include_path": "assist/visual/BaseNodeViewer.h"
         },
         "src/assist/visual/BlockPositionFactory.h": {
@@ -289,11 +289,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "33c548bcf936c921",
+            "file_hash": "5ea931dc7faf002d",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
-            "file_hash": "8ba4950634d45069",
+            "file_hash": "f89d4dac30255d99",
             "include_path": "assist/visual/NodeGuiFactory.cpp"
         },
         "src/assist/visual/NodeGuiFactory.h": {
@@ -610,13 +610,13 @@
                 },
                 "NodeActionGui": {
                     "methods": [
-                        "void drawLayoutMenu()",
+                        "bool drawLayoutMenu()",
                         "void deleteNode()"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "c532ecc94fae5b12",
+            "file_hash": "f5ee8b8db41057f",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
@@ -652,7 +652,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "f82a18b1f98c52b4",
+            "file_hash": "ac76ae8a52d9878f",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -1003,7 +1003,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "f394b5f51cda7086",
+            "file_hash": "f487e095fea3fb2b",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -2084,6 +2084,29 @@
         },
         "src/assist/visual/gui/NodeView.h": {
             "classes": {
+                "FullMoveState": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "afterPosition": "Vec2d",
+                        "beforePosition": "Vec2d"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "HistoryEntry": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "redo": "std::function<void()>",
+                        "undo": "std::function<void()>"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "MoveState": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "beforePosition": "Vec2d"
+                    },
+                    "namespace": "assist::visual"
+                },
                 "NodeView": {
                     "bases": [
                         "BaseCustomGUI",
@@ -2110,6 +2133,8 @@
                     ],
                     "description": "Explore and edit the live Assist graph as an interactive node canvas.",
                     "members": {
+                        "afterPosition": "Vec2d",
+                        "beforePosition": "Vec2d",
                         "d_menu_width": "Params<double>",
                         "d_show_external": "Params<bool>",
                         "d_viewLocation": "Params<ImRect>",
@@ -2119,17 +2144,23 @@
                         "m_contextNodeId": "ed::NodeId",
                         "m_contextPinId": "ed::PinId",
                         "m_data_color": "Vec4f",
+                        "m_drag_active": "bool",
+                        "m_drag_before": "std::map<BaseNodeGui*, Vec2d>",
                         "m_draw_tool_tip": "std::function<void()>",
                         "m_drawnLinkIds": "std::unordered_set<std::uintptr_t>",
                         "m_drawnNodeIds": "std::unordered_set<std::uintptr_t>",
                         "m_drawnPinIds": "std::unordered_set<std::uintptr_t>",
                         "m_frameGraph": "EditorFrameGraph",
                         "m_group_color": "Vec4f",
+                        "m_history": "std::vector<HistoryEntry>",
+                        "m_history_cursor": "std::size_t",
                         "m_last_drag_pos": "ImVec2",
                         "m_menu": "MenuNodeView",
                         "m_projection": "GraphProjection",
+                        "m_replaying": "bool",
                         "m_reset_view_later": "unsigned",
                         "m_resizePadding": "float",
+                        "m_resize_before": "Vec2d",
                         "m_save_view": "bool",
                         "m_show_data_links": "bool",
                         "m_show_flow": "bool",
@@ -2138,7 +2169,9 @@
                         "m_show_widget": "bool",
                         "m_task_color": "Vec4f",
                         "m_user_delete_link": "std::unordered_set<LinkGui*>",
-                        "openPopupPosition": "ImVec2"
+                        "openPopupPosition": "ImVec2",
+                        "redo": "std::function<void()>",
+                        "undo": "std::function<void()>"
                     },
                     "methods": [
                         "void beginDrawFrame() override",
@@ -2194,12 +2227,22 @@
                         "void draw_tool_tip(core::Allocator * t,std::function<void()> d) override",
                         "void setContext(core::ContainerContext* context) override",
                         "core::ContainerContext * getContext() override",
-                        "Vec2d getOrigin()"
+                        "void setExpanded(ContextNodeGui* context, bool expanded) override",
+                        "Vec2d getOrigin()",
+                        "void record(HistoryEntry entry)",
+                        "void undo()",
+                        "void redo()",
+                        "BaseSocket * socketFor(core::BaseConnectable* connectable, SocketType type)",
+                        "void connectEndpoints(core::BaseConnectable* a, SocketType at,\n                                 core::BaseConnectable* b, SocketType bt)",
+                        "void disconnectEndpoints(core::BaseConnectable* a, SocketType at,\n                                    core::BaseConnectable* b, SocketType bt)",
+                        "void recordConnection(BaseSocket* a, BaseSocket* b, bool creation)",
+                        "void finishDragHistory()",
+                        "void finishResizeHistory()"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "72e363b755aec750",
+            "file_hash": "38ff9795674f90fa",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
