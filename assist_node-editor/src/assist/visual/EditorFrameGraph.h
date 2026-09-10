@@ -246,9 +246,15 @@ struct FrameNode {
     std::vector<core::SignalContainer*> tooltipSignals;
     core::Allocator* tooltipOwner = nullptr;
 
-    static float drawHeaderText(float width, const char* name, const char* subtitle = nullptr,
-
-                                const FrameNode* options = nullptr);
+    /// Single layout-independent header renderer. Layout code controls only
+    /// placement/width; pins, labels and expansion behavior stay identical.
+    float drawHeader(BaseNodeViewer* view, float width,
+                     bool* requestedExpanded = nullptr,
+                     bool* expansionControlHovered = nullptr,
+                     const char* titleOverride = nullptr,
+                     const char* subtitleOverride = nullptr,
+                     bool drawExpansion = true,
+                     bool drawHeaderPins = true) const;
 
     void draw(BaseNodeViewer* view) const;
 

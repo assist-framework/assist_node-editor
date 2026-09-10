@@ -95,106 +95,6 @@ void restoreAttachedCanvasPlacement(FrameNode* child) {
     detachedCanvasPlacements.erase(it);
 }
 
-float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width,
-                      bool* requestedExpanded = nullptr,
-                      bool* expansionControlHovered = nullptr) {
-    const ImVec2 origin = ImGui::GetCursorPos();
-
-    // Ordinary header pins keep their historical left-aligned placement.
-    // The interface pin is semantic and is anchored separately to the right.
-    for (FramePin* pin : node.headerPins) {
-        if (!pin || pin == node.interfacePin) continue;
-        pin->draw(view, width);
-    }
-    ImGui::SetCursorPos(origin);
-
-    // Interfaces represent the node boundary. Keep them consistently on the
-    // right side of the header, as is already done by the SOFA tree renderer.
-    if (node.interfacePin) {
-        ImGui::SetCursorPosX(origin.x + width - PIN_ICON_SIZE);
-        node.interfacePin->draw(view, width);
-        ImGui::SetCursorPos(origin);
-    }
-
-    float extra = 0;
-    if (node.expandable) {
-        // The frame record is rebuilt and may move between mouse-down and
-        // mouse-up. Use the persistent GUI address as the ImGui interaction
-        // scope so a click survives reconstruction of the transient scene.
-        // Also include the presentation role: the same persistent GUI can be
-        // projected through more than one layout (notably SOFA tree/canvas).
-        ImGui::PushID(node.gui ? static_cast<const void*>(node.gui)
-                               : static_cast<const void*>(&node));
-        ImGui::PushID(static_cast<int>(node.layout));
-
-        bool clicked = false;
-        bool targetExpanded = node.expanded;
-        bool imguiActivated = false;
-        if (node.expanded) {
-            imguiActivated = ImGui::ArrowButton("##expanded", ImGuiDir_Down);
-            targetExpanded = false;
-        } else {
-            imguiActivated = ImGui::ArrowButton("##expanded", ImGuiDir_Right);
-            targetExpanded = true;
-        }
-
-        // ChildCanvas nodes live inside imgui-node-editor, whose group/resize
-        // interaction can own the mouse before ImGui completes ArrowButton's
-        // normal press/release activation. The triangle is nevertheless an
-        // ordinary ImGui item with a reliable screen-space rectangle. For the
-        // deferred ChildCanvas path, use the raw mouse-down inside that rectangle
-        // as the activation event. This bypasses NodeEditor's ActiveID arbitration
-        // without changing how the button is drawn or how Tree layout behaves.
-        const ImRect expansionRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-        const bool mouseInsideExpansion = expansionRect.Contains(ImGui::GetMousePos());
-        if (requestedExpanded) {
-            clicked = mouseInsideExpansion && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
-        } else {
-            clicked = imguiActivated;
-        }
-
-        // Do not rely on IsItemHovered() here either: NodeEditor may own the
-        // hovered interaction while the pointer is geometrically over the arrow.
-        // The rectangle test also prevents the transparent resize proxy from
-        // being submitted under the pointer on this frame.
-        if (expansionControlHovered && mouseInsideExpansion)
-            *expansionControlHovered = true;
-
-        if (clicked) {
-            // ChildCanvas keeps p_size open with beginEdit() while its header is
-            // drawn. Defer expand()/shrink() until that edit is closed; otherwise
-            // geometry changes performed by the toggle can be overwritten by the
-            // remainder of this frame. Other layouts keep the historical immediate
-            // behavior.
-            if (requestedExpanded)
-                *requestedExpanded = targetExpanded;
-            else if (node.setExpanded)
-                node.setExpanded(targetExpanded);
-        }
-
-        ImGui::PopID();
-        ImGui::PopID();
-        ImGui::SameLine();
-        extra = PIN_ICON_SIZE;
-    }
-    // Labels belong to the resolved presentation. A NodeGui/plugin may replace
-    // either value (for example with a class suffix) without changing draw().
-    const char* name = node.title.c_str();
-    const std::string& subname = node.subtitle;
-    float nameWidth = ImGui::CalcTextSize(name).x;
-    float subnameWidth = ImGui::CalcTextSize(subname.c_str()).x;
-    float x = ImGui::GetCursorPosX();
-    ImGui::SetCursorPosX(x + (width - extra - nameWidth) * 0.5f);
-    ImGui::TextUnformatted(name);
-    if (!subname.empty()) {
-        ImGui::SetCursorPosX(x + (width - extra - subnameWidth) * 0.5f);
-        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextUnformatted(subname.c_str());
-        ImGui::PopStyleColor();
-    }
-    return std::max(nameWidth, subnameWidth) + extra;
-}
-
 GraphDomain classifyNode(core::BaseNode* node) {
     GraphDomain domain = GraphDomain::None;
     if (dynamic_cast<core::BaseDataNode*>(node))
@@ -281,37 +181,100 @@ void drawConnectableInsight(BaseSocket* socket) {
 
 } // namespace
 
-float FrameNode::drawHeaderText(float width, const char* name, const char* subtitle, const FrameNode* options) {
-    // Header rendering is shared by regular nodes and tree entries. The
-    // expandable button is deliberately handled here so plugins only provide
-    // state and labels; they never need to reproduce header geometry.
-    float extra = 0.f;
-    if (options && options->expandable) {
-        ImGui::PushID(options->gui ? static_cast<const void*>(options->gui)
-                                   : static_cast<const void*>(options));
-        ImGui::PushID(static_cast<int>(options->layout));
-        if (options->expanded) {
-            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down) && options->setExpanded)
-                options->setExpanded(false);
-        } else if (ImGui::ArrowButton("##expanded", ImGuiDir_Right)) {
-            if (options->setExpanded) options->setExpanded(true);
+float FrameNode::drawHeader(BaseNodeViewer* view, float width,
+                            bool* requestedExpanded,
+                            bool* expansionControlHovered,
+                            const char* titleOverride,
+                            const char* subtitleOverride,
+                            bool drawExpansion,
+                            bool drawHeaderPins) const {
+    // Header behavior is intentionally layout-independent. Layout code decides
+    // only where this header is placed and how much width it receives. Pins,
+    // title/subtitle and expansion interaction are always rendered here.
+    const ImVec2 origin = ImGui::GetCursorPos();
+
+    if (drawHeaderPins) {
+        // Ordinary header pins remain left-aligned. The interface pin represents
+        // the node boundary and is anchored on the right for every layout.
+        for (FramePin* pin : headerPins) {
+            if (!pin || pin == interfacePin) continue;
+            pin->draw(view, width);
         }
-        ImGui::PopID();
+        ImGui::SetCursorPos(origin);
+
+        if (interfacePin) {
+            ImGui::SetCursorPosX(origin.x + width - PIN_ICON_SIZE);
+            interfacePin->draw(view, width);
+            ImGui::SetCursorPos(origin);
+        }
+    }
+
+    float extra = 0.0f;
+    if (drawExpansion && expandable) {
+        // The persistent GUI is the identity of the control. Do not include the
+        // layout in the ImGui ID: changing layout must never create a different
+        // expansion control or a different interaction path.
+        ImGui::PushID(gui ? static_cast<const void*>(gui)
+                          : static_cast<const void*>(this));
+
+        const bool targetExpanded = !expanded;
+        if (expanded)
+            ImGui::ArrowButton("##expanded", ImGuiDir_Down);
+        else
+            ImGui::ArrowButton("##expanded", ImGuiDir_Right);
+
+        // imgui-node-editor can own the release part of an ImGui button gesture.
+        // Use exactly one activation event for every layout: raw left mouse-down
+        // inside the ArrowButton item rectangle. In particular, never combine
+        // this with ArrowButton()'s return value, otherwise the mouse-down can
+        // collapse a node and the later release can immediately expand it again.
+        const ImRect expansionRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool mouseInsideExpansion = expansionRect.Contains(ImGui::GetMousePos());
+        const bool clicked = mouseInsideExpansion
+                             && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+
+        if (expansionControlHovered && mouseInsideExpansion)
+            *expansionControlHovered = true;
+
+        if (clicked) {
+            if (requestedExpanded) {
+                // ChildCanvas keeps p_size in beginEdit()/endEdit() while the
+                // header is drawn, so it applies the request after endEdit().
+                *requestedExpanded = targetExpanded;
+            } else if (setExpanded) {
+                setExpanded(targetExpanded);
+            } else if (gui) {
+                // Robust fallback for presentation-only GUI records. Normally
+                // addNode()/addChild() bind setExpanded during frame creation.
+                if (auto* expandableGui = dynamic_cast<ExpandableNodeGui*>(gui)) {
+                    if (expandableGui->isExpanded() != targetExpanded) {
+                        if (targetExpanded) expandableGui->expand();
+                        else expandableGui->shrink();
+                    }
+                }
+            }
+        }
+
         ImGui::PopID();
         ImGui::SameLine();
         extra = PIN_ICON_SIZE;
     }
+
+    const char* name = titleOverride ? titleOverride : title.c_str();
+    const char* subname = subtitleOverride ? subtitleOverride : subtitle.c_str();
     const float nameWidth = ImGui::CalcTextSize(name ? name : "").x;
-    const float subtitleWidth = subtitle ? ImGui::CalcTextSize(subtitle).x : 0.f;
+    const float subtitleWidth = (subname && *subname) ? ImGui::CalcTextSize(subname).x : 0.0f;
     const float x = ImGui::GetCursorPosX();
+
     ImGui::SetCursorPosX(x + (width - extra - nameWidth) * 0.5f);
     ImGui::TextUnformatted(name ? name : "");
-    if (subtitle && *subtitle) {
+    if (subname && *subname) {
         ImGui::SetCursorPosX(x + (width - extra - subtitleWidth) * 0.5f);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        ImGui::TextUnformatted(subtitle);
+        ImGui::TextUnformatted(subname);
         ImGui::PopStyleColor();
     }
+
     return std::max(nameWidth, subtitleWidth) + extra;
 }
 
@@ -862,7 +825,8 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
                             ImVec2(static_cast<float>(placeholderPosition[0]),
                                    static_cast<float>(placeholderPosition[1])));
         ImGui::Dummy(ImVec2(static_cast<float>(placeholderWidth), 0.0f));
-        drawHeaderText(static_cast<float>(placeholderWidth), child->title.c_str(), "[DETACHED]");
+        child->drawHeader(view, static_cast<float>(placeholderWidth),
+                          nullptr, nullptr, nullptr, "[DETACHED]", false, false);
         ed::EndNode();
         ed::PopStyleColor();
     }
@@ -952,31 +916,68 @@ void FrameNode::drawBoundaryAnchors(BaseNodeViewer* view, ImVec2 position, bool 
 
 FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
                                NodeActionGui* childAction) {
-    // Plugin-created children are owned by this transient record. They do not
-    // create persistent GUI ownership or survive the current frame graph.
+    // Plugin-created children are still transient presentation records, but a
+    // persistent BaseNodeGui must configure them through exactly the same
+    // buildFrame() contract as model-backed nodes.  The parent is only allowed
+    // to override the presentation role (TreeBranch, ChildCanvas, ...).
+    //
+    // This is important for SOFA: constructing a partial FrameNode here used to
+    // bypass callbacks/options installed by SofaNodeRefGui::buildFrame(), making
+    // a SOFA child behave differently from an Assist child once it reached the
+    // otherwise common FrameNode renderer.
     auto child = std::make_unique<FrameNode>();
     child->graph = graph;
-    child->layout = childLayout;
-    child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
     child->gui = childGui;
-    child->actionGui = childAction ? childAction : childGui;
     child->parent = this;
     child->domain = GraphDomain::Data | GraphDomain::Task;
+
     if (childGui) {
+        // First materialize the complete GUI-owned behavior.  buildFrame() may
+        // recursively add presentation children and pins; FrameNode::addPin()
+        // already routes those pins through the graph-wide records/indexes.
+        childGui->buildFrame(*child);
+
+        // A presentation parent may project the same persistent GUI in a layout
+        // different from its intrinsic/default one.  Apply that role only after
+        // buildFrame(), otherwise SofaNodeRefGui's default ChildCanvas layout
+        // would overwrite TreeBranch (or vice versa).
+        child->layout = childLayout;
+        child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
         child->frameId = childGui->getId();
-        // Presentation-only children do not pass through addNode(), so copy the
-        // ExpandableNodeGui state/callback here as a safe baseline. Plugin code
-        // remains free to override these fields after addChild() returns.
+
+        // Keep the persistent ExpandableNodeGui as the single source of truth
+        // for expansion state.  buildFrame() is free to provide a specialized
+        // callback; only fill the generic callback when it did not provide one.
         if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(childGui)) {
             child->expandable = true;
             child->expanded = expandable->isExpanded();
-            child->setExpanded = [expandable](bool expanded) {
-                if (expandable->isExpanded() == expanded) return;
-                if (expanded) expandable->expand();
-                else expandable->shrink();
-            };
+            if (!child->setExpanded) {
+                child->setExpanded = [expandable](bool expanded) {
+                    if (expandable->isExpanded() == expanded) return;
+                    if (expanded) expandable->expand();
+                    else expandable->shrink();
+                };
+            }
         }
+
+        // buildFrame() may have added pins directly to this transient record.
+        // Rebuild the generic draw lists exactly as addNode()/prepareDrawLists()
+        // does for model-backed nodes.
+        child->finalizePins();
+        child->configured = true;
+    } else {
+        // Non-GUI presentation helpers are allowed, but they have no behavior to
+        // materialize.  They still obey the parent's presentation role.
+        child->layout = childLayout;
+        child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
+        child->actionGui = childAction;
+        child->configured = true;
     }
+
+    // Explicit presentation actions (for example the SOFA attached placeholder)
+    // override the visual GUI action target, but not the GUI-owned render state.
+    child->actionGui = childAction ? childAction : childGui;
+
     FrameNode* result = child.get();
     ownedChildren.push_back(std::move(child));
     children.push_back(result);
@@ -1102,7 +1103,8 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         ed::BeginNode(placeholderId);
         ed::SetNodePosition(placeholderId, ImVec2(x, y));
         ImGui::Dummy(ImVec2(width - indent, 0));
-        drawHeaderText(width - indent, title.c_str(), "[DETACHED]");
+        drawHeader(view, static_cast<float>(width - indent),
+                   nullptr, nullptr, nullptr, "[DETACHED]", false, false);
         ed::EndNode();
         ed::PopStyleColor();
         return {width - indent, ed::GetNodeSize(placeholderId).y};
@@ -1126,14 +1128,8 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     ed::BeginNode(id);
     ed::SetNodePosition(id, ImVec2(x + indent, y));
     const ImVec2 origin = ImGui::GetCursorPos();
-    if (interfacePin) {
-        ImGui::SetCursorPosX(origin.x + contentWidth - PIN_ICON_SIZE);
-        interfacePin->draw(view, contentWidth);
-        ImGui::SetCursorPos(origin);
-    }
     double resultWidth = std::max(contentWidth,
-                                  static_cast<double>(drawHeaderText(contentWidth - (leaf ? 10 : 0), title.c_str(),
-                                                                     subtitle.empty() ? nullptr : subtitle.c_str(), this)));
+                                  static_cast<double>(drawHeader(view, static_cast<float>(contentWidth - (leaf ? 10 : 0)))));
     const bool collapsed = !leaf && expandable && !expanded;
     const bool hasExternal = collapsed && (std::any_of(externalInputs.begin(), externalInputs.end(),
                                                        [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
@@ -1226,8 +1222,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     ed::BeginNode(gui->getId());
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
     const ImVec2 origin = ImGui::GetCursorPos();
-    gui->m_header_size[0] = drawHeaderText(width, title.c_str(),
-                                           subtitle.empty() ? nullptr : subtitle.c_str(), this);
+    gui->m_header_size[0] = drawHeader(view, static_cast<float>(width));
     const bool hasExternal = expandable && !expanded
                              && (std::any_of(externalInputs.begin(), externalInputs.end(),
                                              [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
@@ -1265,6 +1260,37 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
             rectangleWidth = std::max(rectangleWidth, size[0]);
             bottom += size[1];
         }
+
+        // Keep the tree's visual stacking semantic rather than geometric:
+        // every attached child is one layer above its parent. This mirrors the
+        // already-working ChildCanvas policy (parent z, child z+1) and avoids the
+        // old y-based Z arbitration that made tree interaction unstable.
+        // Apply it after node submission so newly-created editor nodes are also
+        // present when their Z value is assigned.
+        const float rootZ = ed::GetNodeZPosition(gui->getId());
+        std::function<void(const FrameNode*, float)> raiseAttachedChildren;
+        raiseAttachedChildren = [&](const FrameNode* parentNode, float parentZ) {
+            if (!parentNode) return;
+            for (const FrameNode* child : parentNode->children) {
+                if (!child || !child->gui) continue;
+
+                ed::NodeId visibleId = ed::NodeId::Invalid;
+                if (child->detached && child->layout == FrameNodeLayout::TreeBranch)
+                    visibleId = child->placeholderId;
+                else
+                    visibleId = child->frameId ? child->frameId : child->gui->getId();
+
+                if (visibleId)
+                    ed::SetNodeZPosition(visibleId, parentZ + 1.0f);
+
+                // Hidden descendants have not been submitted this frame. Only
+                // recurse through the attached, currently expanded tree path.
+                if (!child->detached && (!child->expandable || child->expanded))
+                    raiseAttachedChildren(child, parentZ + 1.0f);
+            }
+        };
+        raiseAttachedChildren(this, rootZ);
+
         const ImVec2 actual = ed::GetNodePosition(gui->getId());
         const float treeHeight = bottom - position[1];
         ImGui::GetWindowDrawList()->AddRect(
@@ -1346,9 +1372,9 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ImVec2 origin = ImGui::GetCursorPos();
         bool requestedExpanded = expanded;
         bool expansionControlHovered = false;
-        state->m_header_size[0] = drawFrameHeader(*this, view, size[0],
-                                                  &requestedExpanded,
-                                                  &expansionControlHovered);
+        state->m_header_size[0] = drawHeader(view, static_cast<float>(size[0]),
+                                             &requestedExpanded,
+                                             &expansionControlHovered);
 
         const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
                              || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
@@ -1522,7 +1548,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     ImGui::Dummy(ImVec2(size[0] - size_padding_x(), size[1] - size_padding_y()));
     ImGui::SetCursorPos(origin);
 
-    state->m_header_size[0] = drawFrameHeader(*this, view, size[0] - size_padding_x()) + size_padding_x();
+    state->m_header_size[0] = drawHeader(view, static_cast<float>(size[0] - size_padding_x())) + size_padding_x();
     state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
     std::vector<FramePin*> dataPins;
     dataPins.reserve(inoutPins.size() + inputPins.size() + outputPins.size());

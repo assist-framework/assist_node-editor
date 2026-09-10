@@ -118,7 +118,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d5e07083aa239974",
+            "file_hash": "d6dc7c069c745b6",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -211,7 +211,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "5fda6ce9df85d29e",
+            "file_hash": "56e263eee896687d",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
