@@ -934,7 +934,10 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
 
     const ed::NodeId id = frameId ? frameId : (gui ? gui->getId() : ed::NodeId::Invalid);
     if (!id || !view->registerNodeId(id)) return {};
-    const bool leaf = layout == FrameNodeLayout::TreeLeaf;
+    // A model child keeps its persistent layout preference while it is
+    // projected into a tree. Its structural role must therefore come from the
+    // resolved hierarchy, not from that preference.
+    const bool leaf = children.empty();
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     // `width` is the common tree column. Indentation consumes space on the
     // left, so every attached item keeps the same right edge.
