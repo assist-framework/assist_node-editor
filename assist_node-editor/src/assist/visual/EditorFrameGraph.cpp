@@ -37,8 +37,8 @@ bool hasVisiblePins(const std::vector<FramePin*>& pins) {
 
 bool isVisiblePin(const FramePin* pin) {
     return pin && pin->gui && pin->gui->isVisible()
-        && NodeEditor::accepts(pin->gui)
-        && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain);
+           && NodeEditor::accepts(pin->gui)
+           && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain);
 }
 
 void drawSectionSeparator(float width) {
@@ -149,10 +149,10 @@ void drawSignalActivity(core::SignalContainer* container) {
         ImGui::TextUnformatted(core::helper::NameDecoder::decodeFullName(signal->getSignalTypeInfo()).c_str());
         for (auto* requirement : signal->getInstalledRequirements())
             ImGui::Text(" - [R] %s : %s", requirement->getTask()->getName(),
-                core::helper::NameDecoder::decodeFullName(typeid(*requirement)).c_str());
+                        core::helper::NameDecoder::decodeFullName(typeid(*requirement)).c_str());
         for (auto* input : signal->getInstalledInputs())
             ImGui::Text(" - [I] %s : %s", input->getTask()->getName(),
-                core::helper::NameDecoder::decodeFullName(typeid(*input)).c_str());
+                        core::helper::NameDecoder::decodeFullName(typeid(*input)).c_str());
         for (auto* callback : signal->getInstalledCallbacks())
             ImGui::Text(" - [C] %s", core::helper::NameDecoder::decodeFullName(typeid(*callback)).c_str());
     }
@@ -248,7 +248,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
     case FramePinLayout::InOutLabel:
         drawSocket(view, inputSocket);
         ImGui::SetCursorPos(ImVec2(x + (width - textSize.x) * 0.5f,
-                                  y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+                                   y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
         ImGui::TextUnformatted(label.c_str());
         ImGui::SameLine(0);
         ImGui::SetCursorPos(ImVec2(x + width - PIN_ICON_SIZE - size_padding_x(), y));
@@ -262,7 +262,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         return textSize.x + PIN_ICON_SIZE;
     case FramePinLayout::OutputLabel:
         ImGui::SetCursorPos(ImVec2(x - PIN_ICON_SIZE - size_padding_x() + width - textSize.x,
-                                  y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+                                   y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
         ImGui::TextUnformatted(label.c_str());
         ImGui::SetCursorPos(ImVec2(x - PIN_ICON_SIZE - size_padding_x() + width, y));
         drawSocket(view, outputSocket);
@@ -273,7 +273,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         return PIN_ICON_SIZE;
     case FramePinLayout::External: {
         const ImVec2 position = ImGui::GetCursorPos() +
-            ImVec2(gui && gui->getPinType() == NodePinGui::PIN_OUTPUT ? width : 0, 0);
+                                ImVec2(gui && gui->getPinType() == NodePinGui::PIN_OUTPUT ? width : 0, 0);
         ImGui::SetCursorPos(position);
         drawExternalIcon(externalGui);
         ImGui::SetCursorPos(position);
@@ -514,18 +514,18 @@ void FramePin::drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pi
 void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
     if (!pin) return;
     ImGui::Text("%s : %s", pin->getName(),
-        core::helper::NameDecoder::decodeFullName(pin->getOwnerType()).c_str());
+                core::helper::NameDecoder::decodeFullName(pin->getOwnerType()).c_str());
 
     if (auto* proxy = dynamic_cast<ProxyInputPin*>(pin)) {
         auto* owner = proxy->get_proxy();
         ImGui::Text(" - %s:%s", owner->getConnectable()->getConnectableOwner()
-            ->getContainerContext()->getName(), owner->getConnectable()->getName());
+                                    ->getContainerContext()->getName(), owner->getConnectable()->getName());
         return;
     }
     if (auto* proxy = dynamic_cast<ProxyOutputPin*>(pin)) {
         auto* owner = proxy->get_proxy();
         ImGui::Text(" - %s:%s", owner->getConnectable()->getConnectableOwner()
-            ->getContainerContext()->getName(), owner->getConnectable()->getName());
+                                    ->getContainerContext()->getName(), owner->getConnectable()->getName());
         return;
     }
 
@@ -558,7 +558,7 @@ void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
         }
     };
     const bool inputs = dynamic_cast<MultiplexLinkPinInput*>(pin)
-        || dynamic_cast<MultiplexSignalPinInput*>(pin);
+                        || dynamic_cast<MultiplexSignalPinInput*>(pin);
 
     // Do not require ContextNodeGui here: SOFA contexts use SofaNodeRefGui.
     // The frame graph already contains every relevant pin, so traverse that
@@ -614,7 +614,7 @@ void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
                 else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin)) selected = mux->isMultiplexed(socket);
                 else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin)) selected = mux->isMultiplexed(socket);
                 std::string label = std::string(socket->getConnectable()->getConnectableOwner()->getName())
-                    + "::" + socket->getName();
+                                    + "::" + socket->getName();
                 if (ImGui::Checkbox(label.c_str(), &selected)) {
                     if (selected) pin->internal_connect(socket);
                     else pin->internal_disconnect(socket);
@@ -876,7 +876,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     // submitting nodes, then includes hierarchy indentation in one shared
     // column width. This prevents size feedback from Node Editor padding.
     double measured = std::max(ImGui::CalcTextSize(title.c_str()).x,
-        ImGui::CalcTextSize(subtitle.c_str()).x);
+                               ImGui::CalcTextSize(subtitle.c_str()).x);
     if (expandable) measured += PIN_ICON_SIZE;
     if (interfacePin) measured += PIN_ICON_SIZE;
 
@@ -897,12 +897,18 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     for (BaseSocket* socket : externalInputs)
         if (socket && socket->isForcedVisible())
             externalInput = std::max(externalInput,
-                static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
+                                     static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
     for (BaseSocket* socket : externalOutputs)
         if (socket && socket->isForcedVisible())
             externalOutput = std::max(externalOutput,
-                static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
+                                      static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
     measured = std::max(measured, externalInput + externalOutput);
+
+    // A leaf keeps the user-requested width as a minimum. p_size includes
+    // Node Editor padding while this function measures content width.
+    if (children.empty() && gui)
+        measured = std::max(measured,
+                            std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
 
     measured += indent;
     for (const FrameNode* child : children)
@@ -938,11 +944,12 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // projected into a tree. Its structural role must therefore come from the
     // resolved hierarchy, not from that preference.
     const bool leaf = children.empty();
+    Vec2d* editableSize = leaf && gui ? &gui->p_size.beginEdit() : nullptr;
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     // `width` is the common tree column. Indentation consumes space on the
     // left, so every attached item keeps the same right edge.
     const double contentWidth = std::max(1.0, width - indent);
-    const double requestedHeight = leaf && gui ? gui->p_size.getValue()[1] : 0.0;
+    const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::BeginNode(id);
@@ -954,21 +961,21 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         ImGui::SetCursorPos(origin);
     }
     double resultWidth = std::max(contentWidth,
-        static_cast<double>(drawHeaderText(contentWidth - (leaf ? 10 : 0), title.c_str(),
-                                           subtitle.empty() ? nullptr : subtitle.c_str(), this)));
+                                  static_cast<double>(drawHeaderText(contentWidth - (leaf ? 10 : 0), title.c_str(),
+                                                                     subtitle.empty() ? nullptr : subtitle.c_str(), this)));
     const bool collapsed = !leaf && expandable && !expanded;
     const bool hasExternal = collapsed && (std::any_of(externalInputs.begin(), externalInputs.end(),
-        [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
-        || std::any_of(externalOutputs.begin(), externalOutputs.end(),
-        [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
+                                                       [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
+                                           || std::any_of(externalOutputs.begin(), externalOutputs.end(),
+                                                          [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
     const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
     if (hasVisiblePins(directPins) || hasBoundary || hasExternal) drawSectionSeparator(contentWidth);
     resultWidth = std::max(resultWidth,
-        hasBoundary ? drawDataAndExportedPins(view)
-                    : FramePin::drawList(view, directPins, contentWidth + size_padding_x()));
+                           hasBoundary ? drawDataAndExportedPins(view)
+                                       : FramePin::drawList(view, directPins, contentWidth + size_padding_x()));
     if (hasBoundary && hasVisiblePins(taskPins))
         resultWidth = std::max(resultWidth,
-            FramePin::drawList(view, taskPins, contentWidth + size_padding_x()));
+                               FramePin::drawList(view, taskPins, contentWidth + size_padding_x()));
     if (!leaf && gui) {
         if (expandable && !expanded)
             resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
@@ -979,20 +986,23 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     ImGui::SetCursorPosX(origin.x);
     const double usedHeight = ImGui::GetCursorPosY() - origin.y;
     ImGui::Dummy(ImVec2(contentWidth,
-        std::max(0.0, requestedHeight - usedHeight - size_padding_y())));
+                        std::max(0.0, requestedHeight - usedHeight - size_padding_y())));
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     const ImVec2 actual = ed::GetNodePosition(id);
     const ImVec2 actualSize = ed::GetNodeSize(id);
+    if (leaf && gui)
+        gui->m_header_size[1] = stablePixel(usedHeight + size_padding_y());
     if (leaf && drawResize) drawResize(view);
+    if (editableSize) gui->p_size.endEdit();
     const float nodeHeight = actualSize.y;
     // Node Editor may enlarge a node beyond our requested content width (long
     // labels, interface pins, padding). Propagate its measured right edge to
     // the root frame instead of relying on the pre-draw width estimate.
     resultWidth = std::max(resultWidth,
-        static_cast<double>(actual.x - x + actualSize.x));
+                           static_cast<double>(actual.x - x + actualSize.x));
     double bottom = y;
     if (!leaf && expandable && expanded) {
         for (FrameNode* child : children) {
@@ -1007,10 +1017,10 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     }
     const double height = nodeHeight + bottom - y;
     if (gui) {
-        // Keep the persistent layout size independent from Node Editor's
-        // measured padding. Feeding actualSize back here grows the node again
-        // on every frame.
-        gui->p_size.setValue({stablePixel(contentWidth), stablePixel(height)});
+        // Branch size is derived from the tree. Leaves keep their persistent
+        // p_size so a manual resize can define the tree's minimum width/height.
+        if (!leaf)
+            gui->p_size.setValue({stablePixel(contentWidth), stablePixel(height)});
         gui->m_absolute_position = {actual.x, actual.y};
     }
     return {resultWidth, height};
@@ -1032,9 +1042,11 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     // actual right/bottom extents and never fed back into the layout width.
     if (!gui || !view->registerNodeId(gui->getId())) return;
     const Vec2d position = gui->p_position.getValue();
+    const bool leaf = children.empty();
     const double contentWidth = measureTreeContentWidth();
+    Vec2d* editableSize = leaf ? &gui->p_size.beginEdit() : nullptr;
     const double width = contentWidth + size_padding_x();
-    const double requestedHeight = children.empty() ? gui->p_size.getValue()[1] : 0.0;
+    const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
@@ -1042,17 +1054,17 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
     const ImVec2 origin = ImGui::GetCursorPos();
     gui->m_header_size[0] = drawHeaderText(width, title.c_str(),
-        subtitle.empty() ? nullptr : subtitle.c_str(), this);
+                                           subtitle.empty() ? nullptr : subtitle.c_str(), this);
     const bool hasExternal = expandable && !expanded
-        && (std::any_of(externalInputs.begin(), externalInputs.end(),
-            [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
-            || std::any_of(externalOutputs.begin(), externalOutputs.end(),
-            [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
+                             && (std::any_of(externalInputs.begin(), externalInputs.end(),
+                                             [](BaseSocket* socket) { return socket && socket->isForcedVisible(); })
+                                 || std::any_of(externalOutputs.begin(), externalOutputs.end(),
+                                                [](BaseSocket* socket) { return socket && socket->isForcedVisible(); }));
     const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
     if (hasVisiblePins(directPins) || hasBoundary || hasExternal)
         drawSectionSeparator(width - size_padding_x());
     double requiredWidth = hasBoundary
-        ? drawDataAndExportedPins(view) : FramePin::drawList(view, directPins, width);
+                               ? drawDataAndExportedPins(view) : FramePin::drawList(view, directPins, width);
     if (hasBoundary && hasVisiblePins(taskPins))
         requiredWidth = std::max(requiredWidth, FramePin::drawList(view, taskPins, width));
     if (expandable && !expanded)
@@ -1061,13 +1073,16 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
     ImGui::SetCursorPosX(origin.x);
     ImGui::Dummy(ImVec2(width - size_padding_x(),
-        std::max(0.0, requestedHeight - gui->m_header_size[1] - size_padding_y())));
+                        std::max(0.0, requestedHeight - gui->m_header_size[1] - size_padding_y())));
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
     const ImVec2 rootSize = ed::GetNodeSize(gui->getId());
-    if (children.empty() && drawResize) drawResize(view);
+    if (leaf)
+        gui->m_header_size[1] = stablePixel(gui->m_header_size[1] + size_padding_y());
+    if (leaf && drawResize) drawResize(view);
+    if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y + 5;
     if (expandable && expanded) {
@@ -1080,12 +1095,12 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
         const float treeHeight = bottom - position[1];
         ImGui::GetWindowDrawList()->AddRect(
             ImVec2(actual.x, actual.y + ed::GetNodeSize(gui->getId()).y),
-            ImVec2(actual.x + rectangleWidth + 2, actual.y + treeHeight + 2),
+            ImVec2(actual.x + rectangleWidth, actual.y + treeHeight + 2),
             ImColor(200, 200, 200, 200), ed::GetStyle().NodeRounding,
             ImDrawFlags_RoundCornersAll, 3.0f);
         gui->p_size.setValue({stablePixel(width),
                               stablePixel(bottom - position[1] + size_padding_y())});
-    } else {
+    } else if (!children.empty()) {
         gui->p_size.setValue({stablePixel(std::max(width, gui->m_header_size[0] + size_padding_x())),
                               stablePixel(gui->m_header_size[1] + size_padding_y())});
     }
@@ -1123,8 +1138,8 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         state->m_header_size[0] = drawFrameHeader(*this, view, size[0]);
 
         const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
-            || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
-            || hasVisiblePins(contextOutputs);
+                             || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
+                             || hasVisiblePins(contextOutputs);
         const bool hasTasks = hasVisiblePins(taskPins);
         if (hasData || hasTasks) drawSectionSeparator(size[0] - size_padding_x());
         double pinsWidth = 0;
@@ -1155,11 +1170,11 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                             if (child && child->gui) child->gui->translate({-minChildX, 0.0});
                     }
                     for (FrameNode* child : children) {
-                    if (!child || !child->gui) continue;
-                    const Vec2d childPos = child->gui->p_position.getValue();
-                    const Vec2d childSize = child->gui->p_size.getValue();
-                    size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
-                    size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
+                        if (!child || !child->gui) continue;
+                        const Vec2d childPos = child->gui->p_position.getValue();
+                        const Vec2d childSize = child->gui->p_size.getValue();
+                        size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
+                        size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
                     }
                 }
             }
@@ -1249,9 +1264,9 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
     ImVec2 pinOrigin = ImGui::GetCursorPos();
     double pinWidth = hasData
-        ? (hasBoundary ? drawDataAndExportedPins(view)
-                       : FramePin::drawList(view, dataPins, size[0]))
-        : 0;
+                          ? (hasBoundary ? drawDataAndExportedPins(view)
+                                         : FramePin::drawList(view, dataPins, size[0]))
+                          : 0;
     if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
     if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, size[0]));
     if (hasWidgetSection && (hasData || hasTasks))
@@ -1292,7 +1307,7 @@ void FrameNode::renderWidget(int tabsY, BaseNodeViewer* view) const {
     auto* widget = this->widget;
     if (!widget) return;
     ImGui::SetCursorPos(ImVec2((widgetPos[0] - rect.Min.x) / ed::GetCurrentZoom(),
-                              (widgetPos[1] - rect.Min.y) / ed::GetCurrentZoom() + tabsY));
+                               (widgetPos[1] - rect.Min.y) / ed::GetCurrentZoom() + tabsY));
     ImGui::BeginChild(ImGuiID(reinterpret_cast<std::uintptr_t>(widget)),
                       ImVec2(widgetSize[0] / ed::GetCurrentZoom(), widgetSize[1] / ed::GetCurrentZoom()));
     widget->draw();
