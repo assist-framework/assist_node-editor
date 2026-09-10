@@ -95,7 +95,7 @@ private:
         std::vector<std::string> group_entries;
         group_entries.push_back("");
 
-        for (auto g : core::Context::getRootContext()->getGroups()) {
+        for (auto g : core::RootContext::getRootContext()->getGroups()) {
             groups.push_back(g);
             group_entries.push_back(g->getName());
         }

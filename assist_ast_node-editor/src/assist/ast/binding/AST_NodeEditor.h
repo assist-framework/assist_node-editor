@@ -38,7 +38,7 @@ namespace AST_NodeEditor {
         std::string name;
         attr_name->readValue(name);
 
-        auto node = assist::core::Context::getRootContext()->getNode(name);
+        auto node = assist::core::RootContext::getRootContext()->getNode(name);
         if (node == NULL) {
             std::cerr << "[AST Loader] Cannot restore GUI state for node '" << name
                       << "': no matching node exists in the root context." << std::endl;
@@ -66,7 +66,7 @@ namespace AST_NodeEditor {
         if (! currElemt) return false;
 
         ed->clear();
-        visual::NodeEditor::update_layout(core::Context::getRootContext());
+        visual::NodeEditor::update_layout(core::RootContext::getRootContext());
 
         for (auto c : currElemt->getChilds()) {
             if (c->getClassName() == "Tag") loadTagColor(ed,c.get());
@@ -101,7 +101,7 @@ namespace AST_NodeEditor {
             tag_child->addAttribute(attr_color);
         }
 
-        auto ctx = core::Context::getRootContext();
+        auto ctx = core::RootContext::getRootContext();
         for (auto n : ctx->getNodes()) {
             auto gui = n->internalData().get<visual::BaseNodeGui>();
             if (gui == NULL) continue;

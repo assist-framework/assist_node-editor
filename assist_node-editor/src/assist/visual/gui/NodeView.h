@@ -64,7 +64,7 @@ public:
     , m_show_tasks(true)
     , m_show_widget(true)
     , m_show_flow(false)
-    , m_context_view(core::Context::getRootContext())
+    , m_context_view(core::RootContext::getRootContext())
     , m_projection(GraphProjection::Mixed)
     {
         ed::Config config;

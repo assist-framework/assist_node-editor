@@ -8,7 +8,7 @@
 namespace assist::visual::menu {
 
 ContextTab::ContextTab() {
-    m_open_tab.push_back(core::Context::getRootContext());
+    m_open_tab.push_back(core::RootContext::getRootContext());
 }
 
 void ContextTab::try_open(core::ContainerContext * context) {

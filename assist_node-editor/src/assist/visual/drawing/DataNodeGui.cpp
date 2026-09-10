@@ -80,7 +80,7 @@ void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
 
 Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
     if (!getTag().empty()) {
-        auto node_editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto node_editor = core::RootContext::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());
         if (it!=node_editor->getTagColors().cend()) {
             return it->second;

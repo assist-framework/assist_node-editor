@@ -109,7 +109,7 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "baa3b1fda577d023",
+            "file_hash": "d080e4bf09b2fc42",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -289,7 +289,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d551126798fb0274",
+            "file_hash": "33c548bcf936c921",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
@@ -497,7 +497,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "ddbf5f473880d3cd",
+            "file_hash": "f4fccf7557da0f2e",
             "include_path": "assist/visual/UpdateLayout.cpp"
         },
         "src/assist/visual/UpdateLayout.h": {
@@ -620,7 +620,7 @@
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "9070aee1495a8433",
+            "file_hash": "3144f2f2484a50f5",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -687,7 +687,7 @@
             "include_path": "assist/visual/drawing/ContextNodeGui.h"
         },
         "src/assist/visual/drawing/DataNodeGui.cpp": {
-            "file_hash": "a4b362964944b09c",
+            "file_hash": "248f8a908c4c212e",
             "include_path": "assist/visual/drawing/DataNodeGui.cpp"
         },
         "src/assist/visual/drawing/DataNodeGui.h": {
@@ -1003,7 +1003,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "bfd6d41a63c7ff15",
+            "file_hash": "f394b5f51cda7086",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -1040,7 +1040,7 @@
             "include_path": "assist/visual/drawing/GeneralNodeGui.h"
         },
         "src/assist/visual/drawing/GroupNodeGui.cpp": {
-            "file_hash": "cb9e6f0af9cd5756",
+            "file_hash": "5cfaf5ff8949886c",
             "include_path": "assist/visual/drawing/GroupNodeGui.cpp"
         },
         "src/assist/visual/drawing/GroupNodeGui.h": {
@@ -1073,7 +1073,7 @@
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "19556b123ea35769",
+            "file_hash": "dd039fcaba6e27a9",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -2028,7 +2028,7 @@
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "1f69121999e8b547",
+            "file_hash": "5dda6337f012948e",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -2103,7 +2103,7 @@
                                 "m_show_tasks(true)",
                                 "m_show_widget(true)",
                                 "m_show_flow(false)",
-                                "m_context_view(core::Context::getRootContext())",
+                                "m_context_view(core::RootContext::getRootContext())",
                                 "m_projection(GraphProjection::Mixed)"
                             ]
                         }
@@ -2199,7 +2199,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "d6c171d35bf1f6b7",
+            "file_hash": "72e363b755aec750",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2229,7 +2229,7 @@
             "include_path": "assist/visual/initPlugin.cpp"
         },
         "src/assist/visual/menu/ContextTab.cpp": {
-            "file_hash": "50ad02cc958059a",
+            "file_hash": "79cc5d0f8addca96",
             "include_path": "assist/visual/menu/ContextTab.cpp"
         },
         "src/assist/visual/menu/ContextTab.h": {
@@ -2283,7 +2283,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "3f3c8975a36c084a",
+            "file_hash": "796ce67c75df99eb",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
@@ -2327,7 +2327,7 @@
             "include_path": "assist/visual/menu/StyleEditor.h"
         },
         "src/assist/visual/menu/TagEditor.cpp": {
-            "file_hash": "4e0fea0682b8926d",
+            "file_hash": "56c262306e2db73b",
             "include_path": "assist/visual/menu/TagEditor.cpp"
         },
         "src/assist/visual/menu/TagEditor.h": {

@@ -9,7 +9,7 @@ TagEditor::TagEditor()
 
 void TagEditor::draw(BaseNodeViewer *) {
     if (ImGui::InputText("Tag name", &m_buf, ImGuiInputTextFlags_EnterReturnsTrue)) {
-        auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto editor = core::RootContext::getRootContext()->internalData().get_or_create<NodeEditor>();
         editor->setTagColors(m_buf,m_color);
     }
 
@@ -17,7 +17,7 @@ void TagEditor::draw(BaseNodeViewer *) {
     ImGui::ColorEdit4("##TagColor", m_color.data());
 
     if (ImGui::Button("Create tag")) {
-        auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+        auto editor = core::RootContext::getRootContext()->internalData().get_or_create<NodeEditor>();
         editor->setTagColors(m_buf,m_color);
     }
 
@@ -42,7 +42,7 @@ void TagEditor::draw(BaseNodeViewer *) {
 
     ImGui::Separator();
 
-    auto editor = core::Context::getRootContext()->internalData().get_or_create<NodeEditor>();
+    auto editor = core::RootContext::getRootContext()->internalData().get_or_create<NodeEditor>();
     std::string toDelete;
     for (auto it=editor->getTagColors().cbegin();it!=editor->getTagColors().cend();it++) {
         Vec4f color = it->second;

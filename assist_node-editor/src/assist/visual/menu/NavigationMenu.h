@@ -93,7 +93,7 @@ public:
         //     }
         // }
 
-        for (auto n : core::Context::getRootContext()->getNodes()) {
+        for (auto n : core::RootContext::getRootContext()->getNodes()) {
             auto node = NodeEditor::toGui(n);
             if (! match_filter(node)) continue;
             // if (! node->isInContext(view->getContextId())) continue;

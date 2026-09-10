@@ -29,8 +29,8 @@ public:
         static NodeEditor * editor = NULL;
         if (editor == NULL) {
             editor = new NodeEditor();
-            UpdateLayout::initialize_missing_layout(core::Context::getRootContext());
-            core::Context::getRootContext()->internalData().set<NodeEditor>(editor); //place in internal_data ==> callback for load
+            UpdateLayout::initialize_missing_layout(core::RootContext::getRootContext());
+            core::RootContext::getRootContext()->internalData().set<NodeEditor>(editor); //place in internal_data ==> callback for load
         }
         return editor;
     }

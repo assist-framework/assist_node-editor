@@ -78,7 +78,7 @@ void LinkGui::disconnect() {
     }
 
     // if (m_pinIn->getContainerContext() != m_pinOut->getContainerContext()) {
-    //     auto lca = core::Context::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
+    //     auto lca = core::RootContext::findLCA(m_pinIn->getContainerContext(),m_pinOut->getContainerContext());
     //     if (lca) {
     //         auto socket_input = findSocket(m_pinIn, lca, INPUT);
     //         auto socket_output = findSocket(m_pinOut,lca, OUTPUT);
@@ -140,7 +140,7 @@ void FrameLink::draw(BaseNodeViewer * view) const {
     if (pinIn->getContainerContext() == pinOut->getContainerContext()) {
         ed::Link(id,pinIn->getId(),pinOut->getId(), color, width);
     } else {
-        auto lca = core::Context::findLCA(pinIn->getContainerContext(),pinOut->getContainerContext());
+        auto lca = core::RootContext::findLCA(pinIn->getContainerContext(),pinOut->getContainerContext());
         if (lca) {
             auto socket_input = findSocket(pinIn, lca, INPUT);
             auto socket_output = findSocket(pinOut,lca, OUTPUT);

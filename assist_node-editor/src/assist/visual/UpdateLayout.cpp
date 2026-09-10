@@ -48,7 +48,7 @@ std::vector<UpdateLayout::PreparedSubGraph> UpdateLayout::buildPreparedSubGraphs
     }
 
     std::vector<core::Connection> connections;
-    for (auto n : core::Context::getRootContext()->getNodes()) {
+    for (auto n : core::RootContext::getRootContext()->getNodes()) {
         for (auto conn : n->getConnections()) {
             connections.push_back(*conn);
         }

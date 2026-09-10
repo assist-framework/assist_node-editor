@@ -11,7 +11,7 @@
             "include_path": "assist/ast/binding/AST_GroupNodeGui.h"
         },
         "src/assist/ast/binding/AST_NodeEditor.h": {
-            "file_hash": "68f7cf5b5b1d297e",
+            "file_hash": "881faf41d0db25a9",
             "include_path": "assist/ast/binding/AST_NodeEditor.h"
         },
         "src/assist/ast/binding/AST_NodeView.h": {

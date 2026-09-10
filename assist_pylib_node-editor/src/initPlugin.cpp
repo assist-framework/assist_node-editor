@@ -18,7 +18,7 @@ static visual::NodeView* s_viewer = nullptr;
 static PyObject* create_viewer(PyObject*, PyObject* args) {
     auto parsed = AssistPython::parseArguments<visual::MainWindow>(args);
     if (!parsed->isValid()) return AssistPython::returnError(parsed->error());
-    auto* gui = core::Context::getRootContext()->internalData().get_or_create<visual::CustomGuiContainer>();
+    auto* gui = core::RootContext::getRootContext()->internalData().get_or_create<visual::CustomGuiContainer>();
     s_viewer = dynamic_cast<visual::NodeView*>(gui->createCustomGUI("NodeView"));
     if (!s_viewer) return AssistPython::returnError("Cannot create NodeView");
     s_viewer->setWindowId(parsed->get<0>()->getId());
@@ -34,7 +34,7 @@ static PyObject* select_node(PyObject*, PyObject* args) {
     auto parsed = AssistPython::parseArguments<std::string>(args);
     if (!parsed->isValid()) return AssistPython::returnError(parsed->error());
     if (!s_viewer) return AssistPython::returnError("Create a NodeView first");
-    auto* node = core::Context::getRootContext()->getNode(*parsed->get<0>());
+    auto* node = core::RootContext::getRootContext()->getNode(*parsed->get<0>());
     s_viewer->selectNode(visual::NodeEditor::toGui(node));
     return AssistPython::returnNone();
 }
@@ -46,7 +46,7 @@ PyObject * get_gui(PyObject */*self*/, PyObject * args) {
     auto pargs_name = AssistPython::parseArguments<std::string>(args);
     if (pargs_name->isValid()) {
         std::string name = *pargs_name->get<0>();
-        node = core::Context::getRootContext()->getNode(name);
+        node = core::RootContext::getRootContext()->getNode(name);
     } else {
         PyErr_Clear();  // ← Très important ici pour effacer l’erreur de parseArguments<std::string>
         auto pargs_ptr = AssistPython::parseArguments<core::BaseNode>(args);

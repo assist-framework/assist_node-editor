@@ -159,7 +159,7 @@ void drawSignalActivity(core::SignalContainer* container) {
 }
 
 void drawAllocatorDependencies(core::Allocator* allocator) {
-    auto& map = core::Context::getRootContext()->getAllocatorMap();
+    auto& map = core::RootContext::getRootContext()->getAllocatorMap();
     auto it = map.find(allocator);
     if (it == map.cend()) return;
     ImGui::Text("Tracked lifetime dependencies: %lu", it->second.size());
