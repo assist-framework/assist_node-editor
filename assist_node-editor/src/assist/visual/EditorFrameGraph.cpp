@@ -21,6 +21,8 @@
 #include <assist/visual/window/MainWindow.h>
 #include <cmath>
 #include <algorithm>
+#include <unordered_map>
+#include <cassert>
 
 namespace assist::visual {
 namespace {
@@ -56,7 +58,46 @@ double stablePixel(double value) {
     return std::ceil(std::max(0.0, value));
 }
 
-float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width) {
+// Keep the tree visually compact. Vertical resize interaction is resolved by
+// NodeView's ASSIST-owned bottom-edge handle, so no extra visible spacing or
+// artificial Z ordering is needed to disambiguate adjacent rows.
+constexpr double TREE_NODE_GAP = 2.0;
+
+// A detached SOFA branch drawn inside a ChildCanvas needs two positions at
+// once: its original relative slot (for the [DETACHED] placeholder) and the
+// free absolute canvas position of the real node. Tree layout gets the former
+// for free from hierarchy traversal; ChildCanvas does not, because p_position
+// is normally the relative child position. Keep that transient presentation
+// state here while the node is detached.
+struct DetachedCanvasPlacement {
+    Vec2d attachedRelativePosition{0.0, 0.0};
+    bool freePositionIsAbsolute = false;
+};
+
+thread_local std::unordered_map<BaseNodeGui*, DetachedCanvasPlacement> detachedCanvasPlacements;
+
+DetachedCanvasPlacement& ensureDetachedCanvasPlacement(FrameNode* child) {
+    // Callers only pass rendered children, hence gui is expected to be valid.
+    // Keeping the assertion local makes an invalid presentation record fail at
+    // the actual source rather than creating a nullptr entry in the cache.
+    assert(child && child->gui);
+    auto [it, inserted] = detachedCanvasPlacements.try_emplace(child->gui);
+    if (inserted)
+        it->second.attachedRelativePosition = child->gui->p_position.getValue();
+    return it->second;
+}
+
+void restoreAttachedCanvasPlacement(FrameNode* child) {
+    if (!child || !child->gui || child->detached) return;
+    auto it = detachedCanvasPlacements.find(child->gui);
+    if (it == detachedCanvasPlacements.end()) return;
+    child->gui->setPosition(it->second.attachedRelativePosition);
+    detachedCanvasPlacements.erase(it);
+}
+
+float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width,
+                      bool* requestedExpanded = nullptr,
+                      bool* expansionControlHovered = nullptr) {
     const ImVec2 origin = ImGui::GetCursorPos();
 
     // Ordinary header pins keep their historical left-aligned placement.
@@ -80,14 +121,58 @@ float drawFrameHeader(const FrameNode& node, BaseNodeViewer* view, float width) 
         // The frame record is rebuilt and may move between mouse-down and
         // mouse-up. Use the persistent GUI address as the ImGui interaction
         // scope so a click survives reconstruction of the transient scene.
+        // Also include the presentation role: the same persistent GUI can be
+        // projected through more than one layout (notably SOFA tree/canvas).
         ImGui::PushID(node.gui ? static_cast<const void*>(node.gui)
                                : static_cast<const void*>(&node));
+        ImGui::PushID(static_cast<int>(node.layout));
+
+        bool clicked = false;
+        bool targetExpanded = node.expanded;
+        bool imguiActivated = false;
         if (node.expanded) {
-            if (ImGui::ArrowButton("##expanded", ImGuiDir_Down) && node.setExpanded)
-                node.setExpanded(false);
-        } else if (ImGui::ArrowButton("##expanded", ImGuiDir_Right)) {
-            if (node.setExpanded) node.setExpanded(true);
+            imguiActivated = ImGui::ArrowButton("##expanded", ImGuiDir_Down);
+            targetExpanded = false;
+        } else {
+            imguiActivated = ImGui::ArrowButton("##expanded", ImGuiDir_Right);
+            targetExpanded = true;
         }
+
+        // ChildCanvas nodes live inside imgui-node-editor, whose group/resize
+        // interaction can own the mouse before ImGui completes ArrowButton's
+        // normal press/release activation. The triangle is nevertheless an
+        // ordinary ImGui item with a reliable screen-space rectangle. For the
+        // deferred ChildCanvas path, use the raw mouse-down inside that rectangle
+        // as the activation event. This bypasses NodeEditor's ActiveID arbitration
+        // without changing how the button is drawn or how Tree layout behaves.
+        const ImRect expansionRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool mouseInsideExpansion = expansionRect.Contains(ImGui::GetMousePos());
+        if (requestedExpanded) {
+            clicked = mouseInsideExpansion && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        } else {
+            clicked = imguiActivated;
+        }
+
+        // Do not rely on IsItemHovered() here either: NodeEditor may own the
+        // hovered interaction while the pointer is geometrically over the arrow.
+        // The rectangle test also prevents the transparent resize proxy from
+        // being submitted under the pointer on this frame.
+        if (expansionControlHovered && mouseInsideExpansion)
+            *expansionControlHovered = true;
+
+        if (clicked) {
+            // ChildCanvas keeps p_size open with beginEdit() while its header is
+            // drawn. Defer expand()/shrink() until that edit is closed; otherwise
+            // geometry changes performed by the toggle can be overwritten by the
+            // remainder of this frame. Other layouts keep the historical immediate
+            // behavior.
+            if (requestedExpanded)
+                *requestedExpanded = targetExpanded;
+            else if (node.setExpanded)
+                node.setExpanded(targetExpanded);
+        }
+
+        ImGui::PopID();
         ImGui::PopID();
         ImGui::SameLine();
         extra = PIN_ICON_SIZE;
@@ -204,12 +289,14 @@ float FrameNode::drawHeaderText(float width, const char* name, const char* subti
     if (options && options->expandable) {
         ImGui::PushID(options->gui ? static_cast<const void*>(options->gui)
                                    : static_cast<const void*>(options));
+        ImGui::PushID(static_cast<int>(options->layout));
         if (options->expanded) {
             if (ImGui::ArrowButton("##expanded", ImGuiDir_Down) && options->setExpanded)
                 options->setExpanded(false);
         } else if (ImGui::ArrowButton("##expanded", ImGuiDir_Right)) {
             if (options->setExpanded) options->setExpanded(true);
         }
+        ImGui::PopID();
         ImGui::PopID();
         ImGui::SameLine();
         extra = PIN_ICON_SIZE;
@@ -712,22 +799,92 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view) const {
 }
 
 void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
-    // Standard expanded contexts keep child positions relative to the context.
-    // Translate only for this draw, then immediately restore persistent state.
-    float z = ed::GetNodeZPosition(gui->getId());
-    Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    // ChildCanvas uses a two-pass detach policy, mirroring drawTreeRoot():
+    //   1. attached children are drawn normally and detached children leave a
+    //      non-movable [DETACHED] placeholder in their original relative slot;
+    //   2. detached real nodes are drawn at their persistent absolute canvas
+    //      position, independently of the parent context.
+    //
+    // This distinction matters because an attached ChildCanvas child stores a
+    // relative p_position, whereas a detached/free node must store an absolute
+    // canvas position. The placement cache above preserves both coordinates.
+    const float z = ed::GetNodeZPosition(gui->getId());
+    const Vec4f parentColor = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+
+    // First pass: normal children + structural placeholders.
     for (FrameNode* child : children) {
+        if (!child || !child->gui) continue;
         if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
-        ed::SetNodeZPosition(child->gui->getId(), z + 1);
-        ed::PushStyleColor(ed::StyleColor_NodeBorder, ImVec4(color[0], color[1], color[2], 255));
-        ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 3);
-        if (child->translatePersistent) child->translatePersistent(offset);
+
+        if (!child->detached) {
+            // If this child was detached during a previous frame, attaching it
+            // restores the original relative slot rather than keeping the free
+            // absolute position it acquired while detached.
+            restoreAttachedCanvasPlacement(child);
+
+            ed::SetNodeZPosition(child->gui->getId(), z + 1);
+            ed::PushStyleColor(ed::StyleColor_NodeBorder,
+                               ImVec4(parentColor[0], parentColor[1], parentColor[2], 255));
+            ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 3);
+            if (child->translatePersistent) child->translatePersistent(offset);
+            child->draw(view);
+            if (child->translatePersistent) child->translatePersistent(-offset);
+            ed::PopStyleColor();
+            ed::PopStyleVar();
+            continue;
+        }
+
+        DetachedCanvasPlacement& placement = ensureDetachedCanvasPlacement(child);
+
+        // On the first detached ChildCanvas frame p_position is still relative
+        // to the parent. Convert it once to the absolute coordinate system used
+        // by the standalone real node. Subsequent drags then update that free
+        // absolute position directly through NodeView::processActions().
+        if (!placement.freePositionIsAbsolute) {
+            child->gui->setPosition(placement.attachedRelativePosition + offset);
+            placement.freePositionIsAbsolute = true;
+        }
+
+        if (!child->placeholderId || !view->registerNodeId(child->placeholderId))
+            continue;
+
+        const Vec2d placeholderPosition = placement.attachedRelativePosition + offset;
+        const Vec4f childColor = child->resolveColor
+                                     ? child->resolveColor(view)
+                                     : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+        const double placeholderWidth = std::max(80.0, child->measureTreeContentWidth());
+
+        ed::SetNodeZPosition(child->placeholderId, z + 1);
+        ed::PushStyleColor(ed::StyleColor_NodeBg,
+                           ImVec4(childColor[0], childColor[1], childColor[2], childColor[3]));
+        ed::BeginNode(child->placeholderId);
+        ed::SetNodePosition(child->placeholderId,
+                            ImVec2(static_cast<float>(placeholderPosition[0]),
+                                   static_cast<float>(placeholderPosition[1])));
+        ImGui::Dummy(ImVec2(static_cast<float>(placeholderWidth), 0.0f));
+        drawHeaderText(static_cast<float>(placeholderWidth), child->title.c_str(), "[DETACHED]");
+        ed::EndNode();
+        ed::PopStyleColor();
+    }
+
+    // Second pass: real detached nodes are deliberately outside the parent's
+    // temporary offset/border scope, exactly like drawDetachedItems() in Tree.
+    for (FrameNode* child : children) {
+        if (!child || !child->gui || !child->detached) continue;
+        if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
+
+        // The first pass normally initializes this state. Keep the second pass
+        // robust if a placeholder could not be registered for this frame.
+        DetachedCanvasPlacement& placement = ensureDetachedCanvasPlacement(child);
+        if (!placement.freePositionIsAbsolute) {
+            child->gui->setPosition(placement.attachedRelativePosition + offset);
+            placement.freePositionIsAbsolute = true;
+        }
+
+        ed::SetNodeZPosition(child->gui->getId(), z + 2);
         child->draw(view);
-        if (child->translatePersistent) child->translatePersistent(-offset);
-        ed::PopStyleColor(); ed::PopStyleVar();
     }
 }
-
 void FrameNode::drawExportedPins(BaseNodeViewer* view) const {
     // Expanded boundary pins are positioned in canvas coordinates alongside
     // the context background, not in the node header's local ImGui flow.
@@ -800,11 +957,26 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
     auto child = std::make_unique<FrameNode>();
     child->graph = graph;
     child->layout = childLayout;
+    child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
     child->gui = childGui;
     child->actionGui = childAction ? childAction : childGui;
     child->parent = this;
     child->domain = GraphDomain::Data | GraphDomain::Task;
-    if (childGui) child->frameId = childGui->getId();
+    if (childGui) {
+        child->frameId = childGui->getId();
+        // Presentation-only children do not pass through addNode(), so copy the
+        // ExpandableNodeGui state/callback here as a safe baseline. Plugin code
+        // remains free to override these fields after addChild() returns.
+        if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(childGui)) {
+            child->expandable = true;
+            child->expanded = expandable->isExpanded();
+            child->setExpanded = [expandable](bool expanded) {
+                if (expandable->isExpanded() == expanded) return;
+                if (expanded) expandable->expand();
+                else expandable->shrink();
+            };
+        }
+    }
     FrameNode* result = child.get();
     ownedChildren.push_back(std::move(child));
     children.push_back(result);
@@ -950,6 +1122,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+
     ed::BeginNode(id);
     ed::SetNodePosition(id, ImVec2(x + indent, y));
     const ImVec2 origin = ImGui::GetCursorPos();
@@ -1001,19 +1174,20 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // the root frame instead of relying on the pre-draw width estimate.
     resultWidth = std::max(resultWidth,
                            static_cast<double>(actual.x - x + actualSize.x));
-    double bottom = y;
+    double bottom = y + nodeHeight;
     if (!leaf && expandable && expanded) {
         for (FrameNode* child : children) {
-            Vec2d childSize = child->drawTreeItem(view, x, bottom + nodeHeight, width, indent + 15);
+            bottom += TREE_NODE_GAP;
+            Vec2d childSize = child->drawTreeItem(view, x, bottom, width, indent + 15);
             resultWidth = std::max(resultWidth, childSize[0]);
-            bottom += childSize[1] + 2;
+            bottom += childSize[1];
         }
         ImGui::GetWindowDrawList()->AddLine(
             ImVec2(actual.x + 5, actual.y + nodeHeight),
-            ImVec2(actual.x + 5, actual.y + nodeHeight + bottom - y - 5),
+            ImVec2(actual.x + 5, actual.y + bottom - y - 5),
             ImColor(200, 200, 200, 255), 5.0f);
     }
-    const double height = nodeHeight + bottom - y;
+    const double height = bottom - y;
     if (gui) {
         // Branch size is derived from the tree. Leaves keep their persistent
         // p_size so a manual resize can define the tree's minimum width/height.
@@ -1048,6 +1222,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+
     ed::BeginNode(gui->getId());
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
     const ImVec2 origin = ImGui::GetCursorPos();
@@ -1082,12 +1257,13 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (leaf && drawResize) drawResize(view);
     if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
-    double bottom = position[1] + rootSize.y + 5;
+    double bottom = position[1] + rootSize.y;
     if (expandable && expanded) {
         for (FrameNode* child : children) {
+            bottom += TREE_NODE_GAP;
             Vec2d size = child->drawTreeItem(view, position[0], bottom, contentWidth, 0);
             rectangleWidth = std::max(rectangleWidth, size[0]);
-            bottom += size[1] + 2;
+            bottom += size[1];
         }
         const ImVec2 actual = ed::GetNodePosition(gui->getId());
         const float treeHeight = bottom - position[1];
@@ -1138,13 +1314,41 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             color[2] = std::min(1.0f, color[2] * 1.35f + 0.08f);
         }
 
+        // Request the context tooltip at the same point in the frame as an
+        // ordinary node: before submitting the node. Pin/task tooltips drawn
+        // later can still override it. This avoids a context-only one-frame lag
+        // in hovered-node ownership.
+        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+            auto* tooltipModel = model;
+            view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f);
+                ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
+                ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
+                ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
+                ImGui::Separator();
+                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                ImGui::TextWrapped("%s", tooltipModel->getDescription());
+                ImGui::PopStyleColor();
+                if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
+                for (const std::string& line : tooltipLines)
+                    ImGui::TextWrapped("%s", line.c_str());
+                for (core::SignalContainer* signals : tooltipSignals)
+                    FramePin::drawSignalInsight(signals);
+                ImGui::PopTextWrapPos();
+            });
+        }
+
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         Vec2d const& position = state->p_position.getValue();
         Vec2d& size = state->p_size.beginEdit();
         ed::BeginNode(state->getId());
         ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
         ImVec2 origin = ImGui::GetCursorPos();
-        state->m_header_size[0] = drawFrameHeader(*this, view, size[0]);
+        bool requestedExpanded = expanded;
+        bool expansionControlHovered = false;
+        state->m_header_size[0] = drawFrameHeader(*this, view, size[0],
+                                                  &requestedExpanded,
+                                                  &expansionControlHovered);
 
         const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
                              || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
@@ -1165,23 +1369,70 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
             state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
             if (!ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
-                if (fitChildren) fitChildren(view);
-                else {
+                // A detached ChildCanvas child stores its real position in
+                // absolute canvas coordinates, so it must never be used directly
+                // when fitting the parent. The placeholder keeps the old relative
+                // slot; expose that slot temporarily to legacy fit callbacks and
+                // use it directly in the generic fitting path.
+                for (FrameNode* child : children) {
+                    if (!child || !child->gui) continue;
+                    if (child->detached) ensureDetachedCanvasPlacement(child);
+                    else restoreAttachedCanvasPlacement(child);
+                }
+
+                if (fitChildren) {
+                    std::vector<std::pair<BaseNodeGui*, Vec2d>> detachedFreePositions;
+                    for (FrameNode* child : children) {
+                        if (!child || !child->gui || !child->detached) continue;
+                        auto it = detachedCanvasPlacements.find(child->gui);
+                        if (it == detachedCanvasPlacements.end() || !it->second.freePositionIsAbsolute)
+                            continue;
+                        detachedFreePositions.push_back({child->gui, child->gui->getPosition()});
+                        child->gui->setPosition(it->second.attachedRelativePosition);
+                    }
+                    fitChildren(view);
+                    for (auto& entry : detachedFreePositions)
+                        entry.first->setPosition(entry.second);
+                } else {
                     double minChildX = 0.0;
-                    for (FrameNode* child : children)
-                        if (child && child->gui)
-                            minChildX = std::min(minChildX, child->gui->p_position.getValue()[0]);
+                    for (FrameNode* child : children) {
+                        if (!child || !child->gui) continue;
+                        Vec2d childPos = child->gui->p_position.getValue();
+                        if (child->detached) {
+                            auto it = detachedCanvasPlacements.find(child->gui);
+                            if (it != detachedCanvasPlacements.end())
+                                childPos = it->second.attachedRelativePosition;
+                        }
+                        minChildX = std::min(minChildX, childPos[0]);
+                    }
                     if (minChildX < 0.0) {
                         state->p_position.beginEdit()[0] += minChildX;
                         state->p_position.endEdit();
                         size[0] -= minChildX;
-                        for (FrameNode* child : children)
-                            if (child && child->gui) child->gui->translate({-minChildX, 0.0});
+                        for (FrameNode* child : children) {
+                            if (!child || !child->gui) continue;
+                            if (child->detached) {
+                                auto it = detachedCanvasPlacements.find(child->gui);
+                                if (it != detachedCanvasPlacements.end())
+                                    it->second.attachedRelativePosition[0] -= minChildX;
+                            } else {
+                                child->gui->translate({-minChildX, 0.0});
+                            }
+                        }
                     }
                     for (FrameNode* child : children) {
                         if (!child || !child->gui) continue;
-                        const Vec2d childPos = child->gui->p_position.getValue();
-                        const Vec2d childSize = child->gui->p_size.getValue();
+                        Vec2d childPos = child->gui->p_position.getValue();
+                        Vec2d childSize = child->gui->p_size.getValue();
+                        if (child->detached) {
+                            auto it = detachedCanvasPlacements.find(child->gui);
+                            if (it != detachedCanvasPlacements.end())
+                                childPos = it->second.attachedRelativePosition;
+                            // The placeholder is header-sized, not the detached
+                            // real node's potentially much larger free rectangle.
+                            childSize = {std::max(80.0, child->measureTreeContentWidth()),
+                                         std::max(1.0, child->gui->getHeaderSize()[1])};
+                        }
                         size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
                         size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
                     }
@@ -1209,30 +1460,32 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ed::EndNode();
         ed::PopStyleColor();
 
-        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()
-            && !taskTooltipClaimed) {
-            auto* tooltipModel = model;
-            view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
-                ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
-                ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
-                ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
-                ImGui::Separator();
-                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                ImGui::TextWrapped("%s", tooltipModel->getDescription());
-                ImGui::PopStyleColor();
-                if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
-                for (const std::string& line : tooltipLines)
-                    ImGui::TextWrapped("%s", line.c_str());
-                for (core::SignalContainer* signals : tooltipSignals)
-                    FramePin::drawSignalInsight(signals);
-            });
-        }
         if (expanded) {
             drawExportedPins(view);
             drawChildren(view, state->p_position.getValue() + Vec2d(0, state->m_header_size[1]));
-            if (drawContextResize) drawContextResize(view, p0, extent);
+            // The historical context resize helper submits a transparent
+            // node-editor resize proxy over the canvas. Do not submit that proxy
+            // while the expansion arrow itself is hovered; otherwise the proxy
+            // can win the node-editor hit test for the same mouse gesture.
+            if (drawContextResize && !expansionControlHovered)
+                drawContextResize(view, p0, extent);
         }
         state->p_size.endEdit();
+
+        // Apply expand/shrink only after the size edit opened above has ended.
+        // The next frame is rebuilt from the persistent state and naturally
+        // switches between collapsed and ChildCanvas rendering.
+        if (requestedExpanded != expanded) {
+            if (setExpanded) {
+                setExpanded(requestedExpanded);
+            } else if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(state)) {
+                if (expandable->isExpanded() != requestedExpanded) {
+                    if (requestedExpanded) expandable->expand();
+                    else expandable->shrink();
+                }
+            }
+        }
+
         ImVec2 absolute = ed::GetNodePosition(state->getId());
         state->m_absolute_position = Vec2d(absolute.x, absolute.y);
         return;
@@ -1460,6 +1713,27 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     m_nodeGuiIndex.emplace(gui, &frameNode);
 
     gui->buildFrame(frameNode);
+
+    // ChildCanvas rendering already obeys FrameNode::expanded, but plugin GUI
+    // implementations are allowed to configure the transient frame themselves.
+    // Keep the generic renderer robust when an ExpandableNodeGui marks a frame
+    // expandable/contextCanvas without installing setExpanded (SOFA node refs
+    // are one such presentation path).  Normalize both the snapshot state and
+    // the mutation callback from the persistent ExpandableNodeGui here.
+    if (frameNode.contextCanvas || frameNode.expandable) {
+        if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui)) {
+            frameNode.expandable = true;
+            frameNode.expanded = expandable->isExpanded();
+            if (!frameNode.setExpanded) {
+                frameNode.setExpanded = [expandable](bool expanded) {
+                    if (expandable->isExpanded() == expanded) return;
+                    if (expanded) expandable->expand();
+                    else expandable->shrink();
+                };
+            }
+        }
+    }
+
     frameNode.configured = true;
     prepareDrawLists(frameNode);
 

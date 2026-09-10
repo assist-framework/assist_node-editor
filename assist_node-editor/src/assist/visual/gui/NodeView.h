@@ -5,9 +5,13 @@
 #include <vector>
 #include <map>
 #include <functional>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
+#include <assist/core/model/Context.h>
 #include <assist/core/ObjectFactory.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
@@ -622,21 +626,55 @@ public:
 
         m_menu.postDraw(this);
 
-        processActions();
+        // Tree rows are laid out again every frame, so native top/bottom group
+        // resizing fights the layout's SetNodePosition(). Handle vertical tree
+        // resizing ourselves from a stable mouse-down reference instead.
+        const bool treeResizeHandled = processTreeResize();
+        if (!treeResizeHandled)
+            processActions();
         handleViewResetPosition();
 
         ImGui::EndChild();
         ImGui::EndChild();
 
         if (m_tooltip) {
-            // Position the tooltip at the point where it is actually opened.
-            // BeginTooltip() otherwise auto-positions using the tooltip window's
-            // previous/estimated size, which can be wrong on the first frame when
-            // switching to a tooltip with very different contents.
-            const ImVec2 tooltip_pos = ImGui::GetMousePos() + ImVec2(16.0f, 16.0f);
-            ImGui::SetNextWindowPos(tooltip_pos, ImGuiCond_Always);
-            if (ImGui::BeginTooltip()) {
+            // Context/block tooltips can be much taller than ordinary node tooltips.
+            // The old shared prev_tooltip_size cache mixed sizes from unrelated
+            // tooltip owners and could push a context tooltip to y=0 on re-entry.
+            // Keep ordinary-node behavior unchanged, but give contexts an explicit
+            // mouse-relative position and a sane maximum extent.
+            if (dynamic_cast<core::BaseNodeContext*>(m_tooltip)) {
+                const ImGuiViewport* viewport = ImGui::GetMainViewport();
+                const ImVec2 tooltipPos = ImGui::GetMousePos() + ImVec2(16.0f, 16.0f);
+                ImGui::SetNextWindowPos(tooltipPos, ImGuiCond_Always);
+                if (viewport) {
+                    const float maxWidth = std::max(240.0f, std::min(640.0f, viewport->WorkSize.x - 24.0f));
+                    const float maxHeight = std::max(160.0f, std::min(viewport->WorkSize.y * 0.85f,
+                                                                      viewport->WorkSize.y - 24.0f));
+                    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f),
+                                                        ImVec2(maxWidth, maxHeight));
+                }
+                ImGui::BeginTooltip();
                 m_draw_tool_tip();
+                ImGui::EndTooltip();
+            } else {
+                // Preserve the historical path for ordinary nodes/pins, whose
+                // tooltip behavior is already stable.
+                static ImVec2 prev_tooltip_size = {0, 0};
+                auto window_size = ImGui::GetWindowSize();
+                auto draw_pos = ImGui::GetMousePos() + ImVec2(16,16);
+
+                auto overshoot_x = draw_pos.x + prev_tooltip_size.x - window_size.x + 5;
+                if(overshoot_x > 0)
+                    draw_pos.x = std::max(0.f, draw_pos.x - overshoot_x);
+                auto overshoot_y = draw_pos.y + prev_tooltip_size.y - window_size.y - 30;
+                if(overshoot_y > 0)
+                    draw_pos.y = std::max(0.f, draw_pos.y - overshoot_y);
+
+                ImGui::SetNextWindowPos(draw_pos);
+                ImGui::BeginTooltip();
+                m_draw_tool_tip();
+                prev_tooltip_size = ImGui::GetWindowSize();
                 ImGui::EndTooltip();
             }
         }
@@ -731,6 +769,242 @@ public:
         return false;
     }
 
+    bool isTreeFrame(const FrameNode* frame) const {
+        if (!frame) return false;
+
+        // Detached tree branches are rendered later at their persistent
+        // standalone canvas position by drawDetachedItems(). They therefore
+        // interact like ordinary free-positioned nodes, not like tree rows.
+        if (frame->detached)
+            return false;
+
+        // A context canvas is an interaction/layout boundary. Its children are
+        // free-positioned canvas nodes and must keep imgui-node-editor's native
+        // drag/resize behavior even when the context itself lives somewhere
+        // below a TreeRoot/TreeBranch. Without this boundary test, every node
+        // below a child-rectangle canvas is incorrectly classified as a tree row
+        // just because a tree exists higher in the resolved hierarchy.
+        for (const FrameNode* current = frame->parent; current; current = current->parent) {
+            if (current->contextCanvas)
+                return false;
+        }
+
+        // Outside a child canvas, inherited tree membership is intentional:
+        // ordinary leaves do not necessarily carry TreeBranch themselves, but
+        // they are still positioned by drawTreeItem() when an ancestor is a tree.
+        for (const FrameNode* current = frame; current; current = current->parent) {
+            if (current->layout == FrameNodeLayout::TreeRoot ||
+                current->layout == FrameNodeLayout::TreeBranch)
+                return true;
+        }
+        return false;
+    }
+
+    bool isTreeGui(const BaseNodeGui* gui) const {
+        if (!gui) return false;
+        for (FrameNode* frame : m_frameGraph.nodes(m_projection))
+            if (frame && frame->gui == gui && isTreeFrame(frame))
+                return true;
+        return false;
+    }
+
+    const FrameNode* findFrameNodeById(ed::NodeId id) const {
+        if (!id) return nullptr;
+
+        // Model-backed records live in m_frameGraph.nodes(), but SOFA can add
+        // presentation-only children through FrameNode::addChild(). Those child
+        // records are only reachable recursively from the visible roots.
+        std::function<const FrameNode*(const FrameNode*)> findRecursive;
+        findRecursive = [&](const FrameNode* frame) -> const FrameNode* {
+            if (!frame) return nullptr;
+
+            const ed::NodeId frameNodeId = frame->frameId
+                                               ? frame->frameId
+                                               : (frame->gui ? frame->gui->getId() : ed::NodeId::Invalid);
+            if (frameNodeId == id)
+                return frame;
+
+            for (const FrameNode* child : frame->children)
+                if (const FrameNode* found = findRecursive(child))
+                    return found;
+            return nullptr;
+        };
+
+        for (const FrameNode* root : m_frameGraph.roots())
+            if (const FrameNode* found = findRecursive(root))
+                return found;
+        return nullptr;
+    }
+
+    NodeActionGui* resolveFrameActionGui(ed::NodeId id, BaseNodeGui** visualGui = nullptr) const {
+        if (visualGui) *visualGui = nullptr;
+
+        if (const FrameNode* frame = findFrameNodeById(id)) {
+            if (visualGui) *visualGui = frame->gui;
+            if (frame->actionGui) return frame->actionGui;
+            if (frame->gui) return frame->gui;
+        }
+
+        NodeActionGui* action = findNodeActionGui(id);
+        if (visualGui && action)
+            *visualGui = dynamic_cast<BaseNodeGui*>(action);
+        return action;
+    }
+
+    BaseNodeGui* treeBottomResizeCandidate(const ImVec2& mouseCanvas) const {
+        // This is intentionally a bottom-edge-only handle. At the junction of
+        // two compact rows it therefore selects the upper node deterministically,
+        // avoiding the ambiguous native Bottom/Top overlap altogether.
+        const float zoom = std::max(0.001f, ed::GetCurrentZoom());
+        const float tolerance = std::max(8.0f, m_resizePadding + 4.0f) / zoom;
+
+        BaseNodeGui* best = nullptr;
+        float bestDistance = std::numeric_limits<float>::infinity();
+        float bestBottom = -std::numeric_limits<float>::infinity();
+
+        for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+            if (!frame || !frame->gui || !frame->children.empty() || !frame->drawResize)
+                continue;
+            if (!isTreeFrame(frame))
+                continue;
+
+            const ed::NodeId id = frame->gui->getId();
+            const ImVec2 pos = ed::GetNodePosition(id);
+            const ImVec2 size = ed::GetNodeSize(id);
+            if (size.x <= 0.0f || size.y <= 0.0f)
+                continue;
+
+            if (mouseCanvas.x < pos.x - tolerance ||
+                mouseCanvas.x > pos.x + size.x + tolerance)
+                continue;
+
+            const float bottom = pos.y + size.y;
+            const float distance = std::abs(mouseCanvas.y - bottom);
+            if (distance > tolerance)
+                continue;
+
+            // Nearest bottom edge wins. If two are effectively tied, prefer the
+            // lower bottom coordinate, which remains deterministic for nested rows.
+            if (!best || distance < bestDistance - 0.001f ||
+                (std::abs(distance - bestDistance) <= 0.001f && bottom > bestBottom)) {
+                best = frame->gui;
+                bestDistance = distance;
+                bestBottom = bottom;
+            }
+        }
+        return best;
+    }
+
+    void cancelNativeDragDuringTreeResize() {
+        // processTreeResize() runs after ed::End(), so imgui-node-editor may
+        // already have accepted and processed a native DragAction for the same
+        // mouse gesture. Cancel it only if that drag actually contains the exact
+        // tree node currently owned by the custom resize. This prevents a stale
+        // tree-resize state from ever cancelling an unrelated SOFA child drag.
+        if (!m_tree_resize_gui)
+            return;
+
+        auto* editor = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor);
+        auto* action = editor ? editor->GetCurrentAction() : nullptr;
+        auto* drag = action ? action->AsDrag() : nullptr;
+        if (!drag)
+            return;
+
+        bool containsResizedTreeNode = false;
+        for (auto* object : drag->m_Objects) {
+            auto* node = object ? object->AsNode() : nullptr;
+            if (node && node->m_ID == m_tree_resize_gui->getId()) {
+                containsResizedTreeNode = true;
+                break;
+            }
+        }
+        if (!containsResizedTreeNode)
+            return;
+
+        for (auto* object : drag->m_Objects) {
+            if (object)
+                object->UpdateDrag(ImVec2(0.0f, 0.0f));
+        }
+
+        drag->m_IsActive = false;
+        drag->m_Clear = true;
+    }
+
+    bool processTreeResize() {
+        const ImVec2 mouseCanvas = ed::ScreenToCanvas(ImGui::GetMousePos());
+
+        if (m_tree_resize_gui) {
+            // Suppress the native node drag generated by the same mouse gesture.
+            // This must happen every frame because node-editor can try to accept a
+            // new DragAction again while the button is still held.
+            cancelNativeDragDuringTreeResize();
+
+            // Persistent GUI objects normally survive frame-graph rebuilds, but do
+            // not keep an interaction alive if its model disappeared meanwhile.
+            if (!isKnownNodeActionGui(m_tree_resize_gui)) {
+                if (m_resize_gui == m_tree_resize_gui)
+                    m_resize_gui = nullptr;
+                m_tree_resize_gui = nullptr;
+                m_tree_resize_active = false;
+                return true;
+            }
+
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                const double deltaY = static_cast<double>(mouseCanvas.y - m_tree_resize_mouse_down.y);
+                const double minimumHeight = std::max(1.0, m_tree_resize_gui->getHeaderSize()[1]);
+                const double newHeight = std::max(minimumHeight, m_tree_resize_before[1] + deltaY);
+                m_tree_resize_gui->resize(m_tree_resize_before[0], newHeight);
+                return true;
+            }
+
+            finishResizeHistory();
+            m_tree_resize_gui = nullptr;
+            m_tree_resize_active = false;
+            return true;
+        }
+
+        // If the editor says a free-positioned node is currently hovered,
+        // never let an overlapping tree resize band steal that gesture. Resolve
+        // through FrameNode first so presentation-only SOFA child-layout nodes
+        // are recognized even when their ID is absent from the model traversal.
+        const ed::NodeId hoveredNodeId = ed::GetHoveredNode();
+        if (hoveredNodeId) {
+            if (const FrameNode* hoveredFrame = findFrameNodeById(hoveredNodeId)) {
+                if (!isTreeFrame(hoveredFrame))
+                    return false;
+            } else if (auto* hoveredAction = findNodeActionGui(hoveredNodeId)) {
+                if (auto* hoveredGui = dynamic_cast<BaseNodeGui*>(hoveredAction)) {
+                    if (!isTreeGui(hoveredGui))
+                        return false;
+                }
+            }
+        }
+
+        BaseNodeGui* hovered = treeBottomResizeCandidate(mouseCanvas);
+        if (!hovered)
+            return false;
+
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+        if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            return false;
+
+        // Finish any stale native resize transaction before starting the ASSIST
+        // tree-specific one, then keep one immutable reference size/mouse point.
+        finishResizeHistory();
+        m_tree_resize_gui = hovered;
+        m_tree_resize_active = true;
+        m_tree_resize_mouse_down = mouseCanvas;
+        m_tree_resize_before = hovered->getSize();
+        m_resize_gui = hovered;
+        m_resize_before = m_tree_resize_before;
+
+        // In case node-editor already accepted a drag during this very frame,
+        // cancel it immediately as well.
+        cancelNativeDragDuringTreeResize();
+        return true;
+    }
+
     void processActions() {
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) {
@@ -747,40 +1021,75 @@ public:
                 auto node = a->m_Objects[i]->AsNode();
                 if (node==NULL) continue;
 
-                auto* actionGui = findNodeActionGui(node->m_ID);
-                auto* gui = dynamic_cast<BaseNodeGui*>(actionGui);
-                if(!gui) continue;
+                // Resolve the rendered frame first. SOFA child-layout nodes can
+                // be presentation-only records whose editor ID/actionGui is not
+                // discoverable by walking the core model hierarchy.
+                BaseNodeGui* visualGui = nullptr;
+                NodeActionGui* actionGui = resolveFrameActionGui(node->m_ID, &visualGui);
+                if (!actionGui || !visualGui) continue;
 
-                if (!m_drag_before.count(gui)) m_drag_before[gui] = gui->getPosition();
+                const FrameNode* dragFrame = findFrameNodeById(node->m_ID);
+
+                // SOFA nodes that own a tree can be represented by a presentation
+                // placeholder while attached. That placeholder intentionally has a
+                // no-op dragAction(), because structural rows inside the tree must not
+                // move independently. The TreeRoot itself, however, is the movable
+                // container: dispatch its drag to the real visual GUI so its persistent
+                // position follows imgui-node-editor. Detached branches are standalone
+                // for the same reason and must also use their real visual GUI.
+                const bool moveVisualGui = dragFrame &&
+                                           (dragFrame->layout == FrameNodeLayout::TreeRoot || dragFrame->detached);
+
+                BaseNodeGui* stateGui = moveVisualGui
+                                            ? visualGui
+                                            : dynamic_cast<BaseNodeGui*>(actionGui);
+                if (!stateGui) stateGui = visualGui;
+
+                if (!m_drag_before.count(stateGui))
+                    m_drag_before[stateGui] = stateGui->getPosition();
                 m_drag_active = true;
 
-                auto prev_pos = gui->get_absolute_position();
-                auto cur_pos = ed::GetNodePosition(gui->getId());
+                const auto prev_pos = visualGui->get_absolute_position();
+                const auto cur_pos = ed::GetNodePosition(node->m_ID);
 
-                Vec2d displacement = Vec2d{
+                const Vec2d displacement = Vec2d{
                     cur_pos.x - prev_pos[0],
                     cur_pos.y - prev_pos[1]
                 };
 
-                gui->dragAction(this, displacement);
+                if (moveVisualGui)
+                    visualGui->dragAction(this, displacement);
+                else
+                    actionGui->dragAction(this, displacement);
 
                 if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
                     try_group_or_ungroup(node->m_ID);
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
-            // SizeAction is only accepted by imgui-node-editor for real Group nodes.
-            // Keep the historical pointer-backed ID lookup here: unlike the generic
-            // selected/dragged node list, synthetic anchor nodes cannot become m_SizedNode.
+            // SizeAction is special: imgui-node-editor resizes the helper/proxy
+            // node created by the GUI resize object, not necessarily the visual
+            // FrameNode itself.  Keep the historical pointer-backed lookup here;
+            // resolving this ID through EditorFrameGraph makes ordinary canvas
+            // nodes and contexts silently stop resizing.
             NodeActionGui* obj = a->m_SizedNode
                                      ? a->m_SizedNode->ID().AsPointer<NodeActionGui>()
                                      : nullptr;
             if (obj) {
-                if (!m_resize_gui) {
-                    m_resize_gui = dynamic_cast<BaseNodeGui*>(obj);
-                    if (m_resize_gui) m_resize_before = m_resize_gui->getSize();
+                BaseNodeGui* gui = dynamic_cast<BaseNodeGui*>(obj);
+                if (gui && isTreeGui(gui)) {
+                    // Tree rows are positioned by the renderer every frame, so
+                    // native top/bottom resizing fights SetNodePosition().  The
+                    // ASSIST-owned bottom-edge handler processTreeResize() owns
+                    // those rows instead.
+                } else {
+                    if (gui && m_resize_gui != gui) {
+                        finishResizeHistory();
+                        m_resize_gui = gui;
+                        m_resize_before = gui->getSize();
+                    }
+                    obj->resizeAction(this);
                 }
-                obj->resizeAction(this);
             }
         }
 
@@ -1128,6 +1437,10 @@ private:
     std::map<BaseNodeGui*, Vec2d> m_drag_before;
     BaseNodeGui* m_resize_gui = nullptr;
     Vec2d m_resize_before{0, 0};
+    BaseNodeGui* m_tree_resize_gui = nullptr;
+    bool m_tree_resize_active = false;
+    ImVec2 m_tree_resize_mouse_down{0, 0};
+    Vec2d m_tree_resize_before{0, 0};
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;

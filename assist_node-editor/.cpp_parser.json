@@ -109,7 +109,16 @@
             "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "file_hash": "31191e1db61fd2a2",
+            "classes": {
+                "DetachedCanvasPlacement": {
+                    "members": {
+                        "attachedRelativePosition": "Vec2d",
+                        "freePositionIsAbsolute": "bool"
+                    },
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "d5e07083aa239974",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -2169,6 +2178,9 @@
                         "m_show_tasks": "bool",
                         "m_show_widget": "bool",
                         "m_task_color": "Vec4f",
+                        "m_tree_resize_active": "bool",
+                        "m_tree_resize_before": "Vec2d",
+                        "m_tree_resize_mouse_down": "ImVec2",
                         "m_user_delete_link": "std::unordered_set<LinkGui*>",
                         "openPopupPosition": "ImVec2",
                         "redo": "std::function<void()>",
@@ -2203,6 +2215,13 @@
                         "void handleViewResetPosition()",
                         "NodeActionGui * findNodeActionGui(ed::NodeId id) const",
                         "bool isKnownNodeActionGui(const NodeActionGui* candidate) const",
+                        "bool isTreeFrame(const FrameNode* frame) const",
+                        "bool isTreeGui(const BaseNodeGui* gui) const",
+                        "FrameNode * findFrameNodeById(ed::NodeId id) const",
+                        "NodeActionGui * resolveFrameActionGui(ed::NodeId id, BaseNodeGui** visualGui = nullptr) const",
+                        "BaseNodeGui * treeBottomResizeCandidate(const ImVec2& mouseCanvas) const",
+                        "void cancelNativeDragDuringTreeResize()",
+                        "bool processTreeResize()",
                         "void processActions()",
                         "ax::NodeEditor::EditorContext * getEditor()",
                         "ax::NodeEditor::Detail::EditorContext * getNodeEditor()",
@@ -2245,7 +2264,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "2a5bbc533ad63586",
+            "file_hash": "1fdf1dbb6e732d70",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
