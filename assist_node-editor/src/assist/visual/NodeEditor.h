@@ -37,7 +37,7 @@ public:
         return editor;
     }
 
-    virtual ~NodeEditor() {
+    ~NodeEditor() override {
         getContext() = NULL;
     }
 

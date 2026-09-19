@@ -87,7 +87,7 @@ public:
     Params<std::string> p_tag;
     Params<unsigned> p_layout;
 
-    virtual ~BaseNodeGui() {
+    ~BaseNodeGui() override {
         ed::DeleteNode(m_ID);
     }
 
@@ -124,7 +124,7 @@ public:
     }
     bool drawLayoutMenu() override;
 
-    void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) override final{ translate(displacement); }
+    void dragAction(BaseNodeViewer * /*fw*/, Vec2d displacement) final{ translate(displacement); }
 
     ed::NodeId getId() const override { return m_ID; }
 

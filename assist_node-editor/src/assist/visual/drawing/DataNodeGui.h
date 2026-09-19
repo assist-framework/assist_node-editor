@@ -27,7 +27,7 @@ public:
     , m_show_widget(true)
     {}
 
-    virtual ~DataNodeGui() { }
+    ~DataNodeGui() override { }
 
     void get_links(std::unordered_set<LinkGui*> & links) override;
 

@@ -31,8 +31,8 @@ public:
         , m_pin(pin)
     {}
 
-    Sentinelle destroySentinelle() const { return Sentinelle(this); }
-    virtual ~BaseSocket() {
+    Sentinelle destroySentinelle() const override { return Sentinelle(this); }
+    ~BaseSocket() override {
         BaseSocket::destroySentinelle();
         m_ID = ed::PinId::Invalid;
     }

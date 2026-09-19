@@ -418,7 +418,7 @@ public:
         , m_pin_out(l, this)
     {}
 
-    virtual ~DataLinkOutPin () {}
+    ~DataLinkOutPin () override {}
 
     PinType getPinType() override { return PIN_OUTPUT; }
 
@@ -466,7 +466,7 @@ public:
         , m_pin_out(l, this)
     {}
 
-    virtual ~SignalOutPin () {}
+    ~SignalOutPin () override {}
 
     PinType getPinType() override { return PIN_OUTPUT; }
 
@@ -823,7 +823,7 @@ public:
 
     virtual const std::type_info & getOwnerType() = 0;
 
-    virtual const char* getName() const override = 0;
+    const char* getName() const override = 0;
 
     virtual core::BaseConnectable * getConnectable() = 0;
 

@@ -22,13 +22,13 @@ public:
         visual::BlockPositionFactory::invoke(m_block);
     }
 
-    virtual ~BlockNodeGui() { }
+    ~BlockNodeGui() override { }
 
     Vec4f getColor(BaseNodeViewer * fw) override;
 
     void buildFrame(FrameNode& frame) const override;
 
-    virtual void menuAction(BaseNodeViewer * fw) override;
+    void menuAction(BaseNodeViewer * fw) override;
 
     void drawTreeMenu(BaseNodeViewer * fw) override;
 

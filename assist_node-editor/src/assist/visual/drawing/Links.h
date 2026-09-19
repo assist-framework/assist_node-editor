@@ -17,7 +17,7 @@ public:
 
     LinkGui(BaseSocket * in,BaseSocket * out);
 
-    virtual ~LinkGui() {
+    ~LinkGui() override {
         ed::DeleteLink(m_linkID);
     }
 

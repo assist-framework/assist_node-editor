@@ -97,7 +97,7 @@ public:
         m_change_context = true;
     }
 
-    ~NodeView()
+    ~NodeView() override
     {
         if (m_Editor)
         {
