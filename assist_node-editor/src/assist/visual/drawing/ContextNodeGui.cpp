@@ -2,6 +2,7 @@
 #include <assist/visual/drawing/ContextNodeGui.h>
 #include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/ExportedPins.h>
+#include <assist/core/model/links/Interface.h>
 #include <limits>
 
 namespace assist::visual {
@@ -47,6 +48,9 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
     frame.title = m_node->getName();
     frame.subtitle = m_node->getClassName();
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
+    for (auto* connectable : m_node->getConnectable())
+        if (auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable))
+            frame.addPin(interface, false, true);
     if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         for (auto* pin : links->getLinks()) frame.addPin(pin);
         for (auto* pin : links->getDataIn()) frame.addPin(pin);
