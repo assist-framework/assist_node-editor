@@ -2,77 +2,6 @@
     "dependencies": "assist_core;assist_imgui;imgui-node-editor",
     "module": "assist_node-editor",
     "sources": {
-        "src/assist/visual/AutoLayout.h": {
-            "classes": {
-                "AutoLayout": {
-                    "members": {
-                        "charWidth": "float",
-                        "hSpace": "float",
-                        "inputs": "std::vector<BaseNodeGui*>",
-                        "layer": "int",
-                        "lineHeight": "float",
-                        "links": "std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>>",
-                        "maxX": "float",
-                        "maxY": "float",
-                        "minX": "float",
-                        "minY": "float",
-                        "nodes": "std::vector<BaseNodeGui*>",
-                        "outputs": "std::vector<BaseNodeGui*>",
-                        "vSpace": "float",
-                        "x": "float",
-                        "y": "float"
-                    },
-                    "methods": [
-                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)",
-                        "void drawDebug(core::ContainerContext* ctx)",
-                        "std::vector<PreparedSubGraph> buildPreparedSubGraphs(core::ContainerContext* ctx)",
-                        "void applyAutoLayout(const std::vector<PreparedSubGraph>& subgraphs, int iterations)",
-                        "Graph buildGraphFromPrepared(const PreparedSubGraph& sg)",
-                        "void computeLayers(Graph& graph)",
-                        "LayerMap buildLayers(Graph& graph)",
-                        "float medianValue(std::vector<float>& v)",
-                        "float barycenter(LayoutNode* node, Graph& graph)",
-                        "int countCrossings(LayoutNode* a, LayoutNode* b, Graph& graph)",
-                        "void transposeLayer(std::vector<LayoutNode*>& vec, Graph& graph)",
-                        "void barycenterSweep(LayerMap& layers, Graph& graph)",
-                        "ImVec2 getNodeSize(BaseNodeGui* gui)",
-                        "Bounds applyPositions(LayerMap& layers, float globalY, float baseX)"
-                    ],
-                    "namespace": "assist::visual"
-                },
-                "Bounds": {
-                    "internal-class": "AutoLayout",
-                    "members": {
-                        "maxX": "float",
-                        "maxY": "float",
-                        "minX": "float",
-                        "minY": "float"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "LayoutNode": {
-                    "internal-class": "AutoLayout",
-                    "members": {
-                        "inputs": "std::vector<BaseNodeGui*>",
-                        "layer": "int",
-                        "outputs": "std::vector<BaseNodeGui*>",
-                        "x": "float",
-                        "y": "float"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "PreparedSubGraph": {
-                    "internal-class": "AutoLayout",
-                    "members": {
-                        "links": "std::vector<std::pair<BaseNodeGui*, BaseNodeGui*>>",
-                        "nodes": "std::vector<BaseNodeGui*>"
-                    },
-                    "namespace": "assist::visual"
-                }
-            },
-            "file_hash": "529245d0ce0f2084",
-            "include_path": "assist/visual/AutoLayout.h"
-        },
         "src/assist/visual/BaseNodeViewer.h": {
             "classes": {
                 "BaseNodeViewer": {
@@ -81,32 +10,6 @@
             },
             "file_hash": "215f52fc1e6f3c2f",
             "include_path": "assist/visual/BaseNodeViewer.h"
-        },
-        "src/assist/visual/BlockPositionFactory.h": {
-            "file_hash": "32a45168c9dd0638",
-            "include_path": "assist/visual/BlockPositionFactory.h"
-        },
-        "src/assist/visual/EdFactory.cpp": {
-            "file_hash": "21121496cc6e20d8",
-            "include_path": "assist/visual/EdFactory.cpp"
-        },
-        "src/assist/visual/EdFactory.h": {
-            "classes": {
-                "BlockPositionTag": {
-                    "methods": [
-                        "void defaultHandler(void * , const std::type_info & )"
-                    ],
-                    "namespace": "assist::visual"
-                },
-                "PinFactoryTag": {
-                    "methods": [
-                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
-                    ],
-                    "namespace": "assist::visual"
-                }
-            },
-            "file_hash": "fd5ec8a5ed5489f4",
-            "include_path": "assist/visual/EdFactory.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
             "classes": {
@@ -259,14 +162,6 @@
             "file_hash": "191f4ad8307f6157",
             "include_path": "assist/visual/MenuNodeView.h"
         },
-        "src/assist/visual/NodeEdFactory.cpp": {
-            "file_hash": "24a8879173533de1",
-            "include_path": "assist/visual/NodeEdFactory.cpp"
-        },
-        "src/assist/visual/NodeEdFactory.h": {
-            "file_hash": "900e1b19013dd121",
-            "include_path": "assist/visual/NodeEdFactory.h"
-        },
         "src/assist/visual/NodeEditor.cpp": {
             "file_hash": "d2bd12fa2a0ef6e5",
             "include_path": "assist/visual/NodeEditor.cpp"
@@ -333,150 +228,6 @@
             "file_hash": "3ea962e188db5a38",
             "include_path": "assist/visual/NodeLayout.h"
         },
-        "src/assist/visual/NodeView.cpp": {
-            "factories": {
-                "CustomGUIFactory": {
-                    "RegisterClass": [
-                        {
-                            "class": "NodeView",
-                            "params": [
-                                "\"NodeView\""
-                            ]
-                        }
-                    ]
-                }
-            },
-            "file_hash": "591ed5f17906035f",
-            "include_path": "assist/visual/NodeView.cpp"
-        },
-        "src/assist/visual/NodeView.h": {
-            "classes": {
-                "NodeView": {
-                    "bases": [
-                        "BaseCustomGUI",
-                        "BaseNodeViewer"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "d_viewLocation(_init(\"viewLocation\", \"view location\"))",
-                                "d_menu_width(_init(200.0, \"menu_width\", \"Resize padding\"))",
-                                "d_show_external(_init(true,\"show_external\",\"Show external Pins in context view\"))",
-                                "m_reset_view_later(0)",
-                                "m_save_view(true)",
-                                "m_show_data_links(true)",
-                                "m_show_signals(true)",
-                                "m_show_tasks(true)",
-                                "m_show_widget(true)",
-                                "m_show_flow(false)",
-                                "m_context_view(core::Context::getRootContext())"
-                            ]
-                        }
-                    ],
-                    "members": {
-                        "d_menu_width": "Params<double>",
-                        "d_show_external": "Params<bool>",
-                        "d_viewLocation": "Params<ImRect>",
-                        "m_block_color": "Vec4f",
-                        "m_buffer": "std::string",
-                        "m_change_context": "bool",
-                        "m_contextNodeId": "ed::NodeId",
-                        "m_contextPinId": "ed::PinId",
-                        "m_data_color": "Vec4f",
-                        "m_draw_tool_tip": "std::function<void()>",
-                        "m_group_color": "Vec4f",
-                        "m_menu": "MenuNodeView",
-                        "m_reset_view_later": "unsigned",
-                        "m_resizePadding": "float",
-                        "m_save_view": "bool",
-                        "m_show_data_links": "bool",
-                        "m_show_flow": "bool",
-                        "m_show_signals": "bool",
-                        "m_show_tasks": "bool",
-                        "m_show_widget": "bool",
-                        "m_task_color": "Vec4f",
-                        "m_user_delete_link": "std::unordered_set<LinkGui*>",
-                        "openPopupPosition": "ImVec2"
-                    },
-                    "methods": [
-                        "NodeView()",
-                        "~NodeView()",
-                        "std::string getName()",
-                        "void testKeys() override",
-                        "void showLabel (const char* label)",
-                        "void mouseClickPorts()",
-                        "void menuDelete()",
-                        "void actionContextMenu()",
-                        "void actionDoubleClick(MainWindow * )",
-                        "void actionNodeMenu(MainWindow * )",
-                        "void actionPinMenu(MainWindow * )",
-                        "ImRect & getClipRect()",
-                        "void showWidgets(int tabs_y)",
-                        "void showNodes()",
-                        "void showLinks()",
-                        "void draw(MainWindow * mw) override",
-                        "void handleViewResetPosition()",
-                        "void processActions()",
-                        "ax::NodeEditor::EditorContext * getEditor()",
-                        "ax::NodeEditor::Detail::EditorContext * getNodeEditor()",
-                        "bool show_data_links()",
-                        "bool show_signals()",
-                        "bool show_tasks()",
-                        "void try_group_or_ungroup(ed::NodeId id)",
-                        "void do_group_or_ungroup()",
-                        "bool & get_show_flow()",
-                        "bool & get_save_view()",
-                        "bool & get_show_data_links()",
-                        "bool & get_show_signals()",
-                        "bool & get_show_tasks()",
-                        "bool & get_show_widget()",
-                        "Vec4f & get_task_color() override",
-                        "Vec4f & get_data_color() override",
-                        "Vec4f & get_group_color() override",
-                        "Vec4f & get_block_color() override",
-                        "float & get_resizePadding() override",
-                        "bool get_show_external() override",
-                        "void set_show_external(bool b) override",
-                        "ContextNodeGui * getGroupingGroup() override",
-                        "MenuNodeView * getMenu()",
-                        "std::unordered_set<LinkGui * > & getLinks()",
-                        "void draw_tool_tip(core::Allocator * t,std::function<void()> d) override",
-                        "void setContext(core::ContainerContext* context) override",
-                        "core::ContainerContext * getContext() override",
-                        "Vec2d getOrigin()"
-                    ],
-                    "namespace": "assist::visual"
-                }
-            },
-            "file_hash": "b7ddd604137482d6",
-            "include_path": "assist/visual/NodeView.h"
-        },
-        "src/assist/visual/PinFactory.cpp": {
-            "file_hash": "b846f63ae5fdbd94",
-            "include_path": "assist/visual/PinFactory.cpp"
-        },
-        "src/assist/visual/PinFactory.h": {
-            "classes": {
-                "NodePinGui": {
-                    "bases": [
-                        "core::InternalData"
-                    ],
-                    "methods": [
-                        "float draw(BaseNodeViewer* fw, unsigned sz)"
-                    ],
-                    "namespace": "assist::visual"
-                },
-                "PinFactoryTag": {
-                    "methods": [
-                        "visual::NodePinGui * defaultHandler(void * , const std::type_info & )"
-                    ],
-                    "namespace": "assist::visual"
-                }
-            },
-            "file_hash": "8a8f2c554daf83e3",
-            "include_path": "assist/visual/PinFactory.h"
-        },
         "src/assist/visual/UpdateLayout.cpp": {
             "classes": {
                 "Bounds": {
@@ -529,10 +280,6 @@
             },
             "file_hash": "40d26fcdd62bb41d",
             "include_path": "assist/visual/UpdateLayout.h"
-        },
-        "src/assist/visual/drawing/BaseNodeGui.cpp": {
-            "file_hash": "a1652b265e129eba",
-            "include_path": "assist/visual/drawing/BaseNodeGui.cpp"
         },
         "src/assist/visual/drawing/BaseNodeGui.h": {
             "classes": {
@@ -629,7 +376,7 @@
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
-            "file_hash": "3144f2f2484a50f5",
+            "file_hash": "ca8922fe07978290",
             "include_path": "assist/visual/drawing/BlockNodeGui.cpp"
         },
         "src/assist/visual/drawing/BlockNodeGui.h": {
@@ -661,7 +408,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "ac76ae8a52d9878f",
+            "file_hash": "87cd6f552a79aebd",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -1012,7 +759,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "f487e095fea3fb2b",
+            "file_hash": "5f4bdf18f7dcb636",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -2264,7 +2011,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "490cc1bb09a0f0df",
+            "file_hash": "e9f52c4f7b8281b6",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2288,10 +2035,6 @@
             },
             "file_hash": "7d5973018265d21c",
             "include_path": "assist/visual/gui/SplitNodeView.h"
-        },
-        "src/assist/visual/initPlugin.cpp": {
-            "file_hash": "41c50cd2314d4eb6",
-            "include_path": "assist/visual/initPlugin.cpp"
         },
         "src/assist/visual/menu/ContextTab.cpp": {
             "file_hash": "79cc5d0f8addca96",
@@ -2413,10 +2156,6 @@
             },
             "file_hash": "71bf734c7af4bfd0",
             "include_path": "assist/visual/menu/TagEditor.h"
-        },
-        "src/assist/visual/node-editor.h": {
-            "file_hash": "25476e953bb27b7d",
-            "include_path": "assist/visual/node-editor.h"
         }
     }
 }

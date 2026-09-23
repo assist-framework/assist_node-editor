@@ -1226,10 +1226,6 @@ public:
             }
         }
 
-        if (m_grouping_group) {
-            NodeEditor::update_layout(m_grouping_group->getNodeContext());
-        }
-
         struct FullMoveState { core::BaseNode* node; core::ContainerContext* beforeContext;
             Vec2d beforePosition; core::ContainerContext* afterContext; Vec2d afterPosition; };
         std::vector<FullMoveState> moves;
