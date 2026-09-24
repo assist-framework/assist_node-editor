@@ -24,7 +24,7 @@ void GroupNodeGui::deleteNode() {
 // Check if a name already exists among exported pins + mux
 // ------------------------------------------------------------
 template<class ITERABLE>
-static BaseExternalNodePin * findExportedSocket(BaseSocket * s,ITERABLE vec) {
+static BaseExternalNodePin * findExportedSocket(BaseSocket * s,const ITERABLE& vec) {
     for (auto it = vec.begin();it!=vec.end();++it) {
         if (auto acc = dynamic_cast<core::InputProxy*>(*it)) {
             if (s->getConnectable() == acc->getConnectable()) {
