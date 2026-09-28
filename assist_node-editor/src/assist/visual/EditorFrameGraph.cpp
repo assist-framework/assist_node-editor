@@ -203,7 +203,7 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
         ImGui::SetCursorPos(origin);
 
         if (interfacePin) {
-            ImGui::SetCursorPosX(origin.x + width - PIN_ICON_SIZE);
+            ImGui::SetCursorPosX(origin.x + width - PIN_ICON_SIZE - size_padding_x());
             interfacePin->draw(view, width);
             ImGui::SetCursorPos(origin);
         }
