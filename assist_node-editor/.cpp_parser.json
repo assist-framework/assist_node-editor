@@ -1784,7 +1784,7 @@
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "5dda6337f012948e",
+            "file_hash": "43009f67a9e2631b",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -1913,6 +1913,7 @@
                         "m_history_cursor": "std::size_t",
                         "m_last_drag_pos": "ImVec2",
                         "m_menu": "MenuNodeView",
+                        "m_menuaction_height": "double",
                         "m_projection": "GraphProjection",
                         "m_replaying": "bool",
                         "m_reset_view_later": "unsigned",
@@ -2011,7 +2012,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e9f52c4f7b8281b6",
+            "file_hash": "18a1b46c4ae4a844",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {

@@ -389,8 +389,15 @@ public:
                 }
             }
 
+            
             if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
+                ImGui::BeginChild("Scrollable", ImVec2(200, std::min(m_menuaction_height, 500.0)), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AlwaysUseWindowPadding);
+                double y = ImGui::GetCursorPosY();
+
                 group->menuAction(this);
+
+                m_menuaction_height = ImGui::GetCursorPosY() - y;
+                ImGui::EndChild();
             }
 
             ImGui::EndPopup();
@@ -423,9 +430,13 @@ public:
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Node Menu")) {
+            ImGui::BeginChild("Scrollable", ImVec2(0, std::min(m_menuaction_height + 16, 500.0)), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AlwaysUseWindowPadding);
+            double y = ImGui::GetCursorPosY();
+
             if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
                 FramePin::drawExternalMenu(exported->pin());
             else {
+                
                 if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
                     auto before = gui->getLayout();
                     if (actiongui->drawLayoutMenu()) {
@@ -434,8 +445,11 @@ public:
                                 [gui, after]() { gui->setLayout(after); }});
                     }
                 } else actiongui->drawLayoutMenu();
+
                 actiongui->menuAction(this);
             }
+            m_menuaction_height = ImGui::GetCursorPosY() - y;
+            ImGui::EndChild();
             ImGui::EndPopup();
         }
         ImGui::PopStyleVar();
@@ -1442,6 +1456,8 @@ private:
     std::function<void()> m_draw_tool_tip;
     EditorFrameGraph m_frameGraph;
     std::unordered_set<std::uintptr_t> m_drawnNodeIds, m_drawnPinIds, m_drawnLinkIds;
+
+    double m_menuaction_height = 0;
 };
 
 
