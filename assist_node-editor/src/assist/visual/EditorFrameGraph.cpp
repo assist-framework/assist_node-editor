@@ -80,12 +80,15 @@ double stablePixel(double value) {
 
 // The custom canvas owns the requested node rectangle explicitly. Keep a tiny
 // bottom margin so the last data/task row never visually touches the border.
-constexpr double NODE_BOTTOM_BREATHING_ROOM = 5.0;
+constexpr double NODE_BOTTOM_BREATHING_ROOM = 8.0;
+constexpr float HEADER_VERTICAL_BREATHING_ROOM = 3.0f;
+constexpr float HEADER_HORIZONTAL_BREATHING_ROOM = 14.0f;
+constexpr float DATA_ROW_EXTRA_Y = 3.0f;
 
 void drawDataRowBackground(float width, float height = 0.0f) {
     width = std::max(1.0f, width);
     if (height <= 0.0f)
-        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
 
     // Keep the historical slightly-blue row separation visible in every theme.
     // Derive it from the selection accent so presets stay coherent, but enforce
@@ -463,9 +466,10 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
         if (widgetHovered) ed::BlockInteractionsForCurrentFrame();
         if (widgetHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             widgetOpenStates[gui] = !open;
+        const float controlWidth = ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x;
         ImGui::PopID();
         ImGui::SameLine();
-        extra += PIN_ICON_SIZE;
+        extra += controlWidth;
     }
 
     if (drawExpansion && expandable) {
@@ -505,9 +509,10 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
             }
         }
 
+        const float controlWidth = ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x;
         ImGui::PopID();
         ImGui::SameLine();
-        extra += PIN_ICON_SIZE;
+        extra += controlWidth;
     }
 
     const char* name = titleOverride ? titleOverride : title.c_str();
@@ -534,8 +539,9 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
         // visible spacing.
         ImGui::Dummy(ImVec2(0, 0));
     }
+    ImGui::Dummy(ImVec2(0.0f, HEADER_VERTICAL_BREATHING_ROOM));
 
-    return std::max(nameWidth, subtitleWidth) + extra;
+    return std::max(nameWidth, subtitleWidth) + extra + HEADER_HORIZONTAL_BREATHING_ROOM;
 }
 
 bool FrameNode::widgetOpen() const {
@@ -660,10 +666,9 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
             hover.w = 0.30f;
             ImGui::GetWindowDrawList()->AddRectFilled(
                 taskRect.Min, taskRect.Max, ImGui::GetColorU32(hover), 3.0f);
-            // A task row is more specific than the node body.  Prevent the
-            // backend from starting a node drag/selection on the same click and
-            // reserve tooltip ownership for the historical task tooltip.
-            ed::BlockInteractionsForCurrentFrame();
+            // A task row is more specific than the generic node tooltip, but
+            // it must not block node selection/dragging (SimpleTaskNode is often
+            // nothing more than this row). Tooltip priority alone owns hover.
             taskTooltipClaimed = true;
             view->draw_tool_tip(task, [task = task]() {
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.f);
@@ -1091,11 +1096,12 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
         for (FramePin* pin : inouts) {
             drawDataRowBackground(width);
             inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
         }
     }
     if (!inputs.empty() || !outputs.empty()) {
         const float y = ImGui::GetCursorPosY();
-        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
         const std::size_t rowCount = std::max(inputs.size(), outputs.size());
         const ImVec2 bgStart = ImGui::GetCursorScreenPos();
         for (std::size_t row = 0; row < rowCount; ++row) {
@@ -1104,10 +1110,16 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
         }
         ImGui::SetCursorScreenPos(bgStart);
         ImGui::Dummy(ImVec2(0, 0));
-        for (FramePin* pin : inputs) inWidth = std::max(inWidth, pin->draw(view, width));
+        for (FramePin* pin : inputs) {
+            inWidth = std::max(inWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
         const float inputBottom = ImGui::GetCursorPosY();
         ImGui::SetCursorPosY(y); ImGui::Dummy(ImVec2(0, 0));
-        for (FramePin* pin : outputs) outWidth = std::max(outWidth, pin->draw(view, width));
+        for (FramePin* pin : outputs) {
+            outWidth = std::max(outWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
         ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
         ImGui::Dummy(ImVec2(0, 0));
     }
@@ -1217,13 +1229,14 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
         if (isVisiblePin(pin)) {
             drawDataRowBackground(width);
             inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
         }
     float y = ImGui::GetCursorPosY();
     const std::size_t inputRows = std::count_if(inputPins.begin(), inputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
                                 + std::count_if(contextInputs.begin(), contextInputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
     const std::size_t outputRows = std::count_if(outputPins.begin(), outputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
                                  + std::count_if(contextOutputs.begin(), contextOutputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
-    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
     const ImVec2 bgStart = ImGui::GetCursorScreenPos();
     for (std::size_t row = 0; row < std::max(inputRows, outputRows); ++row) {
         ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
@@ -1231,17 +1244,27 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
     }
     ImGui::SetCursorScreenPos(bgStart);
     for (FramePin* pin : inputPins)
-        if (isVisiblePin(pin)) inWidth = std::max(inWidth, pin->draw(view, width));
+        if (isVisiblePin(pin)) {
+            inWidth = std::max(inWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
     for (FramePin* pin : contextInputs)
-        if (!pin->multiplexMember && isVisiblePin(pin))
+        if (!pin->multiplexMember && isVisiblePin(pin)) {
             inWidth = std::max(inWidth, pin->drawGrouped(view, 0, true));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
     float inputBottom = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(y);
     for (FramePin* pin : outputPins)
-        if (isVisiblePin(pin)) outWidth = std::max(outWidth, pin->draw(view, width));
+        if (isVisiblePin(pin)) {
+            outWidth = std::max(outWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
     for (FramePin* pin : contextOutputs)
-        if (!pin->multiplexMember && isVisiblePin(pin))
+        if (!pin->multiplexMember && isVisiblePin(pin)) {
             outWidth = std::max(outWidth, pin->drawGrouped(view, width, false));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
     ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
     ImGui::Dummy({0, 0});
     double required = std::max<double>(inoutWidth, inWidth + outWidth + 100.f);
@@ -1263,8 +1286,18 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
     const float z = ed::GetNodeZPosition(gui->getId());
     const Vec4f parentColor = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
 
+    // Draw children in backend z-order as well. Selecting an internal node
+    // can therefore bring it (and, through root ordering, its containing block)
+    // visually in front instead of only changing hit-test priority.
+    std::vector<FrameNode*> orderedChildren = children;
+    std::stable_sort(orderedChildren.begin(), orderedChildren.end(), [](FrameNode* a, FrameNode* b) {
+        const float za = (a && a->gui) ? ed::GetNodeZPosition(a->gui->getId()) : 0.0f;
+        const float zb = (b && b->gui) ? ed::GetNodeZPosition(b->gui->getId()) : 0.0f;
+        return za < zb;
+    });
+
     // First pass: normal children + structural placeholders.
-    for (FrameNode* child : children) {
+    for (FrameNode* child : orderedChildren) {
         if (!child || !child->gui) continue;
         if (!child->gui->p_visible.getValue()) continue;
         if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
@@ -1323,7 +1356,7 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
 
     // Second pass: real detached nodes are deliberately outside the parent's
     // temporary offset/border scope, exactly like drawDetachedItems() in Tree.
-    for (FrameNode* child : children) {
+    for (FrameNode* child : orderedChildren) {
         if (!child || !child->gui || !child->detached) continue;
         if (!child->gui->p_visible.getValue()) continue;
         if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
@@ -1650,9 +1683,11 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     // submitting nodes, then includes hierarchy indentation in one shared
     // column width. This prevents size feedback from Node Editor padding.
     double measured = std::max(ImGui::CalcTextSize(title.c_str()).x,
-                               ImGui::CalcTextSize(subtitle.c_str()).x);
-    if (widget) measured += PIN_ICON_SIZE;
-    if (expandable) measured += PIN_ICON_SIZE;
+                               ImGui::CalcTextSize(subtitle.c_str()).x)
+                      + HEADER_HORIZONTAL_BREATHING_ROOM;
+    const double disclosureWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+    if (widget) measured += disclosureWidth;
+    if (expandable) measured += disclosureWidth;
     if (interfacePin && isVisiblePin(interfacePin)) measured += PIN_ICON_SIZE;
 
     double inputWidth = 0, outputWidth = 0, otherWidth = 0;
@@ -1747,8 +1782,9 @@ double FrameNode::measureTreeContentWidth(double indent) const {
 
 double FrameNode::measureCompactContentHeight() const {
     const double row = std::max<double>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
-                       + ImGui::GetStyle().ItemSpacing.y;
-    double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight());
+                       + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+    double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight())
+                    + HEADER_VERTICAL_BREATHING_ROOM;
     if (!subtitle.empty()) header += ImGui::GetTextLineHeightWithSpacing();
     if (!headerPins.empty() || interfacePin)
         header = std::max(header, (widget || expandable ? 16.0 : 0.0) + PIN_ICON_SIZE);
@@ -2110,10 +2146,17 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         }
 
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+        // Expanded blocks/groups use the historical translucent coloured
+        // panel: one large rectangle behind their internal graph, with a border
+        // derived from the block colour instead of a generic white outline.
         ed::PushStyleColor(ed::StyleColor_GroupBg,
-                           ImVec4(color[0], color[1], color[2], expanded ? (groupingTarget ? 0.35f : 0.20f) : color[3]));
+                           ImVec4(color[0], color[1], color[2], expanded ? (groupingTarget ? 0.38f : 0.28f) : color[3]));
+        const float borderBoost = groupingTarget ? 0.22f : 0.12f;
         ed::PushStyleColor(ed::StyleColor_GroupBorder,
-                           ImVec4(0.8f, 0.8f, 0.8f, expanded ? (groupingTarget ? 0.90f : 0.65f) : 0.0f));
+                           ImVec4(std::min(1.0f, color[0] + borderBoost),
+                                  std::min(1.0f, color[1] + borderBoost),
+                                  std::min(1.0f, color[2] + borderBoost),
+                                  expanded ? (groupingTarget ? 0.95f : 0.78f) : 0.0f));
         Vec2d const& position = state->p_position.getValue();
         Vec2d& persistentSize = state->p_size.beginEdit();
         // Collapsed contexts/groups are intrinsic objects.  Never use a stale
@@ -2123,6 +2166,27 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                          ? persistentSize
                          : Vec2d{measureTreeContentWidth() + size_padding_x(),
                                  measureCompactContentHeight()};
+
+        // The group rectangle is drawn at EndNode(), before drawChildren().
+        // Resolve a useful expanded minimum *before* SetNodeSize so a freshly
+        // opened block never flashes as a 1x1/zero panel and the translucent
+        // background already encloses the visible internal graph this frame.
+        if (expanded) {
+            size[0] = std::max(size[0], measureTreeContentWidth() + size_padding_x());
+            size[1] = std::max(size[1], measureCompactContentHeight());
+            const double headerEstimate = measureCompactContentHeight();
+            for (FrameNode* child : children) {
+                if (!child || !child->gui || child->detached) continue;
+                const Vec2d childPos = child->gui->p_position.getValue();
+                Vec2d childSize = child->gui->p_size.getValue();
+                if (childSize[0] <= 1.0)
+                    childSize[0] = child->measureTreeContentWidth() + size_padding_x();
+                if (childSize[1] <= 1.0)
+                    childSize[1] = child->measureCompactContentHeight();
+                size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40.0);
+                size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
+            }
+        }
         size[0] = std::max(1.0, size[0]);
         size[1] = std::max(1.0, size[1]);
         ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));

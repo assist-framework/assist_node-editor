@@ -181,6 +181,7 @@ struct EditorContext::Impl {
     std::unordered_map<uintptr_t, std::unique_ptr<Link>> links;
     std::unordered_map<uintptr_t, std::unique_ptr<Object>> objects;
     std::vector<Node*> orderedNodes;
+    std::uint64_t submitCounter = 0;
 
     Node* currentNode = nullptr;
     Pin* currentPin = nullptr;
@@ -320,6 +321,18 @@ struct EditorContext::Impl {
         return ptr.get();
     }
 
+    void bringToFront(Node* node) {
+        if (!node || node->m_Invisible) return;
+        float maxZ = node->effectiveZ();
+        for (const auto& [_, candidate] : nodes)
+            if (candidate && candidate->m_IsLive && !candidate->m_Invisible)
+                maxZ = std::max(maxZ, candidate->effectiveZ());
+        // Keep a small gap so descendants (base Z = parent + 1) remain ordered
+        // while a selected peer clearly moves above the previous front node.
+        const float target = maxZ + 4.0f;
+        node->m_UserZBias = std::max(node->m_UserZBias, target - node->m_Z);
+    }
+
     ImVec2 toScreen(const ImVec2& p) const {
         return {canvasOriginScreen.x + pan.x + p.x * zoom,
                 canvasOriginScreen.y + pan.y + p.y * zoom};
@@ -381,13 +394,18 @@ struct EditorContext::Impl {
         // when they are drawn inside a context rectangle, while a pin icon still
         // remains the most precise target.
         float bestPinZ = -std::numeric_limits<float>::infinity();
+        std::uint64_t bestPinSubmit = 0;
         for (auto& [_, pin] : pins) {
             if ((requireLive && !pin->m_IsLive) || !pin->m_Node) continue;
             const ImRect& hit = pin->m_HitRect.GetWidth() > 0.0f && pin->m_HitRect.GetHeight() > 0.0f
                                     ? pin->m_HitRect : pin->m_Pivot;
             if (!hit.Contains(mouseCanvas)) continue;
-            if (pin->m_Node->m_Z >= bestPinZ) {
-                bestPinZ = pin->m_Node->m_Z;
+            const float pinZ = pin->m_Node->effectiveZ();
+            const std::uint64_t submit = pin->m_Node->m_SubmitOrder;
+            if (pinZ > bestPinZ
+                || (std::abs(pinZ-bestPinZ) <= 1e-5f && submit >= bestPinSubmit)) {
+                bestPinZ = pinZ;
+                bestPinSubmit = submit;
                 hoveredPin = pin->m_ID;
             }
         }
@@ -427,14 +445,20 @@ struct EditorContext::Impl {
 
         if (!hoveredPin && !hoveredLink) {
             float bestNodeZ = -std::numeric_limits<float>::infinity();
+            std::uint64_t bestSubmit = 0;
             float bestNodeArea = std::numeric_limits<float>::infinity();
             for (auto* node : orderedNodes) {
                 if (!node || node->m_Invisible || (requireLive && !node->m_IsLive) || !node->m_Rect.Contains(mouseCanvas)) continue;
+                const float z = node->effectiveZ();
                 const float area = std::max(0.0f, node->m_Rect.GetWidth()) * std::max(0.0f, node->m_Rect.GetHeight());
-                // Higher-Z descendants win; for equal Z prefer the smaller
-                // rectangle so an inner node beats its enclosing context.
-                if (node->m_Z > bestNodeZ || (std::abs(node->m_Z-bestNodeZ) <= 1e-5f && area < bestNodeArea)) {
-                    bestNodeZ = node->m_Z;
+                // Match what the user sees: structural/user Z first, then the
+                // most recently submitted node (last drawn), then the smaller
+                // nested rectangle as a deterministic final tie-breaker.
+                if (z > bestNodeZ
+                    || (std::abs(z-bestNodeZ) <= 1e-5f && node->m_SubmitOrder > bestSubmit)
+                    || (std::abs(z-bestNodeZ) <= 1e-5f && node->m_SubmitOrder == bestSubmit && area < bestNodeArea)) {
+                    bestNodeZ = z;
+                    bestSubmit = node->m_SubmitOrder;
                     bestNodeArea = area;
                     hoveredNode = node->m_ID;
                 }
@@ -678,6 +702,7 @@ void Begin(const char* id, const ImVec2& size) {
     // Resolve hover from the previous frame before invalidating its geometry.
     // This makes node/pin tooltips available while the current frame is being built.
     impl.refreshHoverTargets(true);
+    impl.submitCounter = 0;
     impl.doubleNode={}; impl.doublePin={}; impl.doubleLink={};
     impl.backgroundClicked=false; impl.backgroundDoubleClicked=false;
     impl.interactionsProcessed=false;
@@ -700,7 +725,7 @@ void Begin(const char* id, const ImVec2& size) {
 void BeginNode(NodeId id) {
     if (!g_Current || !g_Current->m_Impl->active) return;
     auto& impl=*g_Current->m_Impl;
-    Detail::Node* n=impl.ensureNode(id); n->m_IsLive=true; impl.currentNode=n; impl.groupSizeRequested=false; impl.explicitGroupSize={0,0};
+    Detail::Node* n=impl.ensureNode(id); n->m_IsLive=true; n->m_SubmitOrder=++impl.submitCounter; impl.currentNode=n; impl.groupSizeRequested=false; impl.explicitGroupSize={0,0};
     g_Current->m_NodeBuilder = {};
     ImGui::PushID(reinterpret_cast<void*>(id.Get()));
     const ImVec2 screen=impl.toScreen(n->m_Position); const auto& p=impl.style.NodePadding;
@@ -1042,6 +1067,7 @@ static void updateInteractions() {
     Detail::Node* hoveredResizeNode = nullptr;
     int hoverResizeEdges = 0;
     float bestResizeZ = -std::numeric_limits<float>::infinity();
+    std::uint64_t bestResizeSubmit = 0;
     float bestResizeArea = std::numeric_limits<float>::infinity();
     const float resizeEdge=std::max(7.0f, impl.style.GroupBorderWidth+3.0f);
     // Scan resize/group nodes independently of ordinary node hover. A transparent
@@ -1051,9 +1077,11 @@ static void updateInteractions() {
         if (!candidate || !candidate->m_IsLive || !candidate->m_IsGroup) continue;
         const int edges=resizeEdgeMask(candidate,mouseCanvas,resizeEdge);
         const float area=std::max(0.0f,candidate->m_Rect.GetWidth())*std::max(0.0f,candidate->m_Rect.GetHeight());
-        if (edges && (candidate->m_Z > bestResizeZ
-                      || (std::abs(candidate->m_Z-bestResizeZ)<=1e-5f && area < bestResizeArea))) {
-            bestResizeZ=candidate->m_Z; bestResizeArea=area;
+        const float z = candidate->effectiveZ();
+        if (edges && (z > bestResizeZ
+                      || (std::abs(z-bestResizeZ)<=1e-5f && candidate->m_SubmitOrder > bestResizeSubmit)
+                      || (std::abs(z-bestResizeZ)<=1e-5f && candidate->m_SubmitOrder == bestResizeSubmit && area < bestResizeArea))) {
+            bestResizeZ=z; bestResizeSubmit=candidate->m_SubmitOrder; bestResizeArea=area;
             hoveredResizeNode=candidate; hoverResizeEdges=edges;
         }
     }
@@ -1096,6 +1124,7 @@ static void updateInteractions() {
         } else if(impl.hoveredNode) {
             auto* n=g_Current->FindNode(impl.hoveredNode);
             if(n) {
+                impl.bringToFront(n);
                 // Ctrl-drag is ASSIST's grouping/ungrouping gesture. If the
                 // clicked node wasn't already part of a multi-selection, make
                 // it the sole drag object so an enclosing group isn't dragged
@@ -1281,7 +1310,7 @@ void SetNodeInvisible(NodeId id,bool invisible){if(g_Current){auto*n=g_Current->
 void SetGroupSize(NodeId id,const ImVec2&s){if(g_Current){SetNodeSize(id,s);auto*n=g_Current->m_Impl->ensureNode(id);n->m_IsGroup=true;}}
 ImVec2 GetNodePosition(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->m_Position;return{};} ImVec2 GetNodeSize(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->m_Size;return{};}
 void CenterNodeOnScreen(NodeId id){if(!g_Current)return;if(auto*n=g_Current->FindNode(id)){auto&i=*g_Current->m_Impl;i.pan={i.canvasSize.x*0.5f-(n->m_Position.x+n->m_Size.x*0.5f),i.canvasSize.y*0.5f-(n->m_Position.y+n->m_Size.y*0.5f)};}}
-void SetNodeZPosition(NodeId id,float z){if(auto*n=g_Current?g_Current->m_Impl->ensureNode(id):nullptr)n->m_Z=z;} float GetNodeZPosition(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->m_Z;return 0;} void RestoreNodeState(NodeId){}
+void SetNodeZPosition(NodeId id,float z){if(auto*n=g_Current?g_Current->m_Impl->ensureNode(id):nullptr)n->m_Z=z;} float GetNodeZPosition(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->effectiveZ();return 0;} void RestoreNodeState(NodeId){}
 void Suspend(){if(g_Current)g_Current->m_Impl->suspended=true;} void Resume(){if(g_Current)g_Current->m_Impl->suspended=false;} bool IsSuspended(){return g_Current&&g_Current->m_Impl->suspended;} bool IsActive(){return g_Current&&g_Current->m_Impl->active;}
 
 bool HasSelectionChanged(){if(!g_Current)return false;bool r=g_Current->m_Impl->selectionChanged;g_Current->m_Impl->selectionChanged=false;return r;}
@@ -1290,7 +1319,7 @@ int GetSelectedNodes(NodeId*out,int size){if(!g_Current)return 0;int n=0;for(aut
 int GetSelectedLinks(LinkId*out,int size){if(!g_Current)return 0;int n=0;for(auto&[_,v]:g_Current->m_Impl->links)if(v->m_Selected){if(n<size)out[n]=v->m_ID;++n;}return std::min(n,size);}
 bool IsNodeSelected(NodeId id){auto*n=g_Current?g_Current->FindNode(id):nullptr;return n&&n->m_Selected;} bool IsLinkSelected(LinkId id){auto*l=g_Current?g_Current->FindLink(id):nullptr;return l&&l->m_Selected;}
 void ClearSelection(){if(!g_Current)return;for(auto&[_,v]:g_Current->m_Impl->nodes)v->m_Selected=false;for(auto&[_,v]:g_Current->m_Impl->links)v->m_Selected=false;g_Current->m_Impl->selectionChanged=true;}
-void SelectNode(NodeId id,bool append){if(!g_Current)return;if(!append)ClearSelection();g_Current->m_Impl->ensureNode(id)->m_Selected=true;g_Current->m_Impl->selectionChanged=true;} void SelectLink(LinkId id,bool append){if(!g_Current)return;if(!append)ClearSelection();g_Current->m_Impl->ensureLink(id)->m_Selected=true;g_Current->m_Impl->selectionChanged=true;}
+void SelectNode(NodeId id,bool append){if(!g_Current)return;if(!append)ClearSelection();auto* node=g_Current->m_Impl->ensureNode(id);node->m_Selected=true;g_Current->m_Impl->bringToFront(node);g_Current->m_Impl->selectionChanged=true;} void SelectLink(LinkId id,bool append){if(!g_Current)return;if(!append)ClearSelection();g_Current->m_Impl->ensureLink(id)->m_Selected=true;g_Current->m_Impl->selectionChanged=true;}
 void DeselectNode(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr){n->m_Selected=false;g_Current->m_Impl->selectionChanged=true;}} void DeselectLink(LinkId id){if(auto*l=g_Current?g_Current->FindLink(id):nullptr){l->m_Selected=false;g_Current->m_Impl->selectionChanged=true;}}
 bool DeleteNode(NodeId id){
     if(!g_Current || !id) return false;
@@ -1404,7 +1433,10 @@ void EnableShortcuts(bool e){if(g_Current)g_Current->m_Impl->shortcutsEnabled=e;
 float GetCurrentZoom(){return g_Current?g_Current->m_Impl->zoom:1.0f;} NodeId GetHoveredNode(){return g_Current?g_Current->m_Impl->hoveredNode:NodeId{};} PinId GetHoveredPin(){return g_Current?g_Current->m_Impl->hoveredPin:PinId{};} LinkId GetHoveredLink(){return g_Current?g_Current->m_Impl->hoveredLink:LinkId{};} NodeId GetDoubleClickedNode(){return g_Current?std::exchange(g_Current->m_Impl->doubleNode,NodeId{}):NodeId{};} PinId GetDoubleClickedPin(){return g_Current?std::exchange(g_Current->m_Impl->doublePin,PinId{}):PinId{};} LinkId GetDoubleClickedLink(){return g_Current?std::exchange(g_Current->m_Impl->doubleLink,LinkId{}):LinkId{};}
 bool IsBackgroundClicked(){return g_Current&&g_Current->m_Impl->backgroundClicked;} bool IsBackgroundDoubleClicked(){return g_Current&&g_Current->m_Impl->backgroundDoubleClicked;} ImGuiMouseButton GetBackgroundClickButtonIndex(){return g_Current?g_Current->m_Impl->backgroundClickButton:ImGuiMouseButton_Left;} ImGuiMouseButton GetBackgroundDoubleClickButtonIndex(){return g_Current?g_Current->m_Impl->backgroundDoubleClickButton:ImGuiMouseButton_Left;}
 bool GetLinkPins(LinkId id,PinId*a,PinId*b){auto*l=g_Current?g_Current->FindLink(id):nullptr;if(!l||!l->m_StartPin||!l->m_EndPin)return false;if(a)*a=l->m_StartPin->m_ID;if(b)*b=l->m_EndPin->m_ID;return true;} bool PinHadAnyLinks(PinId id){return HasAnyLinks(id);} ImVec2 GetScreenSize(){return g_Current?g_Current->m_Impl->canvasSize:ImVec2{};} ImVec2 ScreenToCanvas(const ImVec2&p){return g_Current?g_Current->m_Impl->toCanvas(p):p;} ImVec2 CanvasToScreen(const ImVec2&p){return g_Current?g_Current->m_Impl->toScreen(p):p;}
-int GetNodeCount(){return g_Current?(int)g_Current->m_Impl->nodes.size():0;} int GetOrderedNodeIds(NodeId*out,int size){if(!g_Current)return 0;auto nodes=g_Current->m_Impl->orderedNodes;std::stable_sort(nodes.begin(),nodes.end(),[](auto*a,auto*b){return a->m_Z<b->m_Z;});int n=0;for(auto*v:nodes)if(v&&v->m_IsLive){if(n<size)out[n]=v->m_ID;++n;}return std::min(n,size);}
+int GetNodeCount(){return g_Current?(int)g_Current->m_Impl->nodes.size():0;} int GetOrderedNodeIds(NodeId*out,int size){if(!g_Current)return 0;auto nodes=g_Current->m_Impl->orderedNodes;std::stable_sort(nodes.begin(),nodes.end(),[](auto*a,auto*b){
+    if (std::abs(a->effectiveZ()-b->effectiveZ())>1e-5f) return a->effectiveZ()<b->effectiveZ();
+    return a->m_SubmitOrder<b->m_SubmitOrder;
+});int n=0;for(auto*v:nodes)if(v&&v->m_IsLive){if(n<size)out[n]=v->m_ID;++n;}return std::min(n,size);}
 
 bool GetNodeBounds(NodeId id,ImRect*out){auto*n=g_Current?g_Current->FindNode(id):nullptr;if(!n||!n->m_IsLive)return false;if(out)*out=n->m_Rect;return true;} bool GetPinBounds(PinId id,ImRect*out){auto*p=g_Current?g_Current->FindPin(id):nullptr;if(!p||!p->m_IsLive)return false;if(out)*out=p->m_Rect;return true;} bool GetPinPivot(PinId id,ImVec2*out){auto*p=g_Current?g_Current->FindPin(id):nullptr;if(!p||!p->m_IsLive)return false;if(out)*out=p->m_Pivot.GetCenter();return true;} bool GetLinkEndpoints(LinkId id,ImVec2*a,ImVec2*b){auto*l=g_Current?g_Current->FindLink(id):nullptr;if(!l||!l->m_IsLive||!l->m_StartPin||!l->m_EndPin)return false;if(a){*a=l->m_StartPin->m_Pivot.GetCenter();a->y+=LINK_ANCHOR_Y_OFFSET;}if(b){*b=l->m_EndPin->m_Pivot.GetCenter();b->y+=LINK_ANCHOR_Y_OFFSET;}return true;}
 bool GetLinkOrderProbes(LinkId id,ImVec2*a,ImVec2*b){auto*l=g_Current?g_Current->FindLink(id):nullptr;if(!l||!l->m_IsLive||!l->m_HasOrderProbes)return false;if(a)*a=l->m_StartOrderProbe;if(b)*b=l->m_EndOrderProbe;return true;}

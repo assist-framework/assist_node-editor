@@ -197,7 +197,13 @@ struct Node {
     ImRect m_Rect{};
     ImVec2 m_RequestedSize{0,0};
     bool m_HasRequestedSize = false;
+    // Structural Z is supplied by ASSIST (contexts -> children).  User Z bias
+    // is independent and survives those structural updates so selecting a node
+    // can bring it to the front without destroying hierarchy depth.
     float m_Z = 0.0f;
+    float m_UserZBias = 0.0f;
+    std::uint64_t m_SubmitOrder = 0;
+    float effectiveZ() const { return m_Z + m_UserZBias; }
     bool m_IsLive = false;
     bool m_IsGroup = false;
     bool m_Invisible = false; // interaction-only helper (e.g. resize proxy)

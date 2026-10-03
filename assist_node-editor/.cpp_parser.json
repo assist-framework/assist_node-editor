@@ -60,7 +60,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "4ca7e70ba45ae95b",
+            "file_hash": "f243ad02869ffac1",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -1988,6 +1988,8 @@
                         "m_drawnLinkIds": "std::unordered_set<std::uintptr_t>",
                         "m_drawnNodeIds": "std::unordered_set<std::uintptr_t>",
                         "m_drawnPinIds": "std::unordered_set<std::uintptr_t>",
+                        "m_fit_all_requested": "bool",
+                        "m_fitted_contexts": "std::unordered_set<core::ContainerContext*>",
                         "m_frameGraph": "EditorFrameGraph",
                         "m_group_color": "Vec4f",
                         "m_history": "std::vector<HistoryEntry>",
@@ -2117,7 +2119,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "bd38b1f454043439",
+            "file_hash": "5b11d2081e559743",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2391,6 +2393,7 @@
                         "shortcutsEnabled": "bool",
                         "sizeAction": "SizeAction",
                         "style": "Style",
+                        "submitCounter": "std::uint64_t",
                         "suspended": "bool",
                         "value": "float",
                         "value4": "ImVec4",
@@ -2406,6 +2409,7 @@
                         "Node * ensureNode(NodeId id)",
                         "Pin * ensurePin(PinId id)",
                         "Link * ensureLink(LinkId id)",
+                        "void bringToFront(Node* node)",
                         "ImVec2 toScreen(const ImVec2& p) const",
                         "ImVec2 toCanvas(const ImVec2& p) const",
                         "ImVec2 localScreenToCanvas(const ImVec2& screen) const",
@@ -2437,7 +2441,7 @@
                     "namespace": "Detail"
                 }
             },
-            "file_hash": "418f7bc7fb140aa2",
+            "file_hash": "870cc283be9ca419",
             "include_path": "node-editor.cpp"
         },
         "src/node-editor.h": {
@@ -2548,9 +2552,12 @@
                         "m_RequestedSize": "ImVec2",
                         "m_Selected": "bool",
                         "m_Size": "ImVec2",
+                        "m_SubmitOrder": "std::uint64_t",
+                        "m_UserZBias": "float",
                         "m_Z": "float"
                     },
                     "methods": [
+                        "float effectiveZ() const",
                         "Node(NodeId id = {})",
                         "NodeId ID() const"
                     ],
@@ -2709,7 +2716,7 @@
                     "namespace": "ax::NodeEditor"
                 }
             },
-            "file_hash": "4adcd8d0b485f7ba",
+            "file_hash": "84edc0daaf817874",
             "include_path": "node-editor.h"
         }
     }

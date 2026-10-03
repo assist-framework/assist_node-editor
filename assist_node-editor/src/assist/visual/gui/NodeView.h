@@ -49,7 +49,7 @@ public:
         return "Explore and edit the live Assist graph as an interactive node canvas.";
     }
 
-    void fitAll() { m_change_context = true; }
+    void fitAll() { m_fit_all_requested = true; }
     void selectNode(BaseNodeGui* node) {
         if (!node) return;
         ed::SetCurrentEditor(m_Editor);
@@ -548,9 +548,22 @@ public:
             link->notify_connection_to_sockets();
         }
 
-        // Then draw nodes
-        for (FrameNode* node : m_frameGraph.roots())
-            if (EditorFrameGraph::accepts(m_projection, node->domain))
+        // Then draw nodes in the same effective Z order used by the backend
+        // hit-test.  A selected node that was brought to front is therefore
+        // visually submitted after its peers as well.
+        std::vector<FrameNode*> orderedRoots = m_frameGraph.roots();
+        std::function<float(const FrameNode*)> subtreeZ = [&](const FrameNode* node) -> float {
+            if (!node) return 0.0f;
+            float z = node->gui ? ed::GetNodeZPosition(node->gui->getId()) : 0.0f;
+            for (const FrameNode* child : node->children)
+                z = std::max(z, subtreeZ(child));
+            return z;
+        };
+        std::stable_sort(orderedRoots.begin(), orderedRoots.end(), [&](FrameNode* a, FrameNode* b) {
+            return subtreeZ(a) < subtreeZ(b);
+        });
+        for (FrameNode* node : orderedRoots)
+            if (node && EditorFrameGraph::accepts(m_projection, node->domain))
                 node->draw(this);
     }
 
@@ -969,6 +982,7 @@ public:
         ed::SelectNode(id);
         ed::NavigateToSelection(true);
         m_pending_reveal_node = nullptr;
+        m_fitted_contexts.insert(m_context_view);
         m_change_context = false;
     }
 
@@ -981,12 +995,18 @@ public:
             m_reset_view_later--;
 
 
-        if (m_change_context) {
-            // Fit the nodes that were actually submitted this frame.  Model
-            // p_size may legitimately be zero for a freshly-created/collapsed
-            // node, whereas the backend now owns the resolved intrinsic box.
-            // Using live canvas geometry also excludes hidden nodes and helpers.
+        if (m_fit_all_requested) {
             ed::NavigateToContent(0.1f);
+            m_fit_all_requested = false;
+            if (m_context_view) m_fitted_contexts.insert(m_context_view);
+        }
+
+        if (m_change_context) {
+            // Auto-fit only the first time this viewer enters a context.  Once
+            // visited, preserve the user's pan/zoom when navigating away and
+            // back.  Manual "Fit all nodes" remains available independently.
+            if (m_context_view && m_fitted_contexts.insert(m_context_view).second)
+                ed::NavigateToContent(0.1f);
             m_change_context = false;
         }
     }
@@ -1689,6 +1709,8 @@ private:
     }
 
     bool m_change_context;
+    bool m_fit_all_requested = false;
+    std::unordered_set<core::ContainerContext*> m_fitted_contexts;
     core::BaseNode* m_pending_reveal_node = nullptr;
 
     ax::NodeEditor::EditorContext* m_Editor;
