@@ -223,6 +223,16 @@ struct EditorContext::Impl {
 
     bool dragging = false;
     bool resizing = false;
+
+    // Background drag selection (marquee).  Keep it in canvas coordinates so
+    // it remains stable under pan/zoom and can be tested directly against the
+    // logical node rectangles.
+    bool boxSelecting = false;
+    bool boxSelectionMoved = false;
+    ImVec2 boxSelectionStartCanvas{0,0};
+    ImVec2 boxSelectionCurrentCanvas{0,0};
+    std::unordered_set<uintptr_t> boxSelectionBase;
+
     ImVec2 lastMouseCanvas{0,0};
     Node* resizeNode = nullptr;
     DragAction dragAction;
@@ -471,8 +481,25 @@ int EditorContext::CountLivePins() const {
     int n=0; for (auto& [_, v] : m_Impl->pins) if (v->m_IsLive) ++n; return n;
 }
 
-void EditorContext::NavigateTo(const ImRect& bounds, bool, float) {
+void EditorContext::NavigateTo(const ImRect& bounds, bool zoomIn, float) {
     if (bounds.GetWidth() <= 0 || bounds.GetHeight() <= 0) return;
+
+    // Fit means fit: the historical custom backend only centered the bounds,
+    // which made context changes leave most nodes outside the viewport.  Leave
+    // a small screen-space margin and compute the logical zoom from the complete
+    // visible bounds.
+    if (zoomIn && m_Impl->canvasSize.x > 1.0f && m_Impl->canvasSize.y > 1.0f) {
+        constexpr float margin = 72.0f;
+        const float availableX = std::max(1.0f, m_Impl->canvasSize.x - 2.0f * margin);
+        const float availableY = std::max(1.0f, m_Impl->canvasSize.y - 2.0f * margin);
+        const float fitZoom = std::min(availableX / std::max(1.0f, bounds.GetWidth()),
+                                       availableY / std::max(1.0f, bounds.GetHeight()));
+        m_Impl->zoom = std::clamp(fitZoom, 0.35f, 2.5f);
+        m_Impl->zoomTarget = m_Impl->zoom;
+        m_Impl->zoomVelocity = 0.0f;
+        m_Impl->zoomAnimating = false;
+    }
+
     const ImVec2 center = bounds.GetCenter();
     const ImVec2 viewportCenter{m_Impl->canvasSize.x * 0.5f, m_Impl->canvasSize.y * 0.5f};
     m_Impl->pan = {viewportCenter.x - center.x * m_Impl->zoom,
@@ -944,6 +971,45 @@ static void updateInteractions() {
     }
 
     const ImVec2 mouseCanvas=impl.toCanvas(io.MousePos);
+
+    // Rectangle selection lives entirely in the backend.  It starts only from
+    // the empty canvas, never from pins/nodes/embedded controls, and selects
+    // visible real nodes (resize helpers are marked invisible).
+    if (impl.boxSelecting && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        impl.boxSelectionCurrentCanvas = mouseCanvas;
+        const float dx = impl.boxSelectionCurrentCanvas.x - impl.boxSelectionStartCanvas.x;
+        const float dy = impl.boxSelectionCurrentCanvas.y - impl.boxSelectionStartCanvas.y;
+        if (std::hypot(dx, dy) > 3.0f) impl.boxSelectionMoved = true;
+
+        if (impl.boxSelectionMoved) {
+            const ImVec2 mn{std::min(impl.boxSelectionStartCanvas.x, impl.boxSelectionCurrentCanvas.x),
+                            std::min(impl.boxSelectionStartCanvas.y, impl.boxSelectionCurrentCanvas.y)};
+            const ImVec2 mx{std::max(impl.boxSelectionStartCanvas.x, impl.boxSelectionCurrentCanvas.x),
+                            std::max(impl.boxSelectionStartCanvas.y, impl.boxSelectionCurrentCanvas.y)};
+            const ImRect selectionRect(mn, mx);
+
+            bool changed = false;
+            for (auto& [nodeKey, node] : impl.nodes) {
+                if (!node || !node->m_IsLive || node->m_Invisible) continue;
+                const bool inside = selectionRect.Overlaps(node->m_Rect);
+                const bool selected = inside || impl.boxSelectionBase.count(nodeKey) != 0;
+                if (node->m_Selected != selected) {
+                    node->m_Selected = selected;
+                    changed = true;
+                }
+            }
+            if (changed) impl.selectionChanged = true;
+
+            if (impl.channelsSplit) impl.drawList->ChannelsSetCurrent(3);
+            const ImVec2 a = impl.toScreen(mn);
+            const ImVec2 b = impl.toScreen(mx);
+            impl.drawList->AddRectFilled(a, b, colorU32(impl.style.Colors[StyleColor_NodeSelRect]));
+            impl.drawList->AddRect(a, b, colorU32(impl.style.Colors[StyleColor_NodeSelRectBorder]),
+                                   0.0f, 0, std::max(1.0f, impl.zoom));
+            if (impl.channelsSplit) impl.drawList->ChannelsSetCurrent(2);
+        }
+    }
+
     if(canvasHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
         if(impl.hoveredPin) impl.doublePin=impl.hoveredPin; else if(impl.hoveredLink) impl.doubleLink=impl.hoveredLink; else if(impl.hoveredNode) impl.doubleNode=impl.hoveredNode; else impl.backgroundDoubleClicked=true;
     }
@@ -1042,7 +1108,18 @@ static void updateInteractions() {
                 g_Current->m_Events.push_back({Detail::RenderEvent::Type::NodePressed,n->m_ID,{},{},mouseCanvas});
             }
         } else {
-            if(!io.KeyCtrl) ClearSelection();
+            impl.boxSelectionBase.clear();
+            if (io.KeyCtrl) {
+                for (auto& [nodeKey, node] : impl.nodes)
+                    if (node && node->m_IsLive && !node->m_Invisible && node->m_Selected)
+                        impl.boxSelectionBase.insert(nodeKey);
+            } else {
+                ClearSelection();
+            }
+            impl.boxSelecting = true;
+            impl.boxSelectionMoved = false;
+            impl.boxSelectionStartCanvas = mouseCanvas;
+            impl.boxSelectionCurrentCanvas = mouseCanvas;
             impl.backgroundClicked=true; impl.backgroundClickButton=ImGuiMouseButton_Left;
             g_Current->m_Events.push_back({Detail::RenderEvent::Type::BackgroundPressed,{},{},{},mouseCanvas});
         }
@@ -1080,6 +1157,9 @@ static void updateInteractions() {
             impl.linkDragMoved=false;
         }
         impl.dragging=false;impl.resizing=false;impl.resizeEdges=0;impl.resizeNode=nullptr;
+        impl.boxSelecting=false;
+        impl.boxSelectionMoved=false;
+        impl.boxSelectionBase.clear();
         impl.dragAction.m_IsActive=false;
         if (impl.currentAction) impl.actionReleasePending=true;
     }

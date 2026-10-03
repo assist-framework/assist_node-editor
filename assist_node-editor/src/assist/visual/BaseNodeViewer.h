@@ -15,7 +15,7 @@ public:
     virtual bool registerPinId(ed::PinId id) = 0;
     virtual bool registerLinkId(ed::LinkId id) = 0;
 
-    virtual void draw_tool_tip(core::Allocator * t,std::function<void()> d) = 0;
+    virtual void draw_tool_tip(core::Allocator * t, std::function<void()> d, int priority = 0) = 0;
 
     virtual ContextNodeGui * getGroupingGroup() = 0;
 
@@ -36,6 +36,7 @@ public:
     virtual core::ContainerContext* getContext() = 0;
 
     virtual void setContext(core::ContainerContext* context) = 0;
+    virtual void revealNode(core::BaseNode* node) = 0;
     virtual void setExpanded(ContextNodeGui* context, bool expanded) = 0;
 };
 

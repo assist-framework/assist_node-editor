@@ -78,6 +78,29 @@ double stablePixel(double value) {
     return std::ceil(std::max(0.0, value));
 }
 
+// The custom canvas owns the requested node rectangle explicitly. Keep a tiny
+// bottom margin so the last data/task row never visually touches the border.
+constexpr double NODE_BOTTOM_BREATHING_ROOM = 5.0;
+
+void drawDataRowBackground(float width, float height = 0.0f) {
+    width = std::max(1.0f, width);
+    if (height <= 0.0f)
+        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+
+    // Keep the historical slightly-blue row separation visible in every theme.
+    // Derive it from the selection accent so presets stay coherent, but enforce
+    // a real alpha: the previous Header-derived 0.10 alpha was effectively
+    // invisible on dark node backgrounds.
+    const ImVec4 accent = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
+    ImVec4 row(accent.x * 0.22f + 0.08f,
+               accent.y * 0.22f + 0.09f,
+               accent.z * 0.22f + 0.12f,
+               0.30f);
+    const ImVec2 min = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddRectFilled(min, min + ImVec2(width, height),
+                                              ImGui::ColorConvertFloat4ToU32(row), 3.0f);
+}
+
 void safeDummy(ImVec2 size) {
     // Collapsed/group layouts can transiently have a zero/uninitialized extent
     // while their header establishes the minimum size. Never pass negative or
@@ -623,12 +646,24 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
     }
     case FramePinLayout::Task: {
         if (!task) return 0.f;
-        const float nameWidth = ImGui::CalcTextSize(label.c_str()).x;
+        const ImVec2 taskTextSize = ImGui::CalcTextSize(label.c_str());
+        const float nameWidth = taskTextSize.x;
+        const float hitWidth = nameWidth + 12.0f;
+        const float hitHeight = std::max(ImGui::GetFrameHeight(), taskTextSize.y + 6.0f);
         ImGui::PushID(task);
-        bool selected = false;
-        ImGui::SetCursorPosX(x + (width - nameWidth) * 0.5f);
-        ImGui::Selectable("", &selected, 0, ImVec2(nameWidth, 0));
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+        ImGui::SetCursorPosX(x + std::max(0.0f, (width - hitWidth) * 0.5f));
+        ImGui::InvisibleButton("##task_hover", ImVec2(hitWidth, hitHeight));
+        const ImRect taskRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool taskHovered = ImGui::IsItemHovered() || taskRect.Contains(ImGui::GetMousePos());
+        if (taskHovered) {
+            ImVec4 hover = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
+            hover.w = 0.30f;
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                taskRect.Min, taskRect.Max, ImGui::GetColorU32(hover), 3.0f);
+            // A task row is more specific than the node body.  Prevent the
+            // backend from starting a node drag/selection on the same click and
+            // reserve tooltip ownership for the historical task tooltip.
+            ed::BlockInteractionsForCurrentFrame();
             taskTooltipClaimed = true;
             view->draw_tool_tip(task, [task = task]() {
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.f);
@@ -641,11 +676,15 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
                 ImGui::Text("Requirements:"); for (auto* value : task->get_requirements()) ImGui::Text(" - %s", value->toString().c_str());
                 ImGui::Text("Inputs:"); for (auto* value : task->get_inputs()) ImGui::Text(" - %s", value->toString().c_str());
                 ImGui::PopTextWrapPos();
-            });
+            }, 100);
         }
-        ImGui::SameLine();
-        ImGui::SetCursorPosX(x + (width - nameWidth) * 0.5f);
-        ImGui::TextColored(task->isTaskValid() ? ImVec4(0, 250, 0, 255) : ImVec4(250, 0, 0, 255), "%s", label.c_str());
+        const ImU32 taskColor = ImGui::GetColorU32(task->isTaskValid()
+            ? ImVec4(0.25f, 0.90f, 0.35f, 1.0f)
+            : ImVec4(0.95f, 0.28f, 0.28f, 1.0f));
+        ImGui::GetWindowDrawList()->AddText(
+            ImVec2(taskRect.GetCenter().x - nameWidth * 0.5f,
+                   taskRect.GetCenter().y - taskTextSize.y * 0.5f),
+            taskColor, label.c_str());
         ImGui::PopID();
         const float childrenY = ImGui::GetCursorPosY();
         ImGui::Dummy(ImVec2(0, 0));
@@ -1049,10 +1088,21 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
     float inWidth = 0, outWidth = 0, inoutWidth = 0, taskWidth = 0;
     if (!inouts.empty()) {
         ImGui::Dummy(ImVec2(0, 0));
-        for (FramePin* pin : inouts) inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+        for (FramePin* pin : inouts) {
+            drawDataRowBackground(width);
+            inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+        }
     }
     if (!inputs.empty() || !outputs.empty()) {
         const float y = ImGui::GetCursorPosY();
+        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+        const std::size_t rowCount = std::max(inputs.size(), outputs.size());
+        const ImVec2 bgStart = ImGui::GetCursorScreenPos();
+        for (std::size_t row = 0; row < rowCount; ++row) {
+            ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
+            drawDataRowBackground(width, rowHeight);
+        }
+        ImGui::SetCursorScreenPos(bgStart);
         ImGui::Dummy(ImVec2(0, 0));
         for (FramePin* pin : inputs) inWidth = std::max(inWidth, pin->draw(view, width));
         const float inputBottom = ImGui::GetCursorPosY();
@@ -1149,7 +1199,11 @@ double FrameNode::drawPins(BaseNodeViewer* view, bool tasks) const {
         bool task = pin->gui->getPinType() == NodePinGui::PIN_TASK;
         if (task == tasks) selected.push_back(pin);
     }
-    return FramePin::drawList(view, selected, innerWidth(gui->p_size.getValue()[0]));
+    // Use the rectangle resolved for this frame, not persistent p_size.  A
+    // collapsed context deliberately keeps p_size for its future expanded
+    // geometry and may therefore have p_size==0 while still being visible.
+    const float currentWidth = ed::GetNodeSize(gui->getId()).x;
+    return FramePin::drawList(view, selected, innerWidth(currentWidth));
 }
 
 double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) const {
@@ -1160,8 +1214,22 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
     width = std::max(1.0f, width);
     float inWidth = 0, outWidth = 0, inoutWidth = 0;
     for (FramePin* pin : inoutPins)
-        if (isVisiblePin(pin)) inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+        if (isVisiblePin(pin)) {
+            drawDataRowBackground(width);
+            inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+        }
     float y = ImGui::GetCursorPosY();
+    const std::size_t inputRows = std::count_if(inputPins.begin(), inputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
+                                + std::count_if(contextInputs.begin(), contextInputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+    const std::size_t outputRows = std::count_if(outputPins.begin(), outputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
+                                 + std::count_if(contextOutputs.begin(), contextOutputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y;
+    const ImVec2 bgStart = ImGui::GetCursorScreenPos();
+    for (std::size_t row = 0; row < std::max(inputRows, outputRows); ++row) {
+        ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
+        drawDataRowBackground(width, rowHeight);
+    }
+    ImGui::SetCursorScreenPos(bgStart);
     for (FramePin* pin : inputPins)
         if (isVisiblePin(pin)) inWidth = std::max(inWidth, pin->draw(view, width));
     for (FramePin* pin : contextInputs)
@@ -1612,12 +1680,43 @@ double FrameNode::measureTreeContentWidth(double indent) const {
             }
             continue;
         }
-        const double labelWidth = ImGui::CalcTextSize(pin->label.c_str()).x + PIN_ICON_SIZE;
+        const double labelTextWidth = ImGui::CalcTextSize(pin->label.c_str()).x;
+        const double labelWidth = labelTextWidth + PIN_ICON_SIZE;
         switch (pin->gui->getPinType()) {
         case NodePinGui::PIN_INPUT: inputWidth = std::max(inputWidth, labelWidth); break;
         case NodePinGui::PIN_OUTPUT: outputWidth = std::max(outputWidth, labelWidth); break;
         case NodePinGui::PIN_INOUT: otherWidth = std::max(otherWidth, labelWidth + PIN_ICON_SIZE); break;
-        case NodePinGui::PIN_TASK: otherWidth = std::max(otherWidth, labelWidth); break;
+        case NodePinGui::PIN_TASK: {
+            // Task rows are centred labels with their own input/output columns.
+            // The compact node width must be known before SetNodeSize(), so
+            // reproduce FramePin::draw(Task)'s intrinsic-width contract here.
+            double taskInputWidth = 0.0, taskOutputWidth = 0.0;
+            for (const FramePin* child : pin->taskInputs) {
+                if (!isVisiblePin(child)) continue;
+                taskInputWidth = std::max(taskInputWidth,
+                    static_cast<double>(ImGui::CalcTextSize(child->label.c_str()).x + PIN_ICON_SIZE));
+            }
+            for (const FramePin* child : pin->taskOutputs) {
+                if (!isVisiblePin(child)) continue;
+                taskOutputWidth = std::max(taskOutputWidth,
+                    static_cast<double>(ImGui::CalcTextSize(child->label.c_str()).x + PIN_ICON_SIZE));
+            }
+            if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow && pin->task) {
+                for (auto* taskInput : pin->task->get_inputs()) {
+                    if (!taskInput || dynamic_cast<core::TaskInput_BaseConnectable*>(taskInput)) continue;
+                    taskInputWidth = std::max(taskInputWidth,
+                        static_cast<double>(ImGui::CalcTextSize(taskInput->getName()).x + PIN_ICON_SIZE));
+                }
+                for (auto* requirement : pin->task->get_requirements()) {
+                    if (!requirement) continue;
+                    taskInputWidth = std::max(taskInputWidth,
+                        static_cast<double>(ImGui::CalcTextSize("requirement").x + PIN_ICON_SIZE));
+                }
+            }
+            const double taskWidth = std::max(labelTextWidth, taskInputWidth + taskOutputWidth) + 30.0;
+            otherWidth = std::max(otherWidth, taskWidth);
+            break;
+        }
         }
     }
     measured = std::max({measured, inputWidth + outputWidth + 100.0, otherWidth});
@@ -1635,7 +1734,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
 
     // A leaf keeps the user-requested width as a minimum. p_size includes
     // Node Editor padding while this function measures content width.
-    if (children.empty() && gui)
+    if (children.empty() && gui && widget && widgetOpen())
         measured = std::max(measured,
                             std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
 
@@ -1644,6 +1743,49 @@ double FrameNode::measureTreeContentWidth(double indent) const {
         if (child && !child->detached)
             measured = std::max(measured, child->measureTreeContentWidth(indent + 15.0));
     return stablePixel(std::max(80.0, measured));
+}
+
+double FrameNode::measureCompactContentHeight() const {
+    const double row = std::max<double>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
+                       + ImGui::GetStyle().ItemSpacing.y;
+    double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight());
+    if (!subtitle.empty()) header += ImGui::GetTextLineHeightWithSpacing();
+    if (!headerPins.empty() || interfacePin)
+        header = std::max(header, (widget || expandable ? 16.0 : 0.0) + PIN_ICON_SIZE);
+
+    auto countVisible = [](const std::vector<FramePin*>& pins) {
+        std::size_t count = 0;
+        for (const FramePin* pin : pins) if (isVisiblePin(pin)) ++count;
+        return count;
+    };
+
+    const std::size_t inoutRows = countVisible(inoutPins);
+    const std::size_t inputRows = countVisible(inputPins) + countVisible(contextInputs);
+    const std::size_t outputRows = countVisible(outputPins) + countVisible(contextOutputs);
+    const std::size_t dataRows = inoutRows + std::max(inputRows, outputRows);
+
+    double taskHeight = 0.0;
+    for (const FramePin* pin : taskPins) {
+        if (!isVisiblePin(pin) || !pin->task) continue;
+        std::size_t taskInputsCount = countVisible(pin->taskInputs);
+        const std::size_t taskOutputsCount = countVisible(pin->taskOutputs);
+        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+            for (auto* input : pin->task->get_inputs())
+                if (input && !dynamic_cast<core::TaskInput_BaseConnectable*>(input)) ++taskInputsCount;
+            for (auto* requirement : pin->task->get_requirements())
+                if (requirement) ++taskInputsCount;
+        }
+        taskHeight += row + std::max(taskInputsCount, taskOutputsCount) * row;
+    }
+
+    const bool hasData = dataRows > 0;
+    const bool hasTasks = taskHeight > 0.0;
+    double height = header;
+    if (hasData || hasTasks) height += 6.0;
+    height += dataRows * row;
+    if (hasData && hasTasks) height += 6.0;
+    height += taskHeight;
+    return stablePixel(std::max(40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
 }
 
 Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
@@ -1727,7 +1869,8 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // Tree/SOFA rows use a transient column width. Make the displayed box
     // explicit so ImGui content (notably previews/widgets) can never enlarge it
     // and then feed that enlargement back into the next tree measurement.
-    const double displayHeight = std::max(requestedHeight, usedHeight + size_padding_y());
+    const double displayHeight = std::max(
+        requestedHeight, usedHeight + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
     ed::SetNodeSize(id, ImVec2(static_cast<float>(contentWidth + size_padding_x()),
                                static_cast<float>(std::max(1.0, displayHeight))));
     ed::EndNode();
@@ -1747,9 +1890,10 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         if ((*editableSize)[0] <= 1.0)
             (*editableSize)[0] = stablePixel(resultWidth + size_padding_x());
         if ((*editableSize)[1] <= 1.0)
-            (*editableSize)[1] = stablePixel(usedHeight + size_padding_y());
+            (*editableSize)[1] = stablePixel(
+                usedHeight + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
     }
-    if (leaf && drawResize) drawResize(view);
+    if (leaf && widget && widgetOpen() && drawResize) drawResize(view);
     if (editableSize) gui->p_size.endEdit();
     const float nodeHeight = actualSize.y;
     // Node Editor may enlarge a node beyond our requested content width (long
@@ -1836,7 +1980,9 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     ImGui::SetCursorPosX(origin.x);
     safeDummy(ImVec2(static_cast<float>(width - size_padding_x()),
                      static_cast<float>(std::max(0.0, requestedHeight - gui->m_header_size[1] - size_padding_y()))));
-    const double rootDisplayHeight = std::max(requestedHeight, gui->m_header_size[1] + size_padding_y());
+    const double rootDisplayHeight = std::max(
+        requestedHeight,
+        gui->m_header_size[1] + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
     ed::SetNodeSize(gui->getId(), ImVec2(static_cast<float>(std::max(1.0, width)),
                                          static_cast<float>(std::max(1.0, rootDisplayHeight))));
     ed::EndNode();
@@ -1846,7 +1992,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     const ImVec2 rootSize = ed::GetNodeSize(gui->getId());
     if (leaf)
         gui->m_header_size[1] = stablePixel(gui->m_header_size[1] + size_padding_y());
-    if (leaf && drawResize) drawResize(view);
+    if (leaf && widget && widgetOpen() && drawResize) drawResize(view);
     if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y;
@@ -1969,7 +2115,16 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         ed::PushStyleColor(ed::StyleColor_GroupBorder,
                            ImVec4(0.8f, 0.8f, 0.8f, expanded ? (groupingTarget ? 0.90f : 0.65f) : 0.0f));
         Vec2d const& position = state->p_position.getValue();
-        Vec2d& size = state->p_size.beginEdit();
+        Vec2d& persistentSize = state->p_size.beginEdit();
+        // Collapsed contexts/groups are intrinsic objects.  Never use a stale
+        // or zero p_size for their visible rectangle; p_size is reserved for
+        // the expanded, user-resizable geometry and survives the collapse.
+        Vec2d size = expanded
+                         ? persistentSize
+                         : Vec2d{measureTreeContentWidth() + size_padding_x(),
+                                 measureCompactContentHeight()};
+        size[0] = std::max(1.0, size[0]);
+        size[1] = std::max(1.0, size[1]);
         ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
         ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
         ed::BeginNode(state->getId());
@@ -1997,7 +2152,8 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             size[0] = stablePixel(std::max(size[0],
                                            std::max(state->m_header_size[0],
                                                     pinsWidth + size_padding_x())));
-            size[1] = stablePixel(state->m_header_size[1]);
+            size[1] = stablePixel(
+                state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM);
         } else {
             if (hasData) pinsWidth = drawPins(view, false);
             if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
@@ -2085,7 +2241,8 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             // Collapsed contexts, like ordinary nodes, keep the model-owned size.
             // Header/pin requirements were already applied before EndNode().
             size[0] = stablePixel(std::max(size[0], state->m_header_size[0]));
-            size[1] = stablePixel(std::max(size[1], state->m_header_size[1]));
+            size[1] = stablePixel(std::max(
+                size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
         } else {
             // Expanded contexts/groups already compute their extent from their
             // children and persistent resize state above.  Never feed the
@@ -2094,22 +2251,23 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             // slightly larger than the requested box. Feeding it back moves the
             // boundary anchors and produces an unbounded width/height increase.
             size[0] = stablePixel(std::max(size[0], state->m_header_size[0]));
-            size[1] = stablePixel(std::max(size[1], state->m_header_size[1]));
+            size[1] = stablePixel(std::max(
+                size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
         }
 
         if (expanded) {
             drawExportedPins(view);
             drawChildren(view, state->p_position.getValue() + Vec2d(0, state->m_header_size[1]));
         }
-        // The resize proxy is valid in both expanded and collapsed views.  In
-        // older revisions it was submitted only while expanded, which made a
-        // collapsed context/component depend on incidental native hit-testing.
-        // Keep it disabled over the disclosure control itself.
-        if (drawContextResize && !expansionControlHovered) {
+        // In the new interaction contract a collapsed block/context is an
+        // intrinsic compact object. Its stored rectangle is editable only while
+        // the block is expanded and its internal graph is visible.
+        if (expanded && drawContextResize && !expansionControlHovered) {
             const ImVec2 resizePosition = ed::GetNodePosition(state->getId());
             const ImVec2 resizeSize = ed::GetNodeSize(state->getId());
             drawContextResize(view, resizePosition, resizeSize);
         }
+        if (expanded) persistentSize = size;
         state->p_size.endEdit();
 
         // Apply expand/shrink only after the size edit opened above has ended.
@@ -2137,12 +2295,21 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         return;
 
     Vec2d const& position = state->p_position.getValue();
-    Vec2d& size = state->p_size.beginEdit();
-    // Reserve enough width before pins are submitted. This prevents node-editor
-    // from discovering an out-of-bounds pin and growing the node behind our
-    // back; the post-draw measurement below remains the final safety net.
-    size[0] = geometry::reconcileExtent(size[0], measureTreeContentWidth() + size_padding_x(), 0.0);
-    if (widgetOpen()) size[1] = std::max(size[1], 180.0);
+    Vec2d& persistentSize = state->p_size.beginEdit();
+    const bool openWidget = widget && widgetOpen();
+    const bool compactWidget = !openWidget;
+
+    // Ordinary nodes have one compact intrinsic geometry unless their widget
+    // is explicitly unfolded.  Nodes without widgets therefore never inherit
+    // a stale/zero p_size and are never resizable.  An unfolded widget restores
+    // the remembered user-resizable p_size.
+    const Vec2d intrinsicSize{measureTreeContentWidth() + size_padding_x(),
+                              measureCompactContentHeight()};
+    Vec2d renderSize = compactWidget ? intrinsicSize : persistentSize;
+    renderSize[0] = geometry::reconcileExtent(
+        renderSize[0], intrinsicSize[0], 0.0);
+    if (compactWidget) renderSize[1] = std::max(renderSize[1], intrinsicSize[1]);
+    if (openWidget) renderSize[1] = std::max(renderSize[1], 180.0);
     if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
         auto* tooltipModel = model;
         view->draw_tool_tip(tooltipModel, [tooltipModel]() {
@@ -2162,14 +2329,14 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
-    ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
+    ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(renderSize[0]), static_cast<float>(renderSize[1])));
     ed::BeginNode(state->m_ID);
     ImVec2 origin = ImGui::GetCursorPos();
-    safeDummy(ImVec2(static_cast<float>(size[0] - size_padding_x()),
-                     static_cast<float>(size[1] - size_padding_y())));
+    safeDummy(ImVec2(static_cast<float>(renderSize[0] - size_padding_x()),
+                     static_cast<float>(renderSize[1] - size_padding_y())));
     ImGui::SetCursorPos(origin);
 
-    state->m_header_size[0] = drawHeader(view, static_cast<float>(size[0] - size_padding_x())) + size_padding_x();
+    state->m_header_size[0] = drawHeader(view, static_cast<float>(renderSize[0] - size_padding_x())) + size_padding_x();
     state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
     std::vector<FramePin*> dataPins;
     dataPins.reserve(inoutPins.size() + inputPins.size() + outputPins.size());
@@ -2181,38 +2348,43 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     const bool hasTasks = hasVisiblePins(taskPins);
     const bool hasWidgetSection = widgetOpen();
     if (hasData || hasTasks || hasWidgetSection)
-        drawSectionSeparator(size[0] - size_padding_x());
+        drawSectionSeparator(renderSize[0] - size_padding_x());
 
     ImVec2 pinOrigin = ImGui::GetCursorPos();
     double pinWidth = hasData
-                          ? (hasBoundary ? drawDataAndExportedPins(view, innerWidth(size[0]))
-                                         : FramePin::drawList(view, dataPins, innerWidth(size[0])))
+                          ? (hasBoundary ? drawDataAndExportedPins(view, innerWidth(renderSize[0]))
+                                         : FramePin::drawList(view, dataPins, innerWidth(renderSize[0])))
                           : 0;
-    if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
-    if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, innerWidth(size[0])));
+    if (hasData && hasTasks) drawSectionSeparator(renderSize[0] - size_padding_x());
+    if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, innerWidth(renderSize[0])));
     if (hasWidgetSection && (hasData || hasTasks))
-        drawSectionSeparator(size[0] - size_padding_x());
+        drawSectionSeparator(renderSize[0] - size_padding_x());
     state->m_header_size[0] = std::max(state->m_header_size[0],
                                        pinWidth + size_padding_x());
     state->m_header_size[1] += ImGui::GetCursorPosY() - pinOrigin.y;
     if (hasWidgetSection) {
         const float widgetY = ImGui::GetCursorPosY();
-        const float available = static_cast<float>(std::max(60.0, size[1] - (widgetY - origin.y) - size_padding_y()));
-        drawInlineWidget(view, innerWidth(size[0]), available);
+        const float available = static_cast<float>(std::max(60.0, renderSize[1] - (widgetY - origin.y) - size_padding_y()));
+        drawInlineWidget(view, innerWidth(renderSize[0]), available);
         ImGui::SetCursorPosY(widgetY);
         ImGui::Dummy(ImVec2(0, 0));
     }
 
-    size[0] = stablePixel(std::max(size[0], state->m_header_size[0]));
-    size[1] = stablePixel(std::max(size[1], state->m_header_size[1]));
+    renderSize[0] = stablePixel(std::max(renderSize[0], state->m_header_size[0]));
+    renderSize[1] = stablePixel(std::max(
+        renderSize[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
+    safeDummy(ImVec2(0.0f, static_cast<float>(NODE_BOTTOM_BREATHING_ROOM)));
     ImGui::Dummy(ImVec2(0, 0));
     ed::EndNode();
     ImGui::PopStyleVar();
     ed::PopStyleColor();
-    // The model owns the node rectangle. Renderer measurement is diagnostic only
-    // and must never feed back into p_size (otherwise pins/padding can cause a
-    // positive growth loop from one frame to the next).
-    if (drawResize) drawResize(view);
+
+    // Resize is intentionally exclusive to an unfolded widget. Plain nodes and
+    // folded widget nodes are intrinsic-size objects in the new design.
+    if (openWidget) {
+        persistentSize = renderSize;
+        if (drawResize) drawResize(view);
+    }
     state->p_size.endEdit();
     ImVec2 absolute = ed::GetNodePosition(state->getId());
     state->m_absolute_position = Vec2d(absolute.x, absolute.y);

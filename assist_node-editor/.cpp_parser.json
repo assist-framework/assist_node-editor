@@ -8,7 +8,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "215f52fc1e6f3c2f",
+            "file_hash": "e0b91adbc4397165",
             "include_path": "assist/visual/BaseNodeViewer.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
@@ -60,7 +60,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e845c2921769ce5a",
+            "file_hash": "4ca7e70ba45ae95b",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -166,7 +166,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "761b143dc8ffde55",
+            "file_hash": "599b595a53912b02",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
@@ -1960,6 +1960,7 @@
                                 "m_show_flow(false)",
                                 "m_grouping_group(nullptr)",
                                 "m_context_view(core::RootContext::getRootContext())",
+                                "m_tooltip(nullptr)",
                                 "m_projection(GraphProjection::Mixed)",
                                 "m_splitPane(splitPane)"
                             ]
@@ -2007,6 +2008,7 @@
                         "m_signalSplitView": "std::unique_ptr<NodeView>",
                         "m_splitPane": "bool",
                         "m_task_color": "Vec4f",
+                        "m_tooltip_priority": "int",
                         "m_tree_resize_active": "bool",
                         "m_tree_resize_before": "Vec2d",
                         "m_tree_resize_mouse_down": "ImVec2",
@@ -2052,6 +2054,7 @@
                         "void validateDisplayedGeometry() const",
                         "void applyPendingNodeDeletes()",
                         "void drawCanvas(MainWindow * mw, GraphProjection projection)",
+                        "void processPendingReveal()",
                         "void handleViewResetPosition()",
                         "NodeActionGui * findNodeActionGui(ed::NodeId id) const",
                         "bool isKnownNodeActionGui(const NodeActionGui* candidate) const",
@@ -2086,8 +2089,9 @@
                         "ContextNodeGui * getGroupingGroup() override",
                         "MenuNodeView * getMenu()",
                         "std::unordered_set<LinkGui * > & getLinks()",
-                        "void draw_tool_tip(core::Allocator * t,std::function<void()> d) override",
+                        "void draw_tool_tip(core::Allocator * t, std::function<void()> d, int priority = 0) override",
                         "void setContext(core::ContainerContext* context) override",
+                        "void revealNode(core::BaseNode* node) override",
                         "core::ContainerContext * getContext() override",
                         "void setExpanded(ContextNodeGui* context, bool expanded) override",
                         "Vec2d getOrigin()",
@@ -2113,7 +2117,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7b01c0c5d3e91dfb",
+            "file_hash": "bd38b1f454043439",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2189,7 +2193,6 @@
                         "ImVec4 toImGuiColor(const Vec4f& c)",
                         "ImVec4 savedColor()",
                         "ImVec4 notSavedColor()",
-                        "ImVec4 hoverColor()",
                         "BaseNodeGui * selectedGui()",
                         "core::BaseNode * modelForGui(BaseNodeGui* gui)",
                         "bool editVec2(const char* label, Params<Vec2d>& param, float speed = 1.0f)",
@@ -2201,7 +2204,7 @@
                         "bool match_filter(BaseNodeGui * node)",
                         "bool nodeOrDescendantMatches(core::BaseNode* model)",
                         "void drawNavigation(BaseNodeViewer* view)",
-                        "void drawNavigationNode(core::BaseNode* model)",
+                        "void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model)",
                         "bool drawEyeButton(bool visible)",
                         "void drawInNodeED(BaseNodeViewer * fw) override",
                         "void drawDebug(core::ContainerContext* ctx)"
@@ -2217,13 +2220,11 @@
                             "base_calls": [],
                             "initializers": [
                                 "d_saved_color(_init(Vec4f(0.20f, 0.78f, 0.32f, 1.0f), \"savedDataColor\", \"Saved Data status dot.\"))",
-                                "d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), \"notSavedDataColor\", \"NO_SAVE Data status dot.\"))",
-                                "d_hover_color(_init(Vec4f(1.0f, 0.55f, 0.10f, 1.0f), \"hoverDataColor\", \"Hovered Data status dot.\"))"
+                                "d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), \"notSavedDataColor\", \"NO_SAVE Data status dot.\"))"
                             ]
                         }
                     ],
                     "members": {
-                        "d_hover_color": "Params<Vec4f>",
                         "d_not_saved_color": "Params<Vec4f>",
                         "d_saved_color": "Params<Vec4f>"
                     },
@@ -2233,7 +2234,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "452f313037ba6910",
+            "file_hash": "e0f2ed03f3526331",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
@@ -2267,13 +2268,15 @@
                     ],
                     "methods": [
                         "StyleEditor()",
-                        "void draw(BaseNodeViewer * view) override",
-                        "char * name() const override"
+                        "void draw(BaseNodeViewer* view) override",
+                        "char * name() const override",
+                        "void selectionPalette(ed::Style& style, const ImVec4& accent)",
+                        "void applyPreset(int preset, BaseNodeViewer& view, ed::Style& style)"
                     ],
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "49f59fac89fd32ff",
+            "file_hash": "4ab113a1bd144ba8",
             "include_path": "assist/visual/menu/StyleEditor.h"
         },
         "src/assist/visual/menu/TagEditor.cpp": {
@@ -2317,6 +2320,11 @@
                         "backgroundClicked": "bool",
                         "backgroundDoubleClickButton": "ImGuiMouseButton",
                         "backgroundDoubleClicked": "bool",
+                        "boxSelecting": "bool",
+                        "boxSelectionBase": "std::unordered_set<uintptr_t>",
+                        "boxSelectionCurrentCanvas": "ImVec2",
+                        "boxSelectionMoved": "bool",
+                        "boxSelectionStartCanvas": "ImVec2",
                         "canvasOriginScreen": "ImVec2",
                         "canvasSize": "ImVec2",
                         "channelsSplit": "bool",
@@ -2429,7 +2437,7 @@
                     "namespace": "Detail"
                 }
             },
-            "file_hash": "8f22475f87b8b2fe",
+            "file_hash": "418f7bc7fb140aa2",
             "include_path": "node-editor.cpp"
         },
         "src/node-editor.h": {

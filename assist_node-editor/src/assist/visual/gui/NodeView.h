@@ -82,6 +82,7 @@ private:
         , m_show_flow(false)
         , m_grouping_group(nullptr)
         , m_context_view(core::RootContext::getRootContext())
+        , m_tooltip(nullptr)
         , m_projection(GraphProjection::Mixed)
         , m_splitPane(splitPane)
     {
@@ -100,10 +101,10 @@ private:
         editorStyle.Colors[ed::StyleColor_NodeBg] = ImVec4(0,0,0,0);
         editorStyle.FlowDuration = 0.1;
 
-        m_task_color = Vec4f(0.15,0.15,0.15, 0.9);
-        m_data_color = Vec4f(0.4, 0.08, 0.08, 0.9);
-        m_group_color = Vec4f(0.18, 0.4, 0.08, 0.9);
-        m_block_color = Vec4f(0.1, 0.0, 0.3, 0.9);
+        m_task_color = Vec4f(0.15,0.15,0.15, 1.0);
+        m_data_color = Vec4f(0.4, 0.08, 0.08, 1.0);
+        m_group_color = Vec4f(0.18, 0.4, 0.08, 1.0);
+        m_block_color = Vec4f(0.1, 0.0, 0.3, 1.0);
 
         m_resizePadding = 4.0f;
 
@@ -120,6 +121,7 @@ private:
 public:
     ~NodeView() override
     {
+        if (m_tooltip) m_tooltip->del_delete_callback(this);
         if (m_Editor)
         {
             ed::DestroyEditor(m_Editor);
@@ -378,7 +380,8 @@ public:
         ed::Resume();
 
         if(open) {
-            openPopupPosition = ImGui::GetMousePos();
+            // Popup position is screen-space; node/model positions are canvas-space.
+            openPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
         }
 
         ed::Suspend();
@@ -725,7 +728,9 @@ private:
         m_last_drag_pos = {0, 0};
         m_contextNodeId = {};
         m_contextPinId = {};
+        if (m_tooltip) m_tooltip->del_delete_callback(this);
         m_tooltip = nullptr;
+        m_tooltip_priority = -1;
         m_draw_tool_tip = {};
         m_history.clear();
         m_history_cursor = 0;
@@ -764,7 +769,10 @@ private:
         applyPendingNodeDeletes();
         auto projectionSnapshots = activateProjectionPositions(projection);
 
+        if (m_tooltip) m_tooltip->del_delete_callback(this);
         m_tooltip = NULL;
+        m_tooltip_priority = -1;
+        m_draw_tool_tip = {};
 
         // Projection must be active before frame construction: pin ordering
         // uses the projection-specific remote-pivot cache while finalizePins()
@@ -826,6 +834,7 @@ private:
         ed::Begin("Node editor");
         beginDrawFrame();
         showNodes();
+        processPendingReveal();
 
         if (d_show_external.getValue()) {
             if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
@@ -928,6 +937,41 @@ private:
     }
 
 public:
+    void processPendingReveal() {
+        if (!m_pending_reveal_node) return;
+
+        // Navigation is allowed to switch projection as well as context.  The
+        // menu is shared by Data/Signals modes, so selecting a task-only node
+        // while the Data projection is active should move to Signals instead
+        // of silently selecting an object that cannot be drawn.
+        if (FrameNode* frame = m_frameGraph.findNode(m_pending_reveal_node)) {
+            if (!EditorFrameGraph::accepts(m_projection, frame->domain)) {
+                if (hasDomain(frame->domain, GraphDomain::Data)) {
+                    d_data_view.setValue(true);
+                    d_signal_view.setValue(false);
+                } else if (hasDomain(frame->domain, GraphDomain::Task)) {
+                    d_data_view.setValue(false);
+                    d_signal_view.setValue(true);
+                } else {
+                    d_data_view.setValue(false);
+                    d_signal_view.setValue(false);
+                }
+                return; // next frame is rebuilt in the projection that can show it
+            }
+        }
+
+        BaseNodeGui* gui = NodeEditor::findResolvedGui(m_pending_reveal_node);
+        if (!gui) gui = NodeEditor::toGui(m_pending_reveal_node);
+        if (!gui) return;
+        const ed::NodeId id = gui->getId();
+        if (!id || !m_drawnNodeIds.count(id.Get())) return;
+        ed::ClearSelection();
+        ed::SelectNode(id);
+        ed::NavigateToSelection(true);
+        m_pending_reveal_node = nullptr;
+        m_change_context = false;
+    }
+
     void handleViewResetPosition() {
         if (m_reset_view_later==1) {
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
@@ -938,27 +982,11 @@ public:
 
 
         if (m_change_context) {
-            ed::NavigateToContent();
-
-            ImRect r;
-            bool init = true;
-            for (auto n : m_context_view->getNodes()) {
-                auto gui = NodeEditor::toGui(n);
-                if (gui==NULL) continue;
-
-                auto pos = ImVec2(gui->p_position.getValue()[0],gui->p_position.getValue()[1]);
-                auto sz = ImVec2(gui->p_size.getValue()[0],gui->p_size.getValue()[1]);
-
-                if (init) {
-                    r = ImRect(pos,pos+sz);
-                    init = false;
-                } else {
-                    r.Add(ImRect(pos,pos+sz));
-                }
-            }
-            if (! init)
-                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(r, true, 0.1f);
-
+            // Fit the nodes that were actually submitted this frame.  Model
+            // p_size may legitimately be zero for a freshly-created/collapsed
+            // node, whereas the backend now owns the resolved intrinsic box.
+            // Using live canvas geometry also excludes hidden nodes and helpers.
+            ed::NavigateToContent(0.1f);
             m_change_context = false;
         }
     }
@@ -1511,21 +1539,37 @@ public:
 
     const std::unordered_set<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
-    void draw_tool_tip(core::Allocator * t,std::function<void()> d) override {
+    void draw_tool_tip(core::Allocator * t, std::function<void()> d, int priority = 0) override {
+        if (!t || !d) return;
+        // Several visual layers can overlap the same mouse position (task row,
+        // pin, node body).  Keep the most specific tooltip requested this frame
+        // instead of letting a later generic node hover overwrite it.
+        if (m_tooltip && priority < m_tooltip_priority) return;
         if (m_tooltip) m_tooltip->del_delete_callback(this);
 
         m_tooltip = t;
-        m_draw_tool_tip = d;
+        m_tooltip_priority = priority;
+        m_draw_tool_tip = std::move(d);
 
         m_tooltip->add_delete_callback(this,[this]() {
-            m_tooltip->del_delete_callback(this);
+            if (m_tooltip) m_tooltip->del_delete_callback(this);
             m_tooltip = NULL;
+            m_tooltip_priority = -1;
+            m_draw_tool_tip = {};
         });
     }
 
     void setContext(core::ContainerContext* context) override {
+        if (!context || context == m_context_view) return;
         m_context_view = context;
         m_change_context = true;
+    }
+
+    void revealNode(core::BaseNode* node) override {
+        if (!node) return;
+        if (auto* owner = node->getContainerContext())
+            if (owner != m_context_view) setContext(owner);
+        m_pending_reveal_node = node;
     }
 
     core::ContainerContext* getContext() override { return m_context_view; }
@@ -1645,6 +1689,7 @@ private:
     }
 
     bool m_change_context;
+    core::BaseNode* m_pending_reveal_node = nullptr;
 
     ax::NodeEditor::EditorContext* m_Editor;
 
@@ -1693,6 +1738,7 @@ private:
 
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
+    int m_tooltip_priority = -1;
     EditorFrameGraph m_frameGraph;
     std::unordered_set<std::uintptr_t> m_drawnNodeIds, m_drawnPinIds, m_drawnLinkIds;
 };

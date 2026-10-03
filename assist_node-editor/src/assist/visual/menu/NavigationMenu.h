@@ -39,12 +39,10 @@ class NodeEditorInsightDataStyle : public core::InternalData {
 public:
     Params<Vec4f> d_saved_color;
     Params<Vec4f> d_not_saved_color;
-    Params<Vec4f> d_hover_color;
 
     NodeEditorInsightDataStyle()
         : d_saved_color(_init(Vec4f(0.20f, 0.78f, 0.32f, 1.0f), "savedDataColor", "Saved Data status dot."))
         , d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), "notSavedDataColor", "NO_SAVE Data status dot."))
-        , d_hover_color(_init(Vec4f(1.0f, 0.55f, 0.10f, 1.0f), "hoverDataColor", "Hovered Data status dot."))
     {}
 };
 
@@ -117,7 +115,6 @@ private:
     static ImVec4 toImGuiColor(const Vec4f& c) { return ImVec4(c[0], c[1], c[2], c[3]); }
     static ImVec4 savedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_saved_color.getValue()) : ImVec4(.20f,.78f,.32f,1); }
     static ImVec4 notSavedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_not_saved_color.getValue()) : ImVec4(.85f,.20f,.20f,1); }
-    static ImVec4 hoverColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_hover_color.getValue()) : ImVec4(1,.55f,.10f,1); }
 
     static BaseNodeGui* selectedGui() {
         std::vector<ed::NodeId> ids(static_cast<std::size_t>(std::max(0, ed::GetSelectedObjectCount())));
@@ -190,6 +187,19 @@ private:
             ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("##status", ImGuiTableColumnFlags_WidthFixed, statusWidth);
             ImGui::TableNextRow();
+
+            // Keep each Data visually separated even while its editor is
+            // collapsed. Derive the tint from the active ImGui header palette
+            // so presets remain coherent instead of hard-coding a theme color.
+            const ImVec4 accent = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
+            ImVec4 rowBg(accent.x * 0.20f + 0.08f,
+                         accent.y * 0.20f + 0.09f,
+                         accent.z * 0.20f + 0.12f,
+                         0.30f);
+            ImGui::TableSetBgColor(
+                ImGuiTableBgTarget_RowBg0,
+                ImGui::ColorConvertFloat4ToU32(rowBg));
+
             ImGui::TableSetColumnIndex(0);
             opened = ImGui::TreeNodeEx("##data", ImGuiTreeNodeFlags_OpenOnArrow |
                                                  ImGuiTreeNodeFlags_OpenOnDoubleClick |
@@ -298,11 +308,12 @@ private:
         ImGui::TableSetupColumn("##node", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("##eye", ImGuiTableColumnFlags_WidthFixed, 22.0f);
         if (auto* context = view ? view->getContext() : nullptr)
-            for (auto* n : context->getNodes()) if (nodeOrDescendantMatches(n)) drawNavigationNode(n);
+            for (auto* n : context->getNodes())
+                if (nodeOrDescendantMatches(n)) drawNavigationNode(view, n);
         ImGui::EndTable();
     }
 
-    void drawNavigationNode(core::BaseNode* model) {
+    void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model) {
         if (!model) return;
         auto* node=NodeEditor::toGui(model); if (!node) return;
         auto* context=dynamic_cast<core::BaseNodeContext*>(model);
@@ -317,14 +328,17 @@ private:
         if (ed::IsNodeSelected(node->getId())) flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) { ed::SelectNode(node->getId()); }
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
+            if (view) view->revealNode(model);
+        }
 
         ImGui::TableSetColumnIndex(1);
         if (drawEyeButton(visible)) node->p_visible.setValue(!visible);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
 
         if (hasChildren && open) {
-            for (auto* child:context->getNodes()) if (nodeOrDescendantMatches(child)) drawNavigationNode(child);
+            for (auto* child:context->getNodes())
+                if (nodeOrDescendantMatches(child)) drawNavigationNode(view, child);
             ImGui::TreePop();
         }
         ImGui::PopID();
@@ -363,15 +377,16 @@ private:
             {
                 if (!n) continue;
 
-                auto pos = n->getPosition();
-                ImVec2 p(pos[0], pos[1]);
-
-                auto size = UpdateLayout::getNodeSize(n);
+                const auto pos = n->getPosition();
+                const auto size = UpdateLayout::getNodeSize(n);
+                const ImVec2 p0 = ed::CanvasToScreen(ImVec2(pos[0], pos[1]));
+                const ImVec2 p1 = ed::CanvasToScreen(
+                    ImVec2(pos[0] + size[0], pos[1] + size[1]));
 
                 imgui_compat::addRect(
                     dl,
-                    p,
-                    ImVec2(p.x + size[0], p.y + size[1]),
+                    p0,
+                    p1,
                     IM_COL32(255, 0, 0, 255),
                     0.0f,
                     ImDrawFlags_None,
@@ -385,21 +400,18 @@ private:
             {
                 if (!src || !dst) continue;
 
-                auto pA = src->getPosition();
-                auto pB = dst->getPosition();
+                const auto pA = src->getPosition();
+                const auto pB = dst->getPosition();
+                const auto sizeA = UpdateLayout::getNodeSize(src);
+                const auto sizeB = UpdateLayout::getNodeSize(dst);
 
-                ImVec2 a(pA[0], pA[1]);
-                ImVec2 b(pB[0], pB[1]);
-
-                // centre des nodes
-                auto sizeA = UpdateLayout::getNodeSize(src);
-                auto sizeB = UpdateLayout::getNodeSize(dst);
-
-                a.x += sizeA[0] * 0.5f;
-                a.y += sizeA[1] * 0.5f;
-
-                b.x += sizeB[0] * 0.5f;
-                b.y += sizeB[1] * 0.5f;
+                // Layout geometry is canvas-space; ImDrawList is screen-space.
+                const ImVec2 a = ed::CanvasToScreen(ImVec2(
+                    pA[0] + sizeA[0] * 0.5f,
+                    pA[1] + sizeA[1] * 0.5f));
+                const ImVec2 b = ed::CanvasToScreen(ImVec2(
+                    pB[0] + sizeB[0] * 0.5f,
+                    pB[1] + sizeB[1] * 0.5f));
 
                 dl->AddLine(
                             a,

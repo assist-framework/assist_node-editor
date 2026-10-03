@@ -298,6 +298,11 @@ private:
 
     double measureTreeContentWidth(double indent = 0.0) const;
 
+    /// Intrinsic collapsed height.  Unlike p_size this is renderer-owned and
+    /// includes every visible data/task row, so a fresh node can never start at
+    /// zero height.
+    double measureCompactContentHeight() const;
+
     double drawExternalSockets(BaseNodeViewer* view, double width) const;
 
     bool widgetOpen() const;
