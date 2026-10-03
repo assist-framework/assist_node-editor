@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
+#include <cassert>
 
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
@@ -57,11 +59,20 @@ public:
     Params<ImRect> d_viewLocation;
     Params<double> d_menu_width;
     Params<bool> d_show_external;
+    Params<bool> d_data_view;
+    Params<bool> d_signal_view;
+    Params<double> d_split_ratio;
 
-    NodeView()
+    NodeView() : NodeView(false) {}
+
+private:
+    explicit NodeView(bool splitPane)
         : d_viewLocation(_init("viewLocation", "Saved position and zoom of the node editor viewport."))
         , d_menu_width(_init(200.0, "menu_width", "Width of the node editor side panel, in pixels."))
         , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
+        , d_data_view(_init(false, "data_view", "Use the dedicated Data projection."))
+        , d_signal_view(_init(false, "signal_view", "Use the dedicated Signals projection."))
+        , d_split_ratio(_init(0.5, "split_ratio", "Relative width of the data pane when both dedicated projections are enabled."))
         , m_reset_view_later(0)
         , m_save_view(true)
         , m_show_data_links(true)
@@ -72,14 +83,17 @@ public:
         , m_grouping_group(nullptr)
         , m_context_view(core::RootContext::getRootContext())
         , m_projection(GraphProjection::Mixed)
+        , m_splitPane(splitPane)
     {
         ed::Config config;
         config.SettingsFile = NULL;
+        config.NavigateButtonIndex = ImGuiMouseButton_Right;
+        config.ContextMenuButtonIndex = ImGuiMouseButton_Right;
+        config.EnableSmoothZoom = true;
+        config.SmoothZoomPower = 1.15f;
 
         m_Editor = ed::CreateEditor(&config);
 
-        m_startLinkPin = NULL;
-        m_endLinkPin = NULL;
 
         ed::SetCurrentEditor(m_Editor);
         auto& editorStyle = ed::GetStyle();
@@ -95,8 +109,15 @@ public:
 
         m_reset_view_later = 5;
         m_change_context = true;
+
+        if (!m_splitPane) {
+            m_signalSplitView = std::unique_ptr<NodeView>(new NodeView(true));
+            m_signalSplitView->setProjection(GraphProjection::TaskFlow);
+            m_signalSplitView->d_menu_width.setValue(0.0);
+        }
     }
 
+public:
     ~NodeView() override
     {
         if (m_Editor)
@@ -232,64 +253,73 @@ public:
     }
 
     void mouseClickPorts() {
-        if (ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
-            ed::PinId startPinId = 0, endPinId = 0;
-            if (ed::QueryNewLink(&startPinId, &endPinId)) {
-                BaseSocket * startPin = startPinId.AsPointer<BaseSocket>();
-                BaseSocket * endPin   = endPinId.AsPointer<BaseSocket>(); //cast pointer address to basedata
+        if (!ed::BeginCreate(ImColor(255, 255, 255), 2.0f)) {
+            ed::EndCreate();
+            return;
+        }
 
-                if (startPin && endPin) {
-                    startPin = startPin->realSocket();
-                    endPin = endPin->realSocket();
+        ed::PinId startPinId = 0, endPinId = 0;
+        if (!ed::QueryNewLink(&startPinId, &endPinId)) {
+            ed::EndCreate();
+            return;
+        }
 
-                    std::stringstream srdtodst;
-                    std::stringstream dsttosrc;
+        // Internal-data signal pins and generic task-policy listener pins are a
+        // read-only diagnostic projection. Their IDs are model pointers, not
+        // BaseSocket pointers, so never reinterpret them as editable sockets.
+        if (m_frameGraph.isSyntheticSignalPin(startPinId)
+            || m_frameGraph.isSyntheticSignalPin(endPinId)) {
+            showLabel("Internal signal dependency (inspection only)");
+            ed::RejectNewItem(ImColor(255, 180, 80), 1.0f);
+            ed::EndCreate();
+            return;
+        }
 
-                    if (startPin!=endPin && (startPin->canConnect(endPin,&srdtodst) || endPin->canConnect(startPin,&dsttosrc))) {
-                        showLabel("Release to create the connection");
-                        ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f);
-                        m_startLinkPin = startPin;
-                        m_endLinkPin = endPin;
-                    } else {
-                        std::string error_msg;
-                        if (srdtodst.str().size() && dsttosrc.str().empty())  {
-                            error_msg = srdtodst.str();
-                        } else if (srdtodst.str().empty() && dsttosrc.str().size())  {
-                            error_msg = dsttosrc.str();
-                        } else if (srdtodst.str().size() && dsttosrc.str().size())  {
-                            error_msg = std::string("Source to destination: ") + srdtodst.str()
-                                        + "\nDestination to source: " + dsttosrc.str();
-                        } else {
-                            error_msg = std::string("These pin types are not compatible:\n");
+        BaseSocket* startPin = startPinId.AsPointer<BaseSocket>();
+        BaseSocket* endPin   = endPinId.AsPointer<BaseSocket>();
+        if (!startPin || !endPin) {
+            ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
+            ed::EndCreate();
+            return;
+        }
 
-                            if (! startPin->type()) error_msg+="Source: ";
-                            else error_msg+="Destination: ";
-                            error_msg+=core::helper::NameDecoder::decodeFullName(startPin->getSocketTypeInfo()) + std::string("\n");
+        startPin = startPin->realSocket();
+        endPin   = endPin->realSocket();
 
-                            if (! endPin->type()) error_msg+="Source: ";
-                            else error_msg+="Destination: ";
-                            error_msg+=core::helper::NameDecoder::decodeFullName(endPin->getSocketTypeInfo()) + std::string("\n");
-                        }
+        std::stringstream srdtodst;
+        std::stringstream dsttosrc;
+        const bool compatible = startPin != endPin
+            && (startPin->canConnect(endPin, &srdtodst)
+                || endPin->canConnect(startPin, &dsttosrc));
 
-                        showLabel(error_msg.c_str());
-
-                        ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
-                        m_startLinkPin = nullptr;
-                        m_endLinkPin = nullptr;
-                    }
-                }
-            } else {
-                m_startLinkPin = nullptr;
-                m_endLinkPin = nullptr;
+        if (compatible) {
+            showLabel("Release to create the connection");
+            // AcceptNewItem() becomes true exactly on the release frame. Commit
+            // immediately here: deferring the model mutation to the next frame
+            // made the connection depend on hover surviving one extra rebuild.
+            if (ed::AcceptNewItem(ImColor(128, 255, 128), 4.0f)) {
+                startPin->connect(endPin);
+                endPin->connect(startPin);
+                recordConnection(startPin, endPin, true);
             }
         } else {
-            if (m_startLinkPin && m_endLinkPin) {
-                m_startLinkPin->connect(m_endLinkPin);
-                m_endLinkPin->connect(m_startLinkPin);
-                recordConnection(m_startLinkPin, m_endLinkPin, true);
+            std::string error_msg;
+            if (srdtodst.str().size() && dsttosrc.str().empty()) {
+                error_msg = srdtodst.str();
+            } else if (srdtodst.str().empty() && dsttosrc.str().size()) {
+                error_msg = dsttosrc.str();
+            } else if (srdtodst.str().size() && dsttosrc.str().size()) {
+                error_msg = std::string("Source to destination: ") + srdtodst.str()
+                            + "\nDestination to source: " + dsttosrc.str();
+            } else {
+                error_msg = "These pin types are not compatible:\n";
+                error_msg += startPin->type() ? "Destination: " : "Source: ";
+                error_msg += core::helper::NameDecoder::decodeFullName(startPin->getSocketTypeInfo()) + "\n";
+                error_msg += endPin->type() ? "Destination: " : "Source: ";
+                error_msg += core::helper::NameDecoder::decodeFullName(endPin->getSocketTypeInfo()) + "\n";
             }
-            m_startLinkPin = nullptr;
-            m_endLinkPin = nullptr;
+            showLabel(error_msg.c_str());
+            ed::RejectNewItem(ImColor(255, 128, 128), 1.0f);
         }
 
         ed::EndCreate();
@@ -300,8 +330,15 @@ public:
             ed::LinkId linkId = 0;
 
             while (ed::QueryDeletedLink(&linkId)) {
+                if (m_frameGraph.isSyntheticSignalLink(linkId)) {
+                    // Internal signal dependency edges mirror installed task
+                    // listeners and cannot be disconnected as ordinary links.
+                    ed::RejectDeletedItem();
+                    continue;
+                }
                 if (ed::AcceptDeletedItem()) {
                     auto* link = linkId.AsPointer<LinkGui>();
+                    if (!link) continue;
                     recordConnection(link->getInputSocket(), link->getOutputSocket(), false);
                     m_user_delete_link.insert(link);
                 }
@@ -314,11 +351,14 @@ public:
                 {
                     NodeActionGui * actiongui = nodeId.AsPointer<NodeActionGui>();
                     if (!actiongui) continue;
-                    // Node ownership is private to its model context. Until the
-                    // editor has a reversible remove API, discard commands that
-                    // could retain endpoints owned by the deleted node.
-                    m_history.clear(); m_history_cursor = 0;
-                    actiongui->deleteNode();
+                    // Never mutate the model while the current FrameGraph is still
+                    // being consumed.  SOFA/presentation children may point at GUI
+                    // records owned by the node being removed; deleting here made
+                    // processTreeResize()/processActions() walk dangling FrameNode
+                    // children later in the very same draw.  Queue the deletion and
+                    // apply it at the beginning of the next canvas frame, before the
+                    // FrameGraph is rebuilt.
+                    m_user_delete_node.insert(actiongui);
                 }
             }
         }
@@ -389,15 +429,8 @@ public:
                 }
             }
 
-            
             if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
-                ImGui::BeginChild("Scrollable", ImVec2(200, std::min(m_menuaction_height, 500.0)), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AlwaysUseWindowPadding);
-                double y = ImGui::GetCursorPosY();
-
                 group->menuAction(this);
-
-                m_menuaction_height = ImGui::GetCursorPosY() - y;
-                ImGui::EndChild();
             }
 
             ImGui::EndPopup();
@@ -430,13 +463,9 @@ public:
         ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Node Menu")) {
-            ImGui::BeginChild("Scrollable", ImVec2(0, std::min(m_menuaction_height + 16, 500.0)), ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AlwaysUseWindowPadding);
-            double y = ImGui::GetCursorPosY();
-
             if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
                 FramePin::drawExternalMenu(exported->pin());
             else {
-                
                 if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
                     auto before = gui->getLayout();
                     if (actiongui->drawLayoutMenu()) {
@@ -445,11 +474,8 @@ public:
                                 [gui, after]() { gui->setLayout(after); }});
                     }
                 } else actiongui->drawLayoutMenu();
-
                 actiongui->menuAction(this);
             }
-            m_menuaction_height = ImGui::GetCursorPosY() - y;
-            ImGui::EndChild();
             ImGui::EndPopup();
         }
         ImGui::PopStyleVar();
@@ -482,37 +508,30 @@ public:
 
     const ImRect& getClipRect() { return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect(); }
 
+    void refreshHoverTooltip() {
+        const ed::PinId pinId = ed::GetHoveredPin();
+        if (pinId && !m_frameGraph.isSyntheticSignalPin(pinId)) {
+            if (auto* socket = pinId.AsPointer<BaseSocket>()) {
+                if (auto* owner = socket->getConnectable())
+                    draw_tool_tip(owner, [socket]() { FramePin::drawSocketInsight(socket); });
+                return;
+            }
+        }
+
+        const ed::NodeId nodeId = ed::GetHoveredNode();
+        if (!nodeId || pinId) return;
+        if (const FrameNode* frame = findFrameNodeById(nodeId))
+            frame->requestTooltip(this);
+    }
+
     void showWidgets(int tabs_y) {
-        // ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImGui::GetStyle().FramePadding * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImGui::GetStyle().ItemSpacing * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImGui::GetStyle().ItemInnerSpacing * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImGui::GetStyle().WindowPadding * zoom);
-        // ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, ImGui::GetStyle().GrabMinSize * zoom);
-
-        float zoom = 1.0/ed::GetCurrentZoom();
-
-        // auto s = ImGui::GetStyle().FontScaleDpi;
-        // auto m = ImGui::GetStyle().FontScaleMain;
-        // auto b = ImGui::GetStyle().FontSizeBase;
-        auto prev_style = ImGui::GetStyle();
-
-        // ImGui::GetStyle().FontScaleDpi *= zoom;
-        // ImGui::GetStyle().FontScaleMain *= zoom;
-        // ImGui::GetStyle().FontSizeBase *= zoom;
-        ImGui::GetStyle().ScaleAllSizes(zoom);
-        // ImGui::SetWindowFontScale(zoom);
-
+        // Widgets are true post-node overlays. They no longer participate in
+        // node measurement, so previews can never grow the persistent node box.
+        // FrameNode::renderWidget() maps the model rectangle to screen space and
+        // blocks canvas gestures when the widget itself owns the mouse.
         for (FrameNode* node : m_frameGraph.roots())
             if (EditorFrameGraph::accepts(m_projection, node->domain))
                 node->renderWidget(tabs_y,this);
-
-
-        // ImGui::GetStyle().FontScaleDpi = s;
-        // ImGui::GetStyle().FontScaleMain = m;
-        // ImGui::GetStyle().FontSizeBase = b;
-        ImGui::GetStyle() = prev_style;
-        // ImGui::SetWindowFontScale(1);
-        // ImGui::PopStyleVar(5); // Pop tous les style vars pushés
     }
 
     inline void showNodes() {
@@ -543,21 +562,217 @@ public:
                 if (FrameLink* frameLink = m_frameGraph.findLink(l))
                     frameLink->draw(this);
         }
+
+        if (m_projection == GraphProjection::TaskFlow)
+            m_frameGraph.drawInternalSignalLinks(this);
     }
 
     void draw(MainWindow * mw) override {
+        if (m_splitPane) {
+            drawCanvas(mw, m_projection);
+            return;
+        }
+
+        const bool dataOnly = d_data_view.getValue();
+        const bool signalOnly = d_signal_view.getValue();
+
+        // Four explicit modes from two checkboxes:
+        //   none          -> historical merged Data + Signals view
+        //   Data          -> full-screen data dependency projection
+        //   Signals       -> full-screen signal/task projection
+        //   Data+Signals  -> independent split canvases
+        if (!dataOnly && !signalOnly) {
+            drawCanvas(mw, GraphProjection::Mixed);
+            return;
+        }
+        if (dataOnly && !signalOnly) {
+            drawCanvas(mw, GraphProjection::DataFlow);
+            return;
+        }
+        if (!dataOnly && signalOnly) {
+            drawCanvas(mw, GraphProjection::TaskFlow);
+            return;
+        }
+
+        if (!m_signalSplitView) return;
+        if (m_signalSplitView->getContext() != m_context_view)
+            m_signalSplitView->setContext(m_context_view);
+        m_signalSplitView->d_show_external.setValue(d_show_external.getValue());
+
+        const float available = ImGui::GetContentRegionAvail().x;
+        const float gap = 6.0f;
+        const float minPane = std::min(220.0f, std::max(100.0f, (available - gap) * 0.25f));
+        float ratio = static_cast<float>(std::clamp(d_split_ratio.getValue(), 0.2, 0.8));
+        float leftWidth = std::clamp((available - gap) * ratio, minPane, std::max(minPane, available - gap - minPane));
+        float rightWidth = std::max(minPane, available - gap - leftWidth);
+
+        // The split is deliberately visually flat: the only visible controls
+        // remain in the historical NodeView menu.  These children exist solely
+        // to give the two canvases independent clipping/input regions and IDs.
+        // In particular, do not add borders/headers here: doing so creates a
+        // stack of nested "panes" around the real editor.
+        const ImGuiWindowFlags paneFlags = ImGuiWindowFlags_NoScrollbar |
+                                           ImGuiWindowFlags_NoScrollWithMouse;
+        ImGui::BeginChild("DataProjectionPane", ImVec2(leftWidth, 0), false, paneFlags);
+        ImGui::PushID("DataProjection");
+        drawCanvas(mw, GraphProjection::DataFlow);
+        ImGui::PopID();
+        ImGui::EndChild();
+
+        ImGui::SameLine(0.0f, gap);
+        ImGui::BeginChild("SignalProjectionPane", ImVec2(rightWidth, 0), false, paneFlags);
+        ImGui::PushID("SignalProjection");
+        m_signalSplitView->drawCanvas(mw, GraphProjection::TaskFlow);
+        ImGui::PopID();
+        ImGui::EndChild();
+    }
+
+private:
+    struct ProjectionPositionSnapshot {
+        BaseNodeGui* gui = nullptr;
+        Vec2d mergedPosition{0, 0};
+        bool mergedInitialized = false;
+    };
+
+    void collectProjectionNodes(core::ContainerContext* context, std::vector<BaseNodeGui*>& result) const {
+        if (!context) return;
+        for (auto* node : context->getNodes()) {
+            if (!node) continue;
+            if (auto* gui = NodeEditor::toGui(node)) result.push_back(gui);
+            if (auto* child = dynamic_cast<core::BaseNodeContext*>(node))
+                collectProjectionNodes(child, result);
+        }
+    }
+
+    std::vector<ProjectionPositionSnapshot> activateProjectionPositions(GraphProjection projection) {
+        std::vector<ProjectionPositionSnapshot> snapshots;
+        if (projection == GraphProjection::Mixed) return snapshots;
+        std::vector<BaseNodeGui*> nodes;
+        collectProjectionNodes(m_context_view, nodes);
+        snapshots.reserve(nodes.size());
+        const bool signal = projection == GraphProjection::TaskFlow;
+        for (auto* gui : nodes) {
+            if (!gui) continue;
+            snapshots.push_back({gui, gui->p_position.getValue(), gui->p_position_initialized.getValue()});
+            gui->p_position.setValue(gui->projectedPosition(signal));
+            gui->p_position_initialized.setValue(gui->hasProjectedPosition(signal) || snapshots.back().mergedInitialized);
+        }
+        return snapshots;
+    }
+
+    void restoreProjectionPositions(GraphProjection projection,
+                                    const std::vector<ProjectionPositionSnapshot>& snapshots) {
+        if (projection == GraphProjection::Mixed) return;
+        const bool signal = projection == GraphProjection::TaskFlow;
+        std::unordered_set<BaseNodeGui*> restored;
+        restored.reserve(snapshots.size());
+        for (const auto& snapshot : snapshots) {
+            if (!snapshot.gui) continue;
+            snapshot.gui->setProjectedPosition(signal, snapshot.gui->p_position.getValue());
+            snapshot.gui->p_position.setValue(snapshot.mergedPosition);
+            snapshot.gui->p_position_initialized.setValue(snapshot.mergedInitialized);
+            restored.insert(snapshot.gui);
+        }
+
+        // Nodes created while a split pane is active have no snapshot. Keep the
+        // creation position as their merged fallback and initialize the active
+        // projection to the same position.
+        std::vector<BaseNodeGui*> current;
+        collectProjectionNodes(m_context_view, current);
+        for (auto* gui : current) {
+            if (!gui || restored.count(gui)) continue;
+            gui->setProjectedPosition(signal, gui->p_position.getValue());
+        }
+    }
+
+    void validateDisplayedGeometry() const {
+#ifndef NDEBUG
+        constexpr double tolerance = 1.5;
+        for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+            if (!frame || !frame->gui) continue;
+            const auto id = frame->gui->getId();
+            if (!m_drawnNodeIds.count(id.Get())) continue;
+            const ImVec2 actualPosition = ed::GetNodePosition(id);
+            const ImVec2 actualSize = ed::GetNodeSize(id);
+            const Vec2d savedSize = frame->gui->p_size.getValue();
+            const Vec2d resolvedPosition = frame->gui->get_absolute_position();
+            assert(std::isfinite(actualPosition.x) && std::isfinite(actualPosition.y));
+            assert(std::isfinite(actualSize.x) && std::isfinite(actualSize.y));
+            // The persisted extent may intentionally include a complete tree or
+            // child canvas, but it must never be smaller than what node-editor
+            // actually rendered. That is the mismatch that causes save/load drift.
+            assert(savedSize[0] + tolerance >= actualSize.x);
+            assert(savedSize[1] + tolerance >= actualSize.y);
+            assert(std::abs(resolvedPosition[0] - actualPosition.x) <= tolerance);
+            assert(std::abs(resolvedPosition[1] - actualPosition.y) <= tolerance);
+        }
+#endif
+    }
+
+    void applyPendingNodeDeletes() {
+        if (m_user_delete_node.empty()) return;
+
+        // A model mutation invalidates every transient pointer captured by the
+        // previous frame (resize owner, grouping target and drag history can all
+        // refer to a child destroyed together with a parent group).  Drop those
+        // interactions instead of trying to finish/record them after deletion.
+        m_drag_before.clear();
+        m_drag_active = false;
+        m_resize_gui = nullptr;
+        m_tree_resize_gui = nullptr;
+        m_tree_resize_active = false;
+        m_grouping_group = nullptr;
+        m_last_drag_pos = {0, 0};
+        m_contextNodeId = {};
+        m_contextPinId = {};
+        m_tooltip = nullptr;
+        m_draw_tool_tip = {};
+        m_history.clear();
+        m_history_cursor = 0;
+        // A parent deletion can destroy selected presentation children as a
+        // side effect.  Clearing the whole editor selection before mutating the
+        // model prevents stale pointer-valued NodeIds from reaching Navigation
+        // or context-menu code on the next frame.
+        ed::ClearSelection();
+
+        auto pending = std::move(m_user_delete_node);
+        m_user_delete_node.clear();
+        for (NodeActionGui* actiongui : pending) {
+            // Deleting a parent may also destroy another queued child.  The
+            // membership check compares pointer identities only and therefore
+            // safely skips entries that disappeared as a side effect.
+            if (!isKnownNodeActionGui(actiongui)) continue;
+            ed::DeselectNode(actiongui->getId());
+            actiongui->deleteNode();
+        }
+    }
+
+    void drawCanvas(MainWindow * mw, GraphProjection projection) {
+        const GraphProjection previousProjection = m_projection;
+        m_projection = projection;
+
+        // Deletions are deliberately applied before *any* frame snapshot/build.
+        // Links go first because deleting a node may destroy its LinkGui
+        // endpoints.  Projection snapshots must come afterwards as they retain
+        // BaseNodeGui pointers until restoreProjectionPositions() at frame end.
+        ed::SetCurrentEditor(m_Editor);
         auto links_to_delete = m_user_delete_link;
         for (auto l : links_to_delete) {
-            l->disconnect();
+            if (l) l->disconnect();
         }
         m_user_delete_link.clear();
+        applyPendingNodeDeletes();
+        auto projectionSnapshots = activateProjectionPositions(projection);
 
         m_tooltip = NULL;
 
+        // Projection must be active before frame construction: pin ordering
+        // uses the projection-specific remote-pivot cache while finalizePins()
+        // runs inside build().
+        NodeEditor::setActiveProjection(m_projection);
         m_frameGraph.build(m_context_view);
         NodeEditor::setActiveFrameGraph(&m_frameGraph);
         NodeEditor::setActiveViewer(this);
-        NodeEditor::setActiveProjection(m_projection);
 
         ImGui::BeginChild("NodeView");
 
@@ -572,6 +787,28 @@ public:
             }
 
             ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
+            if (!m_splitPane) {
+                bool dataProjection = d_data_view.getValue();
+                bool signalProjection = d_signal_view.getValue();
+                if (ImGui::Checkbox("Data", &dataProjection))
+                    d_data_view.setValue(dataProjection);
+                ImGui::SameLine();
+                if (ImGui::Checkbox("Signals", &signalProjection))
+                    d_signal_view.setValue(signalProjection);
+
+                ImGui::SameLine();
+                if (!dataProjection && !signalProjection) ImGui::TextDisabled("Merged");
+                else if (dataProjection && signalProjection) ImGui::TextDisabled("Split");
+                else ImGui::TextDisabled("Fullscreen");
+
+                if (dataProjection && signalProjection) {
+                    float ratio = static_cast<float>(d_split_ratio.getValue());
+                    ImGui::SetNextItemWidth(-1.0f);
+                    if (ImGui::SliderFloat("##SplitRatio", &ratio, 0.25f, 0.75f, "Data %.0f%%"))
+                        d_split_ratio.setValue(ratio);
+                }
+                ImGui::Separator();
+            }
             m_menu.update();
             m_menu.showMenu(this);
             ImGui::EndChild();
@@ -585,13 +822,7 @@ public:
 
         m_menu.preDraw(this);
 
-        auto posNow = ImGui::GetCursorPos();
-        if (m_show_widget) showWidgets(posNow.y - posTab.y);
-
-        ImGui::SetCursorPos(posNow);
-
-
-
+        const auto posNow = ImGui::GetCursorPos();
         ed::Begin("Node editor");
         beginDrawFrame();
         showNodes();
@@ -610,6 +841,21 @@ public:
 
         showLinks();
 
+        // Capture only after ordinary pins, boundary/export pins and links have
+        // all been submitted. The next frame then sorts against exactly the Y
+        // coordinates that were visible to the user in this projection.
+        m_frameGraph.captureRenderedPinGeometry();
+
+        // Widgets/previews are rendered after node geometry, as overlays inside
+        // the editor child. They are therefore visible in front of node bodies
+        // but completely excluded from node size measurement.
+        if (m_show_widget) showWidgets(posNow.y - posTab.y);
+
+        // Resolve hover/click/drag/create against the geometry rendered above,
+        // before context menus and connection logic consume those events.
+        ed::ProcessInteractions();
+        refreshHoverTooltip();
+
         actionPinMenu(mw);
         actionNodeMenu(mw);
         actionContextMenu();
@@ -622,6 +868,10 @@ public:
         m_menu.drawInNodeED(this);
 
         // AutoLayout::drawDebug(m_context_view);
+        // Flush any absolute cursor placement left by node/proxy overlays before
+        // Dear ImGui closes the editor child.  A zero-size item is enough to
+        // commit the cursor without changing the visible layout.
+        ImGui::Dummy(ImVec2(0, 0));
         ed::End();
 
 
@@ -646,58 +896,38 @@ public:
         const bool treeResizeHandled = processTreeResize();
         if (!treeResizeHandled)
             processActions();
+        validateDisplayedGeometry();
         handleViewResetPosition();
 
         ImGui::EndChild();
         ImGui::EndChild();
 
         if (m_tooltip) {
-            // Context/block tooltips can be much taller than ordinary node tooltips.
-            // The old shared prev_tooltip_size cache mixed sizes from unrelated
-            // tooltip owners and could push a context tooltip to y=0 on re-entry.
-            // Keep ordinary-node behavior unchanged, but give contexts an explicit
-            // mouse-relative position and a sane maximum extent.
-            if (dynamic_cast<core::BaseNodeContext*>(m_tooltip)) {
-                const ImGuiViewport* viewport = ImGui::GetMainViewport();
-                const ImVec2 tooltipPos = ImGui::GetMousePos() + ImVec2(16.0f, 16.0f);
-                ImGui::SetNextWindowPos(tooltipPos, ImGuiCond_Always);
-                if (viewport) {
-                    const float maxWidth = std::max(240.0f, std::min(640.0f, viewport->WorkSize.x - 24.0f));
-                    const float maxHeight = std::max(160.0f, std::min(viewport->WorkSize.y * 0.85f,
-                                                                      viewport->WorkSize.y - 24.0f));
-                    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f),
-                                                        ImVec2(maxWidth, maxHeight));
-                }
-                ImGui::BeginTooltip();
-                m_draw_tool_tip();
-                ImGui::EndTooltip();
-            } else {
-                // Preserve the historical path for ordinary nodes/pins, whose
-                // tooltip behavior is already stable.
-                static ImVec2 prev_tooltip_size = {0, 0};
-                auto window_size = ImGui::GetWindowSize();
-                auto draw_pos = ImGui::GetMousePos() + ImVec2(16,16);
-
-                auto overshoot_x = draw_pos.x + prev_tooltip_size.x - window_size.x + 5;
-                if(overshoot_x > 0)
-                    draw_pos.x = std::max(0.f, draw_pos.x - overshoot_x);
-                auto overshoot_y = draw_pos.y + prev_tooltip_size.y - window_size.y - 30;
-                if(overshoot_y > 0)
-                    draw_pos.y = std::max(0.f, draw_pos.y - overshoot_y);
-
-                ImGui::SetNextWindowPos(draw_pos);
-                ImGui::BeginTooltip();
-                m_draw_tool_tip();
-                prev_tooltip_size = ImGui::GetWindowSize();
-                ImGui::EndTooltip();
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            ImVec2 drawPos = ImGui::GetMousePos() + ImVec2(16.0f, 16.0f);
+            if (viewport) {
+                drawPos.x = std::max(viewport->WorkPos.x + 4.0f, drawPos.x);
+                drawPos.y = std::max(viewport->WorkPos.y + 4.0f, drawPos.y);
+                ImGui::SetNextWindowSizeConstraints(
+                    ImVec2(0.0f, 0.0f),
+                    ImVec2(std::max(240.0f, std::min(640.0f, viewport->WorkSize.x - 24.0f)),
+                           std::max(160.0f, std::min(viewport->WorkSize.y * 0.85f,
+                                                     viewport->WorkSize.y - 24.0f))));
             }
+            ImGui::SetNextWindowPos(drawPos, ImGuiCond_Always);
+            ImGui::BeginTooltip();
+            m_draw_tool_tip();
+            ImGui::EndTooltip();
         }
 
         NodeEditor::setActiveFrameGraph(nullptr);
         NodeEditor::setActiveViewer(nullptr);
         NodeEditor::setActiveProjection(GraphProjection::Mixed);
+        restoreProjectionPositions(projection, projectionSnapshots);
+        m_projection = previousProjection;
     }
 
+public:
     void handleViewResetPosition() {
         if (m_reset_view_later==1) {
             reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
@@ -793,7 +1023,7 @@ public:
             return false;
 
         // A context canvas is an interaction/layout boundary. Its children are
-        // free-positioned canvas nodes and must keep imgui-node-editor's native
+        // free-positioned canvas nodes and must keep the canvas' native
         // drag/resize behavior even when the context itself lives somewhere
         // below a TreeRoot/TreeBranch. Without this boundary test, every node
         // below a child-rectangle canvas is incorrectly classified as a tree row
@@ -910,7 +1140,7 @@ public:
     }
 
     void cancelNativeDragDuringTreeResize() {
-        // processTreeResize() runs after ed::End(), so imgui-node-editor may
+        // processTreeResize() runs after ed::End(), so the renderer may
         // already have accepted and processed a native DragAction for the same
         // mouse gesture. Cancel it only if that drag actually contains the exact
         // tree node currently owned by the custom resize. This prevents a stale
@@ -1049,7 +1279,7 @@ public:
                 // no-op dragAction(), because structural rows inside the tree must not
                 // move independently. The TreeRoot itself, however, is the movable
                 // container: dispatch its drag to the real visual GUI so its persistent
-                // position follows imgui-node-editor. Detached branches are standalone
+                // position follows the canvas backend. Detached branches are standalone
                 // for the same reason and must also use their real visual GUI.
                 const bool moveVisualGui = dragFrame &&
                                            (dragFrame->layout == FrameNodeLayout::TreeRoot || dragFrame->detached);
@@ -1076,12 +1306,12 @@ public:
                 else
                     actionGui->dragAction(this, displacement);
 
-                if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+                if (ImGui::GetIO().KeyCtrl) {
                     try_group_or_ungroup(node->m_ID);
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
-            // SizeAction is special: imgui-node-editor resizes the helper/proxy
+            // SizeAction is special: the canvas backend resizes the helper/proxy
             // node created by the GUI resize object, not necessarily the visual
             // FrameNode itself.  Keep the historical pointer-backed lookup here;
             // resolving this ID through EditorFrameGraph makes ordinary canvas
@@ -1107,7 +1337,7 @@ public:
             }
         }
 
-        if (ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) {
+        if (ImGui::GetIO().KeyCtrl) {
             const ImGuiIO& io = ImGui::GetIO();
             if (io.MouseReleased[ImGuiMouseButton_Left]) {
                 do_group_or_ungroup();
@@ -1247,9 +1477,10 @@ public:
             if (auto* gui = NodeEditor::toGui(state.node))
                 moves.push_back({state.node, state.beforeContext, state.beforePosition,
                                  state.node->getContainerContext(), gui->getPosition()});
+        const GraphProjection historyProjection = m_projection;
         if (!moves.empty()) record({
-                [moves]() { for (auto& s : moves) { s.beforeContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.beforePosition); } },
-                [moves]() { for (auto& s : moves) { s.afterContext->moveNode(s.node); NodeEditor::toGui(s.node)->setPosition(s.afterPosition); } }
+                [moves, historyProjection]() { for (auto& s : moves) { s.beforeContext->moveNode(s.node); setStoredPosition(NodeEditor::toGui(s.node), historyProjection, s.beforePosition); } },
+                [moves, historyProjection]() { for (auto& s : moves) { s.afterContext->moveNode(s.node); setStoredPosition(NodeEditor::toGui(s.node), historyProjection, s.afterPosition); } }
             });
         m_drag_before.clear();
         m_drag_active = false;
@@ -1317,6 +1548,12 @@ public:
 
 private:
     struct HistoryEntry { std::function<void()> undo, redo; };
+
+    static void setStoredPosition(BaseNodeGui* gui, GraphProjection projection, const Vec2d& position) {
+        if (!gui) return;
+        if (projection == GraphProjection::Mixed) gui->setPosition(position);
+        else gui->setProjectedPosition(projection == GraphProjection::TaskFlow, position);
+    }
 
     void record(HistoryEntry entry) {
         if (m_replaying) return;
@@ -1387,9 +1624,10 @@ private:
             auto after = gui->getPosition();
             if (before != after) moved.push_back({gui, {before, after}});
         }
+        const GraphProjection historyProjection = m_projection;
         if (!moved.empty()) record({
-                [moved]() { for (auto& e : moved) e.first->setPosition(e.second.first); },
-                [moved]() { for (auto& e : moved) e.first->setPosition(e.second.second); }
+                [moved, historyProjection]() { for (auto& e : moved) setStoredPosition(e.first, historyProjection, e.second.first); },
+                [moved, historyProjection]() { for (auto& e : moved) setStoredPosition(e.first, historyProjection, e.second.second); }
             });
         m_drag_before.clear(); m_drag_active = false;
     }
@@ -1406,8 +1644,6 @@ private:
         m_resize_gui = nullptr;
     }
 
-    BaseSocket * m_startLinkPin;
-    BaseSocket * m_endLinkPin;
     bool m_change_context;
 
     ax::NodeEditor::EditorContext* m_Editor;
@@ -1420,6 +1656,7 @@ private:
     bool m_show_widget;
     bool m_show_flow;
     std::unordered_set<LinkGui*> m_user_delete_link;
+    std::unordered_set<NodeActionGui*> m_user_delete_node;
 
     Vec4f m_task_color;
     Vec4f m_data_color;
@@ -1439,6 +1676,8 @@ private:
     ContextNodeGui * m_grouping_group;
     core::ContainerContext * m_context_view;
     GraphProjection m_projection;
+    bool m_splitPane = false;
+    std::unique_ptr<NodeView> m_signalSplitView;
     ImVec2 m_last_drag_pos = {0, 0};
     std::vector<HistoryEntry> m_history;
     std::size_t m_history_cursor = 0;
@@ -1456,8 +1695,6 @@ private:
     std::function<void()> m_draw_tool_tip;
     EditorFrameGraph m_frameGraph;
     std::unordered_set<std::uintptr_t> m_drawnNodeIds, m_drawnPinIds, m_drawnLinkIds;
-
-    double m_menuaction_height = 0;
 };
 
 

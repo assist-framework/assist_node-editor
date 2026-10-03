@@ -127,6 +127,28 @@ void LinkGui::notify_connection_to_sockets() {
     m_pinOut->notify_connected(m_pinIn);
 }
 
+namespace {
+
+bool isInternalProxySocket(BaseSocket* socket) {
+    if (!socket) return false;
+    auto* external = dynamic_cast<BaseExternalNodePin*>(socket->get_pin());
+    return external && socket == external->getInternalSocket();
+}
+
+void drawResolvedLink(ed::LinkId id, BaseSocket* a, BaseSocket* b, bool structuralFallback = false) {
+    if (!a || !b) return;
+    // Only the short segment between a real pin and the *internal* side of an
+    // exported proxy is structural/dark. The route between exported pins in the
+    // common visible context remains a normal light editable link.
+    const bool structural = structuralFallback || isInternalProxySocket(a) || isInternalProxySocket(b);
+    const ImVec4 color = structural ? ImVec4(0.04f, 0.04f, 0.04f, 0.76f)
+                                    : ImVec4(0.86f, 0.86f, 0.86f, 0.94f);
+    const float width = structural ? 1.0f : 1.7f;
+    ed::Link(id, a->getId(), b->getId(), color, width);
+}
+
+} // namespace
+
 void FrameLink::draw(BaseNodeViewer * view) const {
     if (!gui) return;
     BaseSocket* pinIn = gui->getInputSocket();
@@ -134,60 +156,30 @@ void FrameLink::draw(BaseNodeViewer * view) const {
     if (!pinIn || !pinOut) return;
     ed::LinkId id = gui->getId();
     if (!view->registerLinkId(id)) return;
-    ImVec4 color = gui->getColor();
-    float width = gui->getWidth();
 
     if (pinIn->getContainerContext() == pinOut->getContainerContext()) {
-        ed::Link(id,pinIn->getId(),pinOut->getId(), color, width);
-    } else {
-        auto lca = core::RootContext::findLCA(pinIn->getContainerContext(),pinOut->getContainerContext());
-        if (lca) {
-            auto socket_input = findSocket(pinIn, lca, INPUT);
-            auto socket_output = findSocket(pinOut,lca, OUTPUT);
-
-            if (socket_input && socket_output) {
-                ed::Link(id,socket_input->getId(),socket_output->getId(),color, width);
-                return;
-            }
-        }
-        ed::Link(id,pinIn->getId(),pinOut->getId(),ImColor(0,0,0), width);
+        drawResolvedLink(id, pinIn, pinOut);
+        return;
     }
 
+    // Cross-context logical links are represented at the lowest common visible
+    // context by their external proxy sockets. That *visible route* is a normal
+    // light link. Separate LinkGui objects owned by each proxy draw the short
+    // internal bridge and are detected as structural by isInternalProxySocket().
+    auto lca = core::RootContext::findLCA(pinIn->getContainerContext(), pinOut->getContainerContext());
+    if (lca) {
+        BaseSocket* socketInput = findSocket(pinIn, lca, INPUT);
+        BaseSocket* socketOutput = findSocket(pinOut, lca, OUTPUT);
+        if (socketInput && socketOutput) {
+            drawResolvedLink(id, socketInput, socketOutput);
+            return;
+        }
+    }
 
-//    ax::NodeEditor::Detail::Link * link = fw->getNodeEditor()->FindLink(m_linkID);
-//    if (! link) return;
-
-//    auto in = fw->getNodeEditor()->FindPin(m_pinIn->getId());
-//    auto out = fw->getNodeEditor()->FindPin(m_pinOut->getId());
-
-//    if (in == NULL) return;
-//    if (out == NULL) return;
-
-//    ImVec2 m_Start = in->m_Bounds.Min;
-//    ImVec2 m_End   = out->m_Bounds.Min;
-
-//    if (m_Start.x < m_End.x) {
-//        float max_dist = 500;
-//        float max_force = 5;
-//        float v = std::min(m_End.x - m_Start.x,max_dist)/max_dist;
-//        link->m_StartPin->m_Dir = link->m_StartPin->m_Dir * (1.0-v) + ImVec2(-max_force,0) * v;
-//        link->m_EndPin->m_Dir = link->m_EndPin->m_Dir * (1.0-v) + ImVec2(max_force,0)*v;
-//    }
-
-    // if (fw->get_show_flow()) {
-    //     unsigned nb_in = m_pinIn->getNbEvent();
-    //     unsigned nb_out = m_pinOut->getNbEvent();
-
-    //     if (m_in_flow != nb_in) {
-    //         m_in_flow = nb_in;
-    //         ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Forward);
-    //     }
-
-    //     if (m_out_flow != nb_out) {
-    //         m_out_flow = nb_out;
-    //         ed::Flow(m_linkID,ax::NodeEditor::FlowDirection::Backward);
-    //     }
-    // }
+    // If proxy resolution fails, keep the unresolved cross-context segment
+    // discreet rather than presenting it as ordinary editable wiring.
+    drawResolvedLink(id, pinIn, pinOut, true);
 }
 
-}
+
+} // namespace assist::visual

@@ -8,7 +8,7 @@ The module declares three required dependencies:
 
 - `assist_core`, which owns the workflow model;
 - `assist_imgui`, which provides application windows, widgets, and ImGui integration;
-- `imgui-node-editor`, which supplies the interactive graph canvas.
+- the ASSIST-owned ImGui canvas backend (`node-editor.h/.cpp`), which supplies the interactive graph canvas without a third-party node-editor dependency.
 
 The source currently requests C++17. When built in a workspace whose foundational modules require a newer standard, the complete build should use a compatible common compiler configuration.
 

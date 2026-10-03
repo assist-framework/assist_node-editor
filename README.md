@@ -1,15 +1,17 @@
-# Assist Node Editor
+# assist_node-editor
 
-Assist Node Editor is the visual workspace for building, inspecting, and organizing Assist processing graphs. It presents runtime nodes as an editable diagram while keeping the graph model, scheduling rules, and data ownership in the core libraries.
+ASSIST node editor plugins and GUI tooling.
 
-The repository is split into focused modules:
+The graph canvas is implemented directly by `assist_node-editor` on top of Dear
+ImGui.  The previous vendored `imgui-node-editor` dependency is no longer built
+or linked.  ASSIST keeps the persistent graph/layout model; the canvas backend
+is responsible only for deterministic drawing and interaction.
 
-- `assist_node-editor` provides the editor, node and pin drawing, contexts, groups, navigation, tags, and style tools.
-- `assist_ast_node-editor` saves and restores visual state through the Assist AST system.
-- `assist_pylib_node-editor` exposes selected editor actions to Python.
-- `assist_blockgen` turns a configured group into reusable C++ block code.
-- `imgui-node-editor` integrates the vendored node-canvas dependency with Assist ImGui.
+The unified `NodeView` exposes two projection checkboxes:
 
-Start with the [repository overview](doc/architecture.md), then use the README of the module relevant to your application.
+- neither checked: historical merged Data + Signals view;
+- Data only: full-screen Data projection;
+- Signals only: full-screen Signals/task projection;
+- both checked: independent split Data / Signals canvases.
 
-The editor is intentionally a view over a live Assist graph. Nodes, sockets, connections, contexts, and scheduler behavior remain meaningful without the editor; the visual layer makes those concepts easier to compose and understand.
+See `doc/architecture.md` for the render passes and geometry contract.

@@ -19,7 +19,7 @@ One editor frame is produced in five ordered phases:
 4. The selected projection (`Mixed`, `DataFlow` or `TaskFlow`) draws its
    `FrameNode` records, then its `FrameLink` records. Duplicate editor IDs are
    rejected by the registration guards because submitting an ID twice in one
-   canvas frame can freeze imgui-node-editor.
+   canvas frame can freeze the interactive canvas backend.
 5. Measured position and size are written back only where they represent
    persistent user state. The complete `EditorFrameGraph` is discarded and
    rebuilt on the next frame.
@@ -59,7 +59,7 @@ The boundary between persistent GUI state and transient rendering is strict:
 - `FrameNode` owns all node drawing, section ordering, tree drawing, resize
   feedback, context backgrounds and layout-specific presentation.
 - `FramePin` owns labels, icons, pin scopes, tooltips and contextual menus.
-- `FrameLink` owns link submission to imgui-node-editor.
+- `FrameLink` owns link submission to the ASSIST canvas backend.
 - `EditorFrameGraph` owns traversal, deduplication, lookup indexes, link
   collection and projection filtering.
 
@@ -98,7 +98,7 @@ subtracted from its internal width. Consequently all attached nodes have the
 same right edge while their hierarchy remains visible on the left.
 
 The surrounding rectangle is computed separately from the actual node bounds.
-Measured imgui-node-editor sizes may be used for this decoration, but must not
+Measured post-ImGui canvas sizes may be used for this decoration, but must not
 be fed back into the shared layout width: node-editor padding would otherwise
 be accumulated again every frame and cause unbounded growth.
 
@@ -170,7 +170,7 @@ To add a new visual node type:
 3. Select a `FrameNodeLayout` and `FrameLayoutPolicy`.
 4. Add pins with `FrameNode::addPin`, children with `FrameNode::addChild`, then
    call `finalizePins` after task inputs and outputs have been captured.
-5. Never call ImGui or imgui-node-editor from `buildFrame`.
+5. Never call ImGui or the interactive canvas backend from `buildFrame`.
 6. Give every frame node, pin and link a unique stable editor ID. Do not draw
    the same ID in two records or projections on the same canvas frame.
 7. Keep canvas and screen coordinates explicit at decoration boundaries.

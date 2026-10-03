@@ -35,7 +35,7 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     frame.subtitle = m_node->getClassName();
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
     if (auto* data = dynamic_cast<core::BaseDataNode*>(m_node))
-        if (auto* pin = frame.addPin(data, false)) frame.headerPins.push_back(pin);
+        frame.addPin(data, true);
     for (auto* connectable : m_node->getConnectable())
         if (auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable))
             frame.addPin(interface, false, true);

@@ -34,6 +34,6 @@ Assist Node Editor depends on:
 
 - **Assist Core** for nodes, data, tasks, connections, contexts, and factories;
 - **Assist ImGui** for the surrounding graphical interface and widgets;
-- **imgui-node-editor** for the canvas, visual nodes, pins, links, selection, and navigation.
+- **ASSIST ImGui canvas** (`src/node-editor.{h,cpp}`) for deterministic nodes, pins, links, selection, navigation and post-render geometry inspection.
 
 Optional Assist plugins extend the component catalogue, provide specialized data widgets, or add persistence formats. The editor discovers those capabilities through the same factory system used by the rest of Assist.

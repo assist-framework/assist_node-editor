@@ -62,21 +62,27 @@ public:
             ed::DeselectNode(resize_id);
         }
 
-        auto & builder = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetNodeBuilder();
         ImVec2 padding(size_padding,size_padding);
-        auto size = ImVec2(s.x, s.y) - ImVec2(ed::GetStyle().NodePadding.x-ed::GetStyle().NodePadding.z,
-                                              ed::GetStyle().NodePadding.y-ed::GetStyle().NodePadding.w);
+        const ImVec4 nodePadding = ed::GetStyle().NodePadding;
+        const ImVec2 outerSize = s + padding * 2.0f;
+        const ImVec2 contentSize(std::max(1.0f, outerSize.x - nodePadding.x - nodePadding.z),
+                                 std::max(1.0f, outerSize.y - nodePadding.y - nodePadding.w));
 
         ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
         ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
         ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0);
         ed::PushStyleVar(ed::StyleVar_GroupBorderWidth, 10);
 
+        ed::SetNodePosition(resize_id, pos - padding);
+        // Keep the transparent resize proxy behind the real node: the body of
+        // the visible node remains draggable/hoverable, while only the exposed
+        // proxy border captures resize gestures.
+        ed::SetNodeZPosition(resize_id, ed::GetNodeZPosition(m_node->getId()) - 1.0f);
+        ed::SetNodeSize(resize_id, outerSize);
+        ed::SetNodeInvisible(resize_id, true);
         ed::BeginNode(resize_id);
-        ed::SetNodePosition(resize_id, pos - padding * 2);
-        builder.m_IsGroup = true;
-        ImGui::Dummy(size);
-        builder.m_GroupBounds = ImRect(pos, pos);
+        ed::Group(outerSize);
+        ImGui::Dummy(contentSize);
         ed::EndNode();
 
         ed::PopStyleColor();

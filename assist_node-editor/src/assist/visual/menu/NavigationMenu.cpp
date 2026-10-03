@@ -4,6 +4,6 @@
 namespace assist::visual::menu {
 
 //Force id to 1 to show in second
-int navigation_menu = MenuNodeView::addMenu<NavigationMenu>(1);
+int navigation_menu = MenuNodeView::addMenu<NavigationMenu>(0);
 
 }

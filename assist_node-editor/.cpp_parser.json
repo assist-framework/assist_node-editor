@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_core;assist_imgui;imgui-node-editor",
+    "dependencies": "assist_core;assist_imgui",
     "module": "assist_node-editor",
     "sources": {
         "src/assist/visual/BaseNodeViewer.h": {
@@ -13,15 +13,54 @@
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
             "classes": {
+                "Accum": {
+                    "members": {
+                        "count": "std::size_t",
+                        "x": "double",
+                        "y": "double"
+                    },
+                    "methods": [
+                        "void add(const ImVec2& p)",
+                        "ImVec2 average() const"
+                    ],
+                    "namespace": "assist::visual"
+                },
                 "DetachedCanvasPlacement": {
                     "members": {
                         "attachedRelativePosition": "Vec2d",
                         "freePositionIsAbsolute": "bool"
                     },
                     "namespace": "assist::visual"
+                },
+                "Key": {
+                    "members": {
+                        "hasOwn": "bool",
+                        "positioned": "bool",
+                        "y": "double"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "OrderKey": {
+                    "members": {
+                        "hasOwn": "bool",
+                        "ownY": "double",
+                        "positioned": "bool",
+                        "y": "double"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "ScalarAccum": {
+                    "members": {
+                        "count": "std::size_t",
+                        "sum": "double"
+                    },
+                    "methods": [
+                        "void add(double v)"
+                    ],
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "eb6356be6084636d",
+            "file_hash": "e845c2921769ce5a",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -43,7 +82,13 @@
                         "m_pinIndex": "std::unordered_map<core::InternalDataOwner*, NodePinGui*>",
                         "m_pinRecordIndex": "std::unordered_map<core::InternalDataOwner*, FramePin*>",
                         "m_pinStorage": "std::deque<FramePin>",
+                        "m_previousDepartureConnectableY": "std::array<std::unordered_map<const core::BaseConnectable*, double>, 3>",
+                        "m_previousDepartureY": "std::array<std::unordered_map<std::uintptr_t, double>, 3>",
+                        "m_previousPinPosition": "std::array<std::unordered_map<std::uintptr_t, ImVec2>, 3>",
+                        "m_previousRemoteConnectablePosition": "std::array<std::unordered_map<const core::BaseConnectable*, ImVec2>, 3>",
+                        "m_previousRemotePinPosition": "std::array<std::unordered_map<std::uintptr_t, ImVec2>, 3>",
                         "m_roots": "std::vector<FrameNode*>",
+                        "m_signalLinkStorage": "std::deque<FrameSignalLink>",
                         "m_taskLinks": "std::vector<FrameLink*>",
                         "m_taskNodes": "std::vector<FrameNode*>"
                     },
@@ -112,13 +157,20 @@
                         "taskOutputs": "std::vector<FramePin*>"
                     },
                     "namespace": "assist::visual"
+                },
+                "FrameSignalLink": {
+                    "members": {
+                        "id": "ed::LinkId",
+                        "target": "ed::PinId"
+                    },
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "56e263eee896687d",
+            "file_hash": "761b143dc8ffde55",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/Icons.cpp": {
-            "file_hash": "f9b8feeb53c0a099",
+            "file_hash": "cde24b66bf033987",
             "include_path": "assist/visual/Icons.cpp"
         },
         "src/assist/visual/Icons.h": {
@@ -129,6 +181,10 @@
             },
             "file_hash": "66e67d9268f4977f",
             "include_path": "assist/visual/Icons.h"
+        },
+        "src/assist/visual/ImGuiCompat.h": {
+            "file_hash": "eb1e1b5e9a4db3d5",
+            "include_path": "assist/visual/ImGuiCompat.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
             "file_hash": "f691243995f6e317",
@@ -195,6 +251,10 @@
             },
             "file_hash": "263a62bebff34a03",
             "include_path": "assist/visual/NodeEditor.h"
+        },
+        "src/assist/visual/NodeGeometry.h": {
+            "file_hash": "46dd39a84b8f4ea7",
+            "include_path": "assist/visual/NodeGeometry.h"
         },
         "src/assist/visual/NodeGuiFactory.cpp": {
             "file_hash": "f89d4dac30255d99",
@@ -292,9 +352,14 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "p_position(_init(Vec2d{0, 0}, \"position\", \"Saved position of the node in the editor canvas.\"))",
-                                "p_position_initialized(_init(false, \"position_initialized\", \"Whether the saved editor position is intentional.\"))",
+                                "p_position(_init(Vec2d{0, 0}, \"position\", \"Saved position of the node in the merged editor canvas.\"))",
+                                "p_position_initialized(_init(false, \"position_initialized\", \"Whether the saved merged editor position is intentional.\"))",
+                                "p_data_position(_init(Vec2d{0, 0}, \"data_position\", \"Saved position of the node in the split data canvas.\"))",
+                                "p_data_position_initialized(_init(false, \"data_position_initialized\", \"Whether the split data position is intentional.\"))",
+                                "p_signal_position(_init(Vec2d{0, 0}, \"signal_position\", \"Saved position of the node in the split signal/task canvas.\"))",
+                                "p_signal_position_initialized(_init(false, \"signal_position_initialized\", \"Whether the split signal/task position is intentional.\"))",
                                 "p_size(_init(Vec2d{0, 0}, \"size\", \"Saved width and height of the node in the editor canvas.\"))",
+                                "p_visible(_init(true, \"visible\", \"Whether this node is visible in the node editor canvas.\"))",
                                 "p_tag(_init(\"tag\", \"Optional visual tag used to categorize and color the node.\"))",
                                 "p_layout(_init(static_cast<unsigned>(FrameNodeLayout::NoLayout), \"layout\", \"Node child layout.\"))",
                                 "m_ID(this)"
@@ -305,11 +370,16 @@
                         "m_ID": "ed::NodeId",
                         "m_absolute_position": "Vec2d",
                         "m_header_size": "Vec2d",
+                        "p_data_position": "Params<Vec2d>",
+                        "p_data_position_initialized": "Params<bool>",
                         "p_layout": "Params<unsigned>",
                         "p_position": "Params<Vec2d>",
                         "p_position_initialized": "Params<bool>",
+                        "p_signal_position": "Params<Vec2d>",
+                        "p_signal_position_initialized": "Params<bool>",
                         "p_size": "Params<Vec2d>",
-                        "p_tag": "Params<std::string>"
+                        "p_tag": "Params<std::string>",
+                        "p_visible": "Params<bool>"
                     },
                     "methods": [
                         "~BaseNodeGui() override",
@@ -337,6 +407,9 @@
                         "Vec2d & getHeaderSize() const",
                         "Vec2d get_absolute_position() const",
                         "bool hasInitializedPosition() const",
+                        "Vec2d projectedPosition(bool signalProjection) const",
+                        "bool hasProjectedPosition(bool signalProjection) const",
+                        "void setProjectedPosition(bool signalProjection, const Vec2d& position)",
                         "BaseNodeGui()"
                     ],
                     "namespace": "assist::visual"
@@ -372,7 +445,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7ff57aea64e4e9b9",
+            "file_hash": "864a4740cab690d9",
             "include_path": "assist/visual/drawing/BaseNodeGui.h"
         },
         "src/assist/visual/drawing/BlockNodeGui.cpp": {
@@ -759,7 +832,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "5f4bdf18f7dcb636",
+            "file_hash": "729cd5e4f3b0a944",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -829,7 +902,7 @@
             "include_path": "assist/visual/drawing/GroupNodeGui.h"
         },
         "src/assist/visual/drawing/Links.cpp": {
-            "file_hash": "dd039fcaba6e27a9",
+            "file_hash": "d5db4f93b2ba11d9",
             "include_path": "assist/visual/drawing/Links.cpp"
         },
         "src/assist/visual/drawing/Links.h": {
@@ -1451,7 +1524,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "74073c3fa83b3f33",
+            "file_hash": "e34f3e62582c1d70",
             "include_path": "assist/visual/drawing/NodePinGui.h"
         },
         "src/assist/visual/drawing/ResizeAreaGui.h": {
@@ -1487,7 +1560,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "bc064b37130a0a5e",
+            "file_hash": "4cff725d9ce8ca6",
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {
@@ -1784,7 +1857,7 @@
             "include_path": "assist/visual/drawing/Socket.h"
         },
         "src/assist/visual/drawing/TaskNodeGui.cpp": {
-            "file_hash": "43009f67a9e2631b",
+            "file_hash": "5dda6337f012948e",
             "include_path": "assist/visual/drawing/TaskNodeGui.cpp"
         },
         "src/assist/visual/drawing/TaskNodeGui.h": {
@@ -1825,17 +1898,11 @@
                             "params": [
                                 "NodeView::getDescription()"
                             ]
-                        },
-                        {
-                            "class": "SplitNodeView",
-                            "params": [
-                                "SplitNodeView::getDescription()"
-                            ]
                         }
                     ]
                 }
             },
-            "file_hash": "d7257086b21bd76",
+            "file_hash": "48742eed50096e34",
             "include_path": "assist/visual/gui/NodeView.cpp"
         },
         "src/assist/visual/gui/NodeView.h": {
@@ -1870,11 +1937,20 @@
                     ],
                     "constructors": [
                         {
+                            "base_calls": [
+                                "NodeView(false)"
+                            ],
+                            "initializers": []
+                        },
+                        {
                             "base_calls": [],
                             "initializers": [
                                 "d_viewLocation(_init(\"viewLocation\", \"Saved position and zoom of the node editor viewport.\"))",
                                 "d_menu_width(_init(200.0, \"menu_width\", \"Width of the node editor side panel, in pixels.\"))",
                                 "d_show_external(_init(true, \"show_external\", \"Show pins connected to components outside the current context.\"))",
+                                "d_data_view(_init(false, \"data_view\", \"Use the dedicated Data projection.\"))",
+                                "d_signal_view(_init(false, \"signal_view\", \"Use the dedicated Signals projection.\"))",
+                                "d_split_ratio(_init(0.5, \"split_ratio\", \"Relative width of the data pane when both dedicated projections are enabled.\"))",
                                 "m_reset_view_later(0)",
                                 "m_save_view(true)",
                                 "m_show_data_links(true)",
@@ -1884,7 +1960,8 @@
                                 "m_show_flow(false)",
                                 "m_grouping_group(nullptr)",
                                 "m_context_view(core::RootContext::getRootContext())",
-                                "m_projection(GraphProjection::Mixed)"
+                                "m_projection(GraphProjection::Mixed)",
+                                "m_splitPane(splitPane)"
                             ]
                         }
                     ],
@@ -1892,8 +1969,11 @@
                     "members": {
                         "afterPosition": "Vec2d",
                         "beforePosition": "Vec2d",
+                        "d_data_view": "Params<bool>",
                         "d_menu_width": "Params<double>",
                         "d_show_external": "Params<bool>",
+                        "d_signal_view": "Params<bool>",
+                        "d_split_ratio": "Params<double>",
                         "d_viewLocation": "Params<ImRect>",
                         "m_block_color": "Vec4f",
                         "m_buffer": "std::string",
@@ -1913,7 +1993,6 @@
                         "m_history_cursor": "std::size_t",
                         "m_last_drag_pos": "ImVec2",
                         "m_menu": "MenuNodeView",
-                        "m_menuaction_height": "double",
                         "m_projection": "GraphProjection",
                         "m_replaying": "bool",
                         "m_reset_view_later": "unsigned",
@@ -1925,11 +2004,16 @@
                         "m_show_signals": "bool",
                         "m_show_tasks": "bool",
                         "m_show_widget": "bool",
+                        "m_signalSplitView": "std::unique_ptr<NodeView>",
+                        "m_splitPane": "bool",
                         "m_task_color": "Vec4f",
                         "m_tree_resize_active": "bool",
                         "m_tree_resize_before": "Vec2d",
                         "m_tree_resize_mouse_down": "ImVec2",
                         "m_user_delete_link": "std::unordered_set<LinkGui*>",
+                        "m_user_delete_node": "std::unordered_set<NodeActionGui*>",
+                        "mergedInitialized": "bool",
+                        "mergedPosition": "Vec2d",
                         "openPopupPosition": "ImVec2",
                         "redo": "std::function<void()>",
                         "undo": "std::function<void()>"
@@ -1943,6 +2027,7 @@
                         "void fitAll()",
                         "void selectNode(BaseNodeGui* node)",
                         "NodeView()",
+                        "NodeView(bool splitPane)",
                         "~NodeView() override",
                         "std::string getName()",
                         "void testKeys() override",
@@ -1956,10 +2041,17 @@
                         "void actionNodeMenu(MainWindow * )",
                         "void actionPinMenu(MainWindow * )",
                         "ImRect & getClipRect()",
+                        "void refreshHoverTooltip()",
                         "void showWidgets(int tabs_y)",
                         "void showNodes()",
                         "void showLinks()",
                         "void draw(MainWindow * mw) override",
+                        "void collectProjectionNodes(core::ContainerContext* context, std::vector<BaseNodeGui*>& result) const",
+                        "std::vector<ProjectionPositionSnapshot> activateProjectionPositions(GraphProjection projection)",
+                        "void restoreProjectionPositions(GraphProjection projection,\n                                    const std::vector<ProjectionPositionSnapshot>& snapshots)",
+                        "void validateDisplayedGeometry() const",
+                        "void applyPendingNodeDeletes()",
+                        "void drawCanvas(MainWindow * mw, GraphProjection projection)",
                         "void handleViewResetPosition()",
                         "NodeActionGui * findNodeActionGui(ed::NodeId id) const",
                         "bool isKnownNodeActionGui(const NodeActionGui* candidate) const",
@@ -1999,6 +2091,7 @@
                         "core::ContainerContext * getContext() override",
                         "void setExpanded(ContextNodeGui* context, bool expanded) override",
                         "Vec2d getOrigin()",
+                        "void setStoredPosition(BaseNodeGui* gui, GraphProjection projection, const Vec2d& position)",
                         "void record(HistoryEntry entry)",
                         "void undo()",
                         "void redo()",
@@ -2010,31 +2103,34 @@
                         "void finishResizeHistory()"
                     ],
                     "namespace": "assist::visual"
+                },
+                "ProjectionPositionSnapshot": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "mergedInitialized": "bool",
+                        "mergedPosition": "Vec2d"
+                    },
+                    "namespace": "assist::visual"
                 }
             },
-            "file_hash": "18a1b46c4ae4a844",
+            "file_hash": "7b01c0c5d3e91dfb",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
             "classes": {
                 "SplitNodeView": {
                     "bases": [
-                        "BaseCustomGUI"
+                        "NodeView"
                     ],
-                    "description": "Inspect data dependencies and task/signal execution in separate node canvases.",
-                    "members": {
-                        "m_dataView": "NodeView",
-                        "m_taskView": "NodeView"
-                    },
+                    "description": "Compatibility wrapper for NodeView split data/signals mode.",
                     "methods": [
                         "char * getDescription()",
-                        "SplitNodeView()",
-                        "void draw(MainWindow* window) override"
+                        "SplitNodeView()"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "7d5973018265d21c",
+            "file_hash": "82c017547697c42c",
             "include_path": "assist/visual/gui/SplitNodeView.h"
         },
         "src/assist/visual/menu/ContextTab.cpp": {
@@ -2060,7 +2156,7 @@
             "include_path": "assist/visual/menu/ContextTab.h"
         },
         "src/assist/visual/menu/NavigationMenu.cpp": {
-            "file_hash": "7f7d4c3a135d5e84",
+            "file_hash": "feb296efd147218c",
             "include_path": "assist/visual/menu/NavigationMenu.cpp"
         },
         "src/assist/visual/menu/NavigationMenu.h": {
@@ -2073,30 +2169,75 @@
                         {
                             "base_calls": [],
                             "initializers": [
-                                "m_show_debug(false)"
+                                "m_show_debug(false)",
+                                "m_tree_height(360.0f)",
+                                "m_bottom_height(220.0f)"
                             ]
                         }
                     ],
                     "members": {
+                        "m_bottom_height": "float",
                         "m_filter": "std::string",
-                        "m_show_debug": "bool"
+                        "m_show_debug": "bool",
+                        "m_tree_height": "float"
                     },
                     "methods": [
                         "NavigationMenu()",
                         "void draw(BaseNodeViewer * view) override",
                         "char * name() const override",
+                        "NodeEditorInsightDataStyle * dataStyle()",
+                        "ImVec4 toImGuiColor(const Vec4f& c)",
+                        "ImVec4 savedColor()",
+                        "ImVec4 notSavedColor()",
+                        "ImVec4 hoverColor()",
+                        "BaseNodeGui * selectedGui()",
+                        "core::BaseNode * modelForGui(BaseNodeGui* gui)",
+                        "bool editVec2(const char* label, Params<Vec2d>& param, float speed = 1.0f)",
+                        "void drawFrameParameters(BaseNodeGui* gui)",
+                        "void toggleSaved(core::BaseData* data)",
+                        "void drawData(core::BaseData* data)",
+                        "void drawDataTab(core::BaseNode* model)",
+                        "void drawSelection(BaseNodeViewer* view, BaseNodeGui* gui)",
                         "bool match_filter(BaseNodeGui * node)",
+                        "bool nodeOrDescendantMatches(core::BaseNode* model)",
+                        "void drawNavigation(BaseNodeViewer* view)",
+                        "void drawNavigationNode(core::BaseNode* model)",
+                        "bool drawEyeButton(bool visible)",
                         "void drawInNodeED(BaseNodeViewer * fw) override",
                         "void drawDebug(core::ContainerContext* ctx)"
                     ],
                     "namespace": "assist::visual::menu"
+                },
+                "NodeEditorInsightDataStyle": {
+                    "bases": [
+                        "core::InternalData"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "d_saved_color(_init(Vec4f(0.20f, 0.78f, 0.32f, 1.0f), \"savedDataColor\", \"Saved Data status dot.\"))",
+                                "d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), \"notSavedDataColor\", \"NO_SAVE Data status dot.\"))",
+                                "d_hover_color(_init(Vec4f(1.0f, 0.55f, 0.10f, 1.0f), \"hoverDataColor\", \"Hovered Data status dot.\"))"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "d_hover_color": "Params<Vec4f>",
+                        "d_not_saved_color": "Params<Vec4f>",
+                        "d_saved_color": "Params<Vec4f>"
+                    },
+                    "methods": [
+                        "NodeEditorInsightDataStyle()"
+                    ],
+                    "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "796ce67c75df99eb",
+            "file_hash": "452f313037ba6910",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
-            "file_hash": "f1e446442da7e5e2",
+            "file_hash": "2ed558497d5a025a",
             "include_path": "assist/visual/menu/SelectionMenu.cpp"
         },
         "src/assist/visual/menu/SelectionMenu.h": {
@@ -2157,6 +2298,411 @@
             },
             "file_hash": "71bf734c7af4bfd0",
             "include_path": "assist/visual/menu/TagEditor.h"
+        },
+        "src/node-editor.cpp": {
+            "classes": {
+                "ColorBackup": {
+                    "internal-class": "EditorContext::Impl",
+                    "members": {
+                        "index": "StyleColor",
+                        "value": "ImVec4"
+                    },
+                    "namespace": "Detail"
+                },
+                "EditorContext::Impl": {
+                    "members": {
+                        "actionReleasePending": "bool",
+                        "active": "bool",
+                        "backgroundClickButton": "ImGuiMouseButton",
+                        "backgroundClicked": "bool",
+                        "backgroundDoubleClickButton": "ImGuiMouseButton",
+                        "backgroundDoubleClicked": "bool",
+                        "canvasOriginScreen": "ImVec2",
+                        "canvasSize": "ImVec2",
+                        "channelsSplit": "bool",
+                        "colorStack": "std::vector<ColorBackup>",
+                        "config": "Config",
+                        "contextBackground": "bool",
+                        "contextLink": "LinkId",
+                        "contextNode": "NodeId",
+                        "contextPin": "PinId",
+                        "createPreviewColor": "ImVec4",
+                        "createPreviewThickness": "float",
+                        "createQueryActive": "bool",
+                        "deleteLinkCursor": "std::size_t",
+                        "deleteLinks": "std::vector<LinkId>",
+                        "deleteNodeCursor": "std::size_t",
+                        "deleteNodes": "std::vector<NodeId>",
+                        "doubleLink": "LinkId",
+                        "doubleNode": "NodeId",
+                        "doublePin": "PinId",
+                        "dragAction": "DragAction",
+                        "dragging": "bool",
+                        "explicitGroupSize": "ImVec2",
+                        "groupSizeRequested": "bool",
+                        "hoveredLink": "LinkId",
+                        "hoveredNode": "NodeId",
+                        "hoveredPin": "PinId",
+                        "index": "StyleVar",
+                        "interactionBlockedThisFrame": "bool",
+                        "interactionsProcessed": "bool",
+                        "kind": "int",
+                        "lastMouseCanvas": "ImVec2",
+                        "linkDragCandidate": "PinId",
+                        "linkDragMoved": "bool",
+                        "linkDragReleased": "bool",
+                        "linkDragStart": "PinId",
+                        "linkDragStartScreen": "ImVec2",
+                        "links": "std::unordered_map<uintptr_t, std::unique_ptr<Link>>",
+                        "mouseRemappedForNode": "bool",
+                        "newLinkPending": "bool",
+                        "nodeContentStartCursor": "ImVec2",
+                        "nodeContentStartScreen": "ImVec2",
+                        "nodeVertexStart": "int",
+                        "nodes": "std::unordered_map<uintptr_t, std::unique_ptr<Node>>",
+                        "objects": "std::unordered_map<uintptr_t, std::unique_ptr<Object>>",
+                        "orderedNodes": "std::vector<Node*>",
+                        "pan": "ImVec2",
+                        "pendingNewEnd": "PinId",
+                        "pendingNewStart": "PinId",
+                        "pinBeginScreen": "ImVec2",
+                        "pins": "std::unordered_map<uintptr_t, std::unique_ptr<Pin>>",
+                        "queriedDeleteLink": "LinkId",
+                        "queriedDeleteNode": "NodeId",
+                        "resizeEdges": "int",
+                        "resizing": "bool",
+                        "rightButtonDown": "bool",
+                        "rightPanning": "bool",
+                        "rightPressBackground": "bool",
+                        "rightPressLink": "LinkId",
+                        "rightPressNode": "NodeId",
+                        "rightPressPin": "PinId",
+                        "rightPressScreen": "ImVec2",
+                        "savedMousePos": "ImVec2",
+                        "selectionChanged": "bool",
+                        "shortcutsEnabled": "bool",
+                        "sizeAction": "SizeAction",
+                        "style": "Style",
+                        "suspended": "bool",
+                        "value": "float",
+                        "value4": "ImVec4",
+                        "varStack": "std::vector<VarBackup>",
+                        "zoom": "float",
+                        "zoomAnchorCanvas": "ImVec2",
+                        "zoomAnchorScreen": "ImVec2",
+                        "zoomAnimating": "bool",
+                        "zoomTarget": "float",
+                        "zoomVelocity": "float"
+                    },
+                    "methods": [
+                        "Node * ensureNode(NodeId id)",
+                        "Pin * ensurePin(PinId id)",
+                        "Link * ensureLink(LinkId id)",
+                        "ImVec2 toScreen(const ImVec2& p) const",
+                        "ImVec2 toCanvas(const ImVec2& p) const",
+                        "ImVec2 localScreenToCanvas(const ImVec2& screen) const",
+                        "PinId findConnectionCandidate(PinId source, const ImVec2& mouseScreen, bool requireLive = true) const",
+                        "bool keepStickyConnectionCandidate(PinId candidate, const ImVec2& mouseScreen, bool requireLive = true) const",
+                        "void refreshHoverTargets(bool requireLive = true)"
+                    ],
+                    "namespace": "Detail"
+                },
+                "LinkPath": {
+                    "members": {
+                        "c1": "ImVec2",
+                        "c2": "ImVec2",
+                        "p0": "ImVec2",
+                        "p3": "ImVec2",
+                        "q0": "ImVec2",
+                        "q3": "ImVec2"
+                    },
+                    "namespace": "ax::NodeEditor"
+                },
+                "VarBackup": {
+                    "internal-class": "EditorContext::Impl",
+                    "members": {
+                        "index": "StyleVar",
+                        "kind": "int",
+                        "value": "float",
+                        "value4": "ImVec4"
+                    },
+                    "namespace": "Detail"
+                }
+            },
+            "file_hash": "8f22475f87b8b2fe",
+            "include_path": "node-editor.cpp"
+        },
+        "src/node-editor.h": {
+            "classes": {
+                "Config": {
+                    "members": {
+                        "BeginSaveSession": "ConfigSession",
+                        "ContextMenuButtonIndex": "int",
+                        "CustomZoomLevels": "ImVector<float>",
+                        "DragButtonIndex": "int",
+                        "EnableSmoothZoom": "bool",
+                        "EndSaveSession": "ConfigSession",
+                        "LoadNodeSettings": "ConfigLoadNodeSettings",
+                        "LoadSettings": "ConfigLoadSettings",
+                        "NavigateButtonIndex": "int",
+                        "SaveNodeSettings": "ConfigSaveNodeSettings",
+                        "SaveSettings": "ConfigSaveSettings",
+                        "SelectButtonIndex": "int",
+                        "SmoothZoomPower": "float",
+                        "canvasSizeMode": "CanvasSizeMode"
+                    },
+                    "namespace": "ax::NodeEditor"
+                },
+                "DragAction": {
+                    "bases": [
+                        "EditorAction"
+                    ],
+                    "members": {
+                        "m_Clear": "bool",
+                        "m_IsActive": "bool",
+                        "m_Objects": "std::vector<Object*>"
+                    },
+                    "methods": [
+                        "DragAction * AsDrag() override"
+                    ],
+                    "namespace": "Detail"
+                },
+                "EditorAction": {
+                    "methods": [
+                        "~EditorAction()",
+                        "DragAction * AsDrag()",
+                        "SizeAction * AsSize()"
+                    ],
+                    "namespace": "Detail"
+                },
+                "EditorContext": {
+                    "members": {
+                        "m_Events": "std::vector<RenderEvent>",
+                        "m_NodeBuilder": "NodeBuilder",
+                        "m_ViewCanvas": "ImRect",
+                        "m_ViewScreen": "ImRect"
+                    },
+                    "methods": [
+                        "ImRect & GetRect() const",
+                        "ImRect & GetViewRect() const",
+                        "NodeBuilder & GetNodeBuilder()",
+                        "std::vector<RenderEvent> & Events() const"
+                    ],
+                    "namespace": "Detail"
+                },
+                "Link": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_ID(id)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_Color": "ImVec4",
+                        "m_EndOrderProbe": "ImVec2",
+                        "m_HasOrderProbes": "bool",
+                        "m_ID": "LinkId",
+                        "m_IsLive": "bool",
+                        "m_Selected": "bool",
+                        "m_StartOrderProbe": "ImVec2",
+                        "m_Thickness": "float"
+                    },
+                    "methods": [
+                        "Link(LinkId id = {})"
+                    ],
+                    "namespace": "Detail"
+                },
+                "LinkId": {
+                    "bases": [
+                        "Details::SafePointerType<LinkId>"
+                    ],
+                    "namespace": "ax::NodeEditor"
+                },
+                "Node": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_ID(id)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_HasRequestedSize": "bool",
+                        "m_ID": "NodeId",
+                        "m_Invisible": "bool",
+                        "m_IsGroup": "bool",
+                        "m_IsLive": "bool",
+                        "m_Position": "ImVec2",
+                        "m_Rect": "ImRect",
+                        "m_RequestedSize": "ImVec2",
+                        "m_Selected": "bool",
+                        "m_Size": "ImVec2",
+                        "m_Z": "float"
+                    },
+                    "methods": [
+                        "Node(NodeId id = {})",
+                        "NodeId ID() const"
+                    ],
+                    "namespace": "Detail"
+                },
+                "NodeBuilder": {
+                    "members": {
+                        "m_GroupBounds": "ImRect",
+                        "m_IsGroup": "bool"
+                    },
+                    "namespace": "Detail"
+                },
+                "NodeId": {
+                    "bases": [
+                        "Details::SafePointerType<NodeId>"
+                    ],
+                    "namespace": "ax::NodeEditor"
+                },
+                "Object": {
+                    "methods": [
+                        "Node * AsNode()",
+                        "Node * AsNode() const"
+                    ],
+                    "namespace": "Detail"
+                },
+                "Pin": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_ID(id)"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_HasExplicitPivot": "bool",
+                        "m_HasExplicitRect": "bool",
+                        "m_HitRect": "ImRect",
+                        "m_ID": "PinId",
+                        "m_IsLive": "bool",
+                        "m_Kind": "PinKind",
+                        "m_Pivot": "ImRect",
+                        "m_Rect": "ImRect",
+                        "m_Selected": "bool"
+                    },
+                    "methods": [
+                        "Pin(PinId id = {})"
+                    ],
+                    "namespace": "Detail"
+                },
+                "PinId": {
+                    "bases": [
+                        "Details::SafePointerType<PinId>"
+                    ],
+                    "namespace": "ax::NodeEditor"
+                },
+                "RenderEvent": {
+                    "members": {
+                        "canvasPosition": "ImVec2",
+                        "link": "LinkId",
+                        "node": "NodeId",
+                        "pin": "PinId",
+                        "type": "Type"
+                    },
+                    "namespace": "Detail"
+                },
+                "SafePointerType": {
+                    "bases": [
+                        "SafeType<uintptr_t, Tag>"
+                    ],
+                    "constructors": [
+                        {
+                            "base_calls": [
+                                "SafePointerType(Invalid)"
+                            ],
+                            "initializers": []
+                        },
+                        {
+                            "base_calls": [
+                                "SafePointerType(reinterpret_cast<uintptr_t>(ptr))"
+                            ],
+                            "initializers": []
+                        }
+                    ],
+                    "members": {
+                        "Invalid": "Tag"
+                    },
+                    "methods": [
+                        "SafePointerType()",
+                        "SafePointerType(T* ptr)",
+                        "T * AsPointer() const",
+                        "operator bool() const"
+                    ],
+                    "namespace": "Details"
+                },
+                "SafeType": {
+                    "constructors": [
+                        {
+                            "base_calls": [],
+                            "initializers": [
+                                "m_Value(std::move(t))"
+                            ]
+                        }
+                    ],
+                    "members": {
+                        "m_Value": "T"
+                    },
+                    "methods": [
+                        "SafeType(T t)",
+                        "SafeType(const SafeType&)",
+                        "SafeType & operator=(const SafeType&)",
+                        "operator T() const",
+                        "T Get() const"
+                    ],
+                    "namespace": "Details"
+                },
+                "SizeAction": {
+                    "bases": [
+                        "EditorAction"
+                    ],
+                    "methods": [
+                        "SizeAction * AsSize() override"
+                    ],
+                    "namespace": "Detail"
+                },
+                "Style": {
+                    "members": {
+                        "FlowDuration": "float",
+                        "FlowMarkerDistance": "float",
+                        "FlowSpeed": "float",
+                        "GroupBorderWidth": "float",
+                        "GroupRounding": "float",
+                        "HighlightConnectedLinks": "float",
+                        "HoverNodeBorderOffset": "float",
+                        "HoveredNodeBorderWidth": "float",
+                        "LinkStrength": "float",
+                        "NodeBorderWidth": "float",
+                        "NodePadding": "ImVec4",
+                        "NodeRounding": "float",
+                        "PinArrowSize": "float",
+                        "PinArrowWidth": "float",
+                        "PinBorderWidth": "float",
+                        "PinCorners": "float",
+                        "PinRadius": "float",
+                        "PinRounding": "float",
+                        "PivotAlignment": "ImVec2",
+                        "PivotScale": "ImVec2",
+                        "PivotSize": "ImVec2",
+                        "ScrollDuration": "float",
+                        "SelectedNodeBorderOffset": "float",
+                        "SelectedNodeBorderWidth": "float",
+                        "SnapLinkToPinDir": "float",
+                        "SourceDirection": "ImVec2",
+                        "TargetDirection": "ImVec2"
+                    },
+                    "namespace": "ax::NodeEditor"
+                }
+            },
+            "file_hash": "4adcd8d0b485f7ba",
+            "include_path": "node-editor.h"
         }
     }
 }

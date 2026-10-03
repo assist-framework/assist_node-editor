@@ -4,53 +4,20 @@
 
 namespace assist::visual {
 
-/// Two coordinated projections of the same Assist context. Each pane owns its
-/// own imgui-node-editor context, while both consume the same model and the same
-/// persistent GUI InternalData.
-class SplitNodeView : public BaseCustomGUI {
+/// Compatibility wrapper kept for source users of the former split GUI.
+/// The implementation now lives entirely in NodeView; this class simply opens
+/// the unified editor in split mode and is intentionally no longer registered
+/// as a separate CustomGUI.
+class SplitNodeView : public NodeView {
 public:
     static const char* getDescription() {
-        return "Inspect data dependencies and task/signal execution in separate node canvases.";
+        return "Compatibility wrapper for NodeView split data/signals mode.";
     }
 
     SplitNodeView() {
-        m_dataView.setProjection(GraphProjection::DataFlow);
-        m_taskView.setProjection(GraphProjection::TaskFlow);
-        m_dataView.d_menu_width.setValue(0.0);
-        m_taskView.d_menu_width.setValue(0.0);
+        d_data_view.setValue(true);
+        d_signal_view.setValue(true);
     }
-
-protected:
-    void draw(MainWindow* window) override {
-        core::ContainerContext* context = m_dataView.getContext();
-        if (m_taskView.getContext() != context)
-            m_taskView.setContext(context);
-
-        float available = ImGui::GetContentRegionAvail().x;
-        float leftWidth = std::max(120.0f, (available - 6.0f) * 0.5f);
-
-        ImGui::BeginChild("DataGraphPane", ImVec2(leftWidth, 0), true);
-        ImGui::TextUnformatted("Data dependencies");
-        ImGui::Separator();
-        ImGui::PushID("DataGraph");
-        m_dataView.draw(window);
-        ImGui::PopID();
-        ImGui::EndChild();
-
-        ImGui::SameLine();
-
-        ImGui::BeginChild("TaskGraphPane", ImVec2(0, 0), true);
-        ImGui::TextUnformatted("Tasks and signals");
-        ImGui::Separator();
-        ImGui::PushID("TaskGraph");
-        m_taskView.draw(window);
-        ImGui::PopID();
-        ImGui::EndChild();
-    }
-
-private:
-    NodeView m_dataView;
-    NodeView m_taskView;
 };
 
 } // namespace assist::visual

@@ -1,4 +1,5 @@
 #include <assist/visual/Icons.h>
+#include <assist/visual/ImGuiCompat.h>
 
 namespace assist::visual {
 
@@ -84,10 +85,8 @@ void PinIcon::drawCircleDiamand(
                 innerColor);
         }
 
-        drawList->PathStroke(
-            color,
-            false,
-            2.0f * outlineScale);
+        imgui_compat::pathStroke(
+            drawList, color, ImDrawFlags_None, 2.0f * outlineScale);
     }
 
 
@@ -229,10 +228,8 @@ void PinIcon::drawDiamond(
                 innerColor);
         }
 
-        drawList->PathStroke(
-            color,
-            false,
-            2.0f * outlineScale);
+        imgui_compat::pathStroke(
+            drawList, color, ImDrawFlags_None, 2.0f * outlineScale);
     }
 }
 
@@ -367,10 +364,8 @@ void PinIcon::drawFlow(
                 innerColor);
         }
 
-        drawList->PathStroke(
-            color,
-            true,
-            thickness);
+        imgui_compat::pathStroke(
+            drawList, color, ImDrawFlags_Closed, thickness);
     }
     else
     {

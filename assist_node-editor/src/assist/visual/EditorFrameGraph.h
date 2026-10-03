@@ -10,14 +10,17 @@
 #include <deque>
 #include <memory>
 #include <functional>
+#include <array>
 
 namespace assist::core {
 
 class BaseNode;
 class ContainerContext;
 class InternalDataOwner;
+class BaseConnectable;
 class BaseLocalTask;
 class SignalContainer;
+class BaseInternalSignal;
 class Allocator;
 
 }
@@ -111,6 +114,7 @@ struct FramePin {
     static void drawExternalMenu(BaseExternalNodePin* pin);
     static void drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin);
     static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
+    static double drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
     float drawGrouped(BaseNodeViewer* view, float width, bool input) const;
     void drawExpanded(BaseNodeViewer* view, float x, float y) const;
     void collectLinks(std::unordered_set<LinkGui*>& links) const;
@@ -136,7 +140,7 @@ struct FramePin {
 
  * NodeGui::buildFrame() may only configure this structure (layout, pins,
 
- * children, labels and policy).  All ImGui/imgui-node-editor calls live in
+ * children, labels and policy).  All ImGui/canvas calls live in
 
  * FrameNode, FramePin or FrameLink.  TreeRoot/TreeBranch/TreeLeaf are data
 
@@ -258,13 +262,17 @@ struct FrameNode {
 
     void draw(BaseNodeViewer* view) const;
 
+    // Kept for source compatibility; widgets are now rendered inline inside
+    // the node rectangle so they cannot create cross-window Begin/End errors.
     void renderWidget(int tabsY, BaseNodeViewer* view) const;
+
+    void requestTooltip(BaseNodeViewer* view) const;
 
     void collectLinks(std::unordered_set<LinkGui*>& links) const;
 
     double drawPins(BaseNodeViewer* view, bool tasks) const;
 
-    double drawDataAndExportedPins(BaseNodeViewer* view) const;
+    double drawDataAndExportedPins(BaseNodeViewer* view, float width) const;
 
     void drawChildren(BaseNodeViewer* view, Vec2d offset) const;
 
@@ -292,6 +300,9 @@ private:
 
     double drawExternalSockets(BaseNodeViewer* view, double width) const;
 
+    bool widgetOpen() const;
+    void drawInlineWidget(BaseNodeViewer* view, float width, float height) const;
+
     Vec2d drawTreeItem(BaseNodeViewer* view, double x, double y,
 
                        double width, double indent, bool standalone = false) const;
@@ -299,6 +310,18 @@ private:
     void drawDetachedItems(BaseNodeViewer* view) const;
 
     void drawTreeRoot(BaseNodeViewer* view) const;
+
+};
+
+struct FrameSignalLink {
+
+    core::BaseInternalSignal* signal = nullptr;
+
+    core::Allocator* listener = nullptr;
+
+    ed::LinkId id;
+
+    ed::PinId target;
 
 };
 
@@ -338,6 +361,7 @@ public:
     NodePinGui* findPin(core::InternalDataOwner* model) const;
 
     FrameNode* findNode(core::BaseNode* model) const;
+    FrameNode* findNode(BaseNodeGui* gui) const;
 
     FramePin* findPin(NodePinGui* gui) const;
 
@@ -355,16 +379,27 @@ public:
 
     const std::unordered_set<LinkGui*>& links() const { return m_links; }
 
+    void drawInternalSignalLinks(BaseNodeViewer* view) const;
+    void captureRenderedPinGeometry();
+    std::pair<bool, double> connectionOrderY(FramePin* pin) const;
+    std::pair<bool, double> renderedPinY(FramePin* pin) const;
+    std::pair<bool, double> connectionOrderY(BaseSocket* socket) const;
+    std::pair<bool, double> renderedPinY(BaseSocket* socket) const;
+    bool isSyntheticSignalPin(ed::PinId id) const;
+    bool isSyntheticSignalLink(ed::LinkId id) const;
+
 private:
 
     FrameNode* addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren = false);
     FramePin* addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct = true);
     void prepareDrawLists(FrameNode& node);
     void rebuildProjections();
+    void collectInternalSignalLinks();
 
     std::deque<FrameNode> m_nodeStorage;
     std::deque<FramePin> m_pinStorage;
     std::deque<FrameLink> m_linkStorage;
+    std::deque<FrameSignalLink> m_signalLinkStorage;
     std::vector<FrameNode*> m_roots;
     FrameNode* m_contextNode = nullptr;
     std::vector<FrameNode*> m_mixedNodes;
@@ -384,6 +419,22 @@ private:
     std::unordered_map<NodePinGui*, FramePin*> m_pinGuiIndex;
     std::unordered_set<LinkGui*> m_links;
     std::unordered_map<LinkGui*, FrameLink*> m_linkIndex;
+    // Last complete rendered pin geometry.  Exact socket positions preserve the
+    // visible row slots.  Semantic remote positions deliberately exclude the
+    // short internal bridge of an exported proxy (both ends represent the same
+    // connectable), otherwise child->proxy wiring would bias ordering toward the
+    // child instead of the cable visible outside the block.  The connectable map
+    // aliases a child socket with the external proxy socket used to draw its route;
+    // this is essential for collapsed SOFA branches whose `externalInputs/Outputs`
+    // contain child sockets while the visible link terminates on a proxy socket.
+    std::array<std::unordered_map<std::uintptr_t, ImVec2>, 3> m_previousPinPosition;
+    std::array<std::unordered_map<std::uintptr_t, ImVec2>, 3> m_previousRemotePinPosition;
+    std::array<std::unordered_map<const core::BaseConnectable*, ImVec2>, 3> m_previousRemoteConnectablePosition;
+    // Y sampled along the actual rendered curve at a fixed distance from each
+    // endpoint. This is the primary ordering signal; endpoint geometry above is
+    // retained as a robust fallback for backends/routes without a probe.
+    std::array<std::unordered_map<std::uintptr_t, double>, 3> m_previousDepartureY;
+    std::array<std::unordered_map<const core::BaseConnectable*, double>, 3> m_previousDepartureConnectableY;
 };
 
 } // namespace assist::visual

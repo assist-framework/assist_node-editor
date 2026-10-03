@@ -5,6 +5,7 @@
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/visual/NodeLayout.h>
+#include <assist/visual/NodeGeometry.h>
 #include <iterator>
 
 namespace assist::visual {
@@ -26,7 +27,10 @@ class BaseSocket;
 struct FrameNode;
 
 inline double size_padding_x() {
-    return  ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.y;
+    // NodePadding is (left, top, right, bottom).  Using .y here fed vertical
+    // padding into horizontal size reconciliation and could make the saved
+    // width diverge from the width actually measured by node-editor.
+    return ed::GetStyle().NodePadding.x + ed::GetStyle().NodePadding.z;
 }
 
 inline double size_padding_y() {
@@ -81,9 +85,18 @@ public:
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
+    // `p_position` is the historical/default (merged) canvas position.
+    // Split projections deliberately keep their own persistent positions so a
+    // graph can be arranged for data inspection without destroying the layout
+    // used to inspect execution/signals.
     Params<Vec2d> p_position;
     Params<bool> p_position_initialized;
+    Params<Vec2d> p_data_position;
+    Params<bool> p_data_position_initialized;
+    Params<Vec2d> p_signal_position;
+    Params<bool> p_signal_position_initialized;
     Params<Vec2d> p_size;
+    Params<bool> p_visible;
     Params<std::string> p_tag;
     Params<unsigned> p_layout;
 
@@ -199,6 +212,23 @@ public:
         return p_position_initialized.getValue() || p_position.getValue().norm() != 0;
     }
 
+    Vec2d projectedPosition(bool signalProjection) const {
+        const auto& initialized = signalProjection ? p_signal_position_initialized : p_data_position_initialized;
+        const auto& position = signalProjection ? p_signal_position : p_data_position;
+        return geometry::selectProjectedPosition(initialized.getValue(), position.getValue(), p_position.getValue());
+    }
+
+    bool hasProjectedPosition(bool signalProjection) const {
+        return (signalProjection ? p_signal_position_initialized : p_data_position_initialized).getValue();
+    }
+
+    void setProjectedPosition(bool signalProjection, const Vec2d& position) {
+        auto& projected = signalProjection ? p_signal_position : p_data_position;
+        auto& initialized = signalProjection ? p_signal_position_initialized : p_data_position_initialized;
+        projected.setValue(position);
+        initialized.setValue(true);
+    }
+
 protected:
 
     Vec2d m_header_size;
@@ -206,9 +236,14 @@ protected:
     Vec2d m_absolute_position;
 
     BaseNodeGui()
-    : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the editor canvas."))
-    , p_position_initialized(_init(false, "position_initialized", "Whether the saved editor position is intentional."))
+    : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the merged editor canvas."))
+    , p_position_initialized(_init(false, "position_initialized", "Whether the saved merged editor position is intentional."))
+    , p_data_position(_init(Vec2d{0, 0}, "data_position", "Saved position of the node in the split data canvas."))
+    , p_data_position_initialized(_init(false, "data_position_initialized", "Whether the split data position is intentional."))
+    , p_signal_position(_init(Vec2d{0, 0}, "signal_position", "Saved position of the node in the split signal/task canvas."))
+    , p_signal_position_initialized(_init(false, "signal_position_initialized", "Whether the split signal/task position is intentional."))
     , p_size(_init(Vec2d{0, 0}, "size", "Saved width and height of the node in the editor canvas."))
+    , p_visible(_init(true, "visible", "Whether this node is visible in the node editor canvas."))
     , p_tag(_init("tag", "Optional visual tag used to categorize and color the node."))
     , p_layout(_init(static_cast<unsigned>(FrameNodeLayout::NoLayout), "layout", "Node child layout."))
     , m_ID(this)

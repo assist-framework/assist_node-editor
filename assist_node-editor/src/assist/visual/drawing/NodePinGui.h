@@ -184,7 +184,12 @@ public:
     PinType getPinType() override { return PIN_INOUT; }
 
     void buildFrame(FramePin& frame) override {
-        frame.layout = FramePinLayout::BareInOut;
+        // A DataNode exposes its own value exactly like any other InOut data.
+        // Keeping it on a dedicated "value" row below the header removes the
+        // historical collision between connection pins and disclosure arrows,
+        // and makes DataNode/Param rendering obey the same visual contract.
+        frame.layout = FramePinLayout::InOutLabel;
+        frame.label = "value";
         frame.inputSocket = &m_pin_in;
         frame.outputSocket = &m_pin_out;
     }
