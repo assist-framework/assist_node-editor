@@ -3,11 +3,14 @@
 #include <assist/visual/drawing/Socket.h>
 #include <queue>
 #include <stack>
+#include <cmath>
 
 namespace assist::visual {
 
-constexpr static double hSpace = 1.5f;
-constexpr static double vSpace = 0.4f;
+constexpr static double hSpace = 0.5f;
+constexpr static double vSpace = 0.45f;
+constexpr static double minHorizontalSpace = 80.0f;
+constexpr static double minVerticalSpace = 40.0f;
 
 
 struct LayoutNode
@@ -619,12 +622,27 @@ Vec2d estimate_size_without_draw(BaseNodeGui * gui) {
     return Vec2d(width, height);
 }
 
+
 Vec2d UpdateLayout::getNodeSize(BaseNodeGui* gui) {
     if (!gui) return Vec2d(120.f, 60.f);
 
-    auto sz = gui->getSize();
-    if (sz.norm() == 0) return estimate_size_without_draw(gui);
-    return sz;
+    Vec2d size = gui->getSize();
+    if (size.norm() == 0)
+        size = estimate_size_without_draw(gui);
+
+    // Persistent p_size is authoritative for deliberate user/block extents, but
+    // compact nodes can render larger than that stored value. Query the public
+    // rendered extent only when an editor context exists: initialize_missing_layout
+    // can run before any NodeView has created/selected its canvas editor.
+    if (ed::GetCurrentEditor()) {
+        const ImVec2 rendered = ed::GetNodeSize(gui->getId());
+        if (std::isfinite(rendered.x) && rendered.x > 0.0f)
+            size[0] = std::max(size[0], static_cast<double>(rendered.x));
+        if (std::isfinite(rendered.y) && rendered.y > 0.0f)
+            size[1] = std::max(size[1], static_cast<double>(rendered.y));
+    }
+
+    return size;
 }
 
 static Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
@@ -660,8 +678,11 @@ static Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
     {
         layerX[layerId] = currentX;
 
-        // spacing horizontal = largeur + marge proportionnelle
-        currentX += layerWidths[layerId] * hSpace;
+        // Keep a real gutter even for small/compact nodes. Pure proportional
+        // spacing made narrow layers visually collapse onto one another.
+        const float gap = std::max(static_cast<float>(minHorizontalSpace),
+                                   layerWidths[layerId] * static_cast<float>(hSpace));
+        currentX += layerWidths[layerId] + gap;
     }
 
     // =====================================================
@@ -674,16 +695,13 @@ static Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
     {
         float h = 0.f;
 
-        for (auto* n : vec)
+        for (size_t i = 0; i < vec.size(); ++i)
         {
-            auto size = UpdateLayout::getNodeSize(n->gui);
-            h += size[1];
-        }
-
-        if (!vec.empty())
-        {
-            float avgH = h / vec.size();
-            h += (vec.size() - 1) * (avgH * vSpace); // spacing vertical auto
+            auto size = UpdateLayout::getNodeSize(vec[i]->gui);
+            h += static_cast<float>(size[1]);
+            if (i + 1 < vec.size())
+                h += std::max(static_cast<float>(minVerticalSpace),
+                              static_cast<float>(size[1] * vSpace));
         }
 
         layerHeights[layerId] = h;
@@ -706,9 +724,9 @@ static Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
 
             n->gui->setPosition(Vec2d(n->x, n->y));
 
-            // spacing vertical dynamique
-            float spacing = size[1] * vSpace;
-            y += size[1] + spacing;
+            const float spacing = std::max(static_cast<float>(minVerticalSpace),
+                                           static_cast<float>(size[1] * vSpace));
+            y += static_cast<float>(size[1]) + spacing;
 
             b.minX = std::min(b.minX, n->x);
             b.minY = std::min(b.minY, n->y);

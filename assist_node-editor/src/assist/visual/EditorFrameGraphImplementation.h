@@ -1,0 +1,3209 @@
+#include <assist/visual/EditorFrameGraph.h>
+
+#include <assist/core/model/Context.h>
+#include <assist/core/model/BaseData.h>
+#include <assist/core/model/BaseLinks.h>
+#include <assist/core/model/links/ProxyLink.h>
+#include <assist/core/model/nodes/BaseNode.h>
+#include <assist/core/model/nodes/TaskNode.h>
+#include <assist/core/model/tasks/TaskInputs.h>
+#include <assist/visual/NodeEditor.h>
+#include <assist/visual/NodeGeometry.h>
+#include <assist/visual/ImGuiCompat.h>
+#include <assist/visual/UpdateLayout.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/visual/drawing/NodePinGui.h>
+#include <assist/visual/drawing/ExportedPins.h>
+#include <assist/visual/drawing/Links.h>
+#include <assist/visual/drawing/Socket.h>
+#include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
+#include <assist/core/model/links/Interface.h>
+#include <assist/visual/widget/WidgetFactory.h>
+#include <assist/visual/window/MainWindow.h>
+#include <cmath>
+#include <algorithm>
+#include <unordered_map>
+#include <cassert>
+#include <cctype>
+
+namespace assist::visual {
+namespace {
+
+// Task rows are ImGui items but not imgui-node-editor pins. Remember when one
+// has claimed the tooltip so a surrounding context does not overwrite it.
+thread_local bool taskTooltipClaimed = false;
+
+bool isInternalDataSignalSource(core::InternalDataOwner* owner);
+
+bool taskProjectionKeepsChildrenVisible() {
+    // The Signals/Tasks projection is an execution view, not a structural
+    // disclosure view. Child tasks must remain inspectable even when a SOFA tree
+    // branch is collapsed in the data/layout presentation.
+    return NodeEditor::getActiveProjection() == GraphProjection::TaskFlow;
+}
+
+bool forceSignalProjectionVisibility(const FramePin* pin) {
+    // Split signal view may force task/signal pins visible, but it must never
+    // recycle a data socket merely because the data owns internal signals.
+    return pin && NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
+           && hasDomain(pin->domain, GraphDomain::Task);
+}
+
+bool hasVisiblePins(const std::vector<FramePin*>& pins) {
+    for (FramePin* pin : pins) {
+        if (!pin || !pin->gui || !NodeEditor::accepts(pin->gui)) continue;
+        if ((pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
+            && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain))
+            return true;
+        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
+            && isInternalDataSignalSource(pin->model))
+            return true;
+    }
+    return false;
+}
+
+bool isVisiblePin(const FramePin* pin) {
+    return pin && pin->gui
+           && (pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
+           && NodeEditor::accepts(pin->gui)
+           && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain);
+}
+
+void drawSectionSeparator(float width) {
+    ImGui::Spacing();
+    const float boundedWidth = std::max(1.0f, width);
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddLine(
+        start, start + ImVec2(boundedWidth, 0.0f),
+        ImGui::GetColorU32(ImGuiCol_Separator), 1.0f);
+    ImGui::Dummy(ImVec2(boundedWidth, 1.0f));
+    ImGui::Spacing();
+}
+
+double stablePixel(double value) {
+    return std::ceil(std::max(0.0, value));
+}
+
+// The custom canvas owns the requested node rectangle explicitly. Keep a tiny
+// bottom margin so the last data/task row never visually touches the border.
+constexpr double NODE_BOTTOM_BREATHING_ROOM = 8.0;
+constexpr float HEADER_VERTICAL_BREATHING_ROOM = 3.0f;
+constexpr float HEADER_HORIZONTAL_BREATHING_ROOM = 14.0f;
+constexpr float DATA_ROW_EXTRA_Y = 3.0f;
+
+void drawDataRowBackground(float width, float height = 0.0f) {
+    width = std::max(1.0f, width);
+    if (height <= 0.0f)
+        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+
+    // Keep the historical slightly-blue row separation visible in every theme.
+    // Derive it from the selection accent so presets stay coherent, but enforce
+    // a real alpha: the previous Header-derived 0.10 alpha was effectively
+    // invisible on dark node backgrounds.
+    const ImVec4 accent = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
+    ImVec4 row(accent.x * 0.22f + 0.08f,
+               accent.y * 0.22f + 0.09f,
+               accent.z * 0.22f + 0.12f,
+               0.30f);
+    const ImVec2 min = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddRectFilled(min, min + ImVec2(width, height),
+                                              ImGui::ColorConvertFloat4ToU32(row), 3.0f);
+}
+
+void safeDummy(ImVec2 size) {
+    // Collapsed/group layouts can transiently have a zero/uninitialized extent
+    // while their header establishes the minimum size. Never pass negative or
+    // non-finite dimensions to Dear ImGui's Dummy().
+    if (!std::isfinite(size.x) || !std::isfinite(size.y)) return;
+    ImGui::Dummy(ImVec2(std::max(0.0f, size.x), std::max(0.0f, size.y)));
+}
+
+bool pinLabelLess(const FramePin* a, const FramePin* b) {
+    if (a == b) return false;
+    if (!a) return true;
+    if (!b) return false;
+    auto lower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
+    const std::string& lhs = a->label;
+    const std::string& rhs = b->label;
+    const std::size_t n = std::min(lhs.size(), rhs.size());
+    for (std::size_t i = 0; i < n; ++i) {
+        const char lc = lower(static_cast<unsigned char>(lhs[i]));
+        const char rc = lower(static_cast<unsigned char>(rhs[i]));
+        if (lc != rc) return lc < rc;
+    }
+    if (lhs.size() != rhs.size()) return lhs.size() < rhs.size();
+    return a < b;
+}
+
+void sortPins(std::vector<FramePin*>& pins) {
+    std::stable_sort(pins.begin(), pins.end(), pinLabelLess);
+}
+
+void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph* graph = nullptr) {
+    // Sort by the *visible departure direction* of each cable rather than by the
+    // remote Y alone.  connectionOrderY() projects the source->remote chord onto
+    // a fixed horizontal look-ahead.  Consequently a nearby connection strongly
+    // attracts its row, while a very distant connection only contributes its
+    // local slope.  This is much closer to the tangent/crossing cue perceived by
+    // the user and avoids surprising inversions caused by a far-away endpoint.
+    struct OrderKey {
+        bool positioned = false;
+        double y = 0.0;
+        bool hasOwn = false;
+        double ownY = 0.0;
+    };
+    auto key = [graph](FramePin* pin) -> OrderKey {
+        if (!graph) return {};
+        const auto order = graph->connectionOrderY(pin);
+        const auto own = graph->renderedPinY(pin);
+        return {order.first, order.second, own.first, own.second};
+    };
+
+    constexpr double kReorderHysteresis = 3.0; // canvas pixels
+    std::stable_sort(pins.begin(), pins.end(), [&](FramePin* a, FramePin* b) {
+        const OrderKey ka = key(a);
+        const OrderKey kb = key(b);
+        if (ka.positioned && kb.positioned && std::abs(ka.y - kb.y) > kReorderHysteresis)
+            return ka.y < kb.y;
+        if (ka.positioned != kb.positioned) return ka.positioned;
+        // Around the hysteresis band, preserve the previous rendered row rather
+        // than bouncing between two almost-equivalent cable slopes.
+        if (ka.hasOwn && kb.hasOwn && std::abs(ka.ownY - kb.ownY) > 1e-3)
+            return ka.ownY < kb.ownY;
+        if (ka.hasOwn != kb.hasOwn) return ka.hasOwn;
+        return pinLabelLess(a, b);
+    });
+}
+
+// Keep the tree visually compact. Vertical resize interaction is resolved by
+// NodeView's ASSIST-owned bottom-edge handle, so no extra visible spacing or
+// artificial Z ordering is needed to disambiguate adjacent rows.
+constexpr double TREE_NODE_GAP = 2.0;
+
+// A detached SOFA branch drawn inside a ChildCanvas needs two positions at
+// once: its original relative slot (for the [DETACHED] placeholder) and the
+// free absolute canvas position of the real node. Tree layout gets the former
+// for free from hierarchy traversal; ChildCanvas does not, because p_position
+// is normally the relative child position. Keep that transient presentation
+// state here while the node is detached.
+struct DetachedCanvasPlacement {
+    Vec2d attachedRelativePosition{0.0, 0.0};
+    bool freePositionIsAbsolute = false;
+};
+
+thread_local std::unordered_map<BaseNodeGui*, DetachedCanvasPlacement> detachedCanvasPlacements;
+
+// Widget visibility is presentation state, intentionally kept out of BaseNodeGui
+// so changing it does not alter the ABI of external GUI plugins (notably SOFA).
+thread_local std::unordered_map<const BaseNodeGui*, bool> widgetOpenStates;
+
+DetachedCanvasPlacement& ensureDetachedCanvasPlacement(FrameNode* child) {
+    // Callers only pass rendered children, hence gui is expected to be valid.
+    // Keeping the assertion local makes an invalid presentation record fail at
+    // the actual source rather than creating a nullptr entry in the cache.
+    assert(child && child->gui);
+    auto [it, inserted] = detachedCanvasPlacements.try_emplace(child->gui);
+    if (inserted)
+        it->second.attachedRelativePosition = child->gui->p_position.getValue();
+    return it->second;
+}
+
+void restoreAttachedCanvasPlacement(FrameNode* child) {
+    if (!child || !child->gui || child->detached) return;
+    auto it = detachedCanvasPlacements.find(child->gui);
+    if (it == detachedCanvasPlacements.end()) return;
+    child->gui->setPosition(it->second.attachedRelativePosition);
+    detachedCanvasPlacements.erase(it);
+}
+
+GraphDomain classifyNode(core::BaseNode* node) {
+    GraphDomain domain = GraphDomain::None;
+    if (dynamic_cast<core::BaseDataNode*>(node))
+        domain |= GraphDomain::Data;
+    if (dynamic_cast<core::TaskNode*>(node))
+        domain |= GraphDomain::Task;
+    if (dynamic_cast<core::BaseNodeContext*>(node))
+        domain |= GraphDomain::Container;
+
+    return domain;
+}
+
+GraphDomain classifyPin(core::InternalDataOwner* owner) {
+    if (dynamic_cast<core::BaseLocalTask*>(owner) ||
+        dynamic_cast<core::TaskInput_BaseConnectable*>(owner) ||
+        dynamic_cast<core::BaseSignalOut*>(owner) ||
+        dynamic_cast<core::BaseMultiplexorSignalInputAccessor*>(owner) ||
+        dynamic_cast<core::BaseMultiplexorSignalOutputAccessor*>(owner))
+        return GraphDomain::Task;
+    if (auto* proxy = dynamic_cast<core::BaseProxy*>(owner))
+        return classifyPin(proxy->getConnectable());
+
+    return GraphDomain::Data;
+}
+
+bool hasInternalSignals(core::InternalDataOwner* owner) {
+    auto* signals = dynamic_cast<core::SignalContainer*>(owner);
+    if (!signals) return false;
+    for ([[maybe_unused]] auto* signal : signals->getSignals())
+        return true;
+    return false;
+}
+
+bool isInternalDataSignalSource(core::InternalDataOwner* owner) {
+    if (!owner) return false;
+    // Task inputs/outputs already have first-class Flow pins.  The synthetic
+    // rows below are only for internal signals owned by data/connectables.
+    if (dynamic_cast<core::BaseLocalTask*>(owner)
+        || dynamic_cast<core::TaskInput_BaseConnectable*>(owner)
+        || dynamic_cast<core::BaseSignalOut*>(owner))
+        return false;
+    return hasInternalSignals(owner);
+}
+
+bool socketAcceptedInProjection(BaseSocket* socket) {
+    if (!socket || !socket->getConnectable()) return false;
+    auto* owner = dynamic_cast<core::InternalDataOwner*>(socket->getConnectable());
+    if (!owner) return true;
+    return EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), classifyPin(owner));
+}
+
+float innerWidth(double outerWidth) {
+    return static_cast<float>(geometry::contentExtent(outerWidth, size_padding_x()));
+}
+
+template<class Iterable>
+std::size_t iterableSize(Iterable&& iterable) {
+    std::size_t result = 0;
+    for ([[maybe_unused]] auto* value : iterable)
+        ++result;
+    return result;
+}
+
+const char* signalRole(core::SignalContainer* owner, core::BaseInternalSignal* signal) {
+    if (!owner || !signal) return "signal";
+    if (auto* connectable = dynamic_cast<core::BaseConnectable*>(owner)) {
+        if (signal == &connectable->signal_connection) return "connection";
+        if (signal == &connectable->signal_disconnection) return "disconnection";
+    }
+    if (auto* data = dynamic_cast<core::BaseDataSignal*>(owner)) {
+        if (signal == &data->signal_modification) return "modification";
+        if (signal == &data->signal_validation) return "validation";
+        if (signal == &data->signal_invalidation) return "invalidation";
+    }
+    return "signal";
+}
+
+void drawSignalActivity(core::SignalContainer* container) {
+    if (!container) return;
+    ImGui::SeparatorText("Internal signals");
+    for (auto* signal : container->getSignals()) {
+        const char* role = signalRole(container, signal);
+        ImGui::Text("%s", role);
+        ImGui::SameLine();
+        ImGui::TextDisabled("(%s)", core::helper::NameDecoder::decodeFullName(signal->getSignalTypeInfo()).c_str());
+        bool any = false;
+        for (auto* requirement : signal->getInstalledRequirements()) {
+            any = true;
+            ImGui::Text(" - requirement -> %s", requirement->getTask()->getName());
+            ImGui::TextDisabled("   %s", requirement->toString().c_str());
+        }
+        for (auto* input : signal->getInstalledInputs()) {
+            any = true;
+            ImGui::Text(" - triggers -> %s", input->getTask()->getName());
+            ImGui::TextDisabled("   %s", input->toString().c_str());
+        }
+        for (auto* callback : signal->getInstalledCallbacks()) {
+            any = true;
+            ImGui::Text(" - callback -> %s", core::helper::NameDecoder::decodeFullName(typeid(*callback)).c_str());
+        }
+        if (!any) ImGui::TextDisabled(" - no listener");
+    }
+}
+
+void drawOneSignalActivity(core::SignalContainer* container, core::BaseInternalSignal* signal) {
+    if (!container || !signal) return;
+    ImGui::Text("%s", signalRole(container, signal));
+    ImGui::SameLine();
+    ImGui::TextDisabled("(%s)",
+        core::helper::NameDecoder::decodeFullName(signal->getSignalTypeInfo()).c_str());
+
+    bool any = false;
+    for (auto* requirement : signal->getInstalledRequirements()) {
+        any = true;
+        ImGui::Text("requirement -> %s", requirement->getTask()->getName());
+        ImGui::TextDisabled("  %s", requirement->toString().c_str());
+    }
+    for (auto* input : signal->getInstalledInputs()) {
+        any = true;
+        ImGui::Text("trigger -> %s", input->getTask()->getName());
+        ImGui::TextDisabled("  %s", input->toString().c_str());
+    }
+    for (auto* callback : signal->getInstalledCallbacks()) {
+        any = true;
+        ImGui::Text("callback -> %s",
+            core::helper::NameDecoder::decodeFullName(typeid(*callback)).c_str());
+    }
+    if (!any) ImGui::TextDisabled("no listener");
+}
+
+float drawListenerPin(BaseNodeViewer* view, core::Allocator* listener,
+                      const char* label, float width) {
+    if (!view || !listener) return 0.0f;
+    const float boundedWidth = std::max(1.0f, width);
+    const ImVec2 textSize = ImGui::CalcTextSize(label ? label : "");
+    const ImVec2 origin = ImGui::GetCursorPos();
+    const ed::PinId pinId(listener);
+
+    if (view->registerPinId(pinId)) {
+        ed::BeginPin(pinId, ed::PinKind::Input);
+        const ImVec2 screen = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+        const ImRect rect(screen, screen + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+        PinIcon::drawFlow(ImGui::GetWindowDrawList(), rect, false,
+                          type_to_color(typeid(*listener), VALID_ALPHA), INPUT);
+        ed::EndPin();
+    } else {
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    }
+
+    ImGui::SetCursorPos(ImVec2(origin.x + PIN_ICON_SIZE,
+                               origin.y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+    ImGui::TextUnformatted(label ? label : "");
+    if (ed::GetHoveredPin() == pinId || ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+        view->draw_tool_tip(listener, [listener]() {
+            if (auto* input = dynamic_cast<core::BaseTaskInput*>(listener)) {
+                ImGui::TextUnformatted(input->toString().c_str());
+                if (input->getTask()) ImGui::Text("Task: %s", input->getTask()->getName());
+            } else if (auto* requirement = dynamic_cast<core::BaseTaskRequirement*>(listener)) {
+                ImGui::TextUnformatted(requirement->toString().c_str());
+                if (requirement->getTask()) ImGui::Text("Task: %s", requirement->getTask()->getName());
+            }
+        });
+    }
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), origin.y + PIN_ICON_SIZE));
+    ImGui::Dummy(ImVec2(0, 0));
+    return std::min(boundedWidth, textSize.x + PIN_ICON_SIZE);
+}
+
+void drawAllocatorDependencies(core::Allocator* allocator) {
+    auto& map = core::RootContext::getRootContext()->getAllocatorMap();
+    auto it = map.find(allocator);
+    if (it == map.cend()) return;
+    ImGui::Text("Tracked lifetime dependencies: %lu", it->second.size());
+    for (auto dependency : it->second)
+        ImGui::Text(" - %s", core::helper::NameDecoder::decodeFullName(typeid(*dependency.first)).c_str());
+}
+
+void drawConnectableInsight(BaseSocket* socket) {
+    if (!socket) return;
+    core::BaseConnectable* connectable = socket->getConnectable();
+    if (!connectable) return;
+    ImGui::TextUnformatted(core::helper::NameDecoder::decodeFullName(socket->getSocketTypeInfo()).c_str());
+    if (auto* data = dynamic_cast<core::BaseDataSignal*>(connectable)) {
+        ImGui::Text("Valid: %s", data->isValid() ? "yes" : "no");
+        if (dynamic_cast<SocketData_Out*>(socket))
+            ImGui::Text("Modifications: %ld", data->getNbModification());
+    } else if (auto* input = dynamic_cast<core::BaseDataLinkIn*>(connectable)) {
+        ImGui::Text("Valid: %s", input->isValid() ? "yes" : "no");
+    } else if (auto* output = dynamic_cast<core::BaseDataLinkOut*>(connectable)) {
+        ImGui::Text("Valid: %s", output->isValid() ? "yes" : "no");
+    }
+    ImGui::Separator();
+    const char* help = connectable->getHelp();
+    if (help && *help) ImGui::TextWrapped("%s", help);
+    ImGui::Separator();
+    drawSignalActivity(dynamic_cast<core::SignalContainer*>(connectable));
+    ImGui::Separator();
+    drawAllocatorDependencies(dynamic_cast<core::Allocator*>(connectable));
+    if (auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(connectable)) {
+        ImGui::Separator();
+        ImGui::TextUnformatted(input->toString().c_str());
+    }
+}
+
+} // namespace
+
+float FrameNode::drawHeader(BaseNodeViewer* view, float width,
+                            bool* requestedExpanded,
+                            bool* expansionControlHovered,
+                            const char* titleOverride,
+                            const char* subtitleOverride,
+                            bool drawExpansion,
+                            bool drawHeaderPins) const {
+    // Header behavior is intentionally layout-independent. Layout code decides
+    // only where this header is placed and how much width it receives. Pins,
+    // title/subtitle and expansion interaction are always rendered here.
+    const ImVec2 origin = ImGui::GetCursorPos();
+
+    float headerPinBottom = origin.y;
+    if (drawHeaderPins) {
+        // Keep connection pins visually separated from the disclosure arrows.
+        // A small vertical offset is enough to avoid the "arrow glued to pin"
+        // appearance without introducing a second full header row.
+        const float pinYOffset = (widget || (drawExpansion && expandable)) ? 16.0f : 0.0f;
+        const ImVec2 pinOrigin(origin.x, origin.y + pinYOffset);
+        ImGui::SetCursorPos(pinOrigin);
+        for (FramePin* pin : headerPins) {
+            if (!pin || pin == interfacePin || !isVisiblePin(pin)) continue;
+            pin->draw(view, width);
+        }
+        ImGui::SetCursorPos(pinOrigin);
+
+        if (interfacePin && isVisiblePin(interfacePin)) {
+            ImGui::SetCursorPosX(pinOrigin.x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
+            interfacePin->draw(view, width);
+        }
+        headerPinBottom = pinOrigin.y + PIN_ICON_SIZE;
+        ImGui::SetCursorPos(origin);
+    }
+
+    float extra = 0.0f;
+
+    // Widget preview has its own explicit disclosure arrow. Visibility is no
+    // longer inferred from node height: a large node can keep its widget closed,
+    // while opening the arrow guarantees a minimum preview area.
+    if (widget && gui) {
+        ImGui::PushID(gui);
+        bool open = widgetOpenStates[gui];
+        ImGui::ArrowButton("##widget", open ? ImGuiDir_Down : ImGuiDir_Right);
+        const ImRect widgetRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool widgetHovered = widgetRect.Contains(ImGui::GetMousePos());
+        if (widgetHovered && expansionControlHovered) *expansionControlHovered = true;
+        if (widgetHovered) ed::BlockInteractionsForCurrentFrame();
+        if (widgetHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            widgetOpenStates[gui] = !open;
+        const float controlWidth = ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x;
+        ImGui::PopID();
+        ImGui::SameLine();
+        extra += controlWidth;
+    }
+
+    if (drawExpansion && expandable) {
+        // The persistent GUI is the identity of the control. Do not include the
+        // layout in the ImGui ID: changing layout must never create a different
+        // expansion control or a different interaction path.
+        ImGui::PushID(gui ? static_cast<const void*>(gui)
+                          : static_cast<const void*>(this));
+
+        const bool targetExpanded = !expanded;
+        if (expanded)
+            ImGui::ArrowButton("##expanded", ImGuiDir_Down);
+        else
+            ImGui::ArrowButton("##expanded", ImGuiDir_Right);
+
+        const ImRect expansionRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool mouseInsideExpansion = expansionRect.Contains(ImGui::GetMousePos());
+        const bool clicked = mouseInsideExpansion
+                             && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+
+        if (expansionControlHovered && mouseInsideExpansion)
+            *expansionControlHovered = true;
+        if (mouseInsideExpansion) ed::BlockInteractionsForCurrentFrame();
+
+        if (clicked) {
+            if (requestedExpanded) {
+                *requestedExpanded = targetExpanded;
+            } else if (setExpanded) {
+                setExpanded(targetExpanded);
+            } else if (gui) {
+                if (auto* expandableGui = dynamic_cast<ExpandableNodeGui*>(gui)) {
+                    if (expandableGui->isExpanded() != targetExpanded) {
+                        if (targetExpanded) expandableGui->expand();
+                        else expandableGui->shrink();
+                    }
+                }
+            }
+        }
+
+        const float controlWidth = ImGui::GetItemRectSize().x + ImGui::GetStyle().ItemSpacing.x;
+        ImGui::PopID();
+        ImGui::SameLine();
+        extra += controlWidth;
+    }
+
+    const char* name = titleOverride ? titleOverride : title.c_str();
+    const char* subname = subtitleOverride ? subtitleOverride : subtitle.c_str();
+    const float nameWidth = ImGui::CalcTextSize(name ? name : "").x;
+    const float subtitleWidth = (subname && *subname) ? ImGui::CalcTextSize(subname).x : 0.0f;
+    const float x = ImGui::GetCursorPosX();
+
+    ImGui::SetCursorPosX(x + (width - extra - nameWidth) * 0.5f);
+    ImGui::TextUnformatted(name ? name : "");
+    if (subname && *subname) {
+        ImGui::SetCursorPosX(x + (width - extra - subtitleWidth) * 0.5f);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        ImGui::TextUnformatted(subname);
+        ImGui::PopStyleColor();
+    }
+
+    // Pin glyphs may have been shifted down to clear disclosure arrows. Make
+    // the header layout reserve that vertical extent as well.
+    if (headerPinBottom > ImGui::GetCursorPosY()) {
+        ImGui::SetCursorPosY(headerPinBottom);
+        // Dear ImGui requires an item after SetCursorPos() when it advances a
+        // parent boundary.  A zero-size item commits the cursor without adding
+        // visible spacing.
+        ImGui::Dummy(ImVec2(0, 0));
+    }
+    ImGui::Dummy(ImVec2(0.0f, HEADER_VERTICAL_BREATHING_ROOM));
+
+    return std::max(nameWidth, subtitleWidth) + extra + HEADER_HORIZONTAL_BREATHING_ROOM;
+}
+
+bool FrameNode::widgetOpen() const {
+    if (!widget || !gui) return false;
+    auto it = widgetOpenStates.find(gui);
+    return it != widgetOpenStates.end() && it->second;
+}
+
+void FrameNode::drawInlineWidget(BaseNodeViewer* /*view*/, float width, float height) const {
+    if (!widget || !widgetOpen() || width <= 4.0f || height <= 4.0f) return;
+    const ImVec2 minScreen = ImGui::GetCursorScreenPos();
+    const ImVec2 maxScreen = minScreen + ImVec2(width, height);
+    ImGui::PushID(widget);
+    ImGui::PushClipRect(minScreen, maxScreen, true);
+    ImGui::PushItemWidth(std::max(1.0f, width - 8.0f));
+    widget->draw();
+    ImGui::PopItemWidth();
+    ImGui::PopClipRect();
+    ImGui::PopID();
+    if (ImRect(minScreen, maxScreen).Contains(ImGui::GetMousePos()))
+        ed::BlockInteractionsForCurrentFrame();
+}
+
+void FrameNode::requestTooltip(BaseNodeViewer* view) const {
+    if (!view || !model) return;
+    auto* tooltipModel = model;
+    core::Allocator* owner = tooltipOwner ? tooltipOwner : static_cast<core::Allocator*>(tooltipModel);
+    if (!owner) return;
+    view->draw_tool_tip(owner, [this, tooltipModel]() {
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f);
+        ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
+        ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
+        ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
+        ImGui::Separator();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        ImGui::TextWrapped("%s", tooltipModel->getDescription());
+        ImGui::PopStyleColor();
+        if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
+        for (const std::string& line : tooltipLines) ImGui::TextWrapped("%s", line.c_str());
+        for (core::SignalContainer* signals : tooltipSignals) FramePin::drawSignalInsight(signals);
+        ImGui::PopTextWrapPos();
+    });
+}
+
+float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
+    // FramePinLayout is a compact rendering recipe produced by NodePinGui.
+    // Each branch below owns both label placement and socket submission so the
+    // two cannot accidentally be drawn with different visibility/order rules.
+    const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+    const float x = ImGui::GetCursorPosX();
+    const float y = ImGui::GetCursorPosY();
+    switch (layout) {
+    case FramePinLayout::Interface:
+        drawSocket(view, outputSocket);
+        return PIN_ICON_SIZE;
+    case FramePinLayout::BareInOut:
+        drawSocket(view, inputSocket);
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosX(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
+        drawSocket(view, outputSocket);
+        return PIN_ICON_SIZE;
+    case FramePinLayout::InOutLabel:
+        drawSocket(view, inputSocket);
+        ImGui::SetCursorPos(ImVec2(x + (width - textSize.x) * 0.5f,
+                                   y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+        ImGui::TextUnformatted(label.c_str());
+        ImGui::SameLine(0);
+        ImGui::SetCursorPos(ImVec2(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)), y));
+        drawSocket(view, outputSocket);
+        return textSize.x + PIN_ICON_SIZE;
+    case FramePinLayout::InputLabel:
+        drawSocket(view, inputSocket);
+        ImGui::SameLine(0);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (PIN_ICON_SIZE - textSize.y) * 0.5f);
+        ImGui::TextUnformatted(label.c_str());
+        return textSize.x + PIN_ICON_SIZE;
+    case FramePinLayout::OutputLabel:
+        ImGui::SetCursorPos(ImVec2(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)) - textSize.x,
+                                   y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+        ImGui::TextUnformatted(label.c_str());
+        ImGui::SetCursorPos(ImVec2(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)), y));
+        drawSocket(view, outputSocket);
+        return textSize.x + PIN_ICON_SIZE;
+    case FramePinLayout::OutputOnly:
+        ImGui::SetCursorPosX(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
+        drawSocket(view, outputSocket);
+        return PIN_ICON_SIZE;
+    case FramePinLayout::External: {
+        const ImVec2 position = ImGui::GetCursorPos() +
+                                ImVec2(gui && gui->getPinType() == NodePinGui::PIN_OUTPUT
+                                           ? std::max(0.0f, static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE))) : 0.0f, 0);
+        ImGui::SetCursorPos(position);
+        drawExternalIcon(externalGui);
+        ImGui::SetCursorPos(position);
+        if (gui && gui->getPinType() == NodePinGui::PIN_OUTPUT) {
+            drawExportedSocket(view, externalGui->getInternalSocket(), externalGui->internal_PinSide());
+            drawExternalTooltip(view, externalGui);
+            ImGui::SetCursorPos(position + ImVec2(PIN_ICON_SIZE * 0.5f, 0));
+            drawExportedSocket(view, externalGui->getExternalSocket(), externalGui->external_PinSide());
+        } else {
+            drawExportedSocket(view, externalGui->getExternalSocket(), externalGui->external_PinSide());
+            drawExternalTooltip(view, externalGui);
+            ImGui::SetCursorPos(position + ImVec2(PIN_ICON_SIZE * 0.5f, 0));
+            drawExportedSocket(view, externalGui->getInternalSocket(), externalGui->internal_PinSide());
+        }
+        drawExternalTooltip(view, externalGui);
+        return 40.f;
+    }
+    case FramePinLayout::Task: {
+        if (!task) return 0.f;
+        const ImVec2 taskTextSize = ImGui::CalcTextSize(label.c_str());
+        const float nameWidth = taskTextSize.x;
+        const float hitWidth = nameWidth + 12.0f;
+        const float hitHeight = std::max(ImGui::GetFrameHeight(), taskTextSize.y + 6.0f);
+        ImGui::PushID(task);
+        ImGui::SetCursorPosX(x + std::max(0.0f, (width - hitWidth) * 0.5f));
+        ImGui::InvisibleButton("##task_hover", ImVec2(hitWidth, hitHeight));
+        const ImRect taskRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+        const bool taskHovered = ImGui::IsItemHovered() || taskRect.Contains(ImGui::GetMousePos());
+        if (taskHovered) {
+            ImVec4 hover = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
+            hover.w = 0.30f;
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                taskRect.Min, taskRect.Max, ImGui::GetColorU32(hover), 3.0f);
+            // A task row is more specific than the generic node tooltip, but
+            // it must not block node selection/dragging (SimpleTaskNode is often
+            // nothing more than this row). Tooltip priority alone owns hover.
+            taskTooltipClaimed = true;
+            view->draw_tool_tip(task, [task = task]() {
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.f);
+                ImGui::Text("%s", core::helper::NameDecoder::decodeFullName(typeid(*task)).c_str());
+                ImGui::Text("Executions: %ld", task->getNbExec());
+                ImGui::Text("%s", task->getHelp());
+                if (!task->isTaskValid()) { std::stringstream info; task->valididtyInfo(&info); ImGui::Text("Why this task is unavailable:\n%s", info.str().c_str()); }
+                ImGui::Separator();
+                if (auto* signals = dynamic_cast<core::SignalContainer*>(task)) drawSignalInsight(signals);
+                ImGui::Text("Requirements:"); for (auto* value : task->get_requirements()) ImGui::Text(" - %s", value->toString().c_str());
+                ImGui::Text("Inputs:"); for (auto* value : task->get_inputs()) ImGui::Text(" - %s", value->toString().c_str());
+                ImGui::PopTextWrapPos();
+            }, 100);
+        }
+        const ImU32 taskColor = ImGui::GetColorU32(task->isTaskValid()
+            ? ImVec4(0.25f, 0.90f, 0.35f, 1.0f)
+            : ImVec4(0.95f, 0.28f, 0.28f, 1.0f));
+        ImGui::GetWindowDrawList()->AddText(
+            ImVec2(taskRect.GetCenter().x - nameWidth * 0.5f,
+                   taskRect.GetCenter().y - taskTextSize.y * 0.5f),
+            taskColor, label.c_str());
+        ImGui::PopID();
+        const float childrenY = ImGui::GetCursorPosY();
+        ImGui::Dummy(ImVec2(0, 0));
+        float inputWidth = 0, outputWidth = 0;
+        for (FramePin* child : taskInputs) inputWidth = std::max(inputWidth, child->draw(view, width));
+
+        // Generic task policies (OnModification, requirements, ...) are not
+        // BaseConnectable objects and historically had no node-editor pin. In
+        // the signal projection they receive a transient Flow input so the
+        // exact internal data signal -> task relation can be drawn.
+        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+            for (auto* input : task->get_inputs()) {
+                if (!input || dynamic_cast<core::TaskInput_BaseConnectable*>(input)) continue;
+                inputWidth = std::max(inputWidth,
+                    drawListenerPin(view, input, input->getName(), static_cast<float>(width)));
+            }
+            for (auto* requirement : task->get_requirements()) {
+                if (!requirement) continue;
+                inputWidth = std::max(inputWidth,
+                    drawListenerPin(view, requirement, "requirement", static_cast<float>(width)));
+            }
+        }
+
+        const float inputBottom = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(childrenY); ImGui::Dummy(ImVec2(0, 0));
+        for (FramePin* child : taskOutputs) outputWidth = std::max(outputWidth, child->draw(view, width));
+        ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY())); ImGui::Dummy(ImVec2(0, 0));
+        return std::max(nameWidth, inputWidth + outputWidth) + 30;
+    }
+    case FramePinLayout::None:
+        return 0.f;
+    }
+    return 0.f;
+}
+
+void FramePin::drawSocket(BaseNodeViewer* view, BaseSocket* socket) {
+    // A socket may be explicitly visible or temporarily forced visible by a
+    // connection. Test that resolved state before registering the pin ID.
+    const bool accepted = socket && socketAcceptedInProjection(socket);
+    const bool forceSignal = accepted
+                             && NodeEditor::getActiveProjection() == GraphProjection::TaskFlow;
+    if (!socket || !accepted || (!socket->isVisible() && !forceSignal)) {
+        ImGui::Dummy(ImVec2(0, 0));
+        return;
+    }
+    // the canvas cannot safely receive the same pin ID twice during one
+    // frame. The guard turns a model/configuration error into a skipped pin
+    // instead of a frozen canvas.
+    if (!view->registerPinId(socket->getId())) {
+        ImGui::Dummy(ImVec2(0, 0));
+        socket->finishFrame();
+        return;
+    }
+    ed::BeginPin(socket->getId(), socket->type() == OUTPUT ? ed::PinKind::Output : ed::PinKind::Input);
+    drawSocketIcon(*socket);
+    ed::EndPin();
+    if (ed::GetHoveredPin() == socket->getId() || ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+        view->draw_tool_tip(socket->getConnectable(), [socket]() { drawSocketInsight(socket); });
+    }
+    socket->finishFrame();
+}
+
+void FramePin::drawSocketInsight(BaseSocket* socket) {
+    // Exported pins are presentation proxies. Tooltips should describe their
+    // real socket, otherwise users see proxy/multiplex implementation types.
+    if (!socket) return;
+    if (auto* pin = dynamic_cast<BaseExternalNodePin*>(socket->get_pin())) {
+        if (BaseSocket* real = pin->realSocket(); real && real != socket) {
+            drawConnectableInsight(real);
+            return;
+        }
+    }
+    drawConnectableInsight(socket);
+}
+
+void FramePin::drawSignalInsight(core::SignalContainer* container) {
+    drawSignalActivity(container);
+}
+
+void FramePin::drawSocketMenu(BaseSocket* socket) {
+    // Only writable data outputs currently expose an inline value editor.
+    auto* output = dynamic_cast<SocketData_Out*>(socket);
+    if (!output || !ImGui::BeginPopup("Pin Menu")) return;
+    ImGui::TextUnformatted(output->getOwner()->getName());
+    ImGui::Separator();
+    if (auto* widget = get_widget(output->getOwner())) widget->draw();
+    ImGui::EndPopup();
+}
+
+void FramePin::socketDoubleClick(BaseSocket* socket) {
+    // Keep interaction dispatch here with socket rendering. NodePinGui remains
+    // persistent state and does not process canvas gestures.
+    auto* output = dynamic_cast<SocketData_Out*>(socket);
+    auto* window = visual::MainWindow::getActiveWindow();
+    if (!output || !window) return;
+    core::BaseDataSignal* owner = output->getOwner();
+    window->addPopupWidget([owner]() {
+        if (auto* widget = get_widget(owner)) widget->draw();
+        return true;
+    }, owner->getName());
+}
+
+void FramePin::drawSocketIcon(const BaseSocket& socket) {
+    // Icon color encodes activity/validity while shape and direction encode
+    // the socket contract. This function assumes BeginPin is already active.
+    if (!ImGui::IsRectVisible(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE))) {
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+        return;
+    }
+    bool fill = true;
+    int alpha = VALID_ALPHA;
+    if (auto* value = dynamic_cast<const SocketData_InOut*>(&socket))
+        fill = value->getOwner()->getLinked() != nullptr;
+    else if (auto* value = dynamic_cast<const SocketData_In*>(&socket)) {
+        fill = value->getOwner()->getLinked() != nullptr;
+        alpha = value->getOwner()->isLocalValid() ? INVALID_ALPHA : VALID_ALPHA;
+    } else if (auto* value = dynamic_cast<const SocketData_Out*>(&socket)) {
+        fill = value->getOwner()->isValid();
+        alpha = value->getOwner()->isLocalValid() ? VALID_ALPHA : INVALID_ALPHA;
+    } else if (auto* value = dynamic_cast<const SocketLink_In*>(&socket)) {
+        fill = value->getOwner()->isConnected();
+        alpha = fill && value->getOwner()->getLinked()->isValid() ? VALID_ALPHA : INVALID_ALPHA;
+    } else if (auto* value = dynamic_cast<const SocketLink_Out*>(&socket)) {
+        fill = value->getOwner()->isConnected();
+        alpha = fill && value->getOwner()->getLinked()->isValid() ? VALID_ALPHA : INVALID_ALPHA;
+    }
+    const ImColor color = type_to_color(socket.getSocketTypeInfo(), alpha);
+    const ImVec2 cursor = ImGui::GetCursorScreenPos();
+    const ImRect rect(cursor, cursor + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    const ImColor inner(32, 32, 32, alpha);
+    switch (socket.iconKind()) {
+    case SocketIconKind::CircleDiamond: PinIcon::drawCircleDiamand(list, rect, fill, color, socket.type(), inner); break;
+    case SocketIconKind::Diamond: PinIcon::drawDiamond(list, rect, fill, color, socket.type(), inner); break;
+    case SocketIconKind::Interface: PinIcon::drawInterface(list, rect, color); break;
+    case SocketIconKind::Circle: PinIcon::drawCircle(list, rect, fill, color, socket.type(), inner); break;
+    case SocketIconKind::Flow: PinIcon::drawFlow(list, rect, fill, color, socket.type(), inner); break;
+    case SocketIconKind::Grid: PinIcon::drawGrid(list, rect, fill, color, socket.type(), inner); break;
+    }
+    ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+}
+
+float FramePin::drawGrouped(BaseNodeViewer* view, float width, bool input) const {
+    // Collapsed contexts interleave ordinary data pins and exported boundary
+    // pins in two aligned columns. This variant draws one boundary entry.
+    if (!externalGui) return 0.f;
+    const ImVec2 textSize = ImGui::CalcTextSize(externalGui->getInternalSocket()->getName());
+    const ImVec2 origin = ImGui::GetCursorPos();
+    if (!input) {
+        ImGui::SetCursorPos(origin + ImVec2(width - textSize.x - PIN_ICON_SIZE, 0.5f * textSize.y));
+        ImGui::Text("%s", externalGui->getInternalSocket()->getName());
+        ImGui::SameLine();
+    }
+    draw(view, 0);
+    if (input) {
+        ImGui::SameLine();
+        ImGui::SetCursorPos(origin + ImVec2(PIN_ICON_SIZE, 0.5f * textSize.y));
+        ImGui::Text("%s", externalGui->getInternalSocket()->getName());
+    }
+    return textSize.x + PIN_ICON_SIZE + size_padding_x();
+}
+
+void FramePin::drawExpanded(BaseNodeViewer* view, float x, float y) const {
+    // Expanded group proxies are pins, not miniature visible nodes.  A tiny
+    // transparent anchor node is kept only because the canvas associates pin
+    // geometry with a node.  The glyph itself is submitted inside BeginPin(),
+    // therefore it is rendered in the pin channel in front of links/nodes.
+    if (!externalGui || !view->registerNodeId(externalGui->getAnchorNodeId())) return;
+
+    const bool output = gui && gui->getPinType() == NodePinGui::PIN_OUTPUT;
+    constexpr float inset = 4.0f;
+    const ImVec2 anchor(x + (output ? -inset : inset), y);
+
+    ed::PushStyleColor(ed::StyleColor_NodeBorder, ImColor(0, 0, 0, 0));
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImColor(0, 0, 0, 0));
+    ed::PushStyleColor(ed::StyleColor_GroupBorder, ImColor(0, 0, 0, 0));
+    ed::PushStyleColor(ed::StyleColor_GroupBg, ImColor(0, 0, 0, 0));
+    ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 0.0f);
+    ed::PushStyleVar(ed::StyleVar_PinBorderWidth, 0.0f);
+    ed::PushStyleVar(ed::StyleVar_NodePadding, ImVec4(0, 0, 0, 0));
+    ed::SetNodePosition(externalGui->getAnchorNodeId(), anchor);
+    ed::SetNodeSize(externalGui->getAnchorNodeId(), ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+    ed::BeginNode(externalGui->getAnchorNodeId());
+
+    // InternalSocket and ExternalSocket are distinct concrete pointer types.
+    // Do not use ?: directly between them: Clang must find a common type for
+    // the conditional expression before the result can be assigned to
+    // BaseSocket*. Resolve the ordering explicitly instead.
+    BaseSocket* first = nullptr;
+    BaseSocket* second = nullptr;
+    ed::PinKind firstKind = ed::PinKind::Input;
+    ed::PinKind secondKind = ed::PinKind::Output;
+    if (output) {
+        first = externalGui->getInternalSocket();
+        second = externalGui->getExternalSocket();
+        firstKind = externalGui->internal_PinSide();
+        secondKind = externalGui->external_PinSide();
+    } else {
+        first = externalGui->getExternalSocket();
+        second = externalGui->getInternalSocket();
+        firstKind = externalGui->external_PinSide();
+        secondKind = externalGui->internal_PinSide();
+    }
+
+    const ImVec2 origin = ImGui::GetCursorPos();
+    if (first && view->registerPinId(first->getId())) {
+        ed::BeginPin(first->getId(), firstKind);
+        // Draw the proxy glyph while the pin channel is active. Proxy icons use
+        // drawSocketIcon(), which already advances the cursor; multiplex icons
+        // are pure draw-list primitives and need an explicit layout item.
+        drawExternalIcon(externalGui);
+        if (externalGui->iconKind() != BaseExternalNodePin::IconKind::Proxy)
+            ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+        ed::EndPin();
+    }
+
+    // The internal/external halves get distinct pivots.  The internal half is
+    // shifted a little toward the group interior, matching ordinary pin
+    // centering while preserving the two routing endpoints.
+    if (second && view->registerPinId(second->getId())) {
+        const float dx = output ? PIN_ICON_SIZE * 0.35f : PIN_ICON_SIZE * 0.35f;
+        ImGui::SetCursorPos(origin + ImVec2(dx, 0));
+        ed::BeginPin(second->getId(), secondKind);
+        ImGui::Dummy(ImVec2(PIN_ICON_SIZE * 0.30f, PIN_ICON_SIZE));
+        ed::EndPin();
+    }
+
+    ed::EndNode();
+    ed::PopStyleVar(3);
+    ed::PopStyleColor(4);
+}
+
+void FramePin::drawExportedSocket(BaseNodeViewer* view, BaseSocket* socket, ed::PinKind kind) {
+    // External pins own two sockets (inside/outside). Both IDs must be
+    // submitted with the direction seen from the current context boundary.
+    if (!socket || !view->registerPinId(socket->getId())) return;
+    ed::BeginPin(socket->getId(), kind);
+    ImGui::Dummy(ImVec2(PIN_ICON_SIZE * 0.5f, PIN_ICON_SIZE));
+    ed::EndPin();
+}
+
+void FramePin::drawExternalIcon(BaseExternalNodePin* pin) {
+    if (!pin) return;
+    if (pin->iconKind() == BaseExternalNodePin::IconKind::Proxy) {
+        if (BaseSocket* socket = pin->realSocket()) drawSocketIcon(*socket);
+        return;
+    }
+    const ImVec2 size(PIN_ICON_SIZE, PIN_ICON_SIZE);
+    if (!ImGui::IsRectVisible(size)) return;
+    const ImVec2 cursor = ImGui::GetCursorScreenPos();
+    const ImRect rect(cursor, cursor + size);
+    const ImColor color = type_to_color(pin->getOwnerType(), VALID_ALPHA);
+    if (pin->iconKind() == BaseExternalNodePin::IconKind::MultiplexLink)
+        PinIcon::drawMuxLink(ImGui::GetWindowDrawList(), rect, color, pin->external_type());
+    else
+        PinIcon::drawMuxSignal(ImGui::GetWindowDrawList(), rect, color, pin->external_type());
+}
+
+void FramePin::drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin) {
+    // The icon is the hover target, but the diagnostic content is resolved
+    // from the real socket by drawExternalInsight.
+    if (!view || !pin || !ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
+    view->draw_tool_tip(pin->getConnectable(), [pin]() { drawExternalInsight(pin); });
+}
+
+void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
+    if (!pin) return;
+    ImGui::Text("%s : %s", pin->getName(),
+                core::helper::NameDecoder::decodeFullName(pin->getOwnerType()).c_str());
+
+    if (auto* proxy = dynamic_cast<ProxyInputPin*>(pin)) {
+        auto* owner = proxy->get_proxy();
+        ImGui::Text(" - %s:%s", owner->getConnectable()->getConnectableOwner()
+                                    ->getContainerContext()->getName(), owner->getConnectable()->getName());
+        return;
+    }
+    if (auto* proxy = dynamic_cast<ProxyOutputPin*>(pin)) {
+        auto* owner = proxy->get_proxy();
+        ImGui::Text(" - %s:%s", owner->getConnectable()->getConnectableOwner()
+                                    ->getContainerContext()->getName(), owner->getConnectable()->getName());
+        return;
+    }
+
+    core::BaseNodeContext* context = nullptr;
+    const char* heading = nullptr;
+    if (auto* mux = dynamic_cast<MultiplexLinkPinInput*>(pin)) {
+        context = mux->getMultiplex()->getNodeContext(); heading = "Multiplexed inputs";
+    } else if (auto* mux = dynamic_cast<MultiplexLinkPinOutput*>(pin)) {
+        context = mux->getMultiplex()->getNodeContext(); heading = "Multiplexed outputs";
+    } else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin)) {
+        context = mux->getMultiplex()->getNodeContext(); heading = "Multiplexed signal inputs";
+    } else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin)) {
+        context = mux->getMultiplex()->getNodeContext(); heading = "Multiplexed signal outputs";
+    }
+    core::BaseConnectable* connectable = pin->getConnectable();
+    if (connectable && connectable->getHelp() && *connectable->getHelp())
+        ImGui::TextWrapped("%s", connectable->getHelp());
+    if (!context || !heading) return;
+    ImGui::SeparatorText(heading);
+    auto drawMembers = [pin](auto&& sockets) {
+        for (BaseSocket* socket : sockets) {
+            bool member = false;
+            if (auto* mux = dynamic_cast<MultiplexLinkPinInput*>(pin)) member = mux->isMultiplexed(socket);
+            else if (auto* mux = dynamic_cast<MultiplexLinkPinOutput*>(pin)) member = mux->isMultiplexed(socket);
+            else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin)) member = mux->isMultiplexed(socket);
+            else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin)) member = mux->isMultiplexed(socket);
+            if (!member) continue;
+            ImGui::Text("%s::%s", socket->getConnectable()->getConnectableOwner()->getName(), socket->getName());
+            drawSocketInsight(socket);
+        }
+    };
+    const bool inputs = dynamic_cast<MultiplexLinkPinInput*>(pin)
+                        || dynamic_cast<MultiplexSignalPinInput*>(pin);
+
+    // Do not require ContextNodeGui here: SOFA contexts use SofaNodeRefGui.
+    // The frame graph already contains every relevant pin, so traverse that
+    // neutral representation and reuse the normal socket insight renderer.
+    auto* contextNode = dynamic_cast<core::BaseNode*>(context);
+    FrameNode* root = contextNode ? NodeEditor::findResolvedNode(contextNode) : nullptr;
+    std::function<void(FrameNode*)> drawFrameMembers = [&](FrameNode* node) {
+        if (!node) return;
+        for (FramePin* member : node->pins) {
+            if (!member || !member->gui || member->externalGui == pin) continue;
+            if (inputs) drawMembers(member->gui->input_sockets());
+            else drawMembers(member->gui->output_sockets());
+        }
+        for (FrameNode* child : node->children) drawFrameMembers(child);
+    };
+    drawFrameMembers(root);
+}
+
+void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
+    // Multiplex membership is edited from the transient renderer, while the
+    // operation itself mutates the persistent model through the proxy API.
+    if (!pin || !ImGui::BeginPopup("Pin Menu")) return;
+
+    std::string name = pin->getName();
+    if (ImGui::InputText("##rename", &name)) {
+        if (auto* proxy = dynamic_cast<ProxyInputPin*>(pin)) proxy->get_proxy()->setName(name);
+        else if (auto* proxy = dynamic_cast<ProxyOutputPin*>(pin)) proxy->get_proxy()->setName(name);
+        else if (auto* mux = dynamic_cast<MultiplexLinkPinInput*>(pin)) mux->getMultiplex()->setName(name);
+        else if (auto* mux = dynamic_cast<MultiplexLinkPinOutput*>(pin)) mux->getMultiplex()->setName(name);
+        else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin)) mux->getMultiplex()->setName(name);
+        else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin)) mux->getMultiplex()->setName(name);
+    }
+
+    const bool multiplex = pin->iconKind() != BaseExternalNodePin::IconKind::Proxy;
+    if (multiplex && ImGui::MenuItem("Delete")) pin->querry_deletePin();
+    if (multiplex && ImGui::BeginMenu("Multiplex")) {
+        ContextNodeGui* group = nullptr;
+        if (auto* mux = dynamic_cast<MultiplexLinkPinInput*>(pin))
+            group = NodeEditor::toGui<ContextNodeGui>(mux->getMultiplex()->getNodeContext());
+        else if (auto* mux = dynamic_cast<MultiplexLinkPinOutput*>(pin))
+            group = NodeEditor::toGui<ContextNodeGui>(mux->getMultiplex()->getNodeContext());
+        else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin))
+            group = NodeEditor::toGui<ContextNodeGui>(mux->getMultiplex()->getNodeContext());
+        else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin))
+            group = NodeEditor::toGui<ContextNodeGui>(mux->getMultiplex()->getNodeContext());
+
+        auto drawCandidates = [pin](auto&& sockets) {
+            for (BaseSocket* socket : sockets) {
+                if (!pin->internal_canConnect(socket, nullptr)) continue;
+                bool selected = false;
+                if (auto* mux = dynamic_cast<MultiplexLinkPinInput*>(pin)) selected = mux->isMultiplexed(socket);
+                else if (auto* mux = dynamic_cast<MultiplexLinkPinOutput*>(pin)) selected = mux->isMultiplexed(socket);
+                else if (auto* mux = dynamic_cast<MultiplexSignalPinInput*>(pin)) selected = mux->isMultiplexed(socket);
+                else if (auto* mux = dynamic_cast<MultiplexSignalPinOutput*>(pin)) selected = mux->isMultiplexed(socket);
+                std::string label = std::string(socket->getConnectable()->getConnectableOwner()->getName())
+                                    + "::" + socket->getName();
+                if (ImGui::Checkbox(label.c_str(), &selected)) {
+                    if (selected) pin->internal_connect(socket);
+                    else pin->internal_disconnect(socket);
+                }
+            }
+        };
+        if (group) {
+            if (dynamic_cast<MultiplexLinkPinInput*>(pin) || dynamic_cast<MultiplexSignalPinInput*>(pin))
+                drawCandidates(group->all_input_sockets());
+            else
+                drawCandidates(group->all_output_sockets());
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::EndPopup();
+}
+
+double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width) {
+    // Build directional buckets before drawing. Inputs and outputs share rows;
+    // in/out values and tasks occupy full-width sections. Returning the widest
+    // required row lets FrameNode update its persistent minimum size.
+    std::vector<FramePin*> inouts, inputs, outputs, tasks;
+    for (FramePin* pin : pins) {
+        if (!isVisiblePin(pin)) continue;
+        switch (pin->gui->getPinType()) {
+        case NodePinGui::PIN_INOUT: inouts.push_back(pin); break;
+        case NodePinGui::PIN_INPUT: inputs.push_back(pin); break;
+        case NodePinGui::PIN_OUTPUT: outputs.push_back(pin); break;
+        case NodePinGui::PIN_TASK: tasks.push_back(pin); break;
+        }
+    }
+    float inWidth = 0, outWidth = 0, inoutWidth = 0, taskWidth = 0;
+    if (!inouts.empty()) {
+        ImGui::Dummy(ImVec2(0, 0));
+        for (FramePin* pin : inouts) {
+            drawDataRowBackground(width);
+            inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    }
+    if (!inputs.empty() || !outputs.empty()) {
+        const float y = ImGui::GetCursorPosY();
+        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+        const std::size_t rowCount = std::max(inputs.size(), outputs.size());
+        const ImVec2 bgStart = ImGui::GetCursorScreenPos();
+        for (std::size_t row = 0; row < rowCount; ++row) {
+            ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
+            drawDataRowBackground(width, rowHeight);
+        }
+        ImGui::SetCursorScreenPos(bgStart);
+        ImGui::Dummy(ImVec2(0, 0));
+        for (FramePin* pin : inputs) {
+            inWidth = std::max(inWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+        const float inputBottom = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(y); ImGui::Dummy(ImVec2(0, 0));
+        for (FramePin* pin : outputs) {
+            outWidth = std::max(outWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+        ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
+        ImGui::Dummy(ImVec2(0, 0));
+    }
+    const float signalInsightWidth = static_cast<float>(drawInternalSignalList(view, pins, width));
+    if (!tasks.empty()) {
+        if (!inouts.empty() || !inputs.empty() || !outputs.empty() || signalInsightWidth > 0.0f)
+            drawSectionSeparator(width);
+        for (FramePin* pin : tasks) taskWidth = std::max(taskWidth, pin->draw(view, width));
+    }
+    return std::max({inWidth + outWidth + 100.f, inoutWidth, taskWidth, signalInsightWidth});
+}
+
+double FramePin::drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width) {
+    if (NodeEditor::getActiveProjection() != GraphProjection::TaskFlow) return 0.0;
+    width = std::max(1.0f, width);
+    std::unordered_set<core::SignalContainer*> seen;
+    double requiredWidth = 0.0;
+
+    for (FramePin* pin : pins) {
+        if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) continue;
+        auto* container = dynamic_cast<core::SignalContainer*>(pin->model);
+        if (!container || !seen.insert(container).second) continue;
+
+        // Signal projection deliberately contains no data-row/icon.  The data
+        // name is only a qualifier of each signal so identical roles remain
+        // distinguishable (e.g. stiffness.modification vs force.modification).
+        const char* ownerName = pin->gui ? pin->gui->getName() : nullptr;
+        for (auto* signal : container->getSignals()) {
+            if (!signal) continue;
+            const char* role = signalRole(container, signal);
+            std::string label;
+            if (ownerName && *ownerName) {
+                label += ownerName;
+                label += ".";
+            }
+            label += role;
+
+            const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+            const ImVec2 origin = ImGui::GetCursorPos();
+            const float pinX = origin.x + static_cast<float>(
+                geometry::rightAlignedOffset(width, PIN_ICON_SIZE));
+            const float textX = std::max(origin.x, pinX - textSize.x);
+            ImGui::SetCursorPos(ImVec2(textX, origin.y + (PIN_ICON_SIZE - textSize.y) * 0.5f));
+            ImGui::TextUnformatted(label.c_str());
+            const bool labelHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
+
+            ImGui::SetCursorPos(ImVec2(pinX, origin.y));
+            const ed::PinId id(signal);
+            bool iconHovered = false;
+            if (view->registerPinId(id)) {
+                ed::BeginPin(id, ed::PinKind::Output);
+                const ImVec2 screen = ImGui::GetCursorScreenPos();
+                ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+                const ImRect rect(screen, screen + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+                PinIcon::drawFlow(ImGui::GetWindowDrawList(), rect, false,
+                                  type_to_color(signal->getSignalTypeInfo(), VALID_ALPHA), OUTPUT);
+                ed::EndPin();
+                iconHovered = ed::GetHoveredPin() == id || ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
+            } else {
+                ImGui::Dummy(ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
+            }
+
+            if (labelHovered || iconHovered) {
+                view->draw_tool_tip(signal, [container, signal]() {
+                    drawOneSignalActivity(container, signal);
+                });
+            }
+            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), origin.y + PIN_ICON_SIZE));
+            ImGui::Dummy(ImVec2(0, 0));
+            requiredWidth = std::max(requiredWidth,
+                                     static_cast<double>(textSize.x + PIN_ICON_SIZE));
+        }
+    }
+    return requiredWidth;
+}
+
+void FramePin::collectLinks(std::unordered_set<LinkGui*>& links) const {
+    // The set deduplicates links reachable through both endpoint pins.
+    if (gui) gui->get_links(links);
+}
+
+double FrameNode::drawPins(BaseNodeViewer* view, bool tasks) const {
+    // Context drawing requests data and task sections independently so a
+    // separator can be placed exactly between non-empty sections.
+    std::vector<FramePin*> selected;
+    auto const& source = tasks ? taskPins : directPins;
+    for (FramePin* pin : source) {
+        if (!pin || !pin->gui) continue;
+        bool task = pin->gui->getPinType() == NodePinGui::PIN_TASK;
+        if (task == tasks) selected.push_back(pin);
+    }
+    // Use the rectangle resolved for this frame, not persistent p_size.  A
+    // collapsed context deliberately keeps p_size for its future expanded
+    // geometry and may therefore have p_size==0 while still being visible.
+    const float currentWidth = ed::GetNodeSize(gui->getId()).x;
+    return FramePin::drawList(view, selected, innerWidth(currentWidth));
+}
+
+double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) const {
+    // Collapsed contexts merge local data rows with their exported boundary
+    // rows. Always apply one shared predicate to label and socket: drawing an
+    // invisible FramePin would leave orphan text because drawSocket hides only
+    // the socket itself.
+    width = std::max(1.0f, width);
+    float inWidth = 0, outWidth = 0, inoutWidth = 0;
+    for (FramePin* pin : inoutPins)
+        if (isVisiblePin(pin)) {
+            drawDataRowBackground(width);
+            inoutWidth = std::max(inoutWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    float y = ImGui::GetCursorPosY();
+    const std::size_t inputRows = std::count_if(inputPins.begin(), inputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
+                                + std::count_if(contextInputs.begin(), contextInputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+    const std::size_t outputRows = std::count_if(outputPins.begin(), outputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
+                                 + std::count_if(contextOutputs.begin(), contextOutputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+    const ImVec2 bgStart = ImGui::GetCursorScreenPos();
+    for (std::size_t row = 0; row < std::max(inputRows, outputRows); ++row) {
+        ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
+        drawDataRowBackground(width, rowHeight);
+    }
+    ImGui::SetCursorScreenPos(bgStart);
+    for (FramePin* pin : inputPins)
+        if (isVisiblePin(pin)) {
+            inWidth = std::max(inWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    for (FramePin* pin : contextInputs)
+        if (!pin->multiplexMember && isVisiblePin(pin)) {
+            inWidth = std::max(inWidth, pin->drawGrouped(view, 0, true));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    float inputBottom = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(y);
+    for (FramePin* pin : outputPins)
+        if (isVisiblePin(pin)) {
+            outWidth = std::max(outWidth, pin->draw(view, width));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    for (FramePin* pin : contextOutputs)
+        if (!pin->multiplexMember && isVisiblePin(pin)) {
+            outWidth = std::max(outWidth, pin->drawGrouped(view, width, false));
+            ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
+        }
+    ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
+    ImGui::Dummy({0, 0});
+    double required = std::max<double>(inoutWidth, inWidth + outWidth + 100.f);
+    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow)
+        required = std::max(required, FramePin::drawInternalSignalList(view, directPins, width));
+    return required;
+}
+
+void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
+    // ChildCanvas uses a two-pass detach policy, mirroring drawTreeRoot():
+    //   1. attached children are drawn normally and detached children leave a
+    //      non-movable [DETACHED] placeholder in their original relative slot;
+    //   2. detached real nodes are drawn at their persistent absolute canvas
+    //      position, independently of the parent context.
+    //
+    // This distinction matters because an attached ChildCanvas child stores a
+    // relative p_position, whereas a detached/free node must store an absolute
+    // canvas position. The placement cache above preserves both coordinates.
+    const float z = ed::GetNodeZPosition(gui->getId());
+    const Vec4f parentColor = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+
+    // Draw children in backend z-order as well. Selecting an internal node
+    // can therefore bring it (and, through root ordering, its containing block)
+    // visually in front instead of only changing hit-test priority.
+    std::vector<FrameNode*> orderedChildren = children;
+    std::stable_sort(orderedChildren.begin(), orderedChildren.end(), [](FrameNode* a, FrameNode* b) {
+        const float za = (a && a->gui) ? ed::GetNodeZPosition(a->gui->getId()) : 0.0f;
+        const float zb = (b && b->gui) ? ed::GetNodeZPosition(b->gui->getId()) : 0.0f;
+        return za < zb;
+    });
+
+    // First pass: normal children + structural placeholders.
+    for (FrameNode* child : orderedChildren) {
+        if (!child || !child->gui) continue;
+        if (!child->gui->p_visible.getValue()) continue;
+        if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
+
+        if (!child->detached) {
+            // If this child was detached during a previous frame, attaching it
+            // restores the original relative slot rather than keeping the free
+            // absolute position it acquired while detached.
+            restoreAttachedCanvasPlacement(child);
+
+            ed::SetNodeZPosition(child->gui->getId(), z + 1);
+            ed::PushStyleColor(ed::StyleColor_NodeBorder,
+                               ImVec4(parentColor[0], parentColor[1], parentColor[2], 255));
+            ed::PushStyleVar(ed::StyleVar_NodeBorderWidth, 3);
+            if (child->translatePersistent) child->translatePersistent(offset);
+            child->draw(view);
+            if (child->translatePersistent) child->translatePersistent(-offset);
+            ed::PopStyleColor();
+            ed::PopStyleVar();
+            continue;
+        }
+
+        DetachedCanvasPlacement& placement = ensureDetachedCanvasPlacement(child);
+
+        // On the first detached ChildCanvas frame p_position is still relative
+        // to the parent. Convert it once to the absolute coordinate system used
+        // by the standalone real node. Subsequent drags then update that free
+        // absolute position directly through NodeView::processActions().
+        if (!placement.freePositionIsAbsolute) {
+            child->gui->setPosition(placement.attachedRelativePosition + offset);
+            placement.freePositionIsAbsolute = true;
+        }
+
+        if (!child->placeholderId || !view->registerNodeId(child->placeholderId))
+            continue;
+
+        const Vec2d placeholderPosition = placement.attachedRelativePosition + offset;
+        const Vec4f childColor = child->resolveColor
+                                     ? child->resolveColor(view)
+                                     : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+        const double placeholderWidth = std::max(80.0, child->measureTreeContentWidth());
+
+        ed::SetNodeZPosition(child->placeholderId, z + 1);
+        ed::PushStyleColor(ed::StyleColor_NodeBg,
+                           ImVec4(childColor[0], childColor[1], childColor[2], childColor[3]));
+        ed::SetNodePosition(child->placeholderId,
+                            ImVec2(static_cast<float>(placeholderPosition[0]),
+                                   static_cast<float>(placeholderPosition[1])));
+        ed::BeginNode(child->placeholderId);
+        ImGui::Dummy(ImVec2(static_cast<float>(placeholderWidth), 0.0f));
+        child->drawHeader(view, static_cast<float>(placeholderWidth),
+                          nullptr, nullptr, nullptr, "[DETACHED]", false, false);
+        ed::EndNode();
+        ed::PopStyleColor();
+    }
+
+    // Second pass: real detached nodes are deliberately outside the parent's
+    // temporary offset/border scope, exactly like drawDetachedItems() in Tree.
+    for (FrameNode* child : orderedChildren) {
+        if (!child || !child->gui || !child->detached) continue;
+        if (!child->gui->p_visible.getValue()) continue;
+        if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
+
+        // The first pass normally initializes this state. Keep the second pass
+        // robust if a placeholder could not be registered for this frame.
+        DetachedCanvasPlacement& placement = ensureDetachedCanvasPlacement(child);
+        if (!placement.freePositionIsAbsolute) {
+            child->gui->setPosition(placement.attachedRelativePosition + offset);
+            placement.freePositionIsAbsolute = true;
+        }
+
+        ed::SetNodeZPosition(child->gui->getId(), z + 2);
+        child->draw(view);
+    }
+}
+void FrameNode::drawExportedPins(BaseNodeViewer* view) const {
+    // Expanded boundary pins are positioned in canvas coordinates alongside
+    // the context background, not in the node header's local ImGui flow.
+    //
+    // IMPORTANT: anchor them inside the *content* box.  The previous code used
+    // `position + totalPadding + outerWidth`, which placed right-side anchors
+    // beyond the context node. the historical canvas then included those anchors in
+    // the group bounds, the persisted width grew, and the next frame moved the
+    // anchors even farther right: an unbounded frame-to-frame feedback loop.
+    const Vec2d position = gui->p_position.getValue();
+    const double outerWidth = gui->p_size.getValue()[0];
+    const ImVec4 padding = ed::GetStyle().NodePadding;
+    const double contentWidth = geometry::contentExtent(
+        outerWidth, static_cast<double>(padding.x + padding.z));
+    const double left = position[0] + padding.x;
+    const double y0 = position[1] + gui->m_header_size[1] + 5.0;
+    // Anchor glyphs are normal pin-sized entries slightly inside each group
+    // edge.  They no longer reserve a fake 55 px mini-node width.
+    const double right = left + geometry::rightAlignedOffset(contentWidth, PIN_ICON_SIZE);
+
+    Vec2d input{left, y0}, output{right, y0};
+    for (FramePin* pin : contextInputs)
+        if (!pin->multiplexMember && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) {
+            pin->drawExpanded(view, input[0], input[1]);
+            input[1] += 25;
+        }
+    for (FramePin* pin : contextOutputs)
+        if (!pin->multiplexMember && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) {
+            pin->drawExpanded(view, output[0], output[1]);
+            output[1] += 25;
+        }
+}
+
+void FrameNode::drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool inputs) const {
+    // Boundary icons live in an overlay child window. They are visual hover
+    // targets; invisible anchor nodes below provide the actual editor pins.
+    // Preserve the host cursor: these are absolute overlay placements and some
+    // icon kinds draw only into ImDrawList. Leaving the cursor at the overlay
+    // coordinate makes recent ImGui versions report that SetCursorScreenPos()
+    // extended the window without a submitted item.
+    const ImVec2 savedCursorScreen = ImGui::GetCursorScreenPos();
+    auto const& boundary = inputs ? contextInputs : contextOutputs;
+    for (FramePin* pin : boundary) {
+        if (pin->multiplexMember || !pin->externalGui ||
+            !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) continue;
+        ImGui::SetCursorScreenPos(position);
+        ImGui::PushID(pin->externalGui);
+        ImGui::InvisibleButton("##boundaryIcon", ImVec2(24.f, 24.f));
+        const bool boundaryHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal);
+        ImGui::SetCursorScreenPos(position);
+        FramePin::drawExternalIcon(pin->externalGui);
+        ImGui::PopID();
+        if (boundaryHovered) {
+            view->draw_tool_tip(tooltipOwner, [pin]() {
+                ImGui::Text("%s", pin->externalGui->getName());
+                ImGui::SeparatorText("Connected outside this context");
+                if (pin->multiplexEndpoint) {
+                    FramePin::drawExternalInsight(pin->externalGui);
+                    return;
+                }
+                auto* connectable = pin->externalGui->getExternalSocket()->getConnectable();
+                if (connectable)
+                    for (auto* outside : connectable->connectedTo()) ImGui::Text("%s", outside->getName());
+            });
+        }
+        position.y += 25.f;
+    }
+    ImGui::SetCursorScreenPos(savedCursorScreen);
+    ImGui::Dummy(ImVec2(0, 0));
+}
+
+void FrameNode::drawBoundaryAnchors(BaseNodeViewer* view, ImVec2 position, bool inputs) const {
+    // canvas links require pins inside nodes. Transparent one-pixel
+    // nodes bridge overlay boundary icons to the canvas link system.
+    position += inputs ? ImVec2{21.f, 11.f} : ImVec2{5.f, 11.f};
+    auto const& boundary = inputs ? contextInputs : contextOutputs;
+    ed::PinKind kind = inputs ? ed::PinKind::Output : ed::PinKind::Input;
+    for (FramePin* pin : boundary) {
+        if (pin->multiplexMember || !pin->externalGui ||
+            !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) continue;
+        auto nodeId = pin->externalGui->getAnchorNodeId();
+        auto pinId = pin->externalGui->getInternalSocket()->getId();
+        if (!view->registerNodeId(nodeId) || !view->registerPinId(pinId)) { position.y += 25.f; continue; }
+        ed::PushStyleVar(ed::StyleVar_NodePadding, {0, 0, 0, 0});
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.f);
+        ed::SetNodePosition(nodeId, ed::ScreenToCanvas(position));
+        ed::BeginNode(nodeId);
+        ed::BeginPin(pinId, kind);
+        ImGui::Dummy({1, 1});
+        ed::EndPin(); ed::EndNode();
+        ImGui::PopStyleVar(); ed::PopStyleVar();
+        position.y += 25.f;
+    }
+}
+
+FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGui,
+                               NodeActionGui* childAction) {
+    // Plugin-created children are still transient presentation records, but a
+    // persistent BaseNodeGui must configure them through exactly the same
+    // buildFrame() contract as model-backed nodes.  The parent is only allowed
+    // to override the presentation role (TreeBranch, ChildCanvas, ...).
+    //
+    // This is important for SOFA: constructing a partial FrameNode here used to
+    // bypass callbacks/options installed by SofaNodeRefGui::buildFrame(), making
+    // a SOFA child behave differently from an Assist child once it reached the
+    // otherwise common FrameNode renderer.
+    auto child = std::make_unique<FrameNode>();
+    child->graph = graph;
+    child->gui = childGui;
+    child->parent = this;
+    child->domain = GraphDomain::Data | GraphDomain::Task;
+
+    if (childGui) {
+        // First materialize the complete GUI-owned behavior.  buildFrame() may
+        // recursively add presentation children and pins; FrameNode::addPin()
+        // already routes those pins through the graph-wide records/indexes.
+        childGui->buildFrame(*child);
+
+        // A presentation parent may project the same persistent GUI in a layout
+        // different from its intrinsic/default one.  Apply that role only after
+        // buildFrame(), otherwise SofaNodeRefGui's default ChildCanvas layout
+        // would overwrite TreeBranch (or vice versa).
+        child->layout = childLayout;
+        child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
+        child->frameId = childGui->getId();
+
+        // Keep the persistent ExpandableNodeGui as the single source of truth
+        // for expansion state.  buildFrame() is free to provide a specialized
+        // callback; only fill the generic callback when it did not provide one.
+        if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(childGui)) {
+            child->expandable = true;
+            child->expanded = expandable->isExpanded();
+            if (!child->setExpanded) {
+                child->setExpanded = [expandable](bool expanded) {
+                    if (expandable->isExpanded() == expanded) return;
+                    if (expanded) expandable->expand();
+                    else expandable->shrink();
+                };
+            }
+        }
+
+        // buildFrame() may have added pins directly to this transient record.
+        // Rebuild the generic draw lists exactly as addNode()/prepareDrawLists()
+        // does for model-backed nodes.
+        child->finalizePins();
+        child->configured = true;
+    } else {
+        // Non-GUI presentation helpers are allowed, but they have no behavior to
+        // materialize.  They still obey the parent's presentation role.
+        child->layout = childLayout;
+        child->contextCanvas = childLayout == FrameNodeLayout::ChildCanvas;
+        child->actionGui = childAction;
+        child->configured = true;
+    }
+
+    // Explicit presentation actions (for example the SOFA attached placeholder)
+    // override the visual GUI action target, but not the GUI-owned render state.
+    child->actionGui = childAction ? childAction : childGui;
+
+    FrameNode* result = child.get();
+    ownedChildren.push_back(std::move(child));
+    children.push_back(result);
+    return *result;
+}
+
+FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool header) {
+    if (graph) {
+        FramePin* result = graph->addPin(owner, this, classifyPin(owner), direct);
+        if (result && header) {
+            if (std::find(headerPins.begin(), headerPins.end(), result) == headerPins.end())
+                headerPins.push_back(result);
+            interfacePin = result;
+        }
+        return result;
+    }
+    return nullptr;
+}
+
+void FrameNode::finalizePins() {
+    inoutPins.clear(); inputPins.clear(); outputPins.clear(); taskPins.clear();
+    for (FramePin* pin : directPins) {
+        if (!pin || !pin->gui) continue;
+        switch (pin->gui->getPinType()) {
+        case NodePinGui::PIN_INOUT: inoutPins.push_back(pin); break;
+        case NodePinGui::PIN_INPUT: inputPins.push_back(pin); break;
+        case NodePinGui::PIN_OUTPUT: outputPins.push_back(pin); break;
+        case NodePinGui::PIN_TASK: taskPins.push_back(pin); break;
+        }
+    }
+    // Keep semantic sections stable. InOut rows retain their canonical order,
+    // while one-sided data/task/export rows use the previous rendered geometry
+    // as slots so connected rows can move toward their visible remote endpoint
+    // without forcing all unconnected rows below them.
+    // The DataNode's own value row is the canonical first InOut row. Other
+    // InOut values retain deterministic alphabetical ordering underneath it.
+    std::stable_sort(inoutPins.begin(), inoutPins.end(), [](FramePin* a, FramePin* b) {
+        const bool av = a && dynamic_cast<DataNodePin*>(a->gui);
+        const bool bv = b && dynamic_cast<DataNodePin*>(b->gui);
+        if (av != bv) return av;
+        return pinLabelLess(a, b);
+    });
+    sortPinsByConnections(inputPins, graph);
+    sortPinsByConnections(outputPins, graph);
+    sortPinsByConnections(taskPins, graph);
+    sortPinsByConnections(headerPins, graph);
+    sortPinsByConnections(contextInputs, graph);
+    sortPinsByConnections(contextOutputs, graph);
+
+    // Tree/SOFA rendering feeds `directPins` to FramePin::drawList(), which
+    // creates its own directional buckets.  If only the classified vectors
+    // above are sorted, the tree path silently keeps the original collection
+    // order.  Mirror each bucket's final rank back into directPins so ordinary
+    // nodes and presentation-only SOFA rows use exactly the same ordering.
+    std::unordered_map<FramePin*, std::size_t> rank;
+    auto recordRanks = [&rank](const std::vector<FramePin*>& bucket) {
+        for (std::size_t i = 0; i < bucket.size(); ++i) rank[bucket[i]] = i;
+    };
+    recordRanks(inoutPins);
+    recordRanks(inputPins);
+    recordRanks(outputPins);
+    recordRanks(taskPins);
+    std::stable_sort(directPins.begin(), directPins.end(), [&rank](FramePin* a, FramePin* b) {
+        if (a == b) return false;
+        if (!a || !a->gui) return b && b->gui;
+        if (!b || !b->gui) return false;
+        const auto ta = a->gui->getPinType();
+        const auto tb = b->gui->getPinType();
+        if (ta != tb) return static_cast<int>(ta) < static_cast<int>(tb);
+        const auto ia = rank.find(a), ib = rank.find(b);
+        if (ia != rank.end() && ib != rank.end() && ia->second != ib->second)
+            return ia->second < ib->second;
+        return pinLabelLess(a, b);
+    });
+}
+
+double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
+    // A collapsed tree/SOFA branch still exposes sockets connected outside that
+    // branch.  Order those rows with the same rendered-endpoint policy as normal
+    // FramePins.  A connected socket targets the remote rendered pivot; an
+    // unconnected socket keeps its previous rendered row.  With no geometry yet
+    // we fall back only to the socket name, never to a node center.
+    auto sortedSockets = [this](const std::vector<BaseSocket*>& source) {
+        std::vector<BaseSocket*> result = source;
+        struct Key { bool positioned=false; bool hasOwn=false; double y=0.0; };
+        auto key = [this](BaseSocket* socket) -> Key {
+            if (!graph || !socket) return {};
+            const auto target = graph->connectionOrderY(socket);
+            if (target.first) {
+                const auto own = graph->renderedPinY(socket);
+                return {true, own.first, target.second};
+            }
+            return {};
+        };
+        auto nameLess = [](BaseSocket* a, BaseSocket* b) {
+            if (a == b) return false;
+            if (!a) return b != nullptr;
+            if (!b) return false;
+            std::string lhs = a->getName(), rhs = b->getName();
+            std::transform(lhs.begin(), lhs.end(), lhs.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+            std::transform(rhs.begin(), rhs.end(), rhs.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+            if (lhs != rhs) return lhs < rhs;
+            return a < b;
+        };
+        std::stable_sort(result.begin(), result.end(), [&](BaseSocket* a, BaseSocket* b) {
+            const Key ka = key(a), kb = key(b);
+            constexpr double kReorderHysteresis = 3.0;
+            if (ka.positioned && kb.positioned && std::abs(ka.y-kb.y) > kReorderHysteresis) return ka.y < kb.y;
+            if (ka.positioned != kb.positioned) return ka.positioned;
+            const auto oa = graph ? graph->renderedPinY(a) : std::pair<bool,double>{false,0.0};
+            const auto ob = graph ? graph->renderedPinY(b) : std::pair<bool,double>{false,0.0};
+            if (oa.first && ob.first && std::abs(oa.second-ob.second) > 1e-3) return oa.second < ob.second;
+            return nameLess(a,b);
+        });
+        return result;
+    };
+    const auto sortedInputs = sortedSockets(externalInputs);
+    const auto sortedOutputs = sortedSockets(externalOutputs);
+    double inputWidth = 0, outputWidth = 0;
+    const float x = ImGui::GetCursorPosX(), y = ImGui::GetCursorPosY();
+    for (BaseSocket* socket : sortedInputs) {
+        if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket)) continue;
+        const double textWidth = ImGui::CalcTextSize(socket->getName()).x;
+        FramePin::drawSocket(view, socket);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(socket->getName());
+        inputWidth = std::max(inputWidth, textWidth + PIN_ICON_SIZE);
+    }
+    ImGui::SetCursorPosY(y);
+    ImGui::Dummy(ImVec2(0, 0));
+    for (BaseSocket* socket : sortedOutputs) {
+        if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket)) continue;
+        const ImVec2 text = ImGui::CalcTextSize(socket->getName());
+        const float pinY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(pinY + (PIN_ICON_SIZE - text.y) * 0.5f);
+        ImGui::SetCursorPosX(x + width - text.x - PIN_ICON_SIZE);
+        ImGui::TextUnformatted(socket->getName());
+        ImGui::SetCursorPosX(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
+        ImGui::SetCursorPosY(pinY);
+        FramePin::drawSocket(view, socket);
+        outputWidth = std::max(outputWidth, static_cast<double>(text.x + PIN_ICON_SIZE));
+    }
+    ImGui::Dummy({0, 0});
+    return inputWidth + outputWidth;
+}
+
+double FrameNode::measureTreeContentWidth(double indent) const {
+    // Preflight pass for SOFA trees. It estimates intrinsic row widths without
+    // submitting nodes, then includes hierarchy indentation in one shared
+    // column width. This prevents size feedback from Node Editor padding.
+    double measured = std::max(ImGui::CalcTextSize(title.c_str()).x,
+                               ImGui::CalcTextSize(subtitle.c_str()).x)
+                      + HEADER_HORIZONTAL_BREATHING_ROOM;
+    const double disclosureWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+    if (widget) measured += disclosureWidth;
+    if (expandable) measured += disclosureWidth;
+    if (interfacePin && isVisiblePin(interfacePin)) measured += PIN_ICON_SIZE;
+
+    double inputWidth = 0, outputWidth = 0, otherWidth = 0;
+    std::unordered_set<core::SignalContainer*> measuredSignalContainers;
+    for (const FramePin* pin : directPins) {
+        if (!pin || !pin->gui) continue;
+        if (!isVisiblePin(pin)) {
+            if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
+                && isInternalDataSignalSource(pin->model)) {
+                auto* container = dynamic_cast<core::SignalContainer*>(pin->model);
+                if (container && measuredSignalContainers.insert(container).second) {
+                    const char* ownerName = pin->gui->getName();
+                    for (auto* signal : container->getSignals()) {
+                        if (!signal) continue;
+                        std::string label;
+                        if (ownerName && *ownerName) {
+                            label += ownerName;
+                            label += ".";
+                        }
+                        label += signalRole(container, signal);
+                        otherWidth = std::max(otherWidth,
+                            static_cast<double>(ImGui::CalcTextSize(label.c_str()).x + PIN_ICON_SIZE));
+                    }
+                }
+            }
+            continue;
+        }
+        const double labelTextWidth = ImGui::CalcTextSize(pin->label.c_str()).x;
+        const double labelWidth = labelTextWidth + PIN_ICON_SIZE;
+        switch (pin->gui->getPinType()) {
+        case NodePinGui::PIN_INPUT: inputWidth = std::max(inputWidth, labelWidth); break;
+        case NodePinGui::PIN_OUTPUT: outputWidth = std::max(outputWidth, labelWidth); break;
+        case NodePinGui::PIN_INOUT: otherWidth = std::max(otherWidth, labelWidth + PIN_ICON_SIZE); break;
+        case NodePinGui::PIN_TASK: {
+            // Task rows are centred labels with their own input/output columns.
+            // The compact node width must be known before SetNodeSize(), so
+            // reproduce FramePin::draw(Task)'s intrinsic-width contract here.
+            double taskInputWidth = 0.0, taskOutputWidth = 0.0;
+            for (const FramePin* child : pin->taskInputs) {
+                if (!isVisiblePin(child)) continue;
+                taskInputWidth = std::max(taskInputWidth,
+                    static_cast<double>(ImGui::CalcTextSize(child->label.c_str()).x + PIN_ICON_SIZE));
+            }
+            for (const FramePin* child : pin->taskOutputs) {
+                if (!isVisiblePin(child)) continue;
+                taskOutputWidth = std::max(taskOutputWidth,
+                    static_cast<double>(ImGui::CalcTextSize(child->label.c_str()).x + PIN_ICON_SIZE));
+            }
+            if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow && pin->task) {
+                for (auto* taskInput : pin->task->get_inputs()) {
+                    if (!taskInput || dynamic_cast<core::TaskInput_BaseConnectable*>(taskInput)) continue;
+                    taskInputWidth = std::max(taskInputWidth,
+                        static_cast<double>(ImGui::CalcTextSize(taskInput->getName()).x + PIN_ICON_SIZE));
+                }
+                for (auto* requirement : pin->task->get_requirements()) {
+                    if (!requirement) continue;
+                    taskInputWidth = std::max(taskInputWidth,
+                        static_cast<double>(ImGui::CalcTextSize("requirement").x + PIN_ICON_SIZE));
+                }
+            }
+            const double taskWidth = std::max(labelTextWidth, taskInputWidth + taskOutputWidth) + 30.0;
+            otherWidth = std::max(otherWidth, taskWidth);
+            break;
+        }
+        }
+    }
+    measured = std::max({measured, inputWidth + outputWidth + 100.0, otherWidth});
+
+    double externalInput = 0, externalOutput = 0;
+    for (BaseSocket* socket : externalInputs)
+        if (socket && socket->isForcedVisible() && socketAcceptedInProjection(socket))
+            externalInput = std::max(externalInput,
+                                     static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
+    for (BaseSocket* socket : externalOutputs)
+        if (socket && socket->isForcedVisible() && socketAcceptedInProjection(socket))
+            externalOutput = std::max(externalOutput,
+                                      static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
+    measured = std::max(measured, externalInput + externalOutput);
+
+    // A leaf keeps the user-requested width as a minimum. p_size includes
+    // Node Editor padding while this function measures content width.
+    if (children.empty() && gui && widget && widgetOpen())
+        measured = std::max(measured,
+                            std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
+
+    measured += indent;
+    for (const FrameNode* child : children)
+        if (child && !child->detached)
+            measured = std::max(measured, child->measureTreeContentWidth(indent + 15.0));
+    return stablePixel(std::max(80.0, measured));
+}
+
+double FrameNode::measureCompactContentHeight() const {
+    const double row = std::max<double>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
+                       + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+    double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight())
+                    + HEADER_VERTICAL_BREATHING_ROOM;
+    if (!subtitle.empty()) header += ImGui::GetTextLineHeightWithSpacing();
+    if (!headerPins.empty() || interfacePin)
+        header = std::max(header, (widget || expandable ? 16.0 : 0.0) + PIN_ICON_SIZE);
+
+    auto countVisible = [](const std::vector<FramePin*>& pins) {
+        std::size_t count = 0;
+        for (const FramePin* pin : pins) if (isVisiblePin(pin)) ++count;
+        return count;
+    };
+
+    const std::size_t inoutRows = countVisible(inoutPins);
+    const std::size_t inputRows = countVisible(inputPins) + countVisible(contextInputs);
+    const std::size_t outputRows = countVisible(outputPins) + countVisible(contextOutputs);
+    const std::size_t dataRows = inoutRows + std::max(inputRows, outputRows);
+
+    double taskHeight = 0.0;
+    for (const FramePin* pin : taskPins) {
+        if (!isVisiblePin(pin) || !pin->task) continue;
+        std::size_t taskInputsCount = countVisible(pin->taskInputs);
+        const std::size_t taskOutputsCount = countVisible(pin->taskOutputs);
+        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+            for (auto* input : pin->task->get_inputs())
+                if (input && !dynamic_cast<core::TaskInput_BaseConnectable*>(input)) ++taskInputsCount;
+            for (auto* requirement : pin->task->get_requirements())
+                if (requirement) ++taskInputsCount;
+        }
+        taskHeight += row + std::max(taskInputsCount, taskOutputsCount) * row;
+    }
+
+    const bool hasData = dataRows > 0;
+    const bool hasTasks = taskHeight > 0.0;
+    double height = header;
+    if (hasData || hasTasks) height += 6.0;
+    height += dataRows * row;
+    if (hasData && hasTasks) height += 6.0;
+    height += taskHeight;
+    return stablePixel(std::max(40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
+}
+
+Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
+                              double width, double indent, bool standalone) const {
+    // Tree drawing is deterministic: the parent supplies a shared column,
+    // children consume indentation from that column, and rows are stacked
+    // vertically from measured Node Editor heights.
+    if (!gui || !gui->p_visible.getValue()) return {};
+    if (layout == FrameNodeLayout::TreeBranch && detached && !standalone) {
+        // A detached branch is represented twice conceptually but never with
+        // the same ID: a placeholder remains in the tree and the real node is
+        // drawn later at its saved standalone position.
+        if (!view->registerNodeId(placeholderId)) return {};
+        const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+        ed::SetNodePosition(placeholderId, ImVec2(x, y));
+        ed::BeginNode(placeholderId);
+        safeDummy(ImVec2(static_cast<float>(width - indent), 0.0f));
+        drawHeader(view, static_cast<float>(width - indent),
+                   nullptr, nullptr, nullptr, "[DETACHED]", false, false);
+        ed::EndNode();
+        ed::PopStyleColor();
+        return {width - indent, ed::GetNodeSize(placeholderId).y};
+    }
+
+    const ed::NodeId id = frameId ? frameId : (gui ? gui->getId() : ed::NodeId::Invalid);
+    if (!id || !view->registerNodeId(id)) return {};
+    // A model child keeps its persistent layout preference while it is
+    // projected into a tree. Its structural role must therefore come from the
+    // resolved hierarchy, not from that preference.
+    const bool leaf = children.empty();
+    Vec2d* editableSize = leaf && gui ? &gui->p_size.beginEdit() : nullptr;
+    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    // `width` is the common tree column. Indentation consumes space on the
+    // left, so every attached item keeps the same right edge.
+    const double contentWidth = std::max(1.0, width - indent);
+    if (editableSize && widgetOpen())
+        (*editableSize)[1] = std::max((*editableSize)[1], 180.0);
+    const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+
+    ed::SetNodePosition(id, ImVec2(x + indent, y));
+    ed::BeginNode(id);
+    const ImVec2 origin = ImGui::GetCursorPos();
+    double resultWidth = std::max(contentWidth,
+                                  static_cast<double>(drawHeader(view, static_cast<float>(contentWidth - (leaf ? 10 : 0)))));
+    const bool collapsed = !leaf && expandable && !expanded;
+    const bool hasExternal = collapsed && (std::any_of(externalInputs.begin(), externalInputs.end(),
+                                                       [](BaseSocket* socket) { return socket && socket->isForcedVisible()
+                                                                 && socketAcceptedInProjection(socket); })
+                                           || std::any_of(externalOutputs.begin(), externalOutputs.end(),
+                                                          [](BaseSocket* socket) { return socket && socket->isForcedVisible()
+                                                                 && socketAcceptedInProjection(socket); }));
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal) drawSectionSeparator(contentWidth);
+    resultWidth = std::max(resultWidth,
+                           hasBoundary ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
+                                       : FramePin::drawList(view, directPins, static_cast<float>(contentWidth)));
+    if (hasBoundary && hasVisiblePins(taskPins))
+        resultWidth = std::max(resultWidth,
+                               FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
+    if (!leaf && gui) {
+        if (expandable && !expanded)
+            resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
+    }
+    if (widgetOpen()) {
+        drawSectionSeparator(static_cast<float>(contentWidth));
+        const float widgetY = ImGui::GetCursorPosY();
+        const float available = static_cast<float>(std::max(60.0, requestedHeight - (widgetY - origin.y) - size_padding_y()));
+        drawInlineWidget(view, static_cast<float>(contentWidth), available);
+        ImGui::SetCursorPosY(widgetY);
+    }
+    // Width must be constrained from the node-local origin. Pin rendering may
+    // leave the cursor shifted to the right; using that cursor would add the
+    // shift (and visually the tree indentation) to the node width.
+    ImGui::SetCursorPosX(origin.x);
+    const double usedHeight = ImGui::GetCursorPosY() - origin.y;
+    ImGui::Dummy(ImVec2(contentWidth,
+                        std::max(0.0, requestedHeight - usedHeight - size_padding_y())));
+    // Tree/SOFA rows use a transient column width. Make the displayed box
+    // explicit so ImGui content (notably previews/widgets) can never enlarge it
+    // and then feed that enlargement back into the next tree measurement.
+    const double displayHeight = std::max(
+        requestedHeight, usedHeight + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
+    ed::SetNodeSize(id, ImVec2(static_cast<float>(contentWidth + size_padding_x()),
+                               static_cast<float>(std::max(1.0, displayHeight))));
+    ed::EndNode();
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    const ImVec2 actual = ed::GetNodePosition(id);
+    const ImVec2 actualSize = ed::GetNodeSize(id);
+    if (leaf && gui)
+        gui->m_header_size[1] = stablePixel(usedHeight + size_padding_y());
+    if (editableSize) {
+        // p_size is a user/model minimum, not a measurement accumulator. SOFA
+        // TreeLeaf nodes used to max() the measured row into p_size every frame;
+        // a preview wider by even a few pixels therefore created an unbounded
+        // measure -> persist -> wider column -> measure feedback loop. Bootstrap
+        // only an uninitialised dimension, then leave it authoritative.
+        if ((*editableSize)[0] <= 1.0)
+            (*editableSize)[0] = stablePixel(resultWidth + size_padding_x());
+        if ((*editableSize)[1] <= 1.0)
+            (*editableSize)[1] = stablePixel(
+                usedHeight + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
+    }
+    if (leaf && widget && widgetOpen() && drawResize) drawResize(view);
+    if (editableSize) gui->p_size.endEdit();
+    const float nodeHeight = actualSize.y;
+    // Node Editor may enlarge a node beyond our requested content width (long
+    // labels, interface pins, padding). Propagate its measured right edge to
+    // the root frame instead of relying on the pre-draw width estimate.
+    resultWidth = std::max(resultWidth,
+                           geometry::relativeRightExtent(x, actual.x, actualSize.x));
+    double bottom = y + nodeHeight;
+    if (!leaf && expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
+        for (FrameNode* child : children) {
+            if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
+            bottom += TREE_NODE_GAP;
+            Vec2d childSize = child->drawTreeItem(view, x, bottom, width, indent + 15);
+            resultWidth = std::max(resultWidth, childSize[0]);
+            bottom += childSize[1];
+        }
+        ImGui::GetWindowDrawList()->AddLine(
+            ed::CanvasToScreen(ImVec2(actual.x + 5, actual.y + nodeHeight)),
+            ed::CanvasToScreen(ImVec2(actual.x + 5, actual.y + bottom - y - 5)),
+            ImColor(200, 200, 200, 255), 5.0f * ed::GetCurrentZoom());
+    }
+    const double height = bottom - y;
+    if (gui) {
+        // Branch size is derived from the tree. Leaves keep their persistent
+        // p_size so a manual resize can define the tree's minimum width/height.
+        if (!leaf)
+            gui->p_size.setValue({stablePixel(std::max(resultWidth, static_cast<double>(actualSize.x))),
+                                  stablePixel(height)});
+        gui->m_absolute_position = {actual.x, actual.y};
+    }
+    return {resultWidth, height};
+}
+
+void FrameNode::drawDetachedItems(BaseNodeViewer* view) const {
+    // Second tree pass: placeholders have already reserved hierarchy space;
+    // now draw each real detached branch at its persistent canvas position.
+    if (layout == FrameNodeLayout::TreeBranch && detached && gui) {
+        const Vec2d position = gui->p_position.getValue();
+        drawTreeItem(view, position[0], position[1], measureTreeContentWidth(), 0, true);
+    }
+    for (FrameNode* child : children) child->drawDetachedItems(view);
+}
+
+void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
+    // The root orchestrates the SOFA column. Width is calculated before any
+    // node submission; the decoration rectangle is calculated afterwards from
+    // actual right/bottom extents and never fed back into the layout width.
+    if (!gui || !view->registerNodeId(gui->getId())) return;
+    const Vec2d position = gui->p_position.getValue();
+    const bool leaf = children.empty();
+    const double contentWidth = measureTreeContentWidth();
+    Vec2d* editableSize = leaf ? &gui->p_size.beginEdit() : nullptr;
+    const double width = contentWidth + size_padding_x();
+    const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
+    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+
+    ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
+    ed::BeginNode(gui->getId());
+    const ImVec2 origin = ImGui::GetCursorPos();
+    gui->m_header_size[0] = drawHeader(view, static_cast<float>(contentWidth))
+                            + size_padding_x();
+    const bool hasExternal = expandable && !expanded
+                             && (std::any_of(externalInputs.begin(), externalInputs.end(),
+                                             [](BaseSocket* socket) { return socket && socket->isForcedVisible()
+                                                                 && socketAcceptedInProjection(socket); })
+                                 || std::any_of(externalOutputs.begin(), externalOutputs.end(),
+                                                [](BaseSocket* socket) { return socket && socket->isForcedVisible()
+                                                                 && socketAcceptedInProjection(socket); }));
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal)
+        drawSectionSeparator(static_cast<float>(contentWidth));
+    double requiredWidth = hasBoundary
+                               ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
+                               : FramePin::drawList(view, directPins, static_cast<float>(contentWidth));
+    if (hasBoundary && hasVisiblePins(taskPins))
+        requiredWidth = std::max(requiredWidth, FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
+    if (expandable && !expanded)
+        requiredWidth = std::max(requiredWidth, drawExternalSockets(view, contentWidth));
+    gui->m_header_size[0] = std::max(gui->m_header_size[0],
+                                     requiredWidth + size_padding_x());
+    gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
+    ImGui::SetCursorPosX(origin.x);
+    safeDummy(ImVec2(static_cast<float>(width - size_padding_x()),
+                     static_cast<float>(std::max(0.0, requestedHeight - gui->m_header_size[1] - size_padding_y()))));
+    const double rootDisplayHeight = std::max(
+        requestedHeight,
+        gui->m_header_size[1] + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM);
+    ed::SetNodeSize(gui->getId(), ImVec2(static_cast<float>(std::max(1.0, width)),
+                                         static_cast<float>(std::max(1.0, rootDisplayHeight))));
+    ed::EndNode();
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    const ImVec2 rootSize = ed::GetNodeSize(gui->getId());
+    if (leaf)
+        gui->m_header_size[1] = stablePixel(gui->m_header_size[1] + size_padding_y());
+    if (leaf && widget && widgetOpen() && drawResize) drawResize(view);
+    if (editableSize) gui->p_size.endEdit();
+    double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
+    double bottom = position[1] + rootSize.y;
+    if (expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
+        for (FrameNode* child : children) {
+            if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
+            bottom += TREE_NODE_GAP;
+            Vec2d size = child->drawTreeItem(view, position[0], bottom, contentWidth, 0);
+            rectangleWidth = std::max(rectangleWidth, size[0]);
+            bottom += size[1];
+        }
+
+        // Keep the tree's visual stacking semantic rather than geometric:
+        // every attached child is one layer above its parent. This mirrors the
+        // already-working ChildCanvas policy (parent z, child z+1) and avoids the
+        // old y-based Z arbitration that made tree interaction unstable.
+        // Apply it after node submission so newly-created editor nodes are also
+        // present when their Z value is assigned.
+        const float rootZ = ed::GetNodeZPosition(gui->getId());
+        std::function<void(const FrameNode*, float)> raiseAttachedChildren;
+        raiseAttachedChildren = [&](const FrameNode* parentNode, float parentZ) {
+            if (!parentNode) return;
+            for (const FrameNode* child : parentNode->children) {
+                if (!child || !child->gui) continue;
+
+                ed::NodeId visibleId = ed::NodeId::Invalid;
+                if (child->detached && child->layout == FrameNodeLayout::TreeBranch)
+                    visibleId = child->placeholderId;
+                else
+                    visibleId = child->frameId ? child->frameId : child->gui->getId();
+
+                if (visibleId)
+                    ed::SetNodeZPosition(visibleId, parentZ + 1.0f);
+
+                // In TaskFlow collapsed SOFA branches still submit their task
+                // descendants, so their Z hierarchy must follow the same forced
+                // visibility rule as drawTreeItem().
+                if (!child->detached && (!child->expandable || child->expanded
+                                         || taskProjectionKeepsChildrenVisible()))
+                    raiseAttachedChildren(child, parentZ + 1.0f);
+            }
+        };
+        raiseAttachedChildren(this, rootZ);
+
+        const ImVec2 actual = ed::GetNodePosition(gui->getId());
+        const float treeHeight = bottom - position[1];
+        imgui_compat::addRect(
+            ImGui::GetWindowDrawList(),
+            ed::CanvasToScreen(ImVec2(actual.x, actual.y + ed::GetNodeSize(gui->getId()).y)),
+            ed::CanvasToScreen(ImVec2(actual.x + rectangleWidth, actual.y + treeHeight + 2)),
+            ImColor(200, 200, 200, 200), ed::GetStyle().NodeRounding * ed::GetCurrentZoom(),
+            ImDrawFlags_RoundCornersAll, 3.0f * ed::GetCurrentZoom());
+        gui->p_size.setValue({stablePixel(std::max(width, rectangleWidth)),
+                              stablePixel(bottom - position[1] + size_padding_y())});
+    } else if (!children.empty()) {
+        gui->p_size.setValue({stablePixel(std::max(width, gui->m_header_size[0] + size_padding_x())),
+                              stablePixel(gui->m_header_size[1] + size_padding_y())});
+    }
+    drawDetachedItems(view);
+    const ImVec2 absolute = ed::GetNodePosition(gui->getId());
+    gui->m_absolute_position = {absolute.x, absolute.y};
+}
+
+void FrameNode::draw(BaseNodeViewer* view) const {
+    // Single canvas rendering entry point. Layout selects behavior as data;
+    // there are intentionally no specialized FrameNode renderer subclasses.
+    if (!gui || !gui->p_visible.getValue()) return;
+    taskTooltipClaimed = false;
+    if (layout == FrameNodeLayout::TreeRoot) {
+        drawTreeRoot(view);
+        return;
+    }
+
+    // Context rendering is migrated separately because it owns nested canvas
+    // geometry. Ordinary nodes are rendered entirely from this resolved record.
+    if (contextCanvas) {
+        // Contexts own a child canvas area. Collapsed mode renders exported
+        // pins as header rows; expanded mode draws children and boundary
+        // overlays after the context node itself has been submitted.
+        auto* state = gui;
+        if (!view->registerNodeId(state->getId())) return;
+        if (beginDraw) beginDraw();
+        Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+
+        // Visual feedback while Ctrl-dragging a node over a compatible group.
+        // NodeView already resolves the target in m_grouping_group; the refactor
+        // only stopped reflecting that state in the FrameNode renderer.
+        const bool groupingTarget = view && view->getGroupingGroup() == state;
+        if (groupingTarget) {
+            color[0] = std::min(1.0f, color[0] * 1.35f + 0.08f);
+            color[1] = std::min(1.0f, color[1] * 1.35f + 0.08f);
+            color[2] = std::min(1.0f, color[2] * 1.35f + 0.08f);
+        }
+
+        // Request the context tooltip at the same point in the frame as an
+        // ordinary node: before submitting the node. Pin/task tooltips drawn
+        // later can still override it. This avoids a context-only one-frame lag
+        // in hovered-node ownership.
+        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+            auto* tooltipModel = model;
+            view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
+                ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f);
+                ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
+                ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
+                ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
+                ImGui::Separator();
+                ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                ImGui::TextWrapped("%s", tooltipModel->getDescription());
+                ImGui::PopStyleColor();
+                if (!tooltipLines.empty()) ImGui::SeparatorText("Tasks");
+                for (const std::string& line : tooltipLines)
+                    ImGui::TextWrapped("%s", line.c_str());
+                for (core::SignalContainer* signals : tooltipSignals)
+                    FramePin::drawSignalInsight(signals);
+                ImGui::PopTextWrapPos();
+            });
+        }
+
+        ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+        // Expanded blocks/groups use the historical translucent coloured
+        // panel: one large rectangle behind their internal graph, with a border
+        // derived from the block colour instead of a generic white outline.
+        ed::PushStyleColor(ed::StyleColor_GroupBg,
+                           ImVec4(color[0], color[1], color[2], expanded ? (groupingTarget ? 0.38f : 0.28f) : color[3]));
+        const float borderBoost = groupingTarget ? 0.22f : 0.12f;
+        ed::PushStyleColor(ed::StyleColor_GroupBorder,
+                           ImVec4(std::min(1.0f, color[0] + borderBoost),
+                                  std::min(1.0f, color[1] + borderBoost),
+                                  std::min(1.0f, color[2] + borderBoost),
+                                  expanded ? (groupingTarget ? 0.95f : 0.78f) : 0.0f));
+        Vec2d const& position = state->p_position.getValue();
+        Vec2d& persistentSize = state->p_size.beginEdit();
+        // Collapsed contexts/groups are intrinsic objects.  Never use a stale
+        // or zero p_size for their visible rectangle; p_size is reserved for
+        // the expanded, user-resizable geometry and survives the collapse.
+        Vec2d size = expanded
+                         ? persistentSize
+                         : Vec2d{measureTreeContentWidth() + size_padding_x(),
+                                 measureCompactContentHeight()};
+
+        // The group rectangle is drawn at EndNode(), before drawChildren().
+        // Resolve a useful expanded minimum *before* SetNodeSize so a freshly
+        // opened block never flashes as a 1x1/zero panel and the translucent
+        // background already encloses the visible internal graph this frame.
+        if (expanded) {
+            size[0] = std::max(size[0], measureTreeContentWidth() + size_padding_x());
+            size[1] = std::max(size[1], measureCompactContentHeight());
+            const double headerEstimate = measureCompactContentHeight();
+            for (FrameNode* child : children) {
+                if (!child || !child->gui || child->detached) continue;
+                const Vec2d childPos = child->gui->p_position.getValue();
+                Vec2d childSize = child->gui->p_size.getValue();
+                // p_size can be an old/manual minimum and compact nodes do not
+                // continuously persist their intrinsic size. Always include the
+                // current task/pin/header requirements when fitting the parent.
+                childSize[0] = std::max(childSize[0], child->measureTreeContentWidth() + size_padding_x());
+                childSize[1] = std::max(childSize[1], child->measureCompactContentHeight());
+                size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40.0);
+                size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
+            }
+        }
+        size[0] = std::max(1.0, size[0]);
+        size[1] = std::max(1.0, size[1]);
+        ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
+        ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
+        ed::BeginNode(state->getId());
+        if (expanded)
+            ed::Group(ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
+        ImVec2 origin = ImGui::GetCursorPos();
+        bool requestedExpanded = expanded;
+        bool expansionControlHovered = false;
+        state->m_header_size[0] = drawHeader(view, innerWidth(size[0]),
+                                             &requestedExpanded,
+                                             &expansionControlHovered)
+                                  + size_padding_x();
+
+        const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
+                             || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
+                             || hasVisiblePins(contextOutputs);
+        const bool hasTasks = hasVisiblePins(taskPins);
+        if (hasData || hasTasks) drawSectionSeparator(size[0] - size_padding_x());
+        double pinsWidth = 0;
+        if (!expanded) {
+            if (hasData) pinsWidth = drawDataAndExportedPins(view, innerWidth(size[0]));
+            if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
+            if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
+            state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
+            size[0] = stablePixel(std::max(size[0],
+                                           std::max(state->m_header_size[0],
+                                                    pinsWidth + size_padding_x())));
+            size[1] = stablePixel(
+                state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM);
+        } else {
+            if (hasData) pinsWidth = drawPins(view, false);
+            if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
+            if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
+            state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
+            if (!ImGui::GetIO().KeyCtrl) {
+                // A detached ChildCanvas child stores its real position in
+                // absolute canvas coordinates, so it must never be used directly
+                // when fitting the parent. The placeholder keeps the old relative
+                // slot; expose that slot temporarily to legacy fit callbacks and
+                // use it directly in the generic fitting path.
+                for (FrameNode* child : children) {
+                    if (!child || !child->gui) continue;
+                    if (child->detached) ensureDetachedCanvasPlacement(child);
+                    else restoreAttachedCanvasPlacement(child);
+                }
+
+                if (fitChildren) {
+                    std::vector<std::pair<BaseNodeGui*, Vec2d>> detachedFreePositions;
+                    for (FrameNode* child : children) {
+                        if (!child || !child->gui || !child->detached) continue;
+                        auto it = detachedCanvasPlacements.find(child->gui);
+                        if (it == detachedCanvasPlacements.end() || !it->second.freePositionIsAbsolute)
+                            continue;
+                        detachedFreePositions.push_back({child->gui, child->gui->getPosition()});
+                        child->gui->setPosition(it->second.attachedRelativePosition);
+                    }
+                    fitChildren(view);
+                    for (auto& entry : detachedFreePositions)
+                        entry.first->setPosition(entry.second);
+                } else {
+                    double minChildX = 0.0;
+                    for (FrameNode* child : children) {
+                        if (!child || !child->gui) continue;
+                        Vec2d childPos = child->gui->p_position.getValue();
+                        if (child->detached) {
+                            auto it = detachedCanvasPlacements.find(child->gui);
+                            if (it != detachedCanvasPlacements.end())
+                                childPos = it->second.attachedRelativePosition;
+                        }
+                        minChildX = std::min(minChildX, childPos[0]);
+                    }
+                    if (minChildX < 0.0) {
+                        state->p_position.beginEdit()[0] += minChildX;
+                        state->p_position.endEdit();
+                        size[0] -= minChildX;
+                        for (FrameNode* child : children) {
+                            if (!child || !child->gui) continue;
+                            if (child->detached) {
+                                auto it = detachedCanvasPlacements.find(child->gui);
+                                if (it != detachedCanvasPlacements.end())
+                                    it->second.attachedRelativePosition[0] -= minChildX;
+                            } else {
+                                child->gui->translate({-minChildX, 0.0});
+                            }
+                        }
+                    }
+                    for (FrameNode* child : children) {
+                        if (!child || !child->gui) continue;
+                        Vec2d childPos = child->gui->p_position.getValue();
+                        Vec2d childSize = child->gui->p_size.getValue();
+                        if (child->detached) {
+                            auto it = detachedCanvasPlacements.find(child->gui);
+                            if (it != detachedCanvasPlacements.end())
+                                childPos = it->second.attachedRelativePosition;
+                            // The placeholder is header-sized, not the detached
+                            // real node's potentially much larger free rectangle.
+                            childSize = {std::max(80.0, child->measureTreeContentWidth()),
+                                         std::max(1.0, child->gui->getHeaderSize()[1])};
+                        }
+                        size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
+                        size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
+                    }
+                }
+            }
+            safeDummy(ImVec2(static_cast<float>(size[0] - size_padding_x()), 0.0f));
+        }
+        // Context/group background and border are rendered by the canvas
+        // itself from the exact model-owned node rectangle.  Do not draw a
+        // second ImDrawList rectangle in canvas coordinates here.
+
+        ed::EndNode();
+        ed::PopStyleColor(3);
+        // node-editor now exposes the larger of the requested rectangle and the
+        // intrinsic ImGui content rectangle (with Group() excluded from that
+        // intrinsic measurement). Reconcile that stable minimum here so long task
+        // names/pins can enlarge an expanded block exactly once, without a size
+        // feedback loop and without any dependency on zoom.
+        const ImVec2 actualContentSize = ed::GetNodeSize(state->getId());
+        size[0] = stablePixel(std::max({size[0], state->m_header_size[0],
+                                       static_cast<double>(actualContentSize.x)}));
+        size[1] = stablePixel(std::max({size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM,
+                                       static_cast<double>(actualContentSize.y)}));
+
+        if (expanded) {
+            drawExportedPins(view);
+            drawChildren(view, state->p_position.getValue() + Vec2d(0, state->m_header_size[1]));
+        }
+        // In the new interaction contract a collapsed block/context is an
+        // intrinsic compact object. Its stored rectangle is editable only while
+        // the block is expanded and its internal graph is visible.
+        if (expanded && drawContextResize && !expansionControlHovered) {
+            const ImVec2 resizePosition = ed::GetNodePosition(state->getId());
+            const ImVec2 resizeSize = ed::GetNodeSize(state->getId());
+            drawContextResize(view, resizePosition, resizeSize);
+        }
+        if (expanded) persistentSize = size;
+        state->p_size.endEdit();
+
+        // Apply expand/shrink only after the size edit opened above has ended.
+        // The next frame is rebuilt from the persistent state and naturally
+        // switches between collapsed and ChildCanvas rendering.
+        if (requestedExpanded != expanded) {
+            if (setExpanded) {
+                setExpanded(requestedExpanded);
+            } else if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(state)) {
+                if (expandable->isExpanded() != requestedExpanded) {
+                    if (requestedExpanded) expandable->expand();
+                    else expandable->shrink();
+                }
+            }
+        }
+
+        ImVec2 absolute = ed::GetNodePosition(state->getId());
+        state->m_absolute_position = Vec2d(absolute.x, absolute.y);
+        return;
+    }
+
+    // Ordinary nodes share one header/data/task/widget section layout.
+    auto* state = gui;
+    if (!view->registerNodeId(state->m_ID))
+        return;
+
+    Vec2d const& position = state->p_position.getValue();
+    Vec2d& persistentSize = state->p_size.beginEdit();
+    const bool openWidget = widget && widgetOpen();
+    const bool compactWidget = !openWidget;
+
+    // Ordinary nodes have one compact intrinsic geometry unless their widget
+    // is explicitly unfolded.  Nodes without widgets therefore never inherit
+    // a stale/zero p_size and are never resizable.  An unfolded widget restores
+    // the remembered user-resizable p_size.
+    const Vec2d intrinsicSize{measureTreeContentWidth() + size_padding_x(),
+                              measureCompactContentHeight()};
+    Vec2d renderSize = compactWidget ? intrinsicSize : persistentSize;
+    renderSize[0] = geometry::reconcileExtent(
+        renderSize[0], intrinsicSize[0], 0.0);
+    if (compactWidget) renderSize[1] = std::max(renderSize[1], intrinsicSize[1]);
+    if (openWidget) renderSize[1] = std::max(renderSize[1], 180.0);
+    if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+        auto* tooltipModel = model;
+        view->draw_tool_tip(tooltipModel, [tooltipModel]() {
+            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f);
+            ImGui::Text("Class: %s", core::helper::NameDecoder::decodeClassName(typeid(*tooltipModel)).c_str());
+            ImGui::Text("Template: %s", core::helper::NameDecoder::decodeTemplateName(typeid(*tooltipModel)).c_str());
+            ImGui::Text("Namespace: %s", core::helper::NameDecoder::decodeNamespaceName(typeid(*tooltipModel)).c_str());
+            ImGui::Separator();
+            ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(180, 180, 180, 255));
+            ImGui::Text("%s", tooltipModel->getDescription());
+            ImGui::PopStyleColor();
+            ImGui::PopTextWrapPos();
+        });
+    }
+
+    Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
+    ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
+    ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(renderSize[0]), static_cast<float>(renderSize[1])));
+    ed::BeginNode(state->m_ID);
+    ImVec2 origin = ImGui::GetCursorPos();
+    safeDummy(ImVec2(static_cast<float>(renderSize[0] - size_padding_x()),
+                     static_cast<float>(renderSize[1] - size_padding_y())));
+    ImGui::SetCursorPos(origin);
+
+    state->m_header_size[0] = drawHeader(view, static_cast<float>(renderSize[0] - size_padding_x())) + size_padding_x();
+    state->m_header_size[1] = ImGui::GetCursorPosY() - origin.y + size_padding_y();
+    std::vector<FramePin*> dataPins;
+    dataPins.reserve(inoutPins.size() + inputPins.size() + outputPins.size());
+    for (FramePin* pin : inoutPins) dataPins.push_back(pin);
+    for (FramePin* pin : inputPins) dataPins.push_back(pin);
+    for (FramePin* pin : outputPins) dataPins.push_back(pin);
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    const bool hasData = hasVisiblePins(dataPins) || hasBoundary;
+    const bool hasTasks = hasVisiblePins(taskPins);
+    const bool hasWidgetSection = widgetOpen();
+    if (hasData || hasTasks || hasWidgetSection)
+        drawSectionSeparator(renderSize[0] - size_padding_x());
+
+    ImVec2 pinOrigin = ImGui::GetCursorPos();
+    double pinWidth = hasData
+                          ? (hasBoundary ? drawDataAndExportedPins(view, innerWidth(renderSize[0]))
+                                         : FramePin::drawList(view, dataPins, innerWidth(renderSize[0])))
+                          : 0;
+    if (hasData && hasTasks) drawSectionSeparator(renderSize[0] - size_padding_x());
+    if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, innerWidth(renderSize[0])));
+    if (hasWidgetSection && (hasData || hasTasks))
+        drawSectionSeparator(renderSize[0] - size_padding_x());
+    state->m_header_size[0] = std::max(state->m_header_size[0],
+                                       pinWidth + size_padding_x());
+    state->m_header_size[1] += ImGui::GetCursorPosY() - pinOrigin.y;
+    if (hasWidgetSection) {
+        const float widgetY = ImGui::GetCursorPosY();
+        const float available = static_cast<float>(std::max(60.0, renderSize[1] - (widgetY - origin.y) - size_padding_y()));
+        drawInlineWidget(view, innerWidth(renderSize[0]), available);
+        ImGui::SetCursorPosY(widgetY);
+        ImGui::Dummy(ImVec2(0, 0));
+    }
+
+    renderSize[0] = stablePixel(std::max(renderSize[0], state->m_header_size[0]));
+    renderSize[1] = stablePixel(std::max(
+        renderSize[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
+    safeDummy(ImVec2(0.0f, static_cast<float>(NODE_BOTTOM_BREATHING_ROOM)));
+    ImGui::Dummy(ImVec2(0, 0));
+    ed::EndNode();
+    ImGui::PopStyleVar();
+    ed::PopStyleColor();
+
+    // Resize is intentionally exclusive to an unfolded widget. Plain nodes and
+    // folded widget nodes are intrinsic-size objects in the new design.
+    if (openWidget) {
+        persistentSize = renderSize;
+        if (drawResize) drawResize(view);
+    }
+    state->p_size.endEdit();
+    ImVec2 absolute = ed::GetNodePosition(state->getId());
+    state->m_absolute_position = Vec2d(absolute.x, absolute.y);
+}
+
+void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* /*view*/) const {
+    // Widgets are rendered inline while their node is the active ImGui window.
+    // Keeping this compatibility hook as a no-op avoids cross-window BeginChild
+    // stacks and guarantees previews can never feed back into node geometry.
+}
+
+void FrameNode::collectLinks(std::unordered_set<LinkGui*>& links) const {
+    // Traverse the resolved presentation hierarchy, not factories/model APIs.
+    for (FramePin* pin : pins)
+        pin->collectLinks(links);
+    for (FrameNode* child : children)
+        child->collectLinks(links);
+}
+
+void EditorFrameGraph::clear() {
+    // Destroy the previous frame scene and every lookup derived from it. Clear
+    // pointer indexes before storage so no stale address can be queried while
+    // the new scene is being assembled.
+    m_links.clear();
+    m_linkIndex.clear();
+    m_pinIndex.clear();
+    m_pinRecordIndex.clear();
+    m_pinGuiIndex.clear();
+    m_guiIndex.clear();
+    m_nodeIndex.clear();
+    m_nodeGuiIndex.clear();
+    m_roots.clear();
+    m_contextNode = nullptr;
+    m_mixedNodes.clear();
+    m_dataNodes.clear();
+    m_taskNodes.clear();
+    m_mixedLinks.clear();
+    m_dataLinks.clear();
+    m_taskLinks.clear();
+    m_linkStorage.clear();
+    m_signalLinkStorage.clear();
+    m_pinStorage.clear();
+    m_nodeStorage.clear();
+}
+
+void EditorFrameGraph::build(core::ContainerContext* context) {
+    // Start a new visibility epoch before resolving anything. Connections
+    // discovered later can then force a socket visible for this complete frame
+    // without leaking that transient decision into the next one.
+    clear();
+    BaseSocket::beginVisibilityFrame();
+    if (!context)
+        return;
+
+    // First materialization pass: build the node/pin records and all lookup
+    // indexes. The currently opened context is retained as m_contextNode but
+    // its children become the visible canvas roots.
+    if (auto* contextNode = dynamic_cast<core::BaseNode*>(context)) {
+        if (auto* contextRecord = addNode(contextNode, nullptr, true)) {
+            m_contextNode = contextRecord;
+            m_roots = contextRecord->children;
+        }
+    } else {
+        for (auto* node : context->getNodes()) {
+            if (auto* frameNode = addNode(node, nullptr))
+                m_roots.push_back(frameNode);
+        }
+    }
+    // Give persistent pin GUIs a chance to select layout, label and endpoints
+    // only after all base FramePin records exist.
+    for (FramePin& pin : m_pinStorage)
+        if (pin.gui) pin.gui->buildFrame(pin);
+
+    // Task rows contain child pins. Resolve these pointers through the indexes
+    // instead of querying factories during FramePin::draw.
+    for (FramePin& pin : m_pinStorage) {
+        if (!pin.task) continue;
+        for (auto* owner : pin.taskInputModels)
+            if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
+                pin.taskInputs.push_back(found->second);
+        for (auto* owner : pin.taskOutputModels)
+            if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
+                pin.taskOutputs.push_back(found->second);
+    }
+    // Node-specific configuration runs after pin configuration. SOFA and other
+    // plugins may add presentation-only children/pins here. `configured`
+    // prevents a model record reused by a plugin hierarchy from being applied
+    // twice.
+    for (FrameNode& node : m_nodeStorage) {
+        if (node.gui && !node.configured) node.gui->buildFrame(node);
+        node.configured = true;
+    }
+    // Labels/layouts are now final.  Re-finalize the complete presentation
+    // hierarchy, not only m_nodeStorage: SOFA creates presentation-only child
+    // FrameNodes via FrameNode::addChild(), and those rows otherwise keep the
+    // provisional order computed before their FramePins were configured.
+    std::unordered_set<FrameNode*> finalizedNodes;
+    std::function<void(FrameNode*)> finalizeTree = [&](FrameNode* node) {
+        if (!node || !finalizedNodes.insert(node).second) return;
+        node->finalizePins();
+        for (FrameNode* child : node->children) finalizeTree(child);
+    };
+    if (m_contextNode) finalizeTree(m_contextNode);
+    for (FrameNode* root : m_roots) finalizeTree(root);
+    for (FrameNode& node : m_nodeStorage) finalizeTree(&node);
+    for (FramePin& pin : m_pinStorage) {
+        sortPinsByConnections(pin.taskInputs, this);
+        sortPinsByConnections(pin.taskOutputs, this);
+    }
+    // Links are deliberately last: every endpoint now has a FramePin record.
+    // notify_connection_to_sockets() establishes forced visibility before the
+    // first node is rendered, eliminating traversal-order flicker.
+    collectLinks();
+    collectInternalSignalLinks();
+    for (LinkGui* link : m_links)
+        if (link) link->notify_connection_to_sockets();
+    // Layout is also a scene-build concern. Rendering only consumes the final
+    // positions and must not initiate model traversal or placement work.
+    if (!m_contextNode)
+        UpdateLayout::initialize_missing_layout(context);
+
+    // Cache filtered views once so mixed and split canvases read the same
+    // resolved scene without reclassifying nodes during draw.
+    rebuildProjections();
+}
+
+FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren) {
+    // One persistent GUI corresponds to exactly one FrameNode record. Reusing
+    // it is essential for stable IDs and prevents duplicate node submission.
+    if (!node)
+        return nullptr;
+
+    BaseNodeGui* gui = NodeEditor::toGui(node);
+    if (!gui)
+        return nullptr;
+    if (auto found = m_nodeGuiIndex.find(gui); found != m_nodeGuiIndex.end())
+        return found->second;
+
+    m_nodeStorage.push_back({});
+    FrameNode& frameNode = m_nodeStorage.back();
+    frameNode.graph = this;
+    frameNode.model = node;
+    frameNode.gui = gui;
+    frameNode.parent = parent;
+    frameNode.domain = classifyNode(node);
+    frameNode.widget = visual::get_widget(node);
+    // Generic defaults are resolved during scene construction. Specialized
+    // NodeGui::buildFrame implementations may override them declaratively.
+    frameNode.title = node->getName();
+    frameNode.subtitle = node->getClassName();
+    m_guiIndex.emplace(node, gui);
+    m_nodeIndex.emplace(node, &frameNode);
+    m_nodeGuiIndex.emplace(gui, &frameNode);
+
+    gui->buildFrame(frameNode);
+
+    // ChildCanvas rendering already obeys FrameNode::expanded, but plugin GUI
+    // implementations are allowed to configure the transient frame themselves.
+    // Keep the generic renderer robust when an ExpandableNodeGui marks a frame
+    // expandable/contextCanvas without installing setExpanded (SOFA node refs
+    // are one such presentation path).  Normalize both the snapshot state and
+    // the mutation callback from the persistent ExpandableNodeGui here.
+    if (frameNode.contextCanvas || frameNode.expandable) {
+        if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui)) {
+            frameNode.expandable = true;
+            frameNode.expanded = expandable->isExpanded();
+            if (!frameNode.setExpanded) {
+                frameNode.setExpanded = [expandable](bool expanded) {
+                    if (expandable->isExpanded() == expanded) return;
+                    if (expanded) expandable->expand();
+                    else expandable->shrink();
+                };
+            }
+        }
+    }
+
+    frameNode.configured = true;
+    prepareDrawLists(frameNode);
+
+    if (frameNode.domain == GraphDomain::None)
+        frameNode.domain = GraphDomain::Data | GraphDomain::Task;
+
+    // Collapsed contexts normally omit their children. forceChildren is used
+    // for the context currently opened by NodeView, whose children are roots.
+    if (forceChildren || gui->frameChildrenVisible() || taskProjectionKeepsChildrenVisible())
+        for (auto* child : gui->frameChildren())
+            if (auto* childRecord = addNode(child, &frameNode))
+                frameNode.children.push_back(childRecord);
+    return &frameNode;
+}
+
+void EditorFrameGraph::prepareDrawLists(FrameNode& node) {
+    // Preserve collection order within each semantic section. Exported
+    // boundary and header pins have separate lists and are not duplicated here.
+    node.finalizePins();
+}
+
+FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct) {
+    // Owners and GUIs are both indexed because proxies can make different
+    // model paths resolve to the same persistent pin GUI.
+    if (!owner)
+        return nullptr;
+    auto attach = [node, owner, domain, direct](FramePin* pin) {
+        if (!node || !pin) return pin;
+        if (std::find(node->pins.begin(), node->pins.end(), pin) == node->pins.end())
+            node->pins.push_back(pin);
+        if (direct && std::find(node->directPins.begin(), node->directPins.end(), pin) == node->directPins.end())
+            node->directPins.push_back(pin);
+        node->domain |= domain;
+        if (isInternalDataSignalSource(owner)) node->domain |= GraphDomain::Task;
+        return pin;
+    };
+    if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
+        return attach(found->second);
+
+    NodePinGui* gui = NodeEditor::toPinGui(owner);
+    if (!gui)
+        return nullptr;
+    if (auto found = m_pinGuiIndex.find(gui); found != m_pinGuiIndex.end())
+        return attach(found->second);
+
+    // Snapshot multiplex classification now. Rendering should not need RTTI or
+    // proxy traversal merely to decide whether a row belongs in the boundary.
+    bool multiplexMember = false;
+    if (auto* proxy = dynamic_cast<core::BaseProxy*>(owner))
+        multiplexMember = proxy->isMultiplex();
+    auto* externalGui = dynamic_cast<BaseExternalNodePin*>(gui);
+    bool multiplexEndpoint = dynamic_cast<core::BaseMultiplexProxy*>(owner) != nullptr;
+    m_pinStorage.emplace_back();
+    FramePin* result = &m_pinStorage.back();
+    result->model = owner;
+    result->gui = gui;
+    result->externalGui = externalGui;
+    result->domain = domain;
+    result->multiplexMember = multiplexMember;
+    result->multiplexEndpoint = multiplexEndpoint;
+    m_pinIndex.emplace(owner, gui);
+    m_pinRecordIndex.emplace(owner, result);
+    m_pinGuiIndex.emplace(gui, result);
+    if (node)
+        node->pins.push_back(result);
+    if (node && direct)
+        node->directPins.push_back(result);
+    if (node) {
+        node->domain |= domain;
+        if (isInternalDataSignalSource(owner)) node->domain |= GraphDomain::Task;
+    }
+    return result;
+}
+
+std::pair<bool, double> EditorFrameGraph::connectionOrderY(FramePin* pin) const {
+    if (!pin || !pin->gui) return {false, 0.0};
+    const auto projectionIndex = static_cast<std::size_t>(NodeEditor::getActiveProjection());
+    const auto& pinPosition = m_previousPinPosition[projectionIndex];
+    const auto& remotePosition = m_previousRemotePinPosition[projectionIndex];
+    const auto& remoteByConnectable = m_previousRemoteConnectablePosition[projectionIndex];
+    const auto& departureY = m_previousDepartureY[projectionIndex];
+    const auto& departureByConnectable = m_previousDepartureConnectableY[projectionIndex];
+
+    std::vector<BaseSocket*> sockets;
+    auto addSocket = [&sockets](BaseSocket* socket) {
+        if (!socket) return;
+        if (std::find(sockets.begin(), sockets.end(), socket) == sockets.end()) sockets.push_back(socket);
+    };
+    // An exported row has two short bridge sockets.  Its *external* side is the
+    // one that represents the cable visible outside the context; using the
+    // internal side would make the row chase its own child pin.
+    if (pin->externalGui) {
+        addSocket(pin->externalGui->getExternalSocket());
+    } else {
+        for (BaseSocket* socket : pin->gui->input_sockets()) addSocket(socket);
+        for (BaseSocket* socket : pin->gui->output_sockets()) addSocket(socket);
+        addSocket(pin->inputSocket);
+        addSocket(pin->outputSocket);
+    }
+
+    ImVec2 ownSum{}; std::size_t ownCount = 0;
+    ImVec2 remoteSum{}; std::size_t remoteCount = 0;
+    double departureSum = 0.0; std::size_t departureCount = 0;
+    std::unordered_set<const core::BaseConnectable*> connectables;
+    for (BaseSocket* socket : sockets) {
+        if (!socket) continue;
+        if (socket->getId()) {
+            if (auto it = pinPosition.find(socket->getId().Get()); it != pinPosition.end()) {
+                ownSum.x += it->second.x; ownSum.y += it->second.y; ++ownCount;
+            }
+            if (auto it = remotePosition.find(socket->getId().Get()); it != remotePosition.end()) {
+                remoteSum.x += it->second.x; remoteSum.y += it->second.y; ++remoteCount;
+            }
+            if (auto it = departureY.find(socket->getId().Get()); it != departureY.end()) {
+                departureSum += it->second; ++departureCount;
+            }
+        }
+        if (auto* connectable = socket->getConnectable()) connectables.insert(connectable);
+    }
+    // A collapsed SOFA node draws a child socket, while the visible cross-context
+    // link terminates on the child's exported proxy socket.  Both sockets expose
+    // the same BaseConnectable; use that semantic alias only when the exact ID
+    // had no visible semantic route.
+    if (!departureCount) {
+        for (const auto* connectable : connectables) {
+            if (auto it = departureByConnectable.find(connectable); it != departureByConnectable.end()) {
+                departureSum += it->second; ++departureCount;
+            }
+        }
+    }
+    if (departureCount) return {true, departureSum / static_cast<double>(departureCount)};
+    if (!remoteCount) {
+        for (const auto* connectable : connectables) {
+            if (auto it = remoteByConnectable.find(connectable); it != remoteByConnectable.end()) {
+                remoteSum.x += it->second.x; remoteSum.y += it->second.y; ++remoteCount;
+            }
+        }
+    }
+    if (!ownCount && !remoteCount) return {false, 0.0};
+    if (!remoteCount) return {true, ownSum.y / static_cast<double>(ownCount)};
+    const ImVec2 remote{remoteSum.x / static_cast<float>(remoteCount),
+                        remoteSum.y / static_cast<float>(remoteCount)};
+    if (!ownCount) return {true, remote.y};
+    const ImVec2 own{ownSum.x / static_cast<float>(ownCount),
+                     ownSum.y / static_cast<float>(ownCount)};
+    return {true, geometry::connectionLookaheadY(own.x, own.y, remote.x, remote.y)};
+}
+
+std::pair<bool, double> EditorFrameGraph::renderedPinY(FramePin* pin) const {
+    if (!pin || !pin->gui) return {false, 0.0};
+    const auto projectionIndex = static_cast<std::size_t>(NodeEditor::getActiveProjection());
+    const auto& previousPinPosition = m_previousPinPosition[projectionIndex];
+
+    std::unordered_set<std::uintptr_t> ids;
+    auto add = [&ids](BaseSocket* socket) {
+        if (socket && socket->getId()) ids.insert(socket->getId().Get());
+    };
+    if (pin->externalGui) {
+        add(pin->externalGui->getExternalSocket());
+    } else {
+        for (BaseSocket* socket : pin->gui->input_sockets()) add(socket);
+        for (BaseSocket* socket : pin->gui->output_sockets()) add(socket);
+        add(pin->inputSocket);
+        add(pin->outputSocket);
+    }
+
+    double sum = 0.0;
+    std::size_t count = 0;
+    for (std::uintptr_t id : ids) {
+        auto it = previousPinPosition.find(id);
+        if (it == previousPinPosition.end()) continue;
+        sum += it->second.y;
+        ++count;
+    }
+    return count ? std::pair<bool, double>{true, sum / static_cast<double>(count)}
+                 : std::pair<bool, double>{false, 0.0};
+}
+
+std::pair<bool, double> EditorFrameGraph::connectionOrderY(BaseSocket* socket) const {
+    if (!socket) return {false, 0.0};
+    const auto projectionIndex = static_cast<std::size_t>(NodeEditor::getActiveProjection());
+    const auto& pinPosition = m_previousPinPosition[projectionIndex];
+    const auto& remotePosition = m_previousRemotePinPosition[projectionIndex];
+    const auto& remoteByConnectable = m_previousRemoteConnectablePosition[projectionIndex];
+    const auto& departureY = m_previousDepartureY[projectionIndex];
+    const auto& departureByConnectable = m_previousDepartureConnectableY[projectionIndex];
+
+    ImVec2 own{}; bool hasOwn = false;
+    if (socket->getId()) {
+        if (auto it = pinPosition.find(socket->getId().Get()); it != pinPosition.end()) {
+            own = it->second; hasOwn = true;
+        }
+    }
+
+    if (socket->getId()) {
+        if (auto it = departureY.find(socket->getId().Get()); it != departureY.end())
+            return {true, it->second};
+    }
+    if (auto* connectable = socket->getConnectable()) {
+        if (auto it = departureByConnectable.find(connectable); it != departureByConnectable.end())
+            return {true, it->second};
+    }
+
+    ImVec2 remote{}; bool hasRemote = false;
+    if (socket->getId()) {
+        if (auto it = remotePosition.find(socket->getId().Get()); it != remotePosition.end()) {
+            remote = it->second; hasRemote = true;
+        }
+    }
+    if (!hasRemote) {
+        if (auto* connectable = socket->getConnectable()) {
+            if (auto it = remoteByConnectable.find(connectable); it != remoteByConnectable.end()) {
+                remote = it->second; hasRemote = true;
+            }
+        }
+    }
+    if (hasOwn && hasRemote)
+        return {true, geometry::connectionLookaheadY(own.x, own.y, remote.x, remote.y)};
+    if (hasRemote) return {true, remote.y};
+    if (hasOwn) return {true, own.y};
+    return {false, 0.0};
+}
+
+std::pair<bool, double> EditorFrameGraph::renderedPinY(BaseSocket* socket) const {
+    if (!socket || !socket->getId()) return {false, 0.0};
+    const auto projectionIndex = static_cast<std::size_t>(NodeEditor::getActiveProjection());
+    const auto& pinPosition = m_previousPinPosition[projectionIndex];
+    auto it = pinPosition.find(socket->getId().Get());
+    return it == pinPosition.end() ? std::pair<bool, double>{false, 0.0}
+                                   : std::pair<bool, double>{true, it->second.y};
+}
+
+void EditorFrameGraph::captureRenderedPinGeometry() {
+    const auto projectionIndex = static_cast<std::size_t>(NodeEditor::getActiveProjection());
+
+    // Build fresh maps and publish them only when complete.  In addition to the
+    // exact socket ID, keep an ID->socket table so proxy sockets can be related
+    // back to the child BaseConnectable they expose.
+    std::unordered_map<std::uintptr_t, ImVec2> pinPosition;
+    std::unordered_map<std::uintptr_t, BaseSocket*> socketById;
+    auto capturePin = [&pinPosition](ed::PinId id) {
+        if (!id) return;
+        ImVec2 pivot{};
+        if (ed::GetPinPivot(id, &pivot)) pinPosition[id.Get()] = pivot;
+    };
+    auto captureSocket = [&capturePin, &socketById](BaseSocket* socket) {
+        if (!socket || !socket->getId()) return;
+        socketById[socket->getId().Get()] = socket;
+        capturePin(socket->getId());
+    };
+
+    for (FramePin& pin : m_pinStorage) {
+        if (pin.gui) {
+            for (BaseSocket* socket : pin.gui->input_sockets()) captureSocket(socket);
+            for (BaseSocket* socket : pin.gui->output_sockets()) captureSocket(socket);
+        }
+        captureSocket(pin.inputSocket);
+        captureSocket(pin.outputSocket);
+        if (pin.externalGui) {
+            captureSocket(pin.externalGui->getInternalSocket());
+            captureSocket(pin.externalGui->getExternalSocket());
+        }
+    }
+
+    // SOFA's collapsed tree presentation can expose raw child sockets through
+    // externalInputs/externalOutputs without those sockets being a direct row of
+    // the parent FrameNode.  Register them explicitly so semantic proxy aliasing
+    // never depends on how the SOFA plugin happened to materialize that child.
+    std::unordered_set<const FrameNode*> visitedNodes;
+    std::function<void(const FrameNode*)> captureExternalSockets = [&](const FrameNode* node) {
+        if (!node || !visitedNodes.insert(node).second) return;
+        for (BaseSocket* socket : node->externalInputs) captureSocket(socket);
+        for (BaseSocket* socket : node->externalOutputs) captureSocket(socket);
+        for (const FrameNode* child : node->children) captureExternalSockets(child);
+    };
+    for (const FrameNode* root : m_roots) captureExternalSockets(root);
+    captureExternalSockets(m_contextNode);
+
+    struct Accum {
+        double x = 0.0, y = 0.0;
+        std::size_t count = 0;
+        void add(const ImVec2& p) { x += p.x; y += p.y; ++count; }
+        ImVec2 average() const { return count ? ImVec2(static_cast<float>(x/count), static_cast<float>(y/count)) : ImVec2{}; }
+    };
+    std::unordered_map<std::uintptr_t, Accum> remoteAccum;
+    std::unordered_map<const core::BaseConnectable*, Accum> connectableRemoteAccum;
+    struct ScalarAccum { double sum = 0.0; std::size_t count = 0; void add(double v){ sum += v; ++count; } };
+    std::unordered_map<std::uintptr_t, ScalarAccum> departureAccum;
+    std::unordered_map<const core::BaseConnectable*, ScalarAccum> connectableDepartureAccum;
+
+    auto captureLink = [&](ed::LinkId linkId) {
+        if (!linkId) return;
+        ImVec2 liveA{}, liveB{};
+        if (!ed::GetLinkEndpoints(linkId, &liveA, &liveB)) return;
+        ed::PinId a{}, b{};
+        if (!ed::GetLinkPins(linkId, &a, &b) || !a || !b) return;
+        ImVec2 pa{}, pb{};
+        if (!ed::GetPinPivot(a, &pa) || !ed::GetPinPivot(b, &pb)) return;
+        pinPosition[a.Get()] = pa;
+        pinPosition[b.Get()] = pb;
+
+        BaseSocket* sa = nullptr;
+        BaseSocket* sb = nullptr;
+        if (auto it = socketById.find(a.Get()); it != socketById.end()) sa = it->second;
+        if (auto it = socketById.find(b.Get()); it != socketById.end()) sb = it->second;
+        core::BaseConnectable* ca = sa ? sa->getConnectable() : nullptr;
+        core::BaseConnectable* cb = sb ? sb->getConnectable() : nullptr;
+
+        // The tiny child<->proxy bridge has the same semantic connectable at
+        // both ends.  It must never be interpreted as the remote cable target.
+        // Unknown/synthetic sockets are still semantic because there is no proxy
+        // identity available to classify them otherwise.
+        const bool semantic = !ca || !cb || ca != cb;
+        if (!semantic) return;
+
+        remoteAccum[a.Get()].add(pb);
+        remoteAccum[b.Get()].add(pa);
+        ImVec2 departureA{}, departureB{};
+        const bool haveDeparture = ed::GetLinkOrderProbes(linkId, &departureA, &departureB);
+        if (haveDeparture) {
+            departureAccum[a.Get()].add(departureA.y);
+            departureAccum[b.Get()].add(departureB.y);
+        }
+        if (ca && cb && ca != cb) {
+            connectableRemoteAccum[ca].add(pb);
+            connectableRemoteAccum[cb].add(pa);
+            if (haveDeparture) {
+                connectableDepartureAccum[ca].add(departureA.y);
+                connectableDepartureAccum[cb].add(departureB.y);
+            }
+        }
+    };
+
+    for (LinkGui* link : m_links)
+        if (link) captureLink(link->getId());
+    for (const FrameSignalLink& link : m_signalLinkStorage)
+        captureLink(link.id);
+
+    std::unordered_map<std::uintptr_t, ImVec2> remotePosition;
+    remotePosition.reserve(remoteAccum.size());
+    for (const auto& [id, acc] : remoteAccum)
+        if (acc.count) remotePosition[id] = acc.average();
+
+    std::unordered_map<const core::BaseConnectable*, ImVec2> remoteByConnectable;
+    remoteByConnectable.reserve(connectableRemoteAccum.size());
+    for (const auto& [connectable, acc] : connectableRemoteAccum)
+        if (connectable && acc.count) remoteByConnectable[connectable] = acc.average();
+
+    std::unordered_map<std::uintptr_t, double> departureY;
+    departureY.reserve(departureAccum.size());
+    for (const auto& [id, acc] : departureAccum)
+        if (acc.count) departureY[id] = acc.sum / static_cast<double>(acc.count);
+    std::unordered_map<const core::BaseConnectable*, double> departureByConnectable;
+    departureByConnectable.reserve(connectableDepartureAccum.size());
+    for (const auto& [connectable, acc] : connectableDepartureAccum)
+        if (connectable && acc.count) departureByConnectable[connectable] = acc.sum / static_cast<double>(acc.count);
+
+    m_previousPinPosition[projectionIndex] = std::move(pinPosition);
+    m_previousRemotePinPosition[projectionIndex] = std::move(remotePosition);
+    m_previousRemoteConnectablePosition[projectionIndex] = std::move(remoteByConnectable);
+    m_previousDepartureY[projectionIndex] = std::move(departureY);
+    m_previousDepartureConnectableY[projectionIndex] = std::move(departureByConnectable);
+}
+
+void EditorFrameGraph::collectLinks() {
+    // Link discovery is recursive but deduplicated: both endpoint pins and
+    // nested contexts can expose the same persistent LinkGui.
+    m_links.clear();
+    m_linkStorage.clear();
+    m_mixedLinks.clear();
+    m_dataLinks.clear();
+    m_taskLinks.clear();
+    for (FrameNode* node : m_roots)
+        node->collectLinks(m_links);
+
+    // The current context itself is not drawn as a node. Collect only its own
+    // interface pins; traversing get_links() here would visit every root twice.
+    if (m_contextNode) {
+        for (FramePin* pin : m_contextNode->directPins) pin->collectLinks(m_links);
+        for (FramePin* pin : m_contextNode->contextInputs) pin->collectLinks(m_links);
+        for (FramePin* pin : m_contextNode->contextOutputs) pin->collectLinks(m_links);
+    }
+
+    // Convert persistent links into resolved frame links. Endpoint FramePins
+    // and domain are cached for projection filtering and tooltip/render use.
+    for (LinkGui* gui : m_links) {
+        FramePin* input = nullptr;
+        FramePin* output = nullptr;
+        if (gui->getInputSocket()) {
+            auto found = m_pinGuiIndex.find(gui->getInputSocket()->get_pin());
+            if (found != m_pinGuiIndex.end()) input = found->second;
+        }
+        if (gui->getOutputSocket()) {
+            auto found = m_pinGuiIndex.find(gui->getOutputSocket()->get_pin());
+            if (found != m_pinGuiIndex.end()) output = found->second;
+        }
+
+        GraphDomain domain = GraphDomain::Data;
+        if ((input && hasDomain(input->domain, GraphDomain::Task)) ||
+            (output && hasDomain(output->domain, GraphDomain::Task)))
+            domain = GraphDomain::Task;
+
+        m_linkStorage.push_back({gui, input, output, domain});
+    }
+
+    for (FrameLink& link : m_linkStorage) {
+        m_linkIndex.emplace(link.gui, &link);
+        m_mixedLinks.push_back(&link);
+        if (hasDomain(link.domain, GraphDomain::Data)) m_dataLinks.push_back(&link);
+        if (hasDomain(link.domain, GraphDomain::Task)) m_taskLinks.push_back(&link);
+    }
+}
+
+void EditorFrameGraph::collectInternalSignalLinks() {
+    m_signalLinkStorage.clear();
+    std::unordered_set<core::BaseInternalSignal*> seenSignals;
+
+    for (FramePin& pin : m_pinStorage) {
+        if (!pin.model || !isInternalDataSignalSource(pin.model)) continue;
+        auto* container = dynamic_cast<core::SignalContainer*>(pin.model);
+        if (!container) continue;
+
+        for (auto* signal : container->getSignals()) {
+            if (!signal || !seenSignals.insert(signal).second) continue;
+
+            for (auto* input : signal->getInstalledInputs()) {
+                if (!input) continue;
+                ed::PinId target(input);
+                if (auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
+                    auto found = m_pinRecordIndex.find(connectable);
+                    if (found != m_pinRecordIndex.end() && found->second && found->second->inputSocket)
+                        target = found->second->inputSocket->getId();
+                }
+                m_signalLinkStorage.emplace_back();
+                FrameSignalLink& link = m_signalLinkStorage.back();
+                link.signal = signal;
+                link.listener = input;
+                link.target = target;
+                link.id = ed::LinkId(&link);
+            }
+
+            for (auto* requirement : signal->getInstalledRequirements()) {
+                if (!requirement) continue;
+                m_signalLinkStorage.emplace_back();
+                FrameSignalLink& link = m_signalLinkStorage.back();
+                link.signal = signal;
+                link.listener = requirement;
+                link.target = ed::PinId(requirement);
+                link.id = ed::LinkId(&link);
+            }
+        }
+    }
+}
+
+void EditorFrameGraph::drawInternalSignalLinks(BaseNodeViewer* view) const {
+    if (!view || NodeEditor::getActiveProjection() != GraphProjection::TaskFlow) return;
+    for (const FrameSignalLink& link : m_signalLinkStorage) {
+        if (!link.signal || !link.target || !link.id) continue;
+        if (!view->registerLinkId(link.id)) continue;
+        ed::Link(link.id, ed::PinId(link.signal), link.target,
+                 ImVec4(0.82f, 0.82f, 0.82f, 0.92f), 1.5f);
+    }
+}
+
+bool EditorFrameGraph::isSyntheticSignalPin(ed::PinId id) const {
+    if (!id) return false;
+
+    // A source signal can legitimately have no listener yet, so it may have
+    // no FrameSignalLink.  Scan the signal owners as well as dependency edges
+    // before NodeView is allowed to reinterpret a PinId as BaseSocket*.
+    std::unordered_set<core::SignalContainer*> seen;
+    for (const FramePin& pin : m_pinStorage) {
+        if (!pin.model || !isInternalDataSignalSource(pin.model)) continue;
+        auto* container = dynamic_cast<core::SignalContainer*>(pin.model);
+        if (!container || !seen.insert(container).second) continue;
+        for (auto* signal : container->getSignals())
+            if (signal && id == ed::PinId(signal)) return true;
+    }
+
+    // Generic task-policy/requirement pins are synthetic too even when they
+    // are currently not installed on any signal (hence no dependency edge).
+    for (const FramePin& pin : m_pinStorage) {
+        if (!pin.task) continue;
+        for (auto* input : pin.task->get_inputs()) {
+            if (!input || dynamic_cast<core::TaskInput_BaseConnectable*>(input)) continue;
+            if (id == ed::PinId(input)) return true;
+        }
+        for (auto* requirement : pin.task->get_requirements())
+            if (requirement && id == ed::PinId(requirement)) return true;
+    }
+
+    for (const FrameSignalLink& link : m_signalLinkStorage)
+        if (link.listener && id == ed::PinId(link.listener)) return true;
+    return false;
+}
+
+bool EditorFrameGraph::isSyntheticSignalLink(ed::LinkId id) const {
+    if (!id) return false;
+    for (const FrameSignalLink& link : m_signalLinkStorage)
+        if (link.id == id) return true;
+    return false;
+}
+
+void EditorFrameGraph::rebuildProjections() {
+    // Containers are structural and therefore appear in both split views.
+    // Data/task records are otherwise filtered by the domains accumulated from
+    // their pins and model capabilities.
+    for (FrameNode& node : m_nodeStorage) {
+        FrameNode* record = &node;
+        m_mixedNodes.push_back(record);
+        if (hasDomain(node.domain, GraphDomain::Data) || hasDomain(node.domain, GraphDomain::Container))
+            m_dataNodes.push_back(record);
+        if (hasDomain(node.domain, GraphDomain::Task) || hasDomain(node.domain, GraphDomain::Container))
+            m_taskNodes.push_back(record);
+    }
+}
+
+const std::vector<FrameNode*>& EditorFrameGraph::nodes(GraphProjection projection) const {
+    // Return cached views; never allocate or traverse during canvas drawing.
+    switch (projection) {
+    case GraphProjection::DataFlow: return m_dataNodes;
+    case GraphProjection::TaskFlow: return m_taskNodes;
+    case GraphProjection::Mixed: return m_mixedNodes;
+    }
+    return m_mixedNodes;
+}
+
+const std::vector<FrameLink*>& EditorFrameGraph::links(GraphProjection projection) const {
+    // Link projections mirror node projections and share the same frame life.
+    switch (projection) {
+    case GraphProjection::DataFlow: return m_dataLinks;
+    case GraphProjection::TaskFlow: return m_taskLinks;
+    case GraphProjection::Mixed: return m_mixedLinks;
+    }
+    return m_mixedLinks;
+}
+
+BaseNodeGui* EditorFrameGraph::findGui(core::BaseNode* model) const {
+    auto found = m_guiIndex.find(model);
+    return found == m_guiIndex.end() ? nullptr : found->second;
+}
+
+NodePinGui* EditorFrameGraph::findPin(core::InternalDataOwner* model) const {
+    auto found = m_pinIndex.find(model);
+    return found == m_pinIndex.end() ? nullptr : found->second;
+}
+
+FrameNode* EditorFrameGraph::findNode(core::BaseNode* model) const {
+    auto found = m_nodeIndex.find(model);
+    return found == m_nodeIndex.end() ? nullptr : found->second;
+}
+
+FrameNode* EditorFrameGraph::findNode(BaseNodeGui* gui) const {
+    auto found = m_nodeGuiIndex.find(gui);
+    return found == m_nodeGuiIndex.end() ? nullptr : found->second;
+}
+
+FramePin* EditorFrameGraph::findPin(NodePinGui* gui) const {
+    auto found = m_pinGuiIndex.find(gui);
+    return found == m_pinGuiIndex.end() ? nullptr : found->second;
+}
+
+FrameLink* EditorFrameGraph::findLink(LinkGui* gui) const {
+    auto found = m_linkIndex.find(gui);
+    return found == m_linkIndex.end() ? nullptr : found->second;
+}
+
+bool EditorFrameGraph::accepts(GraphProjection projection, GraphDomain domain) {
+    switch (projection) {
+    case GraphProjection::Mixed: return true;
+    case GraphProjection::DataFlow:
+        return hasDomain(domain, GraphDomain::Data) || hasDomain(domain, GraphDomain::Container);
+    case GraphProjection::TaskFlow:
+        return hasDomain(domain, GraphDomain::Task) || hasDomain(domain, GraphDomain::Container);
+    }
+    return true;
+}
+
+} // namespace assist::visual

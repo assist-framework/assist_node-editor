@@ -262,9 +262,15 @@ struct FrameNode {
 
     void draw(BaseNodeViewer* view) const;
 
-    // Kept for source compatibility; widgets are now rendered inline inside
-    // the node rectangle so they cannot create cross-window Begin/End errors.
+    // Widgets are rendered a second time as screen-space overlays after the
+    // canvas nodes. This keeps Dear ImGui text/controls in one screen-space
+    // coordinate system while the node rectangle remains canvas-owned.
     void renderWidget(int tabsY, BaseNodeViewer* view) const;
+
+    // The large implementation file is included by a tiny overlay wrapper.
+    // Its former no-op renderWidget() is renamed to this compatibility symbol
+    // so the wrapper can provide the real post-node overlay implementation.
+    void renderWidgetLegacyNoop(int tabsY, BaseNodeViewer* view) const;
 
     void requestTooltip(BaseNodeViewer* view) const;
 

@@ -104,7 +104,11 @@ void GeneralNodeGui::resizeAction(BaseNodeViewer * fw) {
 }
 
 void GeneralNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2d max_box) {
-    Vec2d cur_pos = m_absolute_position;
+    // Use the node-editor position from the current interaction frame.  The
+    // cached absolute position is refreshed by rendering and can otherwise be
+    // one frame old while dragging an edge, especially at non-unit zoom.
+    const ImVec2 canvas_pos = ed::GetNodePosition(m_ID);
+    Vec2d cur_pos = {canvas_pos.x, canvas_pos.y};
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
     ImVec2 mouse_pos = ed::ScreenToCanvas(ImGui::GetMousePos());

@@ -82,7 +82,10 @@ void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
     Vec2d & position = p_position.beginEdit();
     Vec2d & size = p_size.beginEdit();
 
-    // min and max are expressed in the context's reference frame
+    // min and max are expressed in the context's reference frame.  The child
+    // bounding box uses the rendered node-editor extent, not only p_size: a
+    // compact child can be intrinsically taller because of task rows/pins even
+    // when its persisted size has never been initialized to that height.
     auto [min_child, max_child] = compute_child_bounding_box();
 
     // add padding around children
@@ -95,7 +98,7 @@ void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
         15 + m_header_size[1]
     };
 
-    // disallow the context to shrink
+    // disallow the context to shrink below a deliberate user size
     if(min_child[0] > 0)
         min_child[0] = 0;
     if(min_child[1] > 0)
@@ -105,7 +108,6 @@ void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
         max_child[0] = size[0];
     if(max_child[1] < size[1])
         max_child[1] = size[1];
-
 
     size = max_child - min_child;
     position += min_child;
@@ -137,9 +139,21 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
     };
 
     for (auto* gui : resolvedChildren()) {
+        if (!gui) continue;
 
-        auto pos = gui->getPosition();
+        const auto pos = gui->getPosition();
         auto sz = gui->getSize();
+
+        // p_size is the persistent/user extent.  Compact nodes are free to
+        // render larger than it to contain task rows, labels and pins.  Use the
+        // current canvas extent as an additional *read-only* minimum when a
+        // parent context computes its child bounding box; never write that
+        // measurement back into the child p_size here.
+        const ImVec2 rendered = ed::GetNodeSize(gui->getId());
+        if (std::isfinite(rendered.x) && rendered.x > 0.0f)
+            sz[0] = std::max(sz[0], static_cast<double>(rendered.x));
+        if (std::isfinite(rendered.y) && rendered.y > 0.0f)
+            sz[1] = std::max(sz[1], static_cast<double>(rendered.y));
 
         min[0] = std::min(min[0], pos[0]);
         min[1] = std::min(min[1], pos[1]);
