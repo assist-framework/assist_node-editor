@@ -36,6 +36,13 @@ thread_local bool taskTooltipClaimed = false;
 
 bool isInternalDataSignalSource(core::InternalDataOwner* owner);
 
+bool taskProjectionKeepsChildrenVisible() {
+    // The Signals/Tasks projection is an execution view, not a structural
+    // disclosure view. Child tasks must remain inspectable even when a SOFA tree
+    // branch is collapsed in the data/layout presentation.
+    return NodeEditor::getActiveProjection() == GraphProjection::TaskFlow;
+}
+
 bool forceSignalProjectionVisibility(const FramePin* pin) {
     // Split signal view may force task/signal pins visible, but it must never
     // recycle a data socket merely because the data owns internal signals.
@@ -1938,7 +1945,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     resultWidth = std::max(resultWidth,
                            geometry::relativeRightExtent(x, actual.x, actualSize.x));
     double bottom = y + nodeHeight;
-    if (!leaf && expandable && expanded) {
+    if (!leaf && expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
             bottom += TREE_NODE_GAP;
@@ -2032,7 +2039,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y;
-    if (expandable && expanded) {
+    if (expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
             bottom += TREE_NODE_GAP;
@@ -2063,9 +2070,11 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
                 if (visibleId)
                     ed::SetNodeZPosition(visibleId, parentZ + 1.0f);
 
-                // Hidden descendants have not been submitted this frame. Only
-                // recurse through the attached, currently expanded tree path.
-                if (!child->detached && (!child->expandable || child->expanded))
+                // In TaskFlow collapsed SOFA branches still submit their task
+                // descendants, so their Z hierarchy must follow the same forced
+                // visibility rule as drawTreeItem().
+                if (!child->detached && (!child->expandable || child->expanded
+                                         || taskProjectionKeepsChildrenVisible()))
                     raiseAttachedChildren(child, parentZ + 1.0f);
             }
         };
@@ -2179,10 +2188,11 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                 if (!child || !child->gui || child->detached) continue;
                 const Vec2d childPos = child->gui->p_position.getValue();
                 Vec2d childSize = child->gui->p_size.getValue();
-                if (childSize[0] <= 1.0)
-                    childSize[0] = child->measureTreeContentWidth() + size_padding_x();
-                if (childSize[1] <= 1.0)
-                    childSize[1] = child->measureCompactContentHeight();
+                // p_size can be an old/manual minimum and compact nodes do not
+                // continuously persist their intrinsic size. Always include the
+                // current task/pin/header requirements when fitting the parent.
+                childSize[0] = std::max(childSize[0], child->measureTreeContentWidth() + size_padding_x());
+                childSize[1] = std::max(childSize[1], child->measureCompactContentHeight());
                 size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40.0);
                 size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
             }
@@ -2301,23 +2311,16 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
         ed::EndNode();
         ed::PopStyleColor(3);
-        if (!expanded) {
-            // Collapsed contexts, like ordinary nodes, keep the model-owned size.
-            // Header/pin requirements were already applied before EndNode().
-            size[0] = stablePixel(std::max(size[0], state->m_header_size[0]));
-            size[1] = stablePixel(std::max(
-                size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
-        } else {
-            // Expanded contexts/groups already compute their extent from their
-            // children and persistent resize state above.  Never feed the
-            // node-editor group measurement back into p_size: group membership,
-            // boundary anchors and border bookkeeping can make that measurement
-            // slightly larger than the requested box. Feeding it back moves the
-            // boundary anchors and produces an unbounded width/height increase.
-            size[0] = stablePixel(std::max(size[0], state->m_header_size[0]));
-            size[1] = stablePixel(std::max(
-                size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM));
-        }
+        // node-editor now exposes the larger of the requested rectangle and the
+        // intrinsic ImGui content rectangle (with Group() excluded from that
+        // intrinsic measurement). Reconcile that stable minimum here so long task
+        // names/pins can enlarge an expanded block exactly once, without a size
+        // feedback loop and without any dependency on zoom.
+        const ImVec2 actualContentSize = ed::GetNodeSize(state->getId());
+        size[0] = stablePixel(std::max({size[0], state->m_header_size[0],
+                                       static_cast<double>(actualContentSize.x)}));
+        size[1] = stablePixel(std::max({size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM,
+                                       static_cast<double>(actualContentSize.y)}));
 
         if (expanded) {
             drawExportedPins(view);
@@ -2633,7 +2636,7 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 
     // Collapsed contexts normally omit their children. forceChildren is used
     // for the context currently opened by NodeView, whose children are roots.
-    if (forceChildren || gui->frameChildrenVisible())
+    if (forceChildren || gui->frameChildrenVisible() || taskProjectionKeepsChildrenVisible())
         for (auto* child : gui->frameChildren())
             if (auto* childRecord = addNode(child, &frameNode))
                 frameNode.children.push_back(childRecord);

@@ -224,6 +224,11 @@ struct EditorContext::Impl {
 
     bool dragging = false;
     bool resizing = false;
+    // Ctrl-click toggling is committed on release so Ctrl-drag keeps the node in
+    // the drag set and remains compatible with ASSIST's grouping gesture.
+    Node* ctrlToggleNode = nullptr;
+    ImVec2 dragPressScreen{0,0};
+    bool dragMoved = false;
 
     // Background drag selection (marquee).  Keep it in canvas coordinates so
     // it remains stable under pan/zoom and can be tested directly against the
@@ -729,7 +734,11 @@ void BeginNode(NodeId id) {
     g_Current->m_NodeBuilder = {};
     ImGui::PushID(reinterpret_cast<void*>(id.Get()));
     const ImVec2 screen=impl.toScreen(n->m_Position); const auto& p=impl.style.NodePadding;
-    impl.nodeContentStartScreen={screen.x+p.x,screen.y+p.y};
+    // The complete node-local coordinate system, including padding, lives in
+    // logical canvas units.  The previous implementation left the padding in
+    // raw screen pixels while scaling text/pin vertices, so content drifted
+    // inward/outward relative to the node rectangle as zoom moved away from 1.
+    impl.nodeContentStartScreen={screen.x+p.x*impl.zoom,screen.y+p.y*impl.zoom};
     ImGui::SetCursorScreenPos(impl.nodeContentStartScreen); impl.nodeContentStartCursor=ImGui::GetCursorPos();
     impl.nodeVertexStart = impl.drawList ? impl.drawList->VtxBuffer.Size : -1;
     // Dear ImGui items are laid out in logical 1x node-local units and their
@@ -802,13 +811,21 @@ void EndNode() {
     ImRect contentScreen(ImGui::GetItemRectMin(),ImGui::GetItemRectMax());
     const auto& p=impl.style.NodePadding;
     ImVec2 contentSize{std::max(1.0f,contentScreen.GetWidth()),std::max(1.0f,contentScreen.GetHeight())};
-    ImVec2 measured{contentSize.x+p.x+p.z,contentSize.y+p.y+p.w};
+    // Keep the intrinsic ImGui content measurement separate from Group().  A
+    // requested group rectangle is only a minimum; it must not mask text, pins or
+    // widgets that actually need more room. Conversely, excluding Group() from
+    // `contentMeasured` avoids the old requested-size -> measured-size feedback.
+    const ImVec2 contentMeasured{contentSize.x+p.x+p.z,contentSize.y+p.y+p.w};
+    ImVec2 measured=contentMeasured;
     if(impl.groupSizeRequested){measured.x=std::max(measured.x,impl.explicitGroupSize.x);measured.y=std::max(measured.y,impl.explicitGroupSize.y);}
 
     n->m_IsGroup = n->m_IsGroup || g_Current->m_NodeBuilder.m_IsGroup;
-    // If ASSIST supplied an explicit 2D size, it is authoritative. Rendering is
-    // never allowed to feed a slightly larger measured box back into the model.
-    n->m_Size = n->m_HasRequestedSize ? n->m_RequestedSize : measured;
+    if (n->m_HasRequestedSize) {
+        n->m_Size = {std::max(n->m_RequestedSize.x, contentMeasured.x),
+                     std::max(n->m_RequestedSize.y, contentMeasured.y)};
+    } else {
+        n->m_Size = measured;
+    }
     n->m_Size.x = std::max(1.0f,n->m_Size.x);
     n->m_Size.y = std::max(1.0f,n->m_Size.y);
     n->m_Rect=ImRect(n->m_Position,ImVec2(n->m_Position.x+n->m_Size.x,n->m_Position.y+n->m_Size.y));
@@ -1069,7 +1086,11 @@ static void updateInteractions() {
     float bestResizeZ = -std::numeric_limits<float>::infinity();
     std::uint64_t bestResizeSubmit = 0;
     float bestResizeArea = std::numeric_limits<float>::infinity();
-    const float resizeEdge=std::max(7.0f, impl.style.GroupBorderWidth+3.0f);
+    // Keep resize acquisition comfortably large in screen pixels at every zoom.
+    // The previous canvas-space constant became only a few physical pixels when
+    // zoomed out, making the cursor/gesture needlessly fragile.
+    const float resizeEdgeScreen=std::max(9.0f, impl.style.GroupBorderWidth+4.0f);
+    const float resizeEdge=resizeEdgeScreen/std::max(impl.zoom, 1e-3f);
     // Scan resize/group nodes independently of ordinary node hover. A transparent
     // resize proxy deliberately sits behind the visible node, so normal Z-based
     // hover would otherwise hide its border exactly where resizing is expected.
@@ -1125,13 +1146,21 @@ static void updateInteractions() {
             auto* n=g_Current->FindNode(impl.hoveredNode);
             if(n) {
                 impl.bringToFront(n);
-                // Ctrl-drag is ASSIST's grouping/ungrouping gesture. If the
-                // clicked node wasn't already part of a multi-selection, make
-                // it the sole drag object so an enclosing group isn't dragged
-                // along accidentally.
-                if(io.KeyCtrl && !n->m_Selected) ClearSelection();
-                if(!n->m_Selected){if(!io.KeyCtrl) ClearSelection();n->m_Selected=true;impl.selectionChanged=true;}
-                impl.dragging=true;impl.lastMouseCanvas=mouseCanvas;impl.dragAction.m_Objects.clear();
+                // Ctrl follows conventional additive/toggle selection:
+                //  - Ctrl-click an unselected node adds it;
+                //  - Ctrl-click an already-selected node removes it on release;
+                //  - Ctrl-drag keeps the node selected during the gesture so
+                //    ASSIST grouping/ungrouping can still use the drag set.
+                impl.ctrlToggleNode=nullptr;
+                if(io.KeyCtrl) {
+                    if(n->m_Selected) impl.ctrlToggleNode=n;
+                    else { n->m_Selected=true; impl.selectionChanged=true; }
+                } else if(!n->m_Selected) {
+                    ClearSelection();
+                    n->m_Selected=true;
+                    impl.selectionChanged=true;
+                }
+                impl.dragging=true;impl.lastMouseCanvas=mouseCanvas;impl.dragPressScreen=io.MousePos;impl.dragMoved=false;impl.dragAction.m_Objects.clear();
                 for(auto& [_,obj]:impl.objects) if(obj->m_Node&&obj->m_Node->m_Selected) impl.dragAction.m_Objects.push_back(obj.get());
                 impl.dragAction.m_IsActive=true;impl.currentAction=&impl.dragAction;
                 g_Current->m_Events.push_back({Detail::RenderEvent::Type::NodePressed,n->m_ID,{},{},mouseCanvas});
@@ -1154,6 +1183,9 @@ static void updateInteractions() {
         }
     }
     if(impl.dragging && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const float pressDx=io.MousePos.x-impl.dragPressScreen.x;
+        const float pressDy=io.MousePos.y-impl.dragPressScreen.y;
+        if(!impl.dragMoved && std::hypot(pressDx,pressDy)>3.0f) impl.dragMoved=true;
         ImVec2 d{mouseCanvas.x-impl.lastMouseCanvas.x,mouseCanvas.y-impl.lastMouseCanvas.y}; impl.lastMouseCanvas=mouseCanvas;
         if(std::abs(d.x)>1e-6f || std::abs(d.y)>1e-6f){for(auto* obj:impl.dragAction.m_Objects)obj->UpdateDrag(d); if(!impl.dragAction.m_Objects.empty())g_Current->m_Events.push_back({Detail::RenderEvent::Type::NodeDragged,impl.dragAction.m_Objects.front()->m_Node->m_ID,{},{},mouseCanvas});}
     }
@@ -1185,6 +1217,12 @@ static void updateInteractions() {
             impl.linkDragCandidate={};
             impl.linkDragMoved=false;
         }
+        if(impl.ctrlToggleNode && !impl.dragMoved) {
+            impl.ctrlToggleNode->m_Selected=false;
+            impl.selectionChanged=true;
+        }
+        impl.ctrlToggleNode=nullptr;
+        impl.dragMoved=false;
         impl.dragging=false;impl.resizing=false;impl.resizeEdges=0;impl.resizeNode=nullptr;
         impl.boxSelecting=false;
         impl.boxSelectionMoved=false;
@@ -1430,7 +1468,27 @@ void NavigateToSelection(bool,float){if(!g_Current)return;bool first=true;ImRect
 bool ShowNodeContextMenu(NodeId* id){if(!g_Current||!g_Current->m_Impl->contextNode)return false;if(id)*id=g_Current->m_Impl->contextNode;g_Current->m_Impl->contextNode={};return true;} bool ShowPinContextMenu(PinId* id){if(!g_Current||!g_Current->m_Impl->contextPin)return false;if(id)*id=g_Current->m_Impl->contextPin;g_Current->m_Impl->contextPin={};return true;} bool ShowLinkContextMenu(LinkId*id){if(!g_Current||!g_Current->m_Impl->contextLink)return false;if(id)*id=g_Current->m_Impl->contextLink;g_Current->m_Impl->contextLink={};return true;} bool ShowBackgroundContextMenu(){if(!g_Current||!g_Current->m_Impl->contextBackground)return false;g_Current->m_Impl->contextBackground=false;return true;}
 void EnableShortcuts(bool e){if(g_Current)g_Current->m_Impl->shortcutsEnabled=e;} bool AreShortcutsEnabled(){return !g_Current||g_Current->m_Impl->shortcutsEnabled;} bool BeginShortcut(){return false;} bool AcceptCut(){return false;} bool AcceptCopy(){return false;} bool AcceptPaste(){return false;} bool AcceptDuplicate(){return false;} bool AcceptCreateNode(){return false;} int GetActionContextSize(){return 0;} int GetActionContextNodes(NodeId*,int){return 0;} int GetActionContextLinks(LinkId*,int){return 0;} void EndShortcut(){}
 
-float GetCurrentZoom(){return g_Current?g_Current->m_Impl->zoom:1.0f;} NodeId GetHoveredNode(){return g_Current?g_Current->m_Impl->hoveredNode:NodeId{};} PinId GetHoveredPin(){return g_Current?g_Current->m_Impl->hoveredPin:PinId{};} LinkId GetHoveredLink(){return g_Current?g_Current->m_Impl->hoveredLink:LinkId{};} NodeId GetDoubleClickedNode(){return g_Current?std::exchange(g_Current->m_Impl->doubleNode,NodeId{}):NodeId{};} PinId GetDoubleClickedPin(){return g_Current?std::exchange(g_Current->m_Impl->doublePin,PinId{}):PinId{};} LinkId GetDoubleClickedLink(){return g_Current?std::exchange(g_Current->m_Impl->doubleLink,LinkId{}):LinkId{};}
+float GetCurrentZoom(){return g_Current?g_Current->m_Impl->zoom:1.0f;}
+ImRect GetCurrentViewRect(){
+    if(!g_Current) return {};
+    auto& i=*g_Current->m_Impl;
+    return ImRect(i.toCanvas(g_Current->m_ViewScreen.Min), i.toCanvas(g_Current->m_ViewScreen.Max));
+}
+void SetCurrentView(const ImVec2& centerCanvas,float requestedZoom){
+    if(!g_Current) return;
+    auto& i=*g_Current->m_Impl;
+    const float z=std::clamp(requestedZoom,0.35f,2.5f);
+    i.zoom=z;i.zoomTarget=z;i.zoomVelocity=0.0f;i.zoomAnimating=false;
+    const ImVec2 viewportCenter{i.canvasSize.x*0.5f,i.canvasSize.y*0.5f};
+    i.pan={viewportCenter.x-centerCanvas.x*z,viewportCenter.y-centerCanvas.y*z};
+    g_Current->m_ViewCanvas=ImRect(i.toCanvas(g_Current->m_ViewScreen.Min),i.toCanvas(g_Current->m_ViewScreen.Max));
+}
+int GetActiveResizeEdges(NodeId nodeId){
+    if(!g_Current || !nodeId) return 0;
+    auto& i=*g_Current->m_Impl;
+    return i.resizeNode && i.resizeNode->m_ID==nodeId ? i.resizeEdges : 0;
+}
+NodeId GetHoveredNode(){return g_Current?g_Current->m_Impl->hoveredNode:NodeId{};} PinId GetHoveredPin(){return g_Current?g_Current->m_Impl->hoveredPin:PinId{};} LinkId GetHoveredLink(){return g_Current?g_Current->m_Impl->hoveredLink:LinkId{};} NodeId GetDoubleClickedNode(){return g_Current?std::exchange(g_Current->m_Impl->doubleNode,NodeId{}):NodeId{};} PinId GetDoubleClickedPin(){return g_Current?std::exchange(g_Current->m_Impl->doublePin,PinId{}):PinId{};} LinkId GetDoubleClickedLink(){return g_Current?std::exchange(g_Current->m_Impl->doubleLink,LinkId{}):LinkId{};}
 bool IsBackgroundClicked(){return g_Current&&g_Current->m_Impl->backgroundClicked;} bool IsBackgroundDoubleClicked(){return g_Current&&g_Current->m_Impl->backgroundDoubleClicked;} ImGuiMouseButton GetBackgroundClickButtonIndex(){return g_Current?g_Current->m_Impl->backgroundClickButton:ImGuiMouseButton_Left;} ImGuiMouseButton GetBackgroundDoubleClickButtonIndex(){return g_Current?g_Current->m_Impl->backgroundDoubleClickButton:ImGuiMouseButton_Left;}
 bool GetLinkPins(LinkId id,PinId*a,PinId*b){auto*l=g_Current?g_Current->FindLink(id):nullptr;if(!l||!l->m_StartPin||!l->m_EndPin)return false;if(a)*a=l->m_StartPin->m_ID;if(b)*b=l->m_EndPin->m_ID;return true;} bool PinHadAnyLinks(PinId id){return HasAnyLinks(id);} ImVec2 GetScreenSize(){return g_Current?g_Current->m_Impl->canvasSize:ImVec2{};} ImVec2 ScreenToCanvas(const ImVec2&p){return g_Current?g_Current->m_Impl->toCanvas(p):p;} ImVec2 CanvasToScreen(const ImVec2&p){return g_Current?g_Current->m_Impl->toScreen(p):p;}
 int GetNodeCount(){return g_Current?(int)g_Current->m_Impl->nodes.size():0;} int GetOrderedNodeIds(NodeId*out,int size){if(!g_Current)return 0;auto nodes=g_Current->m_Impl->orderedNodes;std::stable_sort(nodes.begin(),nodes.end(),[](auto*a,auto*b){

@@ -10,6 +10,8 @@
 #include <limits>
 #include <memory>
 #include <cassert>
+#include <unordered_map>
+#include <unordered_set>
 
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
@@ -845,8 +847,10 @@ private:
 
         const auto posNow = ImGui::GetCursorPos();
         ed::Begin("Node editor");
+        applySavedContextViewOnEnter();
         beginDrawFrame();
         showNodes();
+        fitUnvisitedContextAfterNodes();
         processPendingReveal();
 
         if (d_show_external.getValue()) {
@@ -982,33 +986,60 @@ public:
         ed::SelectNode(id);
         ed::NavigateToSelection(true);
         m_pending_reveal_node = nullptr;
-        m_fitted_contexts.insert(m_context_view);
         m_change_context = false;
+        rememberContextView(m_context_view);
+    }
+
+    struct ContextCameraState {
+        ImVec2 center{0, 0};
+        float zoom = 1.0f;
+    };
+
+    void rememberContextView(core::ContainerContext* context) {
+        if (!context || !m_Editor) return;
+        ed::SetCurrentEditor(m_Editor);
+        const ImRect view = ed::GetCurrentViewRect();
+        if (view.GetWidth() <= 0.0f || view.GetHeight() <= 0.0f) return;
+        m_context_camera[context] = {view.GetCenter(), ed::GetCurrentZoom()};
+    }
+
+    void applySavedContextViewOnEnter() {
+        if (!m_change_context || !m_context_view) return;
+        auto it = m_context_camera.find(m_context_view);
+        if (it == m_context_camera.end()) return; // first visit: fit after nodes exist
+        ed::SetCurrentView(it->second.center, it->second.zoom);
+        m_change_context = false;
+    }
+
+    void fitUnvisitedContextAfterNodes() {
+        if (!m_change_context || !m_context_view) return;
+        // No saved camera means this is the first visit. Fit only the live nodes
+        // of this context now that their exact rectangles have been submitted.
+        ed::NavigateToContent(0.1f);
+        m_change_context = false;
+        rememberContextView(m_context_view);
     }
 
     void handleViewResetPosition() {
         if (m_reset_view_later==1) {
-            reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(d_viewLocation.getValue(), true, 0.0f);
+            const ImRect saved = d_viewLocation.getValue();
+            if (saved.GetWidth() > 0.0f && saved.GetHeight() > 0.0f)
+                reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->NavigateTo(saved, true, 0.0f);
         }
 
         if (m_reset_view_later>0)
             m_reset_view_later--;
 
-
         if (m_fit_all_requested) {
             ed::NavigateToContent(0.1f);
             m_fit_all_requested = false;
-            if (m_context_view) m_fitted_contexts.insert(m_context_view);
         }
 
-        if (m_change_context) {
-            // Auto-fit only the first time this viewer enters a context.  Once
-            // visited, preserve the user's pan/zoom when navigating away and
-            // back.  Manual "Fit all nodes" remains available independently.
-            if (m_context_view && m_fitted_contexts.insert(m_context_view).second)
-                ed::NavigateToContent(0.1f);
-            m_change_context = false;
-        }
+        // Persist the camera only for the context that was actually rendered
+        // this frame. A double-click/menu action can switch m_context_view after
+        // showNodes(); in that case m_change_context stays true until next frame
+        // and we must not accidentally store the old camera under the new key.
+        if (!m_change_context) rememberContextView(m_context_view);
     }
 
     NodeActionGui* findNodeActionGui(ed::NodeId id) const {
@@ -1354,7 +1385,12 @@ public:
                 else
                     actionGui->dragAction(this, displacement);
 
-                if (ImGui::GetIO().KeyCtrl) {
+                if (ImGui::GetIO().KeyCtrl &&
+                    (std::abs(displacement[0]) > 1e-6 || std::abs(displacement[1]) > 1e-6)) {
+                    // Grouping is a Ctrl-*drag* gesture. Keep it separate from
+                    // the new Ctrl-click selection toggle so a simple additive
+                    // selection can never accidentally group/ungroup a child.
+                    m_ctrl_drag_moved = true;
                     try_group_or_ungroup(node->m_ID);
                 }
             }
@@ -1385,12 +1421,15 @@ public:
             }
         }
 
-        if (ImGui::GetIO().KeyCtrl) {
-            const ImGuiIO& io = ImGui::GetIO();
+        const ImGuiIO& io = ImGui::GetIO();
+        if (io.KeyCtrl) {
             if (io.MouseReleased[ImGuiMouseButton_Left]) {
-                do_group_or_ungroup();
+                if (m_ctrl_drag_moved) do_group_or_ungroup();
+                m_ctrl_drag_moved = false;
+                m_grouping_group = nullptr;
             }
         } else {
+            if (io.MouseReleased[ImGuiMouseButton_Left]) m_ctrl_drag_moved = false;
             m_grouping_group = nullptr;
         }
     }
@@ -1581,6 +1620,7 @@ public:
 
     void setContext(core::ContainerContext* context) override {
         if (!context || context == m_context_view) return;
+        rememberContextView(m_context_view);
         m_context_view = context;
         m_change_context = true;
     }
@@ -1710,7 +1750,7 @@ private:
 
     bool m_change_context;
     bool m_fit_all_requested = false;
-    std::unordered_set<core::ContainerContext*> m_fitted_contexts;
+    std::unordered_map<core::ContainerContext*, ContextCameraState> m_context_camera;
     core::BaseNode* m_pending_reveal_node = nullptr;
 
     ax::NodeEditor::EditorContext* m_Editor;
@@ -1750,6 +1790,7 @@ private:
     std::size_t m_history_cursor = 0;
     bool m_replaying = false;
     bool m_drag_active = false;
+    bool m_ctrl_drag_moved = false;
     std::map<BaseNodeGui*, Vec2d> m_drag_before;
     BaseNodeGui* m_resize_gui = nullptr;
     Vec2d m_resize_before{0, 0};

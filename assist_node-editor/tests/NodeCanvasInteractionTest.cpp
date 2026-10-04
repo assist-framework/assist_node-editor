@@ -21,7 +21,10 @@ void beginFrame() {
 }
 void endFrame(){ImGui::End();ImGui::Render();}
 
-struct SceneIds { int group=0,edgeGroup=0,a=0,b=0,pa=0,pb=0,link=0,resize=0,resizeInner=0; };
+struct SceneIds {
+    int group=0,edgeGroup=0,a=0,b=0,pa=0,pb=0,link=0,resize=0,resizeInner=0;
+    int selectA=0,selectB=0,contentNode=0;
+};
 
 void drawPair(ed::EditorContext* ctx, SceneIds& ids, bool process=true) {
     ed::SetCurrentEditor(ctx);
@@ -51,6 +54,19 @@ void drawPair(ed::EditorContext* ctx, SceneIds& ids, bool process=true) {
     if(process) ed::ProcessInteractions();
     ed::End();
 }
+
+void drawSelectionPair(ed::EditorContext* ctx, SceneIds& ids) {
+    ed::SetCurrentEditor(ctx);
+    ed::Begin("selection-pair");
+    ed::SetNodePosition(ed::NodeId(&ids.selectA), ImVec2(80, 300));
+    ed::SetNodeSize(ed::NodeId(&ids.selectA), ImVec2(140, 70));
+    ed::BeginNode(ed::NodeId(&ids.selectA)); ImGui::Dummy(ImVec2(80, 30)); ed::EndNode();
+    ed::SetNodePosition(ed::NodeId(&ids.selectB), ImVec2(320, 300));
+    ed::SetNodeSize(ed::NodeId(&ids.selectB), ImVec2(140, 70));
+    ed::BeginNode(ed::NodeId(&ids.selectB)); ImGui::Dummy(ImVec2(80, 30)); ed::EndNode();
+    ed::ProcessInteractions();
+    ed::End();
+}
 }
 
 int main(){
@@ -78,6 +94,66 @@ int main(){
     assert(ed::GetLinkOrderProbes(ed::LinkId(&ids.link), &startOrderProbe, &endOrderProbe));
     assert(std::isfinite(startOrderProbe.x) && std::isfinite(startOrderProbe.y));
     assert(std::isfinite(endOrderProbe.x) && std::isfinite(endOrderProbe.y));
+
+    // Explicit SetNodeSize is a minimum, never a clip rectangle. Long content
+    // enlarges the logical node identically at zoom 1 and zoom 0.5.
+    beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("intrinsic-size");
+    ed::SetCurrentView(ImVec2(300, 200), 1.0f);
+    ed::SetNodePosition(ed::NodeId(&ids.contentNode), ImVec2(120, 80));
+    ed::SetNodeSize(ed::NodeId(&ids.contentNode), ImVec2(70, 30));
+    ed::BeginNode(ed::NodeId(&ids.contentNode));
+    ImGui::TextUnformatted("A deliberately very long task label that must remain inside its block");
+    ed::EndNode(); ed::End(); endFrame();
+    const ImVec2 contentSizeAtOne = ed::GetNodeSize(ed::NodeId(&ids.contentNode));
+    assert(contentSizeAtOne.x > 200.0f && contentSizeAtOne.y >= 30.0f);
+
+    beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("intrinsic-size");
+    ed::SetCurrentView(ImVec2(300, 200), 0.5f);
+    ed::SetNodePosition(ed::NodeId(&ids.contentNode), ImVec2(120, 80));
+    ed::SetNodeSize(ed::NodeId(&ids.contentNode), ImVec2(70, 30));
+    ed::BeginNode(ed::NodeId(&ids.contentNode));
+    ImGui::TextUnformatted("A deliberately very long task label that must remain inside its block");
+    ed::EndNode(); ed::End(); endFrame();
+    const ImVec2 contentSizeAtHalf = ed::GetNodeSize(ed::NodeId(&ids.contentNode));
+    assert(std::abs(contentSizeAtHalf.x-contentSizeAtOne.x) < 0.01f);
+    assert(std::abs(contentSizeAtHalf.y-contentSizeAtOne.y) < 0.01f);
+
+    // Exact camera state can be restored per application context.
+    beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("view-state");
+    ed::SetCurrentView(ImVec2(432.0f, 246.0f), 0.75f);
+    const ImRect restoredView = ed::GetCurrentViewRect();
+    assert(std::abs(restoredView.GetCenter().x-432.0f) < 0.01f);
+    assert(std::abs(restoredView.GetCenter().y-246.0f) < 0.01f);
+    assert(std::abs(ed::GetCurrentZoom()-0.75f) < 0.001f);
+    ed::End(); endFrame();
+    ed::SetCurrentEditor(ctx);
+
+    // Ctrl-click adds to selection; Ctrl-clicking an already selected node
+    // removes only that node on release.
+    ed::ClearSelection();
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    ImRect selectA{}, selectB{};
+    assert(ed::GetNodeBounds(ed::NodeId(&ids.selectA), &selectA));
+    assert(ed::GetNodeBounds(ed::NodeId(&ids.selectB), &selectB));
+    io.KeyCtrl=false; io.MousePos=ed::CanvasToScreen(selectA.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(!ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+
+    io.KeyCtrl=true; io.MousePos=ed::CanvasToScreen(selectB.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+
+    io.MousePos=ed::CanvasToScreen(selectA.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(!ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+    io.KeyCtrl=false; ed::ClearSelection();
+    ed::SetCurrentView(ImVec2(600, 400), 1.0f);
 
     // Links are first-class selectable objects even when the curve lies inside
     // an enclosing group rectangle. A click on the rendered curve must select
@@ -223,6 +299,28 @@ int main(){
     beginFrame();ed::SetCurrentEditor(ctx);ed::Begin("resize");ed::SetNodePosition(ed::NodeId(&ids.resize),ImVec2(700,420));ed::SetNodeSize(ed::NodeId(&ids.resize),ImVec2(220,120));ed::BeginNode(ed::NodeId(&ids.resize));reinterpret_cast<ed::Detail::EditorContext*>(ctx)->GetNodeBuilder().m_IsGroup=true;ImGui::Dummy(ImVec2(80,30));ed::EndNode();ed::ProcessInteractions();action=reinterpret_cast<ed::Detail::EditorContext*>(ctx)->GetCurrentAction();assert(action&&action->AsSize());ed::End();endFrame();
     io.MouseDown[0]=false;
     beginFrame();ed::SetCurrentEditor(ctx);ed::Begin("resize-release");ed::ProcessInteractions();ed::End();endFrame();
+
+    // Resize acquisition is specified in screen pixels. At 0.5x zoom a point
+    // seven physical pixels inside the border must still deterministically own
+    // SizeAction (the old canvas-space threshold missed this case).
+    beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("resize-half-zoom");
+    ed::SetCurrentView(ImVec2(810,480),0.5f);
+    ed::SetNodePosition(ed::NodeId(&ids.resize),ImVec2(700,420));
+    ed::SetNodeSize(ed::NodeId(&ids.resize),ImVec2(220,120));
+    ed::BeginNode(ed::NodeId(&ids.resize));ed::Group(ImVec2(220,120));ImGui::Dummy(ImVec2(80,30));ed::EndNode();
+    ed::End(); endFrame();
+    io.MousePos=ed::CanvasToScreen(ImVec2(920,480))+ImVec2(-7.0f,0.0f); io.MouseDown[0]=true;
+    beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("resize-half-zoom");
+    ed::SetNodePosition(ed::NodeId(&ids.resize),ImVec2(700,420));
+    ed::SetNodeSize(ed::NodeId(&ids.resize),ImVec2(220,120));
+    ed::BeginNode(ed::NodeId(&ids.resize));ed::Group(ImVec2(220,120));ImGui::Dummy(ImVec2(80,30));ed::EndNode();
+    ed::ProcessInteractions();
+    action=reinterpret_cast<ed::Detail::EditorContext*>(ctx)->GetCurrentAction();
+    assert(action&&action->AsSize());
+    assert((ed::GetActiveResizeEdges(ed::NodeId(&ids.resize)) & 4) != 0);
+    ed::End(); endFrame();
+    io.MouseDown[0]=false; beginFrame(); ed::SetCurrentEditor(ctx); ed::Begin("resize-half-release"); ed::ProcessInteractions(); ed::End(); endFrame();
+    ed::SetCurrentEditor(ctx); ed::SetCurrentView(ImVec2(600,400),1.0f);
 
     // Nested resize priority: if an inner node and its enclosing group expose
     // the same right edge, the higher-Z/smaller inner node owns the resize.

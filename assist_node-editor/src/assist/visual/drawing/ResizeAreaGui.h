@@ -14,30 +14,21 @@ namespace assist::visual {
 class ResizeAreaGui : public NodeActionGui {
 public:
     ResizeAreaGui(BaseNodeGui * node)
-    : m_node(node), m_click_time(-1.0), m_resizing{false, false, false, false} {}
+    : m_node(node), m_resizing{false, false, false, false} {}
 
     void dragAction(BaseNodeViewer * fw, Vec2d displacement) override { m_node->dragAction(fw, displacement); }
 
     void resizeAction(BaseNodeViewer * fw) override {
-        ImGuiIO& io = ImGui::GetIO();
-
-        if (m_click_time!=io.MouseClickedTime[0]) {
-            ImVec2 mouse_click_pos = ed::ScreenToCanvas(io.MouseClickedPos[0]);
-            const int CLICK_THRESHOLD = 5;
-
-            ed::NodeId resize_id(this);
-            ImVec2 nodePos = ed::GetNodePosition(resize_id);
-            ImVec2 nodeSize = ed::GetNodeSize(resize_id);
-    //            ImVec2 nodePos = ed::GetNodePosition(m_ID);
-    //            ImVec2 nodeSize = ed::GetNodeSize(m_ID);
-
-            m_resizing[0] = fabs(mouse_click_pos[0]-nodePos[0])<CLICK_THRESHOLD;
-            m_resizing[1] = fabs(mouse_click_pos[1]-nodePos[1])<CLICK_THRESHOLD;
-            m_resizing[2] = fabs(mouse_click_pos[0]-(nodePos[0]+nodeSize[0]))<CLICK_THRESHOLD;
-            m_resizing[3] = fabs(mouse_click_pos[1]-(nodePos[1]+nodeSize[1]))<CLICK_THRESHOLD;
-            m_click_time = io.MouseClickedTime[0];
+        // Do not re-hit-test the border with a second, smaller threshold. The
+        // backend already chose the exact resize edges when it showed the cursor
+        // and started SizeAction; consuming that mask makes capture guaranteed.
+        const int edges = ed::GetActiveResizeEdges(ed::NodeId(this));
+        if (edges) {
+            m_resizing[0] = (edges & 1) != 0;
+            m_resizing[1] = (edges & 2) != 0;
+            m_resizing[2] = (edges & 4) != 0;
+            m_resizing[3] = (edges & 8) != 0;
         }
-
         m_node->resizeAction(fw);
     }
 
@@ -92,7 +83,6 @@ public:
     }
 
     BaseNodeGui * m_node;
-    double m_click_time;
     bool m_resizing[4];
 };
 

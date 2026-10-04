@@ -437,6 +437,15 @@ int GetActionContextLinks(LinkId* links, int size);
 void EndShortcut();
 
 float GetCurrentZoom();
+// Exact view-state helpers used by ASSIST to remember one camera per context.
+// The center is expressed in logical canvas coordinates; zoom is clamped to the
+// same range as wheel/navigation zoom.
+ImRect GetCurrentViewRect();
+void SetCurrentView(const ImVec2& centerCanvas, float zoom);
+// Returns the exact resize edge mask currently owned by `nodeId`:
+// bit 0/1/2/3 = left/top/right/bottom. This lets the application use the very
+// same hit-test that produced the resize cursor/SizeAction.
+int GetActiveResizeEdges(NodeId nodeId);
 NodeId GetHoveredNode();
 PinId GetHoveredPin();
 LinkId GetHoveredLink();
