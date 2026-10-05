@@ -194,6 +194,127 @@ inline void AssistEndNode()
 namespace assist::visual {
 
 void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
+    // `p_visible == false` remains semantically hidden: do not resubmit pins,
+    // links, widgets, child canvases or interactions.  Keep only a passive,
+    // very faint screen-space silhouette so the user can still understand where
+    // a hidden node lives in the graph.  This deliberately reuses the post-node
+    // overlay stage because the normal renderer has already skipped the node.
+    if (gui && !gui->p_visible.getValue()) {
+        Vec2d ghostPosition = gui->p_position.getValue();
+
+        // Top-level roots store absolute canvas positions. Attached ChildCanvas
+        // children store positions relative to their parent content area, so
+        // recover their absolute slot from the parent that was rendered earlier
+        // in this frame. Other hierarchical layouts can reuse their last known
+        // absolute position when available.
+        if (parent && graph && parent != graph->contextNode() && parent->gui) {
+            if (parent->contextCanvas && !detached) {
+                const Vec2d parentAbsolute = parent->gui->get_absolute_position();
+                ghostPosition += parentAbsolute + Vec2d(0.0, parent->gui->m_header_size[1]);
+            } else {
+                const Vec2d cachedAbsolute = gui->get_absolute_position();
+                if (std::isfinite(cachedAbsolute[0]) && std::isfinite(cachedAbsolute[1])
+                    && (cachedAbsolute[0] != 0.0 || cachedAbsolute[1] != 0.0))
+                    ghostPosition = cachedAbsolute;
+            }
+        }
+
+        const ed::NodeId id = frameId ? frameId : gui->getId();
+        ImVec2 nodeSize = ed::AssistGetVisualNodeSize(id);
+        const Vec2d persistedSize = gui->p_size.getValue();
+        nodeSize.x = std::max({nodeSize.x, static_cast<float>(persistedSize[0]), 140.0f});
+        nodeSize.y = std::max({nodeSize.y, static_cast<float>(persistedSize[1]),
+                               static_cast<float>(gui->m_header_size[1]), 60.0f});
+
+        const ImVec2 canvasMin(static_cast<float>(ghostPosition[0]),
+                               static_cast<float>(ghostPosition[1]));
+        const ImVec2 canvasMax = canvasMin + nodeSize;
+        const ImVec2 screenMin = ed::CanvasToScreen(canvasMin);
+        const ImVec2 screenMax = ed::CanvasToScreen(canvasMax);
+        const ImVec2 screenSize(std::max(1.0f, screenMax.x - screenMin.x),
+                                std::max(1.0f, screenMax.y - screenMin.y));
+
+        // Use the same active-canvas clip as widget overlays. Ghosts therefore
+        // disappear cleanly under the side menu, editor toolbar and application
+        // menu bar instead of becoming a new overlay that leaks outside canvas.
+        const ImDrawList* canvasDrawList = ImGui::GetWindowDrawList();
+        const ImVec2 canvasClipMin = canvasDrawList->GetClipRectMin();
+        const ImVec2 canvasClipMax = canvasDrawList->GetClipRectMax();
+        const ImVec2 visibleMin(std::max(screenMin.x, canvasClipMin.x),
+                                std::max(screenMin.y, canvasClipMin.y));
+        const ImVec2 visibleMax(std::min(screenMax.x, canvasClipMax.x),
+                                std::min(screenMax.y, canvasClipMax.y));
+
+        if (visibleMax.x > visibleMin.x && visibleMax.y > visibleMin.y) {
+            const ImVec2 visibleSize(visibleMax.x - visibleMin.x,
+                                     visibleMax.y - visibleMin.y);
+            const float canvasWidth = std::max(1.0f, nodeSize.x);
+            const float contentScale = std::clamp(screenSize.x / canvasWidth,
+                                                  0.05f, 8.0f);
+            const float rounding = ed::GetStyle().NodeRounding * contentScale;
+            const std::string overlayName =
+                "##assist_node_ghost_" +
+                std::to_string(static_cast<unsigned long long>(
+                    reinterpret_cast<std::uintptr_t>(gui)));
+
+            ed::Suspend();
+
+            ImGui::SetNextWindowPos(visibleMin, ImGuiCond_Always);
+            ImGui::SetNextWindowSize(visibleSize, ImGuiCond_Always);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+
+            const ImGuiWindowFlags flags =
+                ImGuiWindowFlags_NoTitleBar |
+                ImGuiWindowFlags_NoResize |
+                ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoScrollbar |
+                ImGuiWindowFlags_NoScrollWithMouse |
+                ImGuiWindowFlags_NoCollapse |
+                ImGuiWindowFlags_NoSavedSettings |
+                ImGuiWindowFlags_NoNav |
+                ImGuiWindowFlags_NoInputs |
+                ImGuiWindowFlags_NoBackground;
+
+            const bool visible = ImGui::Begin(overlayName.c_str(), nullptr, flags);
+            if (visible) {
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                drawList->AddRectFilled(screenMin, screenMax,
+                                        ImGui::GetColorU32(ImVec4(0.48f, 0.48f, 0.48f, 0.10f)),
+                                        rounding);
+                drawList->AddRect(screenMin, screenMax,
+                                  ImGui::GetColorU32(ImVec4(0.72f, 0.72f, 0.72f, 0.18f)),
+                                  rounding, ImDrawFlags_RoundCornersAll,
+                                  std::max(1.0f, contentScale));
+
+                ImGui::SetWindowFontScale(contentScale);
+                const ImVec2 textOrigin = screenMin + ImVec2(12.0f * contentScale,
+                                                              8.0f * contentScale);
+                ImGui::SetCursorScreenPos(textOrigin);
+                ImGui::PushStyleColor(ImGuiCol_Text,
+                                      ImVec4(0.82f, 0.82f, 0.82f, 0.30f));
+                ImGui::TextUnformatted(title.c_str());
+                if (!subtitle.empty()) {
+                    ImGui::PushStyleColor(ImGuiCol_Text,
+                                          ImVec4(0.72f, 0.72f, 0.72f, 0.20f));
+                    ImGui::TextUnformatted(subtitle.c_str());
+                    ImGui::PopStyleColor();
+                }
+                ImGui::PopStyleColor();
+            }
+            ImGui::End();
+
+            ImGui::PopStyleVar(4);
+            ed::Resume();
+        }
+
+        // Preserve the historical hide semantics for the complete subtree: a
+        // hidden block leaves one ghost rectangle, not live descendants/widgets.
+        return;
+    }
+
     if (widget && gui && gui->p_visible.getValue() && widgetOpen()) {
         const ed::NodeId id = frameId ? frameId : gui->getId();
         const ImVec2 nodePos = ed::GetNodePosition(id);
@@ -221,75 +342,95 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
             const ImVec2 screenSize(std::max(1.0f, screenMax.x - screenMin.x),
                                     std::max(1.0f, screenMax.y - screenMin.y));
 
-            // The overlay rectangle is already transformed by CanvasToScreen().
-            // The visual widget content follows the inverse ratio requested by
-            // the editor interaction: zooming the canvas in enlarges the widget
-            // content, zooming out reduces it. Keep this presentation scale
-            // completely separate from the persistent DataNode geometry.
-            const float canvasWidth = std::max(1.0f, canvasMax.x - canvasMin.x);
-            const float contentScale = std::clamp(canvasWidth / screenSize.x,
-                                                  0.05f, 8.0f);
-            const Vec4f nodeColor = resolveColor
-                                        ? resolveColor(view)
-                                        : Vec4f(0.3f, 0.3f, 0.3f, 1.0f);
+            // Capture the active node-editor clip before Suspend(). This is the
+            // exact visible canvas rectangle after NodeView's side menu, its
+            // preDraw toolbar/menu and the application menu bar have consumed
+            // their layout space. A detached ImGui overlay must never extend
+            // beyond this rectangle or it can cover/intercept those menus.
+            const ImDrawList* canvasDrawList = ImGui::GetWindowDrawList();
+            const ImVec2 canvasClipMin = canvasDrawList->GetClipRectMin();
+            const ImVec2 canvasClipMax = canvasDrawList->GetClipRectMax();
+            const ImVec2 visibleMin(std::max(screenMin.x, canvasClipMin.x),
+                                    std::max(screenMin.y, canvasClipMin.y));
+            const ImVec2 visibleMax(std::min(screenMax.x, canvasClipMax.x),
+                                    std::min(screenMax.y, canvasClipMax.y));
 
-            const ImGuiStyle& style = ImGui::GetStyle();
-            const ImVec2 framePadding = style.FramePadding;
-            const ImVec2 itemSpacing = style.ItemSpacing;
-            const ImVec2 itemInnerSpacing = style.ItemInnerSpacing;
+            if (visibleMax.x > visibleMin.x && visibleMax.y > visibleMin.y) {
+                const ImVec2 visibleSize(visibleMax.x - visibleMin.x,
+                                         visibleMax.y - visibleMin.y);
 
-            const std::string overlayName =
-                "##assist_node_widget_overlay_" +
-                std::to_string(static_cast<unsigned long long>(
-                    reinterpret_cast<std::uintptr_t>(gui)));
+                // The overlay rectangle is already transformed by CanvasToScreen().
+                // Scale widget content in the same direction as the canvas zoom:
+                // zooming in enlarges text/controls and zooming out reduces them.
+                // Keep this presentation scale separate from persistent DataNode geometry.
+                const float canvasWidth = std::max(1.0f, canvasMax.x - canvasMin.x);
+                const float contentScale = std::clamp(screenSize.x / canvasWidth,
+                                                      0.05f, 8.0f);
+                const Vec4f nodeColor = resolveColor
+                                            ? resolveColor(view)
+                                            : Vec4f(0.3f, 0.3f, 0.3f, 1.0f);
 
-            ed::Suspend();
+                const ImGuiStyle& style = ImGui::GetStyle();
+                const ImVec2 framePadding = style.FramePadding;
+                const ImVec2 itemSpacing = style.ItemSpacing;
+                const ImVec2 itemInnerSpacing = style.ItemInnerSpacing;
 
-            ImGui::SetNextWindowPos(screenMin, ImGuiCond_Always);
-            ImGui::SetNextWindowSize(screenSize, ImGuiCond_Always);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                                ImVec2(framePadding.x * contentScale,
-                                       framePadding.y * contentScale));
-            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
-                                ImVec2(itemSpacing.x * contentScale,
-                                       itemSpacing.y * contentScale));
-            ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing,
-                                ImVec2(itemInnerSpacing.x * contentScale,
-                                       itemInnerSpacing.y * contentScale));
-            ImGui::PushStyleColor(
-                ImGuiCol_WindowBg,
-                ImVec4(nodeColor[0], nodeColor[1], nodeColor[2], 1.0f));
+                const std::string overlayName =
+                    "##assist_node_widget_overlay_" +
+                    std::to_string(static_cast<unsigned long long>(
+                        reinterpret_cast<std::uintptr_t>(gui)));
 
-            const ImGuiWindowFlags flags =
-                ImGuiWindowFlags_NoTitleBar |
-                ImGuiWindowFlags_NoResize |
-                ImGuiWindowFlags_NoMove |
-                ImGuiWindowFlags_NoScrollbar |
-                ImGuiWindowFlags_NoScrollWithMouse |
-                ImGuiWindowFlags_NoCollapse |
-                ImGuiWindowFlags_NoSavedSettings |
-                ImGuiWindowFlags_NoNav;
+                ed::Suspend();
 
-            const bool visible = ImGui::Begin(overlayName.c_str(), nullptr, flags);
-            if (visible) {
-                ImGui::SetWindowFontScale(contentScale);
-                const ImVec2 available = ImGui::GetContentRegionAvail();
-                widget->drawInRegion(std::max(1.0f, available.x),
-                                     std::max(1.0f, available.y));
+                // Restrict the actual ImGui window, not only its draw commands.
+                // This prevents an off-canvas transparent portion from stealing
+                // mouse input from menus. Restore the original content origin in
+                // screen space so partial clipping never shifts the widget.
+                ImGui::SetNextWindowPos(visibleMin, ImGuiCond_Always);
+                ImGui::SetNextWindowSize(visibleSize, ImGuiCond_Always);
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                                    ImVec2(framePadding.x * contentScale,
+                                           framePadding.y * contentScale));
+                ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,
+                                    ImVec2(itemSpacing.x * contentScale,
+                                           itemSpacing.y * contentScale));
+                ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing,
+                                    ImVec2(itemInnerSpacing.x * contentScale,
+                                           itemInnerSpacing.y * contentScale));
+                ImGui::PushStyleColor(
+                    ImGuiCol_WindowBg,
+                    ImVec4(nodeColor[0], nodeColor[1], nodeColor[2], 1.0f));
+
+                const ImGuiWindowFlags flags =
+                    ImGuiWindowFlags_NoTitleBar |
+                    ImGuiWindowFlags_NoResize |
+                    ImGuiWindowFlags_NoMove |
+                    ImGuiWindowFlags_NoScrollbar |
+                    ImGuiWindowFlags_NoScrollWithMouse |
+                    ImGuiWindowFlags_NoCollapse |
+                    ImGuiWindowFlags_NoSavedSettings |
+                    ImGuiWindowFlags_NoNav;
+
+                const bool visible = ImGui::Begin(overlayName.c_str(), nullptr, flags);
+                if (visible) {
+                    ImGui::SetWindowFontScale(contentScale);
+                    ImGui::SetCursorScreenPos(screenMin);
+                    widget->drawInRegion(screenSize.x, screenSize.y);
+                }
+                const bool ownsMouse = ImRect(visibleMin, visibleMax).Contains(ImGui::GetMousePos());
+                ImGui::End();
+
+                ImGui::PopStyleColor();
+                ImGui::PopStyleVar(7);
+                ed::Resume();
+
+                if (ownsMouse)
+                    ed::BlockInteractionsForCurrentFrame();
             }
-            const bool ownsMouse = ImRect(screenMin, screenMax).Contains(ImGui::GetMousePos());
-            ImGui::End();
-
-            ImGui::PopStyleColor();
-            ImGui::PopStyleVar(7);
-            ed::Resume();
-
-            if (ownsMouse)
-                ed::BlockInteractionsForCurrentFrame();
         }
     }
 

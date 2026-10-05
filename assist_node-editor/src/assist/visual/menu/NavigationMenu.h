@@ -30,6 +30,7 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/MenuNodeView.h>
 #include <assist/visual/ImGuiCompat.h>
+#include <assist/visual/menu/FrameNavigationTree.h>
 
 namespace assist::visual::menu {
 
@@ -188,9 +189,6 @@ private:
             ImGui::TableSetupColumn("##status", ImGuiTableColumnFlags_WidthFixed, statusWidth);
             ImGui::TableNextRow();
 
-            // Keep each Data visually separated even while its editor is
-            // collapsed. Derive the tint from the active ImGui header palette
-            // so presets remain coherent instead of hard-coding a theme color.
             const ImVec4 accent = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
             ImVec4 rowBg(accent.x * 0.20f + 0.08f,
                          accent.y * 0.20f + 0.09f,
@@ -213,8 +211,6 @@ private:
             ImGui::SetCursorPosX(x);
             bool saved = !data->hasFlag(core::BaseData::NO_SAVE);
             if (ImGui::InvisibleButton("##save", ImVec2(hit, hit))) { toggleSaved(data); saved = !saved; }
-            // Hovering is intentionally visually neutral.  The dot changes
-            // only when the click toggles NO_SAVE (green <-> red).
             const ImVec4 c = saved ? savedColor() : notSavedColor();
             const ImVec2 mn=ImGui::GetItemRectMin(), mx=ImGui::GetItemRectMax();
             const ImVec2 center((mn.x+mx.x)*0.5f,(mn.y+mx.y)*0.5f);
@@ -247,19 +243,11 @@ private:
         add(dynamic_cast<core::BaseData*>(model));
         for (auto* p : model->getParams()) add(p);
 
-        // DataIn/DataOut are BaseDataSignal (therefore BaseData) but are not
-        // necessarily Params.  Components and BlockNodes commonly expose most
-        // of their useful state through these collections, so omitting them made
-        // the inspector look arbitrarily incomplete.
         if (auto* links = dynamic_cast<core::BaseLinkContainer*>(model)) {
             for (auto* data : links->getDataIn()) add(data);
             for (auto* data : links->getDataOut()) add(data);
         }
 
-        // A BlockNode/context can expose an internal DataIn/DataOut through a
-        // public proxy without registering that Data directly on the block's own
-        // BaseLinkContainer. Follow the public proxies so the Data inspector
-        // reflects what the user actually sees on the block boundary.
         if (auto* context = dynamic_cast<core::BaseNodeContext*>(model)) {
             for (auto* proxy : context->inputProxies())
                 if (proxy) add(dynamic_cast<core::BaseData*>(proxy->getConnectable()));
@@ -301,16 +289,77 @@ private:
         return false;
     }
 
+    bool frameOrDescendantMatches(FrameNode* frame) {
+        return FrameNavigationTree::matches(frame, [this](BaseNodeGui* gui) {
+            return gui && match_filter(gui);
+        });
+    }
+
     void drawNavigation(BaseNodeViewer* view) {
         ImGui::InputText("Filter", &m_filter);
         if (!m_filter.empty()) ImGui::SetNextItemOpen(true);
         if (!ImGui::BeginTable("##node_tree", 2, ImGuiTableFlags_NoSavedSettings)) return;
         ImGui::TableSetupColumn("##node", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("##eye", ImGuiTableColumnFlags_WidthFixed, 22.0f);
-        if (auto* context = view ? view->getContext() : nullptr)
-            for (auto* n : context->getNodes())
-                if (nodeOrDescendantMatches(n)) drawNavigationNode(view, n);
+
+        auto* graph = NodeEditor::getActiveFrameGraph();
+        if (auto* context = view ? view->getContext() : nullptr) {
+            for (auto* model : context->getNodes()) {
+                if (!model) continue;
+                if (graph) {
+                    if (FrameNode* frame = graph->findNode(model)) {
+                        if (frameOrDescendantMatches(frame))
+                            drawNavigationFrame(view, frame);
+                        continue;
+                    }
+                }
+
+                // Compatibility fallback for a model that has no presentation
+                // record in the current frame. Normal navigation still works,
+                // while SOFA uses the frame hierarchy above.
+                if (nodeOrDescendantMatches(model))
+                    drawNavigationNode(view, model);
+            }
+        }
         ImGui::EndTable();
+    }
+
+    void drawNavigationFrame(BaseNodeViewer* view, FrameNode* frame) {
+        if (!frame || !frame->gui) return;
+        BaseNodeGui* node = frame->gui;
+        const auto match = [this](BaseNodeGui* gui) { return gui && match_filter(gui); };
+        bool hasChildren = false;
+        for (FrameNode* child : frame->children) {
+            if (child && child->gui && FrameNavigationTree::matches(child, match)) {
+                hasChildren = true;
+                break;
+            }
+        }
+        const bool visible = node->p_visible.getValue();
+        const ed::NodeId id = FrameNavigationTree::displayId(frame);
+
+        ImGui::PushID(node);
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGuiTreeNodeFlags flags=ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
+                                 ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
+        if (id && ed::IsNodeSelected(id)) flags |= ImGuiTreeNodeFlags_Selected;
+        if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+        const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+            FrameNavigationTree::reveal(view, frame);
+
+        ImGui::TableSetColumnIndex(1);
+        if (drawEyeButton(visible)) node->p_visible.setValue(!visible);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
+
+        if (hasChildren && open) {
+            FrameNavigationTree::drawChildren(frame, match, [&](FrameNode* child) {
+                drawNavigationFrame(view, child);
+            });
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
     }
 
     void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model) {
@@ -360,7 +409,6 @@ private:
             drawDebug(fw->getContext());
     }
 
-
     void drawDebug(core::ContainerContext* ctx) {
         if (!ctx) return;
 
@@ -370,9 +418,6 @@ private:
 
         for (const auto& sg : subgraphs)
         {
-            // =========================
-            // DRAW NODES
-            // =========================
             for (auto* n : sg.nodes)
             {
                 if (!n) continue;
@@ -393,9 +438,6 @@ private:
                     2.0f);
             }
 
-            // =========================
-            // DRAW EDGES
-            // =========================
             for (auto& [src, dst] : sg.links)
             {
                 if (!src || !dst) continue;
@@ -405,7 +447,6 @@ private:
                 const auto sizeA = UpdateLayout::getNodeSize(src);
                 const auto sizeB = UpdateLayout::getNodeSize(dst);
 
-                // Layout geometry is canvas-space; ImDrawList is screen-space.
                 const ImVec2 a = ed::CanvasToScreen(ImVec2(
                     pA[0] + sizeA[0] * 0.5f,
                     pA[1] + sizeA[1] * 0.5f));
@@ -420,7 +461,6 @@ private:
                             2.0f
                             );
 
-                // direction
                 ImVec2 dir(b.x - a.x, b.y - a.y);
                 float len = sqrtf(dir.x * dir.x + dir.y * dir.y);
                 if (len > 0.0001f)
@@ -428,7 +468,6 @@ private:
                     dir.x /= len;
                     dir.y /= len;
 
-                    // perpendiculaire
                     ImVec2 perp(-dir.y, dir.x);
 
                     float arrowSize = 10.0f;
