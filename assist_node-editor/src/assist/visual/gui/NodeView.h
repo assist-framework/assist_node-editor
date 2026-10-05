@@ -982,9 +982,16 @@ public:
         if (!gui) return;
         const ed::NodeId id = gui->getId();
         if (!id || !m_drawnNodeIds.count(id.Get())) return;
+        const float currentZoom = ed::GetCurrentZoom();
         ed::ClearSelection();
         ed::SelectNode(id);
-        ed::NavigateToSelection(true);
+        const ImVec2 nodePosition = ed::GetNodePosition(id);
+        const ImVec2 nodeSize = ed::GetNodeSize(id);
+        const ImVec2 nodeCenter{
+            nodePosition.x + nodeSize.x * 0.5f,
+            nodePosition.y + nodeSize.y * 0.5f
+        };
+        ed::SetCurrentView(nodeCenter, currentZoom);
         m_pending_reveal_node = nullptr;
         m_change_context = false;
         rememberContextView(m_context_view);
