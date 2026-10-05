@@ -117,6 +117,32 @@ private:
     static ImVec4 savedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_saved_color.getValue()) : ImVec4(.20f,.78f,.32f,1); }
     static ImVec4 notSavedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_not_saved_color.getValue()) : ImVec4(.85f,.20f,.20f,1); }
 
+    static std::string nodeTypeLabel(BaseNodeGui* node) {
+        return node ? core::helper::NameDecoder::decodeClassName(node->getOwnerType()) : std::string();
+    }
+
+    // Draw the component type as secondary text without creating another ImGui
+    // item. Keeping the TreeNode as the last item preserves its click/open
+    // semantics while making ASSIST and SOFA rows use the same presentation.
+    static void drawNodeTypeLabel(BaseNodeGui* node) {
+        if (!node) return;
+        const std::string type = nodeTypeLabel(node);
+        if (type.empty()) return;
+
+        const ImVec2 itemMin = ImGui::GetItemRectMin();
+        const ImVec2 itemMax = ImGui::GetItemRectMax();
+        const float labelX = itemMin.x + ImGui::GetTreeNodeToLabelSpacing();
+        const float typeX = labelX + ImGui::CalcTextSize(node->getName()).x + ImGui::GetStyle().ItemInnerSpacing.x;
+        if (typeX >= itemMax.x) return;
+
+        const ImVec2 textSize = ImGui::CalcTextSize(type.c_str());
+        const float y = itemMin.y + std::max(0.0f, (itemMax.y - itemMin.y - textSize.y) * 0.5f);
+        ImDrawList* drawList = ImGui::GetWindowDrawList();
+        drawList->PushClipRect(ImVec2(typeX, itemMin.y), itemMax, true);
+        drawList->AddText(ImVec2(typeX, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), type.c_str());
+        drawList->PopClipRect();
+    }
+
     static BaseNodeGui* selectedGui() {
         std::vector<ed::NodeId> ids(static_cast<std::size_t>(std::max(0, ed::GetSelectedObjectCount())));
         const int n = ids.empty() ? 0 : ed::GetSelectedNodes(ids.data(), static_cast<int>(ids.size()));
@@ -173,57 +199,80 @@ private:
         ImGui::TextDisabled("Header: %.1f x %.1f", gui->getHeaderSize()[0], gui->getHeaderSize()[1]);
     }
 
-    static void toggleSaved(core::BaseData* data) {
-        if (!data) return;
-        if (data->hasFlag(core::BaseData::NO_SAVE)) data->delFlag(core::BaseData::NO_SAVE);
-        else data->addFlag(core::BaseData::NO_SAVE);
-    }
-
     static void drawData(core::BaseData* data) {
         if (!data) return;
+
         ImGui::PushID(data);
-        bool opened = false;
         const float statusWidth = ImGui::GetFrameHeight();
-        if (ImGui::BeginTable("##data_row", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings)) {
+        bool opened = false;
+
+        if (ImGui::BeginTable("##data_row", 2,
+                              ImGuiTableFlags_SizingStretchProp |
+                              ImGuiTableFlags_NoSavedSettings)) {
             ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("##status", ImGuiTableColumnFlags_WidthFixed, statusWidth);
-            ImGui::TableNextRow();
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetFrameHeight());
 
-            const ImVec4 accent = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
-            ImVec4 rowBg(accent.x * 0.20f + 0.08f,
-                         accent.y * 0.20f + 0.09f,
-                         accent.z * 0.20f + 0.12f,
-                         0.30f);
+            // Match GLModelInsight: the Data row follows the active ImGui theme,
+            // and the persistence state is owned by the shared click controller.
+            ImVec4 rowBg = ImGui::GetStyleColorVec4(ImGuiCol_Header);
+            rowBg.w = std::min(rowBg.w, 0.34f);
             ImGui::TableSetBgColor(
                 ImGuiTableBgTarget_RowBg0,
                 ImGui::ColorConvertFloat4ToU32(rowBg));
 
             ImGui::TableSetColumnIndex(0);
-            opened = ImGui::TreeNodeEx("##data", ImGuiTreeNodeFlags_OpenOnArrow |
-                                                 ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                                                 ImGuiTreeNodeFlags_SpanAvailWidth |
-                                                 ImGuiTreeNodeFlags_NoTreePushOnOpen,
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 1.f, 1.f, 1.f));
+            opened = ImGui::TreeNodeEx("##data",
+                                       ImGuiTreeNodeFlags_OpenOnArrow |
+                                       ImGuiTreeNodeFlags_OpenOnDoubleClick |
+                                       ImGuiTreeNodeFlags_SpanAvailWidth |
+                                       ImGuiTreeNodeFlags_NoTreePushOnOpen,
                                        "%s", data->getName());
+            ImGui::PopStyleColor();
+
             ImGui::TableSetColumnIndex(1);
             const float diameter = std::max(8.0f, ImGui::GetFontSize() * 0.58f);
             const float hit = std::max(diameter + 6.0f, ImGui::GetTextLineHeight());
-            const float x = ImGui::GetCursorPosX() + std::max(0.0f, (ImGui::GetContentRegionAvail().x-hit)*0.5f);
+            const float x = ImGui::GetCursorPosX()
+                          + std::max(0.0f, (ImGui::GetContentRegionAvail().x-hit)*0.5f);
             ImGui::SetCursorPosX(x);
-            bool saved = !data->hasFlag(core::BaseData::NO_SAVE);
-            if (ImGui::InvisibleButton("##save", ImVec2(hit, hit))) { toggleSaved(data); saved = !saved; }
-            const ImVec4 c = saved ? savedColor() : notSavedColor();
+
+            auto* root = core::RootContext::getRootContext();
+            auto* click = root ? root->internalData().get<visual::ImguiClickParamUtils>() : nullptr;
+            if (ImGui::InvisibleButton("##save", ImVec2(hit, hit)) && click)
+                click->change_mode(data);
+
+            const ImVec4 c = click ? click->getColor(data)
+                                   : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
             const ImVec2 mn=ImGui::GetItemRectMin(), mx=ImGui::GetItemRectMax();
             const ImVec2 center((mn.x+mx.x)*0.5f,(mn.y+mx.y)*0.5f);
-            ImGui::GetWindowDrawList()->AddCircleFilled(center, diameter*0.5f, ImGui::ColorConvertFloat4ToU32(c), 16);
+            ImGui::GetWindowDrawList()->AddCircleFilled(
+                center, diameter*0.5f, ImGui::ColorConvertFloat4ToU32(c), 16);
+
+            if (ImGui::IsItemHovered()) {
+                ImGui::GetWindowDrawList()->AddCircle(
+                    center, diameter*0.5f + 2.0f,
+                    ImGui::ColorConvertFloat4ToU32(ImVec4(1.0f, 0.55f, 0.10f, 1.0f)),
+                    16, 2.0f);
+            }
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-                ImGui::SetTooltip(saved ? "Saved in scene - click to set NO_SAVE" : "NO_SAVE - click to save this Data");
+                ImGui::SetTooltip("Click to change save mode");
+
             ImGui::EndTable();
         }
+
+        ImGui::Dummy(ImVec2(0.0f, 2.0f));
+
         if (opened) {
             ImGui::Indent(ImGui::GetTreeNodeToLabelSpacing());
             ImGui::PushItemWidth(-1.0f);
             if (auto* widget = visual::get_widget(data)) widget->draw();
-            else { const std::string value=data->getValueString(); if (!value.empty()) ImGui::TextWrapped("%s",value.c_str()); else ImGui::TextDisabled("No widget/value available."); }
+            else {
+                const std::string value=data->getValueString();
+                if (!value.empty()) ImGui::TextWrapped("%s",value.c_str());
+                else ImGui::TextDisabled("No widget/value available.");
+            }
             ImGui::PopItemWidth();
             ImGui::Unindent(ImGui::GetTreeNodeToLabelSpacing());
         }
@@ -346,6 +395,7 @@ private:
         if (id && ed::IsNodeSelected(id)) flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
+        drawNodeTypeLabel(node);
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
             FrameNavigationTree::reveal(view, frame);
 
@@ -377,6 +427,7 @@ private:
         if (ed::IsNodeSelected(node->getId())) flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
+        drawNodeTypeLabel(node);
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
             if (view) view->revealNode(model);
         }
