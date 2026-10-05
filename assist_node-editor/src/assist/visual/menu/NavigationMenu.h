@@ -34,19 +34,6 @@
 
 namespace assist::visual::menu {
 
-// Same save-status palette/semantics as the OpenGL inspector, kept in root
-// InternalData so it remains configurable without coupling this plugin to GL.
-class NodeEditorInsightDataStyle : public core::InternalData {
-public:
-    Params<Vec4f> d_saved_color;
-    Params<Vec4f> d_not_saved_color;
-
-    NodeEditorInsightDataStyle()
-        : d_saved_color(_init(Vec4f(0.20f, 0.78f, 0.32f, 1.0f), "savedDataColor", "Saved Data status dot."))
-        , d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), "notSavedDataColor", "NO_SAVE Data status dot."))
-    {}
-};
-
 class NavigationMenu : public BaseMenuNodeEditor {
 public:
     NavigationMenu()
@@ -107,15 +94,6 @@ private:
     bool m_show_debug;
     float m_tree_height;
     float m_bottom_height;
-
-    static NodeEditorInsightDataStyle* dataStyle() {
-        auto* root = core::RootContext::getRootContext();
-        return root ? root->internalData().get_or_create<NodeEditorInsightDataStyle>() : nullptr;
-    }
-
-    static ImVec4 toImGuiColor(const Vec4f& c) { return ImVec4(c[0], c[1], c[2], c[3]); }
-    static ImVec4 savedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_saved_color.getValue()) : ImVec4(.20f,.78f,.32f,1); }
-    static ImVec4 notSavedColor() { return dataStyle() ? toImGuiColor(dataStyle()->d_not_saved_color.getValue()) : ImVec4(.85f,.20f,.20f,1); }
 
     static std::string nodeTypeLabel(BaseNodeGui* node) {
         return node ? core::helper::NameDecoder::decodeClassName(node->getOwnerType()) : std::string();
@@ -214,7 +192,7 @@ private:
             ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetFrameHeight());
 
             // Match GLModelInsight: the Data row follows the active ImGui theme,
-            // and the persistence state is owned by the shared click controller.
+            // while persistence drawing/click/tooltip are owned by Utils.h.
             ImVec4 rowBg = ImGui::GetStyleColorVec4(ImGuiCol_Header);
             rowBg.w = std::min(rowBg.w, 0.34f);
             ImGui::TableSetBgColor(
@@ -232,32 +210,7 @@ private:
             ImGui::PopStyleColor();
 
             ImGui::TableSetColumnIndex(1);
-            const float diameter = std::max(8.0f, ImGui::GetFontSize() * 0.58f);
-            const float hit = std::max(diameter + 6.0f, ImGui::GetTextLineHeight());
-            const float x = ImGui::GetCursorPosX()
-                          + std::max(0.0f, (ImGui::GetContentRegionAvail().x-hit)*0.5f);
-            ImGui::SetCursorPosX(x);
-
-            auto* root = core::RootContext::getRootContext();
-            auto* click = root ? root->internalData().get<visual::ImguiClickParamUtils>() : nullptr;
-            if (ImGui::InvisibleButton("##save", ImVec2(hit, hit)) && click)
-                click->change_mode(data);
-
-            const ImVec4 c = click ? click->getColor(data)
-                                   : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
-            const ImVec2 mn=ImGui::GetItemRectMin(), mx=ImGui::GetItemRectMax();
-            const ImVec2 center((mn.x+mx.x)*0.5f,(mn.y+mx.y)*0.5f);
-            ImGui::GetWindowDrawList()->AddCircleFilled(
-                center, diameter*0.5f, ImGui::ColorConvertFloat4ToU32(c), 16);
-
-            if (ImGui::IsItemHovered()) {
-                ImGui::GetWindowDrawList()->AddCircle(
-                    center, diameter*0.5f + 2.0f,
-                    ImGui::ColorConvertFloat4ToU32(ImVec4(1.0f, 0.55f, 0.10f, 1.0f)),
-                    16, 2.0f);
-            }
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-                ImGui::SetTooltip("Click to change save mode");
+            visual::draw_save_status_indicator(data);
 
             ImGui::EndTable();
         }

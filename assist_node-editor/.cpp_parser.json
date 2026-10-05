@@ -2267,10 +2267,6 @@
                         "NavigationMenu()",
                         "void draw(BaseNodeViewer * view) override",
                         "char * name() const override",
-                        "NodeEditorInsightDataStyle * dataStyle()",
-                        "ImVec4 toImGuiColor(const Vec4f& c)",
-                        "ImVec4 savedColor()",
-                        "ImVec4 notSavedColor()",
                         "std::string nodeTypeLabel(BaseNodeGui* node)",
                         "void drawNodeTypeLabel(BaseNodeGui* node)",
                         "BaseNodeGui * selectedGui()",
@@ -2291,31 +2287,9 @@
                         "void drawDebug(core::ContainerContext* ctx)"
                     ],
                     "namespace": "assist::visual::menu"
-                },
-                "NodeEditorInsightDataStyle": {
-                    "bases": [
-                        "core::InternalData"
-                    ],
-                    "constructors": [
-                        {
-                            "base_calls": [],
-                            "initializers": [
-                                "d_saved_color(_init(Vec4f(0.20f, 0.78f, 0.32f, 1.0f), \"savedDataColor\", \"Saved Data status dot.\"))",
-                                "d_not_saved_color(_init(Vec4f(0.85f, 0.20f, 0.20f, 1.0f), \"notSavedDataColor\", \"NO_SAVE Data status dot.\"))"
-                            ]
-                        }
-                    ],
-                    "members": {
-                        "d_not_saved_color": "Params<Vec4f>",
-                        "d_saved_color": "Params<Vec4f>"
-                    },
-                    "methods": [
-                        "NodeEditorInsightDataStyle()"
-                    ],
-                    "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "b2f9a4fb742e0f41",
+            "file_hash": "b2d7bfef768cea27",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
