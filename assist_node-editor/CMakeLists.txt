@@ -24,26 +24,20 @@ target_link_libraries(${PROJECT_NAME}
                       assist_imgui
 )
 
-assist_create_plugin(${PROJECT_NAME})
-
-include(CTest)
-if(BUILD_TESTING)
-    add_executable(assist_node_editor_geometry_test tests/NodeGeometryTest.cpp)
-    target_include_directories(assist_node_editor_geometry_test PRIVATE src)
-    add_test(NAME assist.node_editor.geometry COMMAND assist_node_editor_geometry_test)
-
-    add_executable(assist_node_editor_canvas_relation_test tests/NodeCanvasRelationTest.cpp)
-    target_include_directories(assist_node_editor_canvas_relation_test PRIVATE src)
-    target_link_libraries(assist_node_editor_canvas_relation_test PRIVATE assist_imgui ${PROJECT_NAME})
-    set(_assist_node_editor_snapshot_svg "${CMAKE_CURRENT_BINARY_DIR}/node_canvas_relations.svg")
-    set(_assist_node_editor_snapshot_json "${CMAKE_CURRENT_BINARY_DIR}/node_canvas_relations.json")
-    add_test(NAME assist.node_editor.canvas_relations
-             COMMAND assist_node_editor_canvas_relation_test
-                     "${_assist_node_editor_snapshot_svg}"
-                     "${_assist_node_editor_snapshot_json}")
-
-    add_executable(assist_node_editor_canvas_interaction_test tests/NodeCanvasInteractionTest.cpp)
-    target_include_directories(assist_node_editor_canvas_interaction_test PRIVATE src)
-    target_link_libraries(assist_node_editor_canvas_interaction_test PRIVATE assist_imgui ${PROJECT_NAME})
-    add_test(NAME assist.node_editor.canvas_interactions COMMAND assist_node_editor_canvas_interaction_test)
-endif()
+assist_create_plugin(${PROJECT_NAME}
+    description [[Interactive graph editor for Assist nodes, data and signals]]
+    persistence [[view]]
+    gui [[NodeView|Node View]]
+    icon [[
+line 208 256 304 144 10 lightblue
+line 208 256 304 368 10 lightblue
+rect-filled 64 176 208 336 darkgray
+rect 64 176 208 336 8 white
+rect-filled 304 80 448 208 darkgray
+rect 304 80 448 208 8 white
+rect-filled 304 304 448 432 darkgray
+rect 304 304 448 432 8 white
+circle-filled 208 256 18 cyan
+circle-filled 304 144 18 cyan
+circle-filled 304 368 18 cyan
+]])

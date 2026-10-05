@@ -13,54 +13,24 @@
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
             "classes": {
-                "Accum": {
+                "AssistNodeSubmission": {
                     "members": {
-                        "count": "std::size_t",
-                        "x": "double",
-                        "y": "double"
+                        "contentOrigin": "ImVec2",
+                        "id": "NodeId",
+                        "visualGroup": "bool",
+                        "visualSize": "ImVec2"
                     },
-                    "methods": [
-                        "void add(const ImVec2& p)",
-                        "ImVec2 average() const"
-                    ],
-                    "namespace": "assist::visual"
+                    "namespace": "NodeEditor"
                 },
-                "DetachedCanvasPlacement": {
+                "AssistVisualNodeSize": {
                     "members": {
-                        "attachedRelativePosition": "Vec2d",
-                        "freePositionIsAbsolute": "bool"
+                        "id": "NodeId",
+                        "size": "ImVec2"
                     },
-                    "namespace": "assist::visual"
-                },
-                "Key": {
-                    "members": {
-                        "hasOwn": "bool",
-                        "positioned": "bool",
-                        "y": "double"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "OrderKey": {
-                    "members": {
-                        "hasOwn": "bool",
-                        "ownY": "double",
-                        "positioned": "bool",
-                        "y": "double"
-                    },
-                    "namespace": "assist::visual"
-                },
-                "ScalarAccum": {
-                    "members": {
-                        "count": "std::size_t",
-                        "sum": "double"
-                    },
-                    "methods": [
-                        "void add(double v)"
-                    ],
-                    "namespace": "assist::visual"
+                    "namespace": "NodeEditor"
                 }
             },
-            "file_hash": "f243ad02869ffac1",
+            "file_hash": "2aae98633808753",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -166,8 +136,60 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "599b595a53912b02",
+            "file_hash": "85add370a2577c5c",
             "include_path": "assist/visual/EditorFrameGraph.h"
+        },
+        "src/assist/visual/EditorFrameGraphImplementation.h": {
+            "classes": {
+                "Accum": {
+                    "members": {
+                        "count": "std::size_t",
+                        "x": "double",
+                        "y": "double"
+                    },
+                    "methods": [
+                        "void add(const ImVec2& p)",
+                        "ImVec2 average() const"
+                    ],
+                    "namespace": "assist::visual"
+                },
+                "DetachedCanvasPlacement": {
+                    "members": {
+                        "attachedRelativePosition": "Vec2d",
+                        "freePositionIsAbsolute": "bool"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "Key": {
+                    "members": {
+                        "hasOwn": "bool",
+                        "positioned": "bool",
+                        "y": "double"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "OrderKey": {
+                    "members": {
+                        "hasOwn": "bool",
+                        "ownY": "double",
+                        "positioned": "bool",
+                        "y": "double"
+                    },
+                    "namespace": "assist::visual"
+                },
+                "ScalarAccum": {
+                    "members": {
+                        "count": "std::size_t",
+                        "sum": "double"
+                    },
+                    "methods": [
+                        "void add(double v)"
+                    ],
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "a584b9747c03d7a1",
+            "include_path": "assist/visual/EditorFrameGraphImplementation.h"
         },
         "src/assist/visual/Icons.cpp": {
             "file_hash": "cde24b66bf033987",
@@ -187,7 +209,18 @@
             "include_path": "assist/visual/ImGuiCompat.h"
         },
         "src/assist/visual/MenuNodeView.cpp": {
-            "file_hash": "f691243995f6e317",
+            "classes": {
+                "HiddenGraphGhostState": {
+                    "members": {
+                        "ghostRootFor": "std::unordered_map<FrameNode*, FrameNode*>",
+                        "ghostRoots": "std::unordered_set<FrameNode*>",
+                        "pinOwners": "std::unordered_map<NodePinGui*, FrameNode*>",
+                        "pinRecords": "std::unordered_map<NodePinGui*, FramePin*>"
+                    },
+                    "namespace": "assist::visual"
+                }
+            },
+            "file_hash": "98662071ed8216e",
             "include_path": "assist/visual/MenuNodeView.cpp"
         },
         "src/assist/visual/MenuNodeView.h": {
@@ -224,11 +257,23 @@
         },
         "src/assist/visual/NodeEditor.h": {
             "classes": {
+                "DragState": {
+                    "internal-class": "NodeEditor",
+                    "members": {
+                        "active": "bool",
+                        "id": "ed::NodeId",
+                        "lastMouse": "ImVec2"
+                    },
+                    "namespace": "assist::visual"
+                },
                 "NodeEditor": {
                     "bases": [
                         "core::InternalData"
                     ],
                     "members": {
+                        "active": "bool",
+                        "id": "ed::NodeId",
+                        "lastMouse": "ImVec2",
                         "m_links": "std::unordered_set<LinkGui * >",
                         "m_tag_color": "std::map<std::string,Vec4f>"
                     },
@@ -244,12 +289,15 @@
                         "void setTagColors(const std::string & tag,const Vec4f c)",
                         "void clear()",
                         "std::unordered_set<LinkGui * > & getLinks()",
-                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)"
+                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)",
+                        "FrameNode * localNodeUnderMouse()",
+                        "void prepareLocalNodeDragBeforeInteractions()",
+                        "void preferLocalNodeSelectionAfterInteractions()"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "263a62bebff34a03",
+            "file_hash": "f0391fa4388ff44c",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGeometry.h": {
@@ -317,7 +365,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "f4fccf7557da0f2e",
+            "file_hash": "f999832df8203ec1",
             "include_path": "assist/visual/UpdateLayout.cpp"
         },
         "src/assist/visual/UpdateLayout.h": {
@@ -481,7 +529,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "87cd6f552a79aebd",
+            "file_hash": "f6345d4f04c45e21",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -832,7 +880,7 @@
             "include_path": "assist/visual/drawing/ExportedPins.h"
         },
         "src/assist/visual/drawing/GeneralNodeGui.cpp": {
-            "file_hash": "729cd5e4f3b0a944",
+            "file_hash": "271e3d77520a3177",
             "include_path": "assist/visual/drawing/GeneralNodeGui.cpp"
         },
         "src/assist/visual/drawing/GeneralNodeGui.h": {
@@ -1538,14 +1586,10 @@
                             "base_calls": [],
                             "initializers": [
                                 "m_node(node)",
-                                "m_click_time(-1.0)",
                                 "m_resizing{false, false, false, false}"
                             ]
                         }
                     ],
-                    "members": {
-                        "m_click_time": "double"
-                    },
                     "methods": [
                         "ResizeAreaGui(BaseNodeGui * node)",
                         "void dragAction(BaseNodeViewer * fw, Vec2d displacement) override",
@@ -1560,7 +1604,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "4cff725d9ce8ca6",
+            "file_hash": "21a9213e1a408c39",
             "include_path": "assist/visual/drawing/ResizeAreaGui.h"
         },
         "src/assist/visual/drawing/Socket.cpp": {
@@ -1907,6 +1951,14 @@
         },
         "src/assist/visual/gui/NodeView.h": {
             "classes": {
+                "ContextCameraState": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "center": "ImVec2",
+                        "zoom": "float"
+                    },
+                    "namespace": "assist::visual"
+                },
                 "FullMoveState": {
                     "internal-class": "NodeView",
                     "members": {
@@ -1970,6 +2022,7 @@
                     "members": {
                         "afterPosition": "Vec2d",
                         "beforePosition": "Vec2d",
+                        "center": "ImVec2",
                         "d_data_view": "Params<bool>",
                         "d_menu_width": "Params<double>",
                         "d_show_external": "Params<bool>",
@@ -1981,6 +2034,8 @@
                         "m_change_context": "bool",
                         "m_contextNodeId": "ed::NodeId",
                         "m_contextPinId": "ed::PinId",
+                        "m_context_camera": "std::unordered_map<core::ContainerContext*, ContextCameraState>",
+                        "m_ctrl_drag_moved": "bool",
                         "m_data_color": "Vec4f",
                         "m_drag_active": "bool",
                         "m_drag_before": "std::map<BaseNodeGui*, Vec2d>",
@@ -1989,7 +2044,6 @@
                         "m_drawnNodeIds": "std::unordered_set<std::uintptr_t>",
                         "m_drawnPinIds": "std::unordered_set<std::uintptr_t>",
                         "m_fit_all_requested": "bool",
-                        "m_fitted_contexts": "std::unordered_set<core::ContainerContext*>",
                         "m_frameGraph": "EditorFrameGraph",
                         "m_group_color": "Vec4f",
                         "m_history": "std::vector<HistoryEntry>",
@@ -2020,7 +2074,8 @@
                         "mergedPosition": "Vec2d",
                         "openPopupPosition": "ImVec2",
                         "redo": "std::function<void()>",
-                        "undo": "std::function<void()>"
+                        "undo": "std::function<void()>",
+                        "zoom": "float"
                     },
                     "methods": [
                         "void beginDrawFrame() override",
@@ -2057,6 +2112,9 @@
                         "void applyPendingNodeDeletes()",
                         "void drawCanvas(MainWindow * mw, GraphProjection projection)",
                         "void processPendingReveal()",
+                        "void rememberContextView(core::ContainerContext* context)",
+                        "void applySavedContextViewOnEnter()",
+                        "void fitUnvisitedContextAfterNodes()",
                         "void handleViewResetPosition()",
                         "NodeActionGui * findNodeActionGui(ed::NodeId id) const",
                         "bool isKnownNodeActionGui(const NodeActionGui* candidate) const",
@@ -2119,7 +2177,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "5b11d2081e559743",
+            "file_hash": "df02b8e2ed2c3044",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2160,6 +2218,21 @@
             },
             "file_hash": "12bbd793e8954319",
             "include_path": "assist/visual/menu/ContextTab.h"
+        },
+        "src/assist/visual/menu/FrameNavigationTree.h": {
+            "classes": {
+                "FrameNavigationTree": {
+                    "methods": [
+                        "bool matches(FrameNode* frame, const Match& match)",
+                        "void drawChildren(FrameNode* frame, const Match& match, DrawRow&& drawRow)",
+                        "ed::NodeId displayId(FrameNode* frame)",
+                        "void reveal(BaseNodeViewer* view, FrameNode* frame)"
+                    ],
+                    "namespace": "assist::visual::menu"
+                }
+            },
+            "file_hash": "97c067fa37c19122",
+            "include_path": "assist/visual/menu/FrameNavigationTree.h"
         },
         "src/assist/visual/menu/NavigationMenu.cpp": {
             "file_hash": "feb296efd147218c",
@@ -2205,7 +2278,9 @@
                         "void drawSelection(BaseNodeViewer* view, BaseNodeGui* gui)",
                         "bool match_filter(BaseNodeGui * node)",
                         "bool nodeOrDescendantMatches(core::BaseNode* model)",
+                        "bool frameOrDescendantMatches(FrameNode* frame)",
                         "void drawNavigation(BaseNodeViewer* view)",
+                        "void drawNavigationFrame(BaseNodeViewer* view, FrameNode* frame)",
                         "void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model)",
                         "bool drawEyeButton(bool visible)",
                         "void drawInNodeED(BaseNodeViewer * fw) override",
@@ -2236,7 +2311,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "e0f2ed03f3526331",
+            "file_hash": "223e4b7c0ba522f9",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
@@ -2347,6 +2422,8 @@
                         "doubleNode": "NodeId",
                         "doublePin": "PinId",
                         "dragAction": "DragAction",
+                        "dragMoved": "bool",
+                        "dragPressScreen": "ImVec2",
                         "dragging": "bool",
                         "explicitGroupSize": "ImVec2",
                         "groupSizeRequested": "bool",
@@ -2441,7 +2518,7 @@
                     "namespace": "Detail"
                 }
             },
-            "file_hash": "870cc283be9ca419",
+            "file_hash": "48176a49fda6e03a",
             "include_path": "node-editor.cpp"
         },
         "src/node-editor.h": {
@@ -2716,7 +2793,7 @@
                     "namespace": "ax::NodeEditor"
                 }
             },
-            "file_hash": "84edc0daaf817874",
+            "file_hash": "accfa9e0f4d65869",
             "include_path": "node-editor.h"
         }
     }
