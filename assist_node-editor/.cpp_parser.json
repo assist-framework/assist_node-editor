@@ -5,10 +5,13 @@
         "src/assist/visual/BaseNodeViewer.h": {
             "classes": {
                 "BaseNodeViewer": {
+                    "methods": [
+                        "void draw_tool_tip(core::BaseConnectable * t, std::function<void()> d, int priority = 0)"
+                    ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "e0b91adbc4397165",
+            "file_hash": "1ddc396cdf118767",
             "include_path": "assist/visual/BaseNodeViewer.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
@@ -2177,7 +2180,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "df02b8e2ed2c3044",
+            "file_hash": "584ce4c89b072824",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2268,11 +2271,12 @@
                         "ImVec4 toImGuiColor(const Vec4f& c)",
                         "ImVec4 savedColor()",
                         "ImVec4 notSavedColor()",
+                        "std::string nodeTypeLabel(BaseNodeGui* node)",
+                        "void drawNodeTypeLabel(BaseNodeGui* node)",
                         "BaseNodeGui * selectedGui()",
                         "core::BaseNode * modelForGui(BaseNodeGui* gui)",
                         "bool editVec2(const char* label, Params<Vec2d>& param, float speed = 1.0f)",
                         "void drawFrameParameters(BaseNodeGui* gui)",
-                        "void toggleSaved(core::BaseData* data)",
                         "void drawData(core::BaseData* data)",
                         "void drawDataTab(core::BaseNode* model)",
                         "void drawSelection(BaseNodeViewer* view, BaseNodeGui* gui)",
@@ -2311,7 +2315,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "223e4b7c0ba522f9",
+            "file_hash": "b2f9a4fb742e0f41",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
