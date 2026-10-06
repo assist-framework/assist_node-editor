@@ -113,7 +113,8 @@ struct FramePin {
     static void drawExternalInsight(BaseExternalNodePin* pin);
     static void drawExternalMenu(BaseExternalNodePin* pin);
     static void drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin);
-    static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
+    static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width,
+                           const std::vector<FramePin*>* signalPins = nullptr);
     static double drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
     float drawGrouped(BaseNodeViewer* view, float width, bool input) const;
     void drawExpanded(BaseNodeViewer* view, float x, float y) const;
@@ -194,6 +195,16 @@ struct FrameNode {
 
     std::vector<FramePin*> headerPins;
 
+    // TaskFlow normally derives synthetic internal-signal rows from directPins.
+    // Aggregate boundaries can restrict that surface to explicit public pins.
+    std::vector<FramePin*> signalSourcePins;
+    bool restrictSignalSources = false;
+    bool includeForcedSignalSources = false;
+
+    // Group/SOFA aggregate nodes can stay boundary-only in the Signals view
+    // even when their persistent Data/Mixed representation is expanded.
+    bool taskProjectionShowsChildren = true;
+
     BaseWidget* widget = nullptr;
 
     ed::NodeId frameId;
@@ -267,9 +278,9 @@ struct FrameNode {
     // coordinate system while the node rectangle remains canvas-owned.
     void renderWidget(int tabsY, BaseNodeViewer* view) const;
 
-    // The large implementation file is included by a tiny overlay wrapper.
-    // Its former no-op renderWidget() is renamed to this compatibility symbol
-    // so the wrapper can provide the real post-node overlay implementation.
+    // The implementation file still contains the obsolete inline widget call.
+    // It is renamed at inclusion time so the real post-node screen overlay below
+    // remains the only widget renderer; node/group drawing itself is direct.
     void renderWidgetLegacyNoop(int tabsY, BaseNodeViewer* view) const;
 
     void requestTooltip(BaseNodeViewer* view) const;
@@ -296,7 +307,20 @@ struct FrameNode {
 
     void finalizePins();
 
+    std::vector<FramePin*> resolvedSignalPins() const;
+    bool childrenVisible(GraphProjection projection) const;
+
 private:
+
+    // Expanded ChildCanvas nodes deliberately have two rectangles: the full
+    // visual group rectangle and a compact backend interaction rectangle. Keep
+    // the visual extent on the transient FrameNode that owns the presentation
+    // instead of in a global node-editor compatibility cache.
+    ImVec2 visualNodeSize() const;
+    void setVisualNodeSize(const ImVec2& size) const;
+    void clearVisualNodeSize() const;
+    mutable ImVec2 m_visualNodeSize{0.0f, 0.0f};
+    mutable bool m_hasVisualNodeSize = false;
 
     /// Measures one shared SOFA tree column; indentation is included in the
 

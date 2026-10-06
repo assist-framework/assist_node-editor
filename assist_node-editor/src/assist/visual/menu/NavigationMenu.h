@@ -37,7 +37,8 @@ namespace assist::visual::menu {
 class NavigationMenu : public BaseMenuNodeEditor {
 public:
     NavigationMenu()
-        : m_show_debug(false), m_tree_height(360.0f), m_bottom_height(220.0f) {}
+        : m_show_debug(false), m_tree_height(360.0f), m_bottom_height(220.0f),
+          m_inspected_gui(nullptr), m_last_canvas_selection(ed::NodeId::Invalid) {}
 
     void draw(BaseNodeViewer * view) override {
         bool b = view->get_show_external();
@@ -53,7 +54,8 @@ public:
         ImGui::Checkbox("Show diagnostics", &m_show_debug);
         ImGui::Separator();
 
-        BaseNodeGui* selected = selectedGui();
+        syncInspectionFromCanvas();
+        BaseNodeGui* selected = inspectedGui();
         if (!selected) {
             ImGui::BeginChild("NodeNavigationTree", ImGui::GetContentRegionAvail(), true);
             drawNavigation(view);
@@ -94,6 +96,8 @@ private:
     bool m_show_debug;
     float m_tree_height;
     float m_bottom_height;
+    BaseNodeGui* m_inspected_gui;
+    ed::NodeId m_last_canvas_selection;
 
     static std::string nodeTypeLabel(BaseNodeGui* node) {
         return node ? core::helper::NameDecoder::decodeClassName(node->getOwnerType()) : std::string();
@@ -121,7 +125,7 @@ private:
         drawList->PopClipRect();
     }
 
-    static BaseNodeGui* selectedGui() {
+    static std::pair<BaseNodeGui*, ed::NodeId> canvasSelectedGui() {
         std::vector<ed::NodeId> ids(static_cast<std::size_t>(std::max(0, ed::GetSelectedObjectCount())));
         const int n = ids.empty() ? 0 : ed::GetSelectedNodes(ids.data(), static_cast<int>(ids.size()));
         for (int i = n - 1; i >= 0; --i) {
@@ -129,9 +133,44 @@ private:
             ImRect liveBounds{};
             if (!ed::GetNodeBounds(id, &liveBounds)) continue;
             auto* action = id.AsPointer<NodeActionGui>();
-            if (auto* gui = dynamic_cast<BaseNodeGui*>(action)) return gui;
+            if (auto* gui = dynamic_cast<BaseNodeGui*>(action)) return {gui, id};
         }
-        return nullptr;
+        return {nullptr, ed::NodeId::Invalid};
+    }
+
+    void syncInspectionFromCanvas() {
+        auto [gui, id] = canvasSelectedGui();
+        if (id == m_last_canvas_selection)
+            return;
+
+        // A genuine canvas selection change should continue to drive the lower
+        // inspector. A menu-only inspection of a collapsed/non-rendered child
+        // does not change the canvas selection, so it remains stable here.
+        m_last_canvas_selection = id;
+        m_inspected_gui = gui;
+    }
+
+    BaseNodeGui* inspectedGui() const {
+        return m_inspected_gui;
+    }
+
+    void inspectGui(BaseNodeGui* gui, ed::NodeId id = ed::NodeId::Invalid) {
+        if (!gui) return;
+        m_inspected_gui = gui;
+        if (!id) id = gui->getId();
+
+        // The left navigation tree is an inspector, not a context navigator.
+        // When the node already exists in the current canvas, keep the useful
+        // focus behavior but preserve the exact zoom. If it is hidden behind a
+        // collapsed group (or otherwise not rendered), show its values only.
+        ImRect bounds{};
+        if (!id || !ed::GetNodeBounds(id, &bounds))
+            return;
+
+        ed::ClearSelection();
+        ed::SelectNode(id);
+        m_last_canvas_selection = id;
+        ed::SetCurrentView(bounds.GetCenter(), ed::GetCurrentZoom());
     }
 
     static core::BaseNode* modelForGui(BaseNodeGui* gui) {
@@ -317,8 +356,8 @@ private:
                 }
 
                 // Compatibility fallback for a model that has no presentation
-                // record in the current frame. Normal navigation still works,
-                // while SOFA uses the frame hierarchy above.
+                // record in the current frame. Selection remains inspection-only:
+                // it never enters the model's owning context.
                 if (nodeOrDescendantMatches(model))
                     drawNavigationNode(view, model);
             }
@@ -345,12 +384,13 @@ private:
         ImGui::TableSetColumnIndex(0);
         ImGuiTreeNodeFlags flags=ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                  ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (id && ed::IsNodeSelected(id)) flags |= ImGuiTreeNodeFlags_Selected;
+        if (node == m_inspected_gui || (id && ed::IsNodeSelected(id)))
+            flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
         drawNodeTypeLabel(node);
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
-            FrameNavigationTree::reveal(view, frame);
+            inspectGui(node, id);
 
         ImGui::TableSetColumnIndex(1);
         if (drawEyeButton(visible)) node->p_visible.setValue(!visible);
@@ -377,13 +417,13 @@ private:
         ImGui::TableSetColumnIndex(0);
         ImGuiTreeNodeFlags flags=ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                  ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (ed::IsNodeSelected(node->getId())) flags |= ImGuiTreeNodeFlags_Selected;
+        if (node == m_inspected_gui || ed::IsNodeSelected(node->getId()))
+            flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
         drawNodeTypeLabel(node);
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
-            if (view) view->revealNode(model);
-        }
+        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+            inspectGui(node, node->getId());
 
         ImGui::TableSetColumnIndex(1);
         if (drawEyeButton(visible)) node->p_visible.setValue(!visible);

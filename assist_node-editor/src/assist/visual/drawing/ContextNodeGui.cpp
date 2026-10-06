@@ -3,6 +3,7 @@
 #include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/ExportedPins.h>
 #include <assist/core/model/links/Interface.h>
+#include <assist/core/model/nodes/GroupNode.h>
 #include <limits>
 
 namespace assist::visual {
@@ -47,10 +48,25 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
     frame.tooltipOwner = m_node;
     frame.title = m_node->getName();
     frame.subtitle = m_node->getClassName();
+
+    const bool boundaryOnlyTaskFlow = dynamic_cast<core::GroupNode*>(m_node) != nullptr;
+    if (boundaryOnlyTaskFlow) {
+        frame.restrictSignalSources = true;
+        frame.taskProjectionShowsChildren = false;
+    }
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
-    for (auto* connectable : m_node->getConnectable())
-        if (auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable))
-            frame.addPin(interface, false, true);
+    // GroupNode::getConnectable() deliberately exposes the connectables behind
+    // its proxies as part of the group's public connectivity surface.  Those
+    // proxied interfaces still belong visually to the child node, though: the
+    // group must draw only the proxy endpoint, never re-submit the child's
+    // InterfaceNodePin with the same pin id.
+    auto* contextOwner = dynamic_cast<core::BaseConnectableOwner*>(m_node);
+    for (auto* connectable : m_node->getConnectable()) {
+        auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable);
+        if (!interface || interface->getConnectableOwner() != contextOwner)
+            continue;
+        frame.addPin(interface, false, true);
+    }
     if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         for (auto* pin : links->getLinks()) frame.addPin(pin);
         for (auto* pin : links->getDataIn()) frame.addPin(pin);
@@ -66,11 +82,17 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
         }
     }
     for (auto* pin : m_node->inputProxies())
-        if (auto* record = frame.addPin(pin, false)) frame.contextInputs.push_back(record);
+        if (auto* record = frame.addPin(pin, false)) {
+            frame.contextInputs.push_back(record);
+            if (boundaryOnlyTaskFlow) frame.signalSourcePins.push_back(record);
+        }
     for (auto* pin : m_node->inputMultiplex())
         if (auto* record = frame.addPin(pin, false)) frame.contextInputs.push_back(record);
     for (auto* pin : m_node->outputProxies())
-        if (auto* record = frame.addPin(pin, false)) frame.contextOutputs.push_back(record);
+        if (auto* record = frame.addPin(pin, false)) {
+            frame.contextOutputs.push_back(record);
+            if (boundaryOnlyTaskFlow) frame.signalSourcePins.push_back(record);
+        }
     for (auto* pin : m_node->outputMultiplex())
         if (auto* record = frame.addPin(pin, false)) frame.contextOutputs.push_back(record);
     frame.finalizePins();

@@ -207,6 +207,10 @@ struct Node {
     bool m_IsLive = false;
     bool m_IsGroup = false;
     bool m_Invisible = false; // interaction-only helper (e.g. resize proxy)
+    // Ordinary FrameNode records resolve their exact visual rectangle before
+    // BeginNode(). When true, that rectangle is authoritative for this frame:
+    // EndNode must neither grow nor redraw it in a lower channel.
+    bool m_InlineVisualSubmitted = false;
     bool m_Selected = false;
     explicit Node(NodeId id = {}) : m_ID(id) {}
     NodeId ID() const { return m_ID; }

@@ -35,19 +35,17 @@ namespace {
 thread_local bool taskTooltipClaimed = false;
 
 bool isInternalDataSignalSource(core::InternalDataOwner* owner);
-
-bool taskProjectionKeepsChildrenVisible() {
-    // The Signals/Tasks projection is an execution view, not a structural
-    // disclosure view. Child tasks must remain inspectable even when a SOFA tree
-    // branch is collapsed in the data/layout presentation.
-    return NodeEditor::getActiveProjection() == GraphProjection::TaskFlow;
-}
+bool taskSignalPinConnected(const FramePin* pin);
 
 bool forceSignalProjectionVisibility(const FramePin* pin) {
-    // Split signal view may force task/signal pins visible, but it must never
-    // recycle a data socket merely because the data owns internal signals.
-    return pin && NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
-           && hasDomain(pin->domain, GraphDomain::Task);
+    if (!pin || NodeEditor::getActiveProjection() != GraphProjection::TaskFlow
+        || !hasDomain(pin->domain, GraphDomain::Task))
+        return false;
+
+    if (pin->task)
+        return true;
+
+    return taskSignalPinConnected(pin);
 }
 
 bool hasVisiblePins(const std::vector<FramePin*>& pins) {
@@ -55,9 +53,6 @@ bool hasVisiblePins(const std::vector<FramePin*>& pins) {
         if (!pin || !pin->gui || !NodeEditor::accepts(pin->gui)) continue;
         if ((pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
             && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain))
-            return true;
-        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
-            && isInternalDataSignalSource(pin->model))
             return true;
     }
     return false;
@@ -68,6 +63,13 @@ bool isVisiblePin(const FramePin* pin) {
            && (pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
            && NodeEditor::accepts(pin->gui)
            && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain);
+}
+
+double sectionSeparatorHeight() {
+    // drawSectionSeparator() is Spacing + a 1 px Dummy + Spacing. Compact
+    // FrameNode sizing must reserve that exact vertical extent before BeginNode
+    // because ordinary nodes now use one authoritative pre-resolved rectangle.
+    return 2.0 * ImGui::GetStyle().ItemSpacing.y + 1.0;
 }
 
 void drawSectionSeparator(float width) {
@@ -242,8 +244,19 @@ GraphDomain classifyPin(core::InternalDataOwner* owner) {
     return GraphDomain::Data;
 }
 
+core::InternalDataOwner* signalSourceOwner(core::InternalDataOwner* owner) {
+    if (!owner) return nullptr;
+    if (auto* proxy = dynamic_cast<core::BaseProxy*>(owner))
+        return dynamic_cast<core::InternalDataOwner*>(proxy->getConnectable());
+    return owner;
+}
+
+core::SignalContainer* signalContainerFor(core::InternalDataOwner* owner) {
+    return dynamic_cast<core::SignalContainer*>(signalSourceOwner(owner));
+}
+
 bool hasInternalSignals(core::InternalDataOwner* owner) {
-    auto* signals = dynamic_cast<core::SignalContainer*>(owner);
+    auto* signals = signalContainerFor(owner);
     if (!signals) return false;
     for ([[maybe_unused]] auto* signal : signals->getSignals())
         return true;
@@ -251,14 +264,187 @@ bool hasInternalSignals(core::InternalDataOwner* owner) {
 }
 
 bool isInternalDataSignalSource(core::InternalDataOwner* owner) {
+    owner = signalSourceOwner(owner);
     if (!owner) return false;
-    // Task inputs/outputs already have first-class Flow pins.  The synthetic
-    // rows below are only for internal signals owned by data/connectables.
     if (dynamic_cast<core::BaseLocalTask*>(owner)
         || dynamic_cast<core::TaskInput_BaseConnectable*>(owner)
         || dynamic_cast<core::BaseSignalOut*>(owner))
         return false;
     return hasInternalSignals(owner);
+}
+
+bool framePinForcedVisible(const FramePin* pin) {
+    if (!pin || !pin->gui) return false;
+    for (auto* socket : pin->gui->input_sockets())
+        if (socket && socket->isForcedVisible()) return true;
+    for (auto* socket : pin->gui->output_sockets())
+        if (socket && socket->isForcedVisible()) return true;
+    return false;
+}
+
+bool showAllInternalSignals() {
+    auto* view = NodeEditor::getActiveViewer();
+    return view && view->get_show_internal_signals();
+}
+
+bool signalHasInstalledListener(core::BaseInternalSignal* signal) {
+    if (!signal) return false;
+    for ([[maybe_unused]] auto* input : signal->getInstalledInputs()) return true;
+    for ([[maybe_unused]] auto* requirement : signal->getInstalledRequirements()) return true;
+    for ([[maybe_unused]] auto* callback : signal->getInstalledCallbacks()) return true;
+    return false;
+}
+
+bool signalVisibleInProjection(core::BaseInternalSignal* signal) {
+    return signal && (showAllInternalSignals() || signalHasInstalledListener(signal));
+}
+
+bool ownerHasVisibleInternalSignal(core::InternalDataOwner* owner) {
+    auto* container = signalContainerFor(owner);
+    if (!container) return false;
+    for (auto* signal : container->getSignals())
+        if (signalVisibleInProjection(signal))
+            return true;
+    return false;
+}
+
+bool taskSignalPinConnected(const FramePin* pin) {
+    if (!pin || !pin->model) return false;
+
+    if (auto* input = dynamic_cast<core::TaskInput_BaseConnectable*>(pin->model))
+        return !input->getConnectectedSignals().empty();
+
+    if (auto* output = dynamic_cast<core::BaseSignalOut*>(pin->model)) {
+        for ([[maybe_unused]] auto* connected : output->connectedTo())
+            return true;
+    }
+
+    return false;
+}
+
+double pinItemAdvance() {
+    return PIN_ICON_SIZE + ImGui::GetStyle().ItemSpacing.y;
+}
+
+double dataRowAdvance() {
+    // drawList()/drawDataAndExportedPins() draw the 24 px pin item, then an
+    // explicit DATA_ROW_EXTRA_Y Dummy. Both ImGui items contribute ItemSpacing.y.
+    return PIN_ICON_SIZE + DATA_ROW_EXTRA_Y + 2.0 * ImGui::GetStyle().ItemSpacing.y;
+}
+
+double internalSignalRowAdvance() {
+    // drawInternalSignalList() finishes the 24 px signal item with a zero-height
+    // Dummy used to commit the cursor, so there are two ImGui item spacings.
+    return PIN_ICON_SIZE + 2.0 * ImGui::GetStyle().ItemSpacing.y;
+}
+
+std::size_t internalSignalRowCount(const std::vector<FramePin*>& pins) {
+    if (NodeEditor::getActiveProjection() != GraphProjection::TaskFlow)
+        return 0;
+
+    std::unordered_set<core::SignalContainer*> seen;
+    std::size_t count = 0;
+    for (const FramePin* pin : pins) {
+        if (!pin || !pin->model || !isInternalDataSignalSource(pin->model))
+            continue;
+        auto* container = signalContainerFor(pin->model);
+        if (!container || !seen.insert(container).second)
+            continue;
+        for (auto* signal : container->getSignals())
+            if (signalVisibleInProjection(signal))
+                ++count;
+    }
+    return count;
+}
+
+std::size_t visiblePinCount(const std::vector<FramePin*>& pins) {
+    return static_cast<std::size_t>(std::count_if(
+        pins.begin(), pins.end(), [](const FramePin* pin) { return isVisiblePin(pin); }));
+}
+
+double taskRowAdvance(const FramePin* pin) {
+    if (!pin || !pin->task || !isVisiblePin(pin))
+        return 0.0;
+
+    const double spacing = ImGui::GetStyle().ItemSpacing.y;
+    const double textHeight = ImGui::CalcTextSize(pin->label.c_str()).y;
+    const double hitHeight = std::max<double>(ImGui::GetFrameHeight(), textHeight + 6.0);
+
+    std::size_t inputs = visiblePinCount(pin->taskInputs);
+    const std::size_t outputs = visiblePinCount(pin->taskOutputs);
+    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+        for (auto* input : pin->task->get_inputs())
+            if (input && !dynamic_cast<core::TaskInput_BaseConnectable*>(input))
+                ++inputs;
+        for (auto* requirement : pin->task->get_requirements())
+            if (requirement)
+                ++inputs;
+    }
+
+    // FramePin::draw(Task):
+    //   InvisibleButton(name) + spacing
+    //   zero Dummy before each input/output branch
+    //   max(input, output) child rows
+    //   zero Dummy after the merged branch
+    // A task child/listener row has no DATA_ROW_EXTRA_Y spacer.
+    return hitHeight + 3.0 * spacing
+           + static_cast<double>(std::max(inputs, outputs)) * pinItemAdvance();
+}
+
+double pinListAdvance(const std::vector<FramePin*>& pins,
+                      const std::vector<FramePin*>* signalPins = nullptr) {
+    std::size_t inouts = 0, inputs = 0, outputs = 0;
+    std::vector<const FramePin*> tasks;
+    for (const FramePin* pin : pins) {
+        if (!pin || !pin->gui || !isVisiblePin(pin))
+            continue;
+        switch (pin->gui->getPinType()) {
+        case NodePinGui::PIN_INOUT: ++inouts; break;
+        case NodePinGui::PIN_INPUT: ++inputs; break;
+        case NodePinGui::PIN_OUTPUT: ++outputs; break;
+        case NodePinGui::PIN_TASK: tasks.push_back(pin); break;
+        }
+    }
+
+    const double spacing = ImGui::GetStyle().ItemSpacing.y;
+    double height = 0.0;
+    if (inouts > 0) {
+        // drawList() commits a zero Dummy before the InOut column.
+        height += spacing + static_cast<double>(inouts) * dataRowAdvance();
+    }
+    if (inputs > 0 || outputs > 0) {
+        // One zero Dummy starts each directional branch; one more commits the
+        // merged bottom after max(inputBottom, outputBottom).
+        height += 2.0 * spacing
+                  + static_cast<double>(std::max(inputs, outputs)) * dataRowAdvance();
+    }
+
+    const std::size_t signalRows = internalSignalRowCount(signalPins ? *signalPins : pins);
+    height += static_cast<double>(signalRows) * internalSignalRowAdvance();
+
+    if (!tasks.empty()) {
+        if (inouts > 0 || inputs > 0 || outputs > 0 || signalRows > 0)
+            height += sectionSeparatorHeight();
+        for (const FramePin* task : tasks)
+            height += taskRowAdvance(task);
+    }
+    return height;
+}
+
+double dataAndExportedPinsAdvance(const FrameNode& node) {
+    const std::size_t inouts = visiblePinCount(node.inoutPins);
+    const std::size_t inputs = visiblePinCount(node.inputPins) + visiblePinCount(node.contextInputs);
+    const std::size_t outputs = visiblePinCount(node.outputPins) + visiblePinCount(node.contextOutputs);
+
+    // drawDataAndExportedPins() does not add the leading branch Dummies used by
+    // drawList(), but it always commits the merged bottom with one zero Dummy.
+    double height = static_cast<double>(inouts) * dataRowAdvance()
+                    + static_cast<double>(std::max(inputs, outputs)) * dataRowAdvance()
+                    + ImGui::GetStyle().ItemSpacing.y;
+    const auto signalPins = node.resolvedSignalPins();
+    height += static_cast<double>(internalSignalRowCount(signalPins))
+              * internalSignalRowAdvance();
+    return height;
 }
 
 bool socketAcceptedInProjection(BaseSocket* socket) {
@@ -807,23 +993,38 @@ void FramePin::drawSocketIcon(const BaseSocket& socket) {
         return;
     }
     bool fill = true;
-    int alpha = VALID_ALPHA;
-    if (auto* value = dynamic_cast<const SocketData_InOut*>(&socket))
+    bool valid = true;
+
+    if (auto* value = dynamic_cast<const SocketInterface*>(&socket)) {
+        // DataInterface::updateDataValid() is intentionally not the interface
+        // implementation's semantic validity. The exposed interface itself owns
+        // that contract through isLocalValid().
+        valid = value->getOwner()->isLocalValid();
+        fill = valid;
+    } else if (auto* value = dynamic_cast<const SocketData_InOut*>(&socket)) {
         fill = value->getOwner()->getLinked() != nullptr;
-    else if (auto* value = dynamic_cast<const SocketData_In*>(&socket)) {
+        valid = value->getOwner()->isValid();
+    } else if (auto* value = dynamic_cast<const SocketData_In*>(&socket)) {
         fill = value->getOwner()->getLinked() != nullptr;
-        alpha = value->getOwner()->isLocalValid() ? INVALID_ALPHA : VALID_ALPHA;
+        valid = value->getOwner()->isValid();
     } else if (auto* value = dynamic_cast<const SocketData_Out*>(&socket)) {
-        fill = value->getOwner()->isValid();
-        alpha = value->getOwner()->isLocalValid() ? VALID_ALPHA : INVALID_ALPHA;
+        valid = value->getOwner()->isValid();
+        fill = valid;
     } else if (auto* value = dynamic_cast<const SocketLink_In*>(&socket)) {
         fill = value->getOwner()->isConnected();
-        alpha = fill && value->getOwner()->getLinked()->isValid() ? VALID_ALPHA : INVALID_ALPHA;
+        valid = fill && value->getOwner()->getLinked()->isValid();
     } else if (auto* value = dynamic_cast<const SocketLink_Out*>(&socket)) {
         fill = value->getOwner()->isConnected();
-        alpha = fill && value->getOwner()->getLinked()->isValid() ? VALID_ALPHA : INVALID_ALPHA;
+        valid = fill && value->getOwner()->getLinked()->isValid();
     }
-    const ImColor color = type_to_color(socket.getSocketTypeInfo(), alpha);
+
+    // Invalid data are deliberately grey rather than merely hollow: validity is
+    // then readable at a glance independently of type colour. Valid endpoints
+    // retain the full type colour.
+    const int alpha = valid ? VALID_ALPHA : INVALID_ALPHA;
+    const ImColor color = valid
+        ? type_to_color(socket.getSocketTypeInfo(), VALID_ALPHA)
+        : ImColor(128, 128, 128, alpha);
     const ImVec2 cursor = ImGui::GetCursorScreenPos();
     const ImRect rect(cursor, cursor + ImVec2(PIN_ICON_SIZE, PIN_ICON_SIZE));
     ImDrawList* list = ImGui::GetWindowDrawList();
@@ -831,7 +1032,7 @@ void FramePin::drawSocketIcon(const BaseSocket& socket) {
     switch (socket.iconKind()) {
     case SocketIconKind::CircleDiamond: PinIcon::drawCircleDiamand(list, rect, fill, color, socket.type(), inner); break;
     case SocketIconKind::Diamond: PinIcon::drawDiamond(list, rect, fill, color, socket.type(), inner); break;
-    case SocketIconKind::Interface: PinIcon::drawInterface(list, rect, color); break;
+    case SocketIconKind::Interface: PinIcon::drawInterface(list, rect, fill, color, inner); break;
     case SocketIconKind::Circle: PinIcon::drawCircle(list, rect, fill, color, socket.type(), inner); break;
     case SocketIconKind::Flow: PinIcon::drawFlow(list, rect, fill, color, socket.type(), inner); break;
     case SocketIconKind::Grid: PinIcon::drawGrid(list, rect, fill, color, socket.type(), inner); break;
@@ -1083,7 +1284,8 @@ void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
     ImGui::EndPopup();
 }
 
-double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width) {
+double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width,
+                          const std::vector<FramePin*>* signalPins) {
     // Build directional buckets before drawing. Inputs and outputs share rows;
     // in/out values and tasks occupy full-width sections. Returning the widest
     // required row lets FrameNode update its persistent minimum size.
@@ -1130,7 +1332,8 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
         ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
         ImGui::Dummy(ImVec2(0, 0));
     }
-    const float signalInsightWidth = static_cast<float>(drawInternalSignalList(view, pins, width));
+    const auto& signalSources = signalPins ? *signalPins : pins;
+    const float signalInsightWidth = static_cast<float>(drawInternalSignalList(view, signalSources, width));
     if (!tasks.empty()) {
         if (!inouts.empty() || !inputs.empty() || !outputs.empty() || signalInsightWidth > 0.0f)
             drawSectionSeparator(width);
@@ -1147,7 +1350,7 @@ double FramePin::drawInternalSignalList(BaseNodeViewer* view, const std::vector<
 
     for (FramePin* pin : pins) {
         if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) continue;
-        auto* container = dynamic_cast<core::SignalContainer*>(pin->model);
+        auto* container = signalContainerFor(pin->model);
         if (!container || !seen.insert(container).second) continue;
 
         // Signal projection deliberately contains no data-row/icon.  The data
@@ -1155,7 +1358,7 @@ double FramePin::drawInternalSignalList(BaseNodeViewer* view, const std::vector<
         // distinguishable (e.g. stiffness.modification vs force.modification).
         const char* ownerName = pin->gui ? pin->gui->getName() : nullptr;
         for (auto* signal : container->getSignals()) {
-            if (!signal) continue;
+            if (!signalVisibleInProjection(signal)) continue;
             const char* role = signalRole(container, signal);
             std::string label;
             if (ownerName && *ownerName) {
@@ -1222,7 +1425,9 @@ double FrameNode::drawPins(BaseNodeViewer* view, bool tasks) const {
     // collapsed context deliberately keeps p_size for its future expanded
     // geometry and may therefore have p_size==0 while still being visible.
     const float currentWidth = ed::GetNodeSize(gui->getId()).x;
-    return FramePin::drawList(view, selected, innerWidth(currentWidth));
+    if (tasks) return FramePin::drawList(view, selected, innerWidth(currentWidth));
+    const auto signalPins = resolvedSignalPins();
+    return FramePin::drawList(view, selected, innerWidth(currentWidth), &signalPins);
 }
 
 double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) const {
@@ -1275,8 +1480,10 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
     ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
     ImGui::Dummy({0, 0});
     double required = std::max<double>(inoutWidth, inWidth + outWidth + 100.f);
-    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow)
-        required = std::max(required, FramePin::drawInternalSignalList(view, directPins, width));
+    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+        const auto signalPins = resolvedSignalPins();
+        required = std::max(required, FramePin::drawInternalSignalList(view, signalPins, width));
+    }
     return required;
 }
 
@@ -1615,6 +1822,28 @@ void FrameNode::finalizePins() {
     });
 }
 
+std::vector<FramePin*> FrameNode::resolvedSignalPins() const {
+    std::vector<FramePin*> result;
+    std::unordered_set<FramePin*> seen;
+    auto add = [&](FramePin* pin) {
+        if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) return;
+        if (!showAllInternalSignals() && !ownerHasVisibleInternalSignal(pin->model)) return;
+        if (seen.insert(pin).second) result.push_back(pin);
+    };
+
+    for (FramePin* pin : directPins) add(pin);
+    for (FramePin* pin : signalSourcePins) add(pin);
+    return result;
+}
+
+bool FrameNode::childrenVisible(GraphProjection projection) const {
+    if (projection == GraphProjection::TaskFlow && !taskProjectionShowsChildren)
+        return false;
+    if (!expandable)
+        return true;
+    return expanded || projection == GraphProjection::TaskFlow;
+}
+
 double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
     // A collapsed tree/SOFA branch still exposes sockets connected outside that
     // branch.  Order those rows with the same rendered-endpoint policy as normal
@@ -1698,30 +1927,28 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     if (interfacePin && isVisiblePin(interfacePin)) measured += PIN_ICON_SIZE;
 
     double inputWidth = 0, outputWidth = 0, otherWidth = 0;
-    std::unordered_set<core::SignalContainer*> measuredSignalContainers;
-    for (const FramePin* pin : directPins) {
-        if (!pin || !pin->gui) continue;
-        if (!isVisiblePin(pin)) {
-            if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
-                && isInternalDataSignalSource(pin->model)) {
-                auto* container = dynamic_cast<core::SignalContainer*>(pin->model);
-                if (container && measuredSignalContainers.insert(container).second) {
-                    const char* ownerName = pin->gui->getName();
-                    for (auto* signal : container->getSignals()) {
-                        if (!signal) continue;
-                        std::string label;
-                        if (ownerName && *ownerName) {
-                            label += ownerName;
-                            label += ".";
-                        }
-                        label += signalRole(container, signal);
-                        otherWidth = std::max(otherWidth,
-                            static_cast<double>(ImGui::CalcTextSize(label.c_str()).x + PIN_ICON_SIZE));
-                    }
+    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+        std::unordered_set<core::SignalContainer*> measuredSignalContainers;
+        for (const FramePin* pin : resolvedSignalPins()) {
+            if (!pin || !pin->gui) continue;
+            auto* container = signalContainerFor(pin->model);
+            if (!container || !measuredSignalContainers.insert(container).second) continue;
+            const char* ownerName = pin->gui->getName();
+            for (auto* signal : container->getSignals()) {
+                if (!signalVisibleInProjection(signal)) continue;
+                std::string label;
+                if (ownerName && *ownerName) {
+                    label += ownerName;
+                    label += ".";
                 }
+                label += signalRole(container, signal);
+                otherWidth = std::max(otherWidth,
+                    static_cast<double>(ImGui::CalcTextSize(label.c_str()).x + PIN_ICON_SIZE));
             }
-            continue;
         }
+    }
+    for (const FramePin* pin : directPins) {
+        if (!pin || !pin->gui || !isVisiblePin(pin)) continue;
         const double labelTextWidth = ImGui::CalcTextSize(pin->label.c_str()).x;
         const double labelWidth = labelTextWidth + PIN_ICON_SIZE;
         switch (pin->gui->getPinType()) {
@@ -1788,47 +2015,60 @@ double FrameNode::measureTreeContentWidth(double indent) const {
 }
 
 double FrameNode::measureCompactContentHeight() const {
-    const double row = std::max<double>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
-                       + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+    const double spacing = ImGui::GetStyle().ItemSpacing.y;
+
+    // Mirror drawHeader(), including the spacing generated by its real ImGui
+    // items. The old estimate used only glyph/frame heights and therefore hid
+    // several pixels of task-only nodes once EndNode stopped auto-growing them.
     double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight())
-                    + HEADER_VERTICAL_BREATHING_ROOM;
-    if (!subtitle.empty()) header += ImGui::GetTextLineHeightWithSpacing();
-    if (!headerPins.empty() || interfacePin)
-        header = std::max(header, (widget || expandable ? 16.0 : 0.0) + PIN_ICON_SIZE);
+                    + spacing;
+    if (!subtitle.empty())
+        header += ImGui::CalcTextSize(subtitle.c_str()).y + spacing;
 
-    auto countVisible = [](const std::vector<FramePin*>& pins) {
-        std::size_t count = 0;
-        for (const FramePin* pin : pins) if (isVisiblePin(pin)) ++count;
-        return count;
-    };
-
-    const std::size_t inoutRows = countVisible(inoutPins);
-    const std::size_t inputRows = countVisible(inputPins) + countVisible(contextInputs);
-    const std::size_t outputRows = countVisible(outputPins) + countVisible(contextOutputs);
-    const std::size_t dataRows = inoutRows + std::max(inputRows, outputRows);
-
-    double taskHeight = 0.0;
-    for (const FramePin* pin : taskPins) {
-        if (!isVisiblePin(pin) || !pin->task) continue;
-        std::size_t taskInputsCount = countVisible(pin->taskInputs);
-        const std::size_t taskOutputsCount = countVisible(pin->taskOutputs);
-        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
-            for (auto* input : pin->task->get_inputs())
-                if (input && !dynamic_cast<core::TaskInput_BaseConnectable*>(input)) ++taskInputsCount;
-            for (auto* requirement : pin->task->get_requirements())
-                if (requirement) ++taskInputsCount;
+    bool visibleHeaderPin = false;
+    for (const FramePin* pin : headerPins)
+        if (pin && pin != interfacePin && isVisiblePin(pin)) {
+            visibleHeaderPin = true;
+            break;
         }
-        taskHeight += row + std::max(taskInputsCount, taskOutputsCount) * row;
-    }
+    if (interfacePin && isVisiblePin(interfacePin))
+        visibleHeaderPin = true;
 
-    const bool hasData = dataRows > 0;
-    const bool hasTasks = taskHeight > 0.0;
+    if (visibleHeaderPin) {
+        const double pinBottom = (widget || expandable ? 16.0 : 0.0) + PIN_ICON_SIZE;
+        if (pinBottom > header)
+            header = pinBottom + spacing; // zero Dummy used to commit headerPinBottom
+    }
+    header += HEADER_VERTICAL_BREATHING_ROOM + spacing; // final breathing Dummy
+
+    std::vector<FramePin*> dataPins;
+    dataPins.reserve(inoutPins.size() + inputPins.size() + outputPins.size());
+    dataPins.insert(dataPins.end(), inoutPins.begin(), inoutPins.end());
+    dataPins.insert(dataPins.end(), inputPins.begin(), inputPins.end());
+    dataPins.insert(dataPins.end(), outputPins.begin(), outputPins.end());
+
+    const auto signalPins = resolvedSignalPins();
+    const bool hasSignals = internalSignalRowCount(signalPins) > 0;
+    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    const bool hasData = hasVisiblePins(dataPins) || hasBoundary || hasSignals;
+    const bool hasTasks = hasVisiblePins(taskPins);
+
     double height = header;
-    if (hasData || hasTasks) height += 6.0;
-    height += dataRows * row;
-    if (hasData && hasTasks) height += 6.0;
-    height += taskHeight;
-    return stablePixel(std::max(40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
+    if (hasData || hasTasks)
+        height += sectionSeparatorHeight();
+
+    if (hasData)
+        height += hasBoundary ? dataAndExportedPinsAdvance(*this)
+                              : pinListAdvance(dataPins, &signalPins);
+
+    if (hasData && hasTasks)
+        height += sectionSeparatorHeight();
+
+    if (hasTasks)
+        height += pinListAdvance(taskPins);
+
+    return stablePixel(std::max(
+        40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
 }
 
 Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
@@ -1883,11 +2123,13 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
                                            || std::any_of(externalOutputs.begin(), externalOutputs.end(),
                                                           [](BaseSocket* socket) { return socket && socket->isForcedVisible()
                                                                  && socketAcceptedInProjection(socket); }));
+    const auto signalPins = resolvedSignalPins();
+    const bool hasSignals = internalSignalRowCount(signalPins) > 0;
     const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
-    if (hasVisiblePins(directPins) || hasBoundary || hasExternal) drawSectionSeparator(contentWidth);
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal || hasSignals) drawSectionSeparator(contentWidth);
     resultWidth = std::max(resultWidth,
                            hasBoundary ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
-                                       : FramePin::drawList(view, directPins, static_cast<float>(contentWidth)));
+                                       : FramePin::drawList(view, directPins, static_cast<float>(contentWidth), &signalPins));
     if (hasBoundary && hasVisiblePins(taskPins))
         resultWidth = std::max(resultWidth,
                                FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
@@ -1945,7 +2187,7 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     resultWidth = std::max(resultWidth,
                            geometry::relativeRightExtent(x, actual.x, actualSize.x));
     double bottom = y + nodeHeight;
-    if (!leaf && expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
+    if (!leaf && expandable && childrenVisible(NodeEditor::getActiveProjection())) {
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
             bottom += TREE_NODE_GAP;
@@ -2007,12 +2249,14 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
                                  || std::any_of(externalOutputs.begin(), externalOutputs.end(),
                                                 [](BaseSocket* socket) { return socket && socket->isForcedVisible()
                                                                  && socketAcceptedInProjection(socket); }));
+    const auto signalPins = resolvedSignalPins();
+    const bool hasSignals = internalSignalRowCount(signalPins) > 0;
     const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
-    if (hasVisiblePins(directPins) || hasBoundary || hasExternal)
+    if (hasVisiblePins(directPins) || hasBoundary || hasExternal || hasSignals)
         drawSectionSeparator(static_cast<float>(contentWidth));
     double requiredWidth = hasBoundary
                                ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
-                               : FramePin::drawList(view, directPins, static_cast<float>(contentWidth));
+                               : FramePin::drawList(view, directPins, static_cast<float>(contentWidth), &signalPins);
     if (hasBoundary && hasVisiblePins(taskPins))
         requiredWidth = std::max(requiredWidth, FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
     if (expandable && !expanded)
@@ -2039,7 +2283,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y;
-    if (expandable && (expanded || taskProjectionKeepsChildrenVisible())) {
+    if (expandable && childrenVisible(NodeEditor::getActiveProjection())) {
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
             bottom += TREE_NODE_GAP;
@@ -2073,8 +2317,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
                 // In TaskFlow collapsed SOFA branches still submit their task
                 // descendants, so their Z hierarchy must follow the same forced
                 // visibility rule as drawTreeItem().
-                if (!child->detached && (!child->expandable || child->expanded
-                                         || taskProjectionKeepsChildrenVisible()))
+                if (!child->detached && child->childrenVisible(NodeEditor::getActiveProjection()))
                     raiseAttachedChildren(child, parentZ + 1.0f);
             }
         };
@@ -2168,10 +2411,11 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                                   expanded ? (groupingTarget ? 0.95f : 0.78f) : 0.0f));
         Vec2d const& position = state->p_position.getValue();
         Vec2d& persistentSize = state->p_size.beginEdit();
+        const bool renderExpanded = expanded && childrenVisible(NodeEditor::getActiveProjection());
         // Collapsed contexts/groups are intrinsic objects.  Never use a stale
         // or zero p_size for their visible rectangle; p_size is reserved for
         // the expanded, user-resizable geometry and survives the collapse.
-        Vec2d size = expanded
+        Vec2d size = renderExpanded
                          ? persistentSize
                          : Vec2d{measureTreeContentWidth() + size_padding_x(),
                                  measureCompactContentHeight()};
@@ -2180,7 +2424,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         // Resolve a useful expanded minimum *before* SetNodeSize so a freshly
         // opened block never flashes as a 1x1/zero panel and the translucent
         // background already encloses the visible internal graph this frame.
-        if (expanded) {
+        if (renderExpanded) {
             size[0] = std::max(size[0], measureTreeContentWidth() + size_padding_x());
             size[1] = std::max(size[1], measureCompactContentHeight());
             const double headerEstimate = measureCompactContentHeight();
@@ -2199,11 +2443,25 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         }
         size[0] = std::max(1.0, size[0]);
         size[1] = std::max(1.0, size[1]);
+        clearVisualNodeSize();
         ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
-        ed::SetNodeSize(state->getId(), ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
+        const ImVec2 submittedSize(static_cast<float>(size[0]), static_cast<float>(size[1]));
+        if (renderExpanded) ed::SetGroupSize(state->getId(), submittedSize);
+        else ed::SetNodeSize(state->getId(), submittedSize);
         ed::BeginNode(state->getId());
-        if (expanded)
-            ed::Group(ImVec2(static_cast<float>(size[0]), static_cast<float>(size[1])));
+
+        // Expanded ChildCanvas presentation has a full visual rectangle but only
+        // its header/top rows should participate in ordinary node picking.
+        // Submit the complete native Group() first so the backend draws exactly
+        // the historical NodeBg/GroupBg/GroupBorder layers, then shrink only the
+        // interaction rectangle after EndNode().
+        const ImVec2 interactionContentOrigin = ImGui::GetCursorPos();
+        ImVec2 submittedVisualSize(0.0f, 0.0f);
+        if (renderExpanded) {
+            submittedVisualSize = submittedSize;
+            setVisualNodeSize(submittedVisualSize);
+            ed::Group(submittedVisualSize);
+        }
         ImVec2 origin = ImGui::GetCursorPos();
         bool requestedExpanded = expanded;
         bool expansionControlHovered = false;
@@ -2212,13 +2470,15 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                                              &expansionControlHovered)
                                   + size_padding_x();
 
+        const auto signalPins = resolvedSignalPins();
+        const bool hasSignals = internalSignalRowCount(signalPins) > 0;
         const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
                              || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
-                             || hasVisiblePins(contextOutputs);
+                             || hasVisiblePins(contextOutputs) || hasSignals;
         const bool hasTasks = hasVisiblePins(taskPins);
         if (hasData || hasTasks) drawSectionSeparator(size[0] - size_padding_x());
         double pinsWidth = 0;
-        if (!expanded) {
+        if (!renderExpanded) {
             if (hasData) pinsWidth = drawDataAndExportedPins(view, innerWidth(size[0]));
             if (hasData && hasTasks) drawSectionSeparator(size[0] - size_padding_x());
             if (hasTasks) pinsWidth = std::max(pinsWidth, drawPins(view, true));
@@ -2309,32 +2569,50 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         // itself from the exact model-owned node rectangle.  Do not draw a
         // second ImDrawList rectangle in canvas coordinates here.
 
+        ImVec2 interactiveSize(0.0f, 0.0f);
+        if (renderExpanded) {
+            const ImVec2 cursor = ImGui::GetCursorPos();
+            const ImVec4 padding = ed::GetStyle().NodePadding;
+            const float contentHeight = std::max(
+                1.0f,
+                cursor.y - interactionContentOrigin.y + padding.y + padding.w);
+            interactiveSize = ImVec2(
+                std::max(1.0f, submittedVisualSize.x),
+                std::min(std::max(1.0f, submittedVisualSize.y), contentHeight));
+        }
+
+        // EndNode must see the full native Group() bounds so the visual layers
+        // remain unchanged. Only afterwards reduce the backend node bounds used
+        // by ProcessInteractions; FrameNode retains the complete visual extent.
         ed::EndNode();
+        if (renderExpanded) {
+            ed::SetNodeSize(state->getId(), interactiveSize);
+            setVisualNodeSize(submittedVisualSize);
+        }
         ed::PopStyleColor(3);
-        // node-editor now exposes the larger of the requested rectangle and the
-        // intrinsic ImGui content rectangle (with Group() excluded from that
-        // intrinsic measurement). Reconcile that stable minimum here so long task
-        // names/pins can enlarge an expanded block exactly once, without a size
-        // feedback loop and without any dependency on zoom.
-        const ImVec2 actualContentSize = ed::GetNodeSize(state->getId());
+        // Reconcile against the visual rectangle, not the deliberately smaller
+        // interaction rectangle used for click-through picking.
+        const ImVec2 actualContentSize = renderExpanded
+                                             ? visualNodeSize()
+                                             : ed::GetNodeSize(state->getId());
         size[0] = stablePixel(std::max({size[0], state->m_header_size[0],
                                        static_cast<double>(actualContentSize.x)}));
         size[1] = stablePixel(std::max({size[1], state->m_header_size[1] + NODE_BOTTOM_BREATHING_ROOM,
                                        static_cast<double>(actualContentSize.y)}));
 
-        if (expanded) {
+        if (renderExpanded) {
             drawExportedPins(view);
             drawChildren(view, state->p_position.getValue() + Vec2d(0, state->m_header_size[1]));
         }
         // In the new interaction contract a collapsed block/context is an
         // intrinsic compact object. Its stored rectangle is editable only while
         // the block is expanded and its internal graph is visible.
-        if (expanded && drawContextResize && !expansionControlHovered) {
+        if (renderExpanded && drawContextResize && !expansionControlHovered) {
             const ImVec2 resizePosition = ed::GetNodePosition(state->getId());
-            const ImVec2 resizeSize = ed::GetNodeSize(state->getId());
+            const ImVec2 resizeSize = visualNodeSize();
             drawContextResize(view, resizePosition, resizeSize);
         }
-        if (expanded) persistentSize = size;
+        if (renderExpanded) persistentSize = size;
         state->p_size.endEdit();
 
         // Apply expand/shrink only after the size edit opened above has ended.
@@ -2410,8 +2688,10 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     for (FramePin* pin : inoutPins) dataPins.push_back(pin);
     for (FramePin* pin : inputPins) dataPins.push_back(pin);
     for (FramePin* pin : outputPins) dataPins.push_back(pin);
+    const auto signalPins = resolvedSignalPins();
+    const bool hasSignals = internalSignalRowCount(signalPins) > 0;
     const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
-    const bool hasData = hasVisiblePins(dataPins) || hasBoundary;
+    const bool hasData = hasVisiblePins(dataPins) || hasBoundary || hasSignals;
     const bool hasTasks = hasVisiblePins(taskPins);
     const bool hasWidgetSection = widgetOpen();
     if (hasData || hasTasks || hasWidgetSection)
@@ -2420,7 +2700,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     ImVec2 pinOrigin = ImGui::GetCursorPos();
     double pinWidth = hasData
                           ? (hasBoundary ? drawDataAndExportedPins(view, innerWidth(renderSize[0]))
-                                         : FramePin::drawList(view, dataPins, innerWidth(renderSize[0])))
+                                         : FramePin::drawList(view, dataPins, innerWidth(renderSize[0]), &signalPins))
                           : 0;
     if (hasData && hasTasks) drawSectionSeparator(renderSize[0] - size_padding_x());
     if (hasTasks) pinWidth = std::max(pinWidth, FramePin::drawList(view, taskPins, innerWidth(renderSize[0])));
@@ -2565,9 +2845,9 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     // notify_connection_to_sockets() establishes forced visibility before the
     // first node is rendered, eliminating traversal-order flicker.
     collectLinks();
-    collectInternalSignalLinks();
     for (LinkGui* link : m_links)
         if (link) link->notify_connection_to_sockets();
+    collectInternalSignalLinks();
     // Layout is also a scene-build concern. Rendering only consumes the final
     // positions and must not initiate model traversal or placement work.
     if (!m_contextNode)
@@ -2636,7 +2916,9 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 
     // Collapsed contexts normally omit their children. forceChildren is used
     // for the context currently opened by NodeView, whose children are roots.
-    if (forceChildren || gui->frameChildrenVisible() || taskProjectionKeepsChildrenVisible())
+    if (forceChildren || gui->frameChildrenVisible()
+        || (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
+            && frameNode.taskProjectionShowsChildren))
         for (auto* child : gui->frameChildren())
             if (auto* childRecord = addNode(child, &frameNode))
                 frameNode.children.push_back(childRecord);
@@ -2661,7 +2943,8 @@ FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* no
         if (direct && std::find(node->directPins.begin(), node->directPins.end(), pin) == node->directPins.end())
             node->directPins.push_back(pin);
         node->domain |= domain;
-        if (isInternalDataSignalSource(owner)) node->domain |= GraphDomain::Task;
+        if (isInternalDataSignalSource(owner) && ownerHasVisibleInternalSignal(owner))
+            node->domain |= GraphDomain::Task;
         return pin;
     };
     if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
@@ -3045,9 +3328,14 @@ void EditorFrameGraph::collectInternalSignalLinks() {
     m_signalLinkStorage.clear();
     std::unordered_set<core::BaseInternalSignal*> seenSignals;
 
-    for (FramePin& pin : m_pinStorage) {
-        if (!pin.model || !isInternalDataSignalSource(pin.model)) continue;
-        auto* container = dynamic_cast<core::SignalContainer*>(pin.model);
+    std::unordered_set<FramePin*> sourcePins;
+    for (FrameNode& node : m_nodeStorage)
+        for (FramePin* pin : node.resolvedSignalPins())
+            if (pin) sourcePins.insert(pin);
+
+    for (FramePin* pin : sourcePins) {
+        if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) continue;
+        auto* container = signalContainerFor(pin->model);
         if (!container) continue;
 
         for (auto* signal : container->getSignals()) {
@@ -3099,12 +3387,16 @@ bool EditorFrameGraph::isSyntheticSignalPin(ed::PinId id) const {
     // no FrameSignalLink.  Scan the signal owners as well as dependency edges
     // before NodeView is allowed to reinterpret a PinId as BaseSocket*.
     std::unordered_set<core::SignalContainer*> seen;
-    for (const FramePin& pin : m_pinStorage) {
-        if (!pin.model || !isInternalDataSignalSource(pin.model)) continue;
-        auto* container = dynamic_cast<core::SignalContainer*>(pin.model);
+    std::unordered_set<FramePin*> sourcePins;
+    for (const FrameNode& node : m_nodeStorage)
+        for (FramePin* pin : node.resolvedSignalPins())
+            if (pin) sourcePins.insert(pin);
+    for (FramePin* pin : sourcePins) {
+        if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) continue;
+        auto* container = signalContainerFor(pin->model);
         if (!container || !seen.insert(container).second) continue;
         for (auto* signal : container->getSignals())
-            if (signal && id == ed::PinId(signal)) return true;
+            if (signalVisibleInProjection(signal) && id == ed::PinId(signal)) return true;
     }
 
     // Generic task-policy/requirement pins are synthetic too even when they

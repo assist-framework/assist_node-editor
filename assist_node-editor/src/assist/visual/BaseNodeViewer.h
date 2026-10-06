@@ -50,6 +50,8 @@ public:
 
     virtual void set_show_external(bool b) = 0;
 
+    virtual bool get_show_internal_signals() const { return false; }
+
     virtual core::ContainerContext* getContext() = 0;
 
     virtual void setContext(core::ContainerContext* context) = 0;

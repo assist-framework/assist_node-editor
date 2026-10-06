@@ -361,9 +361,12 @@ struct EditorContext::Impl {
         // identical at every zoom level. It is deliberately larger than the
         // ordinary hover hit box, but small enough not to jump across rows.
         constexpr float snapRadius = 24.0f;
+        const Node* topOpaque = topNodeAt(toCanvas(mouseScreen), requireLive, true);
         for (const auto& entry : pins) {
             const auto* pin = entry.second.get();
             if (!pin || pin->m_ID == source || (requireLive && !pin->m_IsLive) || !pin->m_Node) continue;
+            if (topOpaque && pin->m_Node != topOpaque && visuallyAbove(topOpaque, pin->m_Node))
+                continue;
             const ImVec2 center = toScreen(pin->m_Pivot.GetCenter());
             const float dx = center.x - mouseScreen.x;
             const float dy = center.y - mouseScreen.y;
@@ -376,11 +379,44 @@ struct EditorContext::Impl {
         return best;
     }
 
+    bool visuallyAbove(const Node* a, const Node* b) const {
+        if (!a) return false;
+        if (!b) return true;
+        const float az = a->effectiveZ();
+        const float bz = b->effectiveZ();
+        if (std::abs(az-bz) > 1e-5f)
+            return az > bz;
+        if (a->m_SubmitOrder != b->m_SubmitOrder)
+            return a->m_SubmitOrder > b->m_SubmitOrder;
+        const float areaA = std::max(0.0f, a->m_Rect.GetWidth()) * std::max(0.0f, a->m_Rect.GetHeight());
+        const float areaB = std::max(0.0f, b->m_Rect.GetWidth()) * std::max(0.0f, b->m_Rect.GetHeight());
+        return areaA < areaB;
+    }
+
+    Node* topNodeAt(const ImVec2& mouseCanvas, bool requireLive, bool opaqueOnly = false) const {
+        Node* best = nullptr;
+        for (Node* node : orderedNodes) {
+            if (!node || node->m_Invisible || (requireLive && !node->m_IsLive))
+                continue;
+            if (opaqueOnly && node->m_IsGroup)
+                continue;
+            if (!node->m_Rect.Contains(mouseCanvas))
+                continue;
+            if (!best || visuallyAbove(node, best))
+                best = node;
+        }
+        return best;
+    }
+
     bool keepStickyConnectionCandidate(PinId candidate, const ImVec2& mouseScreen, bool requireLive = true) const {
         if (!candidate) return false;
         auto it = pins.find(key(candidate));
         if (it == pins.end() || !it->second || (requireLive && !it->second->m_IsLive)) return false;
-        const ImVec2 center = toScreen(it->second->m_Pivot.GetCenter());
+        const Pin* pin = it->second.get();
+        const Node* topOpaque = topNodeAt(toCanvas(mouseScreen), requireLive, true);
+        if (topOpaque && pin->m_Node && pin->m_Node != topOpaque && visuallyAbove(topOpaque, pin->m_Node))
+            return false;
+        const ImVec2 center = toScreen(pin->m_Pivot.GetCenter());
         const float dx = center.x - mouseScreen.x;
         const float dy = center.y - mouseScreen.y;
         // Hysteresis: acquiring a target uses 24 px, losing it requires moving
@@ -394,14 +430,17 @@ struct EditorContext::Impl {
         hoveredNode = {};
         hoveredLink = {};
 
-        // Interaction priority is intentional: tiny pins first, then links,
-        // finally node bodies. This makes internal/proxy links selectable even
-        // when they are drawn inside a context rectangle, while a pin icon still
-        // remains the most precise target.
+        // Interaction priority remains pin -> link -> node, but it must obey the
+        // same painter's order as the visible canvas. An ordinary node body is
+        // opaque: it hides pins and links below it. Expanded groups remain
+        // deliberately non-occluding/click-through.
+        Node* topOpaque = topNodeAt(mouseCanvas, requireLive, true);
         float bestPinZ = -std::numeric_limits<float>::infinity();
         std::uint64_t bestPinSubmit = 0;
         for (auto& [_, pin] : pins) {
             if ((requireLive && !pin->m_IsLive) || !pin->m_Node) continue;
+            if (topOpaque && pin->m_Node != topOpaque && visuallyAbove(topOpaque, pin->m_Node))
+                continue;
             const ImRect& hit = pin->m_HitRect.GetWidth() > 0.0f && pin->m_HitRect.GetHeight() > 0.0f
                                     ? pin->m_HitRect : pin->m_Pivot;
             if (!hit.Contains(mouseCanvas)) continue;
@@ -415,7 +454,7 @@ struct EditorContext::Impl {
             }
         }
 
-        if (!hoveredPin) {
+        if (!hoveredPin && !topOpaque) {
             const ImVec2 mouse = ImGui::GetMousePos();
             float bestDistance = std::numeric_limits<float>::infinity();
             for (auto& [_, link] : links) {
@@ -448,27 +487,9 @@ struct EditorContext::Impl {
             }
         }
 
-        if (!hoveredPin && !hoveredLink) {
-            float bestNodeZ = -std::numeric_limits<float>::infinity();
-            std::uint64_t bestSubmit = 0;
-            float bestNodeArea = std::numeric_limits<float>::infinity();
-            for (auto* node : orderedNodes) {
-                if (!node || node->m_Invisible || (requireLive && !node->m_IsLive) || !node->m_Rect.Contains(mouseCanvas)) continue;
-                const float z = node->effectiveZ();
-                const float area = std::max(0.0f, node->m_Rect.GetWidth()) * std::max(0.0f, node->m_Rect.GetHeight());
-                // Match what the user sees: structural/user Z first, then the
-                // most recently submitted node (last drawn), then the smaller
-                // nested rectangle as a deterministic final tie-breaker.
-                if (z > bestNodeZ
-                    || (std::abs(z-bestNodeZ) <= 1e-5f && node->m_SubmitOrder > bestSubmit)
-                    || (std::abs(z-bestNodeZ) <= 1e-5f && node->m_SubmitOrder == bestSubmit && area < bestNodeArea)) {
-                    bestNodeZ = z;
-                    bestSubmit = node->m_SubmitOrder;
-                    bestNodeArea = area;
-                    hoveredNode = node->m_ID;
-                }
-            }
-        }
+        if (!hoveredPin && !hoveredLink)
+            if (Node* node = topNodeAt(mouseCanvas, requireLive))
+                hoveredNode = node->m_ID;
     }
 };
 
@@ -731,7 +752,34 @@ void BeginNode(NodeId id) {
     if (!g_Current || !g_Current->m_Impl->active) return;
     auto& impl=*g_Current->m_Impl;
     Detail::Node* n=impl.ensureNode(id); n->m_IsLive=true; n->m_SubmitOrder=++impl.submitCounter; impl.currentNode=n; impl.groupSizeRequested=false; impl.explicitGroupSize={0,0};
+    n->m_InlineVisualSubmitted = false;
     g_Current->m_NodeBuilder = {};
+
+    // Node visuals must be composited as one z-ordered unit. The old global
+    // channel split rendered every node background first, then every label, then
+    // every pin, so text/pins from a lower node could remain visible through a
+    // higher node even though the higher rectangle itself was correctly on top.
+    //
+    // FrameNode resolves ordinary node position/size before BeginNode(). That
+    // rectangle is the *single* visual geometry for the frame: draw body and
+    // outline now, immediately before this node's content, so the whole node
+    // participates in one painter-order stream. EndNode only measures content;
+    // it must not create a second, larger rectangle behind this one.
+    if (impl.channelsSplit) impl.drawList->ChannelsSetCurrent(3);
+    if (impl.drawList && n->m_HasRequestedSize && !n->m_Invisible && !n->m_IsGroup) {
+        const ImVec2 a=impl.toScreen(n->m_Rect.Min);
+        const ImVec2 b=impl.toScreen(n->m_Rect.Max);
+        const ImVec4 bg=impl.style.Colors[StyleColor_NodeBg];
+        const ImVec4 border=n->m_Selected ? impl.style.Colors[StyleColor_SelNodeBorder]
+                                         : impl.style.Colors[StyleColor_NodeBorder];
+        const float borderWidth=n->m_Selected ? impl.style.SelectedNodeBorderWidth
+                                              : impl.style.NodeBorderWidth;
+        impl.drawList->AddRectFilled(a,b,colorU32(bg),impl.style.NodeRounding*impl.zoom);
+        addRectCompat(impl.drawList,a,b,colorU32(border),impl.style.NodeRounding*impl.zoom,
+                      ImDrawFlags_RoundCornersAll,borderWidth*impl.zoom);
+        n->m_InlineVisualSubmitted = true;
+    }
+
     ImGui::PushID(reinterpret_cast<void*>(id.Get()));
     const ImVec2 screen=impl.toScreen(n->m_Position); const auto& p=impl.style.NodePadding;
     // The complete node-local coordinate system, including padding, lives in
@@ -792,7 +840,7 @@ void EndPin() {
     const float hit = 12.0f;
     p->m_HitRect = ImRect(ImVec2(c.x-hit,c.y-hit), ImVec2(c.x+hit,c.y+hit));
 
-    ImGui::PopID(); impl.currentPin=nullptr; if(impl.channelsSplit) impl.drawList->ChannelsSetCurrent(2);
+    ImGui::PopID(); impl.currentPin=nullptr; if(impl.channelsSplit) impl.drawList->ChannelsSetCurrent(3);
 }
 void Group(const ImVec2& size){ if(g_Current){g_Current->m_Impl->explicitGroupSize=size;g_Current->m_Impl->groupSizeRequested=true; if(g_Current->m_Impl->currentNode) g_Current->m_Impl->currentNode->m_IsGroup=true;} }
 
@@ -820,7 +868,12 @@ void EndNode() {
     if(impl.groupSizeRequested){measured.x=std::max(measured.x,impl.explicitGroupSize.x);measured.y=std::max(measured.y,impl.explicitGroupSize.y);}
 
     n->m_IsGroup = n->m_IsGroup || g_Current->m_NodeBuilder.m_IsGroup;
-    if (n->m_HasRequestedSize) {
+    if (n->m_InlineVisualSubmitted) {
+        // Do not let ImGui's group measurement create a second geometry. The
+        // resolved FrameNode size used at BeginNode is authoritative for
+        // rendering, hit-testing, selection and overlap ordering.
+        n->m_Size = n->m_RequestedSize;
+    } else if (n->m_HasRequestedSize) {
         n->m_Size = {std::max(n->m_RequestedSize.x, contentMeasured.x),
                      std::max(n->m_RequestedSize.y, contentMeasured.y)};
     } else {
@@ -843,7 +896,9 @@ void EndNode() {
     }
 
     const ImVec2 a=impl.toScreen(n->m_Rect.Min), b=impl.toScreen(n->m_Rect.Max);
-    if (!n->m_Invisible) {
+    if (!n->m_Invisible && !n->m_InlineVisualSubmitted) {
+        // Groups, tree helpers and legacy nodes that did not have a resolved
+        // rectangle before BeginNode still use the measurement-driven path.
         if(impl.channelsSplit) impl.drawList->ChannelsSetCurrent(1);
         ImVec4 bg=n->m_IsGroup?impl.style.Colors[StyleColor_GroupBg]:impl.style.Colors[StyleColor_NodeBg];
         // Node hover is intentionally visual-neutral. Hover remains available

@@ -48,150 +48,38 @@ inline void PushLegacyInlineWidgetClipRect(const ImVec2&, const ImVec2&, bool)
 
 } // namespace ImGui
 
-namespace ax {
-namespace NodeEditor {
-namespace {
-
-struct AssistVisualNodeSize {
-    NodeId id = NodeId::Invalid;
-    ImVec2 size{0.0f, 0.0f};
-};
-
-struct AssistNodeSubmission {
-    NodeId id = NodeId::Invalid;
-    ImVec2 contentOrigin{0.0f, 0.0f};
-    bool visualGroup = false;
-    ImVec2 visualSize{0.0f, 0.0f};
-};
-
-thread_local std::vector<AssistVisualNodeSize> assistVisualNodeSizes;
-thread_local AssistNodeSubmission assistNodeSubmission;
-
-AssistVisualNodeSize* findAssistVisualNodeSize(NodeId id)
-{
-    auto it = std::find_if(assistVisualNodeSizes.begin(), assistVisualNodeSizes.end(),
-                           [id](const AssistVisualNodeSize& entry) { return entry.id == id; });
-    return it == assistVisualNodeSizes.end() ? nullptr : &*it;
-}
-
-void eraseAssistVisualNodeSize(NodeId id)
-{
-    assistVisualNodeSizes.erase(
-        std::remove_if(assistVisualNodeSizes.begin(), assistVisualNodeSizes.end(),
-                       [id](const AssistVisualNodeSize& entry) { return entry.id == id; }),
-        assistVisualNodeSizes.end());
-}
-
-} // namespace
-
-// Expanded ASSIST blocks deliberately keep two extents:
-//   - the visual extent is the complete ChildCanvas rectangle;
-//   - the backend extent is reduced after rendering so only the header/top rows
-//     participate in node hit testing.
-// The visual layers themselves must stay owned by imgui-node-editor so they use
-// its canvas transform exactly once and preserve the historical node/group look.
-inline void AssistSetVisualNodeSize(NodeId id, ImVec2 size)
-{
-    if (auto* entry = findAssistVisualNodeSize(id)) {
-        entry->size = size;
-        return;
-    }
-    assistVisualNodeSizes.push_back({id, size});
-}
-
-inline ImVec2 AssistGetVisualNodeSize(NodeId id)
-{
-    if (const auto* entry = findAssistVisualNodeSize(id))
-        return entry->size;
-    return GetNodeSize(id);
-}
-
-inline void AssistBeginNode(NodeId id)
-{
-    // Remove a previous-frame visual-group entry first. If this node is still an
-    // expanded canvas, AssistVisualGroup() immediately reinstalls the current
-    // complete rectangle. Collapsing therefore cannot retain a stale large size.
-    eraseAssistVisualNodeSize(id);
-    BeginNode(id);
-    assistNodeSubmission.id = id;
-    assistNodeSubmission.contentOrigin = ImGui::GetCursorPos();
-    assistNodeSubmission.visualGroup = false;
-    assistNodeSubmission.visualSize = ImVec2(0.0f, 0.0f);
-}
-
-inline void AssistVisualGroup(const ImVec2& size)
-{
-    if (!assistNodeSubmission.id)
-        return;
-
-    assistNodeSubmission.visualGroup = true;
-    assistNodeSubmission.visualSize = ImVec2(std::max(1.0f, size.x),
-                                              std::max(1.0f, size.y));
-    AssistSetVisualNodeSize(assistNodeSubmission.id,
-                            assistNodeSubmission.visualSize);
-
-    // Keep the native Group() call. It records the full group bounds and lets
-    // imgui-node-editor render NodeBg + translucent GroupBg + GroupBorder in its
-    // own canvas coordinate system. Do not replace this with screen-space
-    // ImDrawList primitives: those coordinates are transformed a second time by
-    // the editor and make the rectangle depend incorrectly on zoom.
-    Group(assistNodeSubmission.visualSize);
-}
-
-inline void AssistEndNode()
-{
-    const AssistNodeSubmission submission = assistNodeSubmission;
-    ImVec2 interactiveSize(0.0f, 0.0f);
-    if (submission.visualGroup && submission.id) {
-        // Capture the header/top-content hit height while the node content window
-        // is still active. Crucially, keep the full bounds until EndNode(): the
-        // native renderer must see the same full rectangle for NodeBg and GroupBg.
-        const ImVec2 cursor = ImGui::GetCursorPos();
-        const ImVec4 padding = GetStyle().NodePadding;
-        const float contentHeight = std::max(
-            1.0f,
-            cursor.y - submission.contentOrigin.y + padding.y + padding.w);
-        interactiveSize = ImVec2(
-            std::max(1.0f, submission.visualSize.x),
-            std::min(std::max(1.0f, submission.visualSize.y), contentHeight));
-    }
-
-    // Native EndNode() draws the complete node/group visuals using the canvas
-    // transform. Only after that draw is complete do we shrink m_Bounds for the
-    // later ProcessInteractions() pass. m_GroupBounds remains the full visual
-    // rectangle, while ASSIST size queries use AssistGetVisualNodeSize().
-    EndNode();
-
-    if (submission.visualGroup && submission.id) {
-        SetNodeSize(submission.id, interactiveSize);
-        AssistSetVisualNodeSize(submission.id, submission.visualSize);
-    }
-
-    assistNodeSubmission = {};
-}
-
-} // namespace NodeEditor
-} // namespace ax
-
-// Keep the large renderer byte-for-byte identical while replacing only the
-// obsolete no-op widget overlay hook and the expanded-context Group() call.
-// The Group wrapper still delegates visual rendering to imgui-node-editor; only
-// the post-render interaction extent is reduced for click-through block bodies.
+// The historical implementation is still included as one translation unit, but
+// only the obsolete inline-widget path is aliased. Node/group rendering now
+// calls the canvas backend directly; expanded ChildCanvas visual-vs-hit geometry
+// is owned explicitly by FrameNode.
 #define renderWidget renderWidgetLegacyNoop
 #define PushClipRect PushLegacyInlineWidgetClipRect
-#define BeginNode AssistBeginNode
-#define EndNode AssistEndNode
-#define Group AssistVisualGroup
-#define GetNodeSize AssistGetVisualNodeSize
 #include "EditorFrameGraphImplementation.h"
-#undef GetNodeSize
-#undef Group
-#undef EndNode
-#undef BeginNode
 #undef PushClipRect
 #undef renderWidget
 
 namespace assist::visual {
+
+ImVec2 FrameNode::visualNodeSize() const {
+    if (m_hasVisualNodeSize)
+        return m_visualNodeSize;
+
+    if (!gui)
+        return ImVec2(0.0f, 0.0f);
+
+    const ed::NodeId id = frameId ? frameId : gui->getId();
+    return id ? ed::GetNodeSize(id) : ImVec2(0.0f, 0.0f);
+}
+
+void FrameNode::setVisualNodeSize(const ImVec2& size) const {
+    m_visualNodeSize = ImVec2(std::max(1.0f, size.x), std::max(1.0f, size.y));
+    m_hasVisualNodeSize = true;
+}
+
+void FrameNode::clearVisualNodeSize() const {
+    m_visualNodeSize = ImVec2(0.0f, 0.0f);
+    m_hasVisualNodeSize = false;
+}
 
 void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
     // `p_visible == false` remains semantically hidden: do not resubmit pins,
@@ -220,7 +108,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
         }
 
         const ed::NodeId id = frameId ? frameId : gui->getId();
-        ImVec2 nodeSize = ed::AssistGetVisualNodeSize(id);
+        ImVec2 nodeSize = visualNodeSize();
         const Vec2d persistedSize = gui->p_size.getValue();
         nodeSize.x = std::max({nodeSize.x, static_cast<float>(persistedSize[0]), 140.0f});
         nodeSize.y = std::max({nodeSize.y, static_cast<float>(persistedSize[1]),
@@ -318,7 +206,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
     if (widget && gui && gui->p_visible.getValue() && widgetOpen()) {
         const ed::NodeId id = frameId ? frameId : gui->getId();
         const ImVec2 nodePos = ed::GetNodePosition(id);
-        const ImVec2 nodeSize = ed::AssistGetVisualNodeSize(id);
+        const ImVec2 nodeSize = visualNodeSize();
         const ImVec4 padding = ed::GetStyle().NodePadding;
 
         // m_header_size[1] is maintained in canvas units by the normal node
@@ -436,7 +324,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
 
     // Recurse first. Expanded child canvases therefore reconcile their own
     // complete rendered bounds before their parent measures them below.
-    const bool showChildren = !expandable || expanded || taskProjectionKeepsChildrenVisible();
+    const bool showChildren = childrenVisible(NodeEditor::getActiveProjection());
     for (FrameNode* child : children) {
         if (!child) continue;
         if (child->detached || showChildren)
@@ -451,7 +339,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
         // only header-sized to keep the transparent body click-through.
         const ed::NodeId parentId = frameId ? frameId : gui->getId();
         const ImVec2 parentPos = ed::GetNodePosition(parentId);
-        const ImVec2 parentRenderedSize = ed::AssistGetVisualNodeSize(parentId);
+        const ImVec2 parentRenderedSize = visualNodeSize();
         Vec2d requiredSize = gui->p_size.getValue();
         requiredSize[0] = std::max(requiredSize[0],
                                    static_cast<double>(parentRenderedSize.x));
@@ -469,7 +357,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
             const ed::NodeId childId = child->frameId ? child->frameId
                                                        : child->gui->getId();
             const ImVec2 childPos = ed::GetNodePosition(childId);
-            const ImVec2 childSize = ed::AssistGetVisualNodeSize(childId);
+            const ImVec2 childSize = child->visualNodeSize();
             if (!std::isfinite(childPos.x) || !std::isfinite(childPos.y)
                 || !std::isfinite(childSize.x) || !std::isfinite(childSize.y)
                 || childSize.x <= 0.0f || childSize.y <= 0.0f)
@@ -490,8 +378,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
             gui->p_size.setValue(requiredSize);
             // Update only ASSIST's visual bounds. Never enlarge the backend node
             // here: doing so would make the transparent body steal clicks again.
-            ed::AssistSetVisualNodeSize(
-                parentId,
+            setVisualNodeSize(
                 ImVec2(static_cast<float>(requiredSize[0]),
                        static_cast<float>(requiredSize[1])));
         }

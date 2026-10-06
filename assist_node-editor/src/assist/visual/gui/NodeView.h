@@ -63,6 +63,7 @@ public:
     Params<bool> d_show_external;
     Params<bool> d_data_view;
     Params<bool> d_signal_view;
+    Params<bool> d_show_internal_signals;
     Params<double> d_split_ratio;
 
     NodeView() : NodeView(false) {}
@@ -74,6 +75,7 @@ private:
         , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
         , d_data_view(_init(false, "data_view", "Use the dedicated Data projection."))
         , d_signal_view(_init(false, "signal_view", "Use the dedicated Signals projection."))
+        , d_show_internal_signals(_init(false, "show_internal_signals", "Show inactive/unconnected internal signals in the Signals projection."))
         , d_split_ratio(_init(0.5, "split_ratio", "Relative width of the data pane when both dedicated projections are enabled."))
         , m_reset_view_later(0)
         , m_save_view(true)
@@ -616,6 +618,7 @@ public:
         if (m_signalSplitView->getContext() != m_context_view)
             m_signalSplitView->setContext(m_context_view);
         m_signalSplitView->d_show_external.setValue(d_show_external.getValue());
+        m_signalSplitView->d_show_internal_signals.setValue(d_show_internal_signals.getValue());
 
         const float available = ImGui::GetContentRegionAvail().x;
         const float gap = 6.0f;
@@ -793,9 +796,9 @@ private:
         // uses the projection-specific remote-pivot cache while finalizePins()
         // runs inside build().
         NodeEditor::setActiveProjection(m_projection);
+        NodeEditor::setActiveViewer(this);
         m_frameGraph.build(m_context_view);
         NodeEditor::setActiveFrameGraph(&m_frameGraph);
-        NodeEditor::setActiveViewer(this);
 
         ImGui::BeginChild("NodeView");
 
@@ -829,6 +832,14 @@ private:
                     ImGui::SetNextItemWidth(-1.0f);
                     if (ImGui::SliderFloat("##SplitRatio", &ratio, 0.25f, 0.75f, "Data %.0f%%"))
                         d_split_ratio.setValue(ratio);
+                }
+
+                if (signalProjection) {
+                    bool showInternal = d_show_internal_signals.getValue();
+                    if (ImGui::Checkbox("All internal signals", &showInternal))
+                        d_show_internal_signals.setValue(showInternal);
+                    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+                        ImGui::SetTooltip("Off: only signals with installed listeners.\nOn: include inactive internal signals for diagnostics.");
                 }
                 ImGui::Separator();
             }
@@ -879,7 +890,9 @@ private:
 
         // Resolve hover/click/drag/create against the geometry rendered above,
         // before context menus and connection logic consume those events.
+        prepareLocalNodeDragBeforeInteractions();
         ed::ProcessInteractions();
+        preferLocalNodeSelectionAfterInteractions();
         refreshHoverTooltip();
 
         actionPinMenu(mw);
@@ -1441,6 +1454,122 @@ public:
         }
     }
 
+    // ASSIST owns ambiguous node-vs-link interaction policy.  Keep this next
+    // to the frame graph that supplies the rendered node geometry instead of
+    // hiding it behind an ax::NodeEditor compatibility macro.
+    FrameNode* localNodeUnderMouse() {
+        const ImVec2 mouse = ed::ScreenToCanvas(ImGui::GetMousePos());
+        FrameNode* best = nullptr;
+        float bestZ = 0.0f;
+
+        std::vector<FrameNode*> pending;
+        pending.reserve(m_frameGraph.roots().size());
+        for (FrameNode* root : m_frameGraph.roots())
+            if (root) pending.push_back(root);
+
+        while (!pending.empty()) {
+            FrameNode* frame = pending.back();
+            pending.pop_back();
+            if (!frame) continue;
+
+            const bool accepted = EditorFrameGraph::accepts(m_projection, frame->domain);
+            if (accepted && frame->gui && frame->gui->p_visible.getValue()) {
+                const ed::NodeId id = frame->frameId ? frame->frameId : frame->gui->getId();
+                if (id) {
+                    const ImVec2 pos = ed::GetNodePosition(id);
+                    const ImVec2 size = ed::GetNodeSize(id);
+                    if (size.x > 0.0f && size.y > 0.0f
+                        && mouse.x >= pos.x && mouse.x <= pos.x + size.x
+                        && mouse.y >= pos.y && mouse.y <= pos.y + size.y) {
+                        const float z = ed::GetNodeZPosition(id);
+                        if (!best || z >= bestZ) {
+                            best = frame;
+                            bestZ = z;
+                        }
+                    }
+                }
+            }
+
+            const bool showChildren = frame->childrenVisible(m_projection);
+            for (FrameNode* child : frame->children)
+                if (child && (child->detached || showChildren))
+                    pending.push_back(child);
+        }
+        return best;
+    }
+
+    void prepareLocalNodeDragBeforeInteractions() {
+        const ImGuiIO& io = ImGui::GetIO();
+
+        if (m_local_node_drag.active) {
+            if (!m_local_node_drag.gui || !m_frameGraph.findNode(m_local_node_drag.gui)) {
+                m_local_node_drag = {};
+                return;
+            }
+
+            // Own the release frame as well so an underlying link cannot turn
+            // the end of the node drag into a link click/selection.
+            ed::BlockInteractionsForCurrentFrame();
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                m_local_node_drag = {};
+                return;
+            }
+
+            const ImVec2 mouse = ed::ScreenToCanvas(ImGui::GetMousePos());
+            const Vec2d displacement{
+                static_cast<double>(mouse.x - m_local_node_drag.lastMouse.x),
+                static_cast<double>(mouse.y - m_local_node_drag.lastMouse.y)
+            };
+            if (std::abs(displacement[0]) > 1e-6 || std::abs(displacement[1]) > 1e-6) {
+                const ImVec2 before = ed::GetNodePosition(m_local_node_drag.id);
+                m_local_node_drag.gui->dragAction(this, displacement);
+                ed::SetNodePosition(
+                    m_local_node_drag.id,
+                    ImVec2(before.x + static_cast<float>(displacement[0]),
+                           before.y + static_cast<float>(displacement[1])));
+            }
+            m_local_node_drag.lastMouse = mouse;
+            ed::SelectNode(m_local_node_drag.id, false);
+            return;
+        }
+
+        if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) || io.KeyCtrl)
+            return;
+        if (ed::GetHoveredPin() || ed::GetHoveredNode())
+            return;
+
+        FrameNode* frame = localNodeUnderMouse();
+        if (!frame || !frame->gui)
+            return;
+
+        const ed::NodeId id = frame->frameId ? frame->frameId : frame->gui->getId();
+        if (!id)
+            return;
+
+        m_local_node_drag.gui = frame->gui;
+        m_local_node_drag.id = id;
+        m_local_node_drag.lastMouse = ed::ScreenToCanvas(ImGui::GetMousePos());
+        m_local_node_drag.active = true;
+        ed::SelectNode(id, false);
+        ed::BlockInteractionsForCurrentFrame();
+    }
+
+    void preferLocalNodeSelectionAfterInteractions() {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) || io.KeyCtrl)
+            return;
+        if (ed::GetHoveredPin() || ed::GetHoveredNode())
+            return;
+
+        FrameNode* best = localNodeUnderMouse();
+        if (!best || !best->gui)
+            return;
+
+        const ed::NodeId id = best->frameId ? best->frameId : best->gui->getId();
+        if (id)
+            ed::SelectNode(id, false);
+    }
+
     ax::NodeEditor::EditorContext * getEditor() { return m_Editor; }
 
     inline ax::NodeEditor::Detail::EditorContext* getNodeEditor() {
@@ -1597,6 +1726,7 @@ public:
 
     bool get_show_external() override { return d_show_external.getValue(); }
     void set_show_external(bool b) override { d_show_external.setValue(b); }
+    bool get_show_internal_signals() const override { return d_show_internal_signals.getValue(); }
 
 
     ContextNodeGui * getGroupingGroup() override { return m_grouping_group;}
@@ -1793,6 +1923,14 @@ private:
     bool m_splitPane = false;
     std::unique_ptr<NodeView> m_signalSplitView;
     ImVec2 m_last_drag_pos = {0, 0};
+    struct LocalNodeDragState {
+        BaseNodeGui* gui = nullptr;
+        ed::NodeId id;
+        ImVec2 lastMouse{0.0f, 0.0f};
+        bool active = false;
+    };
+    LocalNodeDragState m_local_node_drag;
+
     std::vector<HistoryEntry> m_history;
     std::size_t m_history_cursor = 0;
     bool m_replaying = false;

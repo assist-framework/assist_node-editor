@@ -6,34 +6,17 @@
             "classes": {
                 "BaseNodeViewer": {
                     "methods": [
-                        "void draw_tool_tip(core::BaseConnectable * t, std::function<void()> d, int priority = 0)"
+                        "void draw_tool_tip(core::BaseConnectable * t, std::function<void()> d, int priority = 0)",
+                        "bool get_show_internal_signals() const"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "1ddc396cdf118767",
+            "file_hash": "e02ce31962f98025",
             "include_path": "assist/visual/BaseNodeViewer.h"
         },
         "src/assist/visual/EditorFrameGraph.cpp": {
-            "classes": {
-                "AssistNodeSubmission": {
-                    "members": {
-                        "contentOrigin": "ImVec2",
-                        "id": "NodeId",
-                        "visualGroup": "bool",
-                        "visualSize": "ImVec2"
-                    },
-                    "namespace": "NodeEditor"
-                },
-                "AssistVisualNodeSize": {
-                    "members": {
-                        "id": "NodeId",
-                        "size": "ImVec2"
-                    },
-                    "namespace": "NodeEditor"
-                }
-            },
-            "file_hash": "2aae98633808753",
+            "file_hash": "a6769240f1663114",
             "include_path": "assist/visual/EditorFrameGraph.cpp"
         },
         "src/assist/visual/EditorFrameGraph.h": {
@@ -98,18 +81,24 @@
                         "fitChildren": "std::function<void(BaseNodeViewer*)>",
                         "frameId": "ed::NodeId",
                         "headerPins": "std::vector<FramePin*>",
+                        "includeForcedSignalSources": "bool",
                         "inoutPins": "std::vector<FramePin*>",
                         "inputPins": "std::vector<FramePin*>",
                         "layout": "FrameNodeLayout",
+                        "m_hasVisualNodeSize": "bool",
+                        "m_visualNodeSize": "ImVec2",
                         "outputPins": "std::vector<FramePin*>",
                         "ownedChildren": "std::vector<std::unique_ptr<FrameNode>>",
                         "ownedPins": "std::vector<std::unique_ptr<FramePin>>",
                         "pins": "std::vector<FramePin*>",
                         "placeholderId": "ed::NodeId",
                         "resolveColor": "std::function<Vec4f(BaseNodeViewer*)>",
+                        "restrictSignalSources": "bool",
                         "setExpanded": "std::function<void(bool)>",
+                        "signalSourcePins": "std::vector<FramePin*>",
                         "subtitle": "std::string",
                         "taskPins": "std::vector<FramePin*>",
+                        "taskProjectionShowsChildren": "bool",
                         "title": "std::string",
                         "tooltipLines": "std::vector<std::string>",
                         "tooltipSignals": "std::vector<core::SignalContainer*>",
@@ -139,7 +128,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "85add370a2577c5c",
+            "file_hash": "cc380bf28d140a3",
             "include_path": "assist/visual/EditorFrameGraph.h"
         },
         "src/assist/visual/EditorFrameGraphImplementation.h": {
@@ -191,11 +180,11 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "a584b9747c03d7a1",
+            "file_hash": "5a9d871e17c44369",
             "include_path": "assist/visual/EditorFrameGraphImplementation.h"
         },
         "src/assist/visual/Icons.cpp": {
-            "file_hash": "cde24b66bf033987",
+            "file_hash": "e2424839b5b0ba9e",
             "include_path": "assist/visual/Icons.cpp"
         },
         "src/assist/visual/Icons.h": {
@@ -204,7 +193,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "66e67d9268f4977f",
+            "file_hash": "70fcb50cf8d0d1a",
             "include_path": "assist/visual/Icons.h"
         },
         "src/assist/visual/ImGuiCompat.h": {
@@ -260,23 +249,11 @@
         },
         "src/assist/visual/NodeEditor.h": {
             "classes": {
-                "DragState": {
-                    "internal-class": "NodeEditor",
-                    "members": {
-                        "active": "bool",
-                        "id": "ed::NodeId",
-                        "lastMouse": "ImVec2"
-                    },
-                    "namespace": "assist::visual"
-                },
                 "NodeEditor": {
                     "bases": [
                         "core::InternalData"
                     ],
                     "members": {
-                        "active": "bool",
-                        "id": "ed::NodeId",
-                        "lastMouse": "ImVec2",
                         "m_links": "std::unordered_set<LinkGui * >",
                         "m_tag_color": "std::map<std::string,Vec4f>"
                     },
@@ -292,15 +269,12 @@
                         "void setTagColors(const std::string & tag,const Vec4f c)",
                         "void clear()",
                         "std::unordered_set<LinkGui * > & getLinks()",
-                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)",
-                        "FrameNode * localNodeUnderMouse()",
-                        "void prepareLocalNodeDragBeforeInteractions()",
-                        "void preferLocalNodeSelectionAfterInteractions()"
+                        "void update_layout(core::ContainerContext * ctx,int iterations = 8)"
                     ],
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "f0391fa4388ff44c",
+            "file_hash": "263a62bebff34a03",
             "include_path": "assist/visual/NodeEditor.h"
         },
         "src/assist/visual/NodeGeometry.h": {
@@ -532,7 +506,7 @@
             "include_path": "assist/visual/drawing/BlockNodeGui.h"
         },
         "src/assist/visual/drawing/ContextNodeGui.cpp": {
-            "file_hash": "f6345d4f04c45e21",
+            "file_hash": "5c08fcd8ae98461a",
             "include_path": "assist/visual/drawing/ContextNodeGui.cpp"
         },
         "src/assist/visual/drawing/ContextNodeGui.h": {
@@ -1978,6 +1952,15 @@
                     },
                     "namespace": "assist::visual"
                 },
+                "LocalNodeDragState": {
+                    "internal-class": "NodeView",
+                    "members": {
+                        "active": "bool",
+                        "id": "ed::NodeId",
+                        "lastMouse": "ImVec2"
+                    },
+                    "namespace": "assist::visual"
+                },
                 "MoveState": {
                     "internal-class": "NodeView",
                     "members": {
@@ -2005,6 +1988,7 @@
                                 "d_show_external(_init(true, \"show_external\", \"Show pins connected to components outside the current context.\"))",
                                 "d_data_view(_init(false, \"data_view\", \"Use the dedicated Data projection.\"))",
                                 "d_signal_view(_init(false, \"signal_view\", \"Use the dedicated Signals projection.\"))",
+                                "d_show_internal_signals(_init(false, \"show_internal_signals\", \"Show inactive/unconnected internal signals in the Signals projection.\"))",
                                 "d_split_ratio(_init(0.5, \"split_ratio\", \"Relative width of the data pane when both dedicated projections are enabled.\"))",
                                 "m_reset_view_later(0)",
                                 "m_save_view(true)",
@@ -2023,15 +2007,19 @@
                     ],
                     "description": "Explore and edit the live Assist graph as an interactive node canvas.",
                     "members": {
+                        "active": "bool",
                         "afterPosition": "Vec2d",
                         "beforePosition": "Vec2d",
                         "center": "ImVec2",
                         "d_data_view": "Params<bool>",
                         "d_menu_width": "Params<double>",
                         "d_show_external": "Params<bool>",
+                        "d_show_internal_signals": "Params<bool>",
                         "d_signal_view": "Params<bool>",
                         "d_split_ratio": "Params<double>",
                         "d_viewLocation": "Params<ImRect>",
+                        "id": "ed::NodeId",
+                        "lastMouse": "ImVec2",
                         "m_block_color": "Vec4f",
                         "m_buffer": "std::string",
                         "m_change_context": "bool",
@@ -2052,6 +2040,7 @@
                         "m_history": "std::vector<HistoryEntry>",
                         "m_history_cursor": "std::size_t",
                         "m_last_drag_pos": "ImVec2",
+                        "m_local_node_drag": "LocalNodeDragState",
                         "m_menu": "MenuNodeView",
                         "m_projection": "GraphProjection",
                         "m_replaying": "bool",
@@ -2129,6 +2118,9 @@
                         "void cancelNativeDragDuringTreeResize()",
                         "bool processTreeResize()",
                         "void processActions()",
+                        "FrameNode * localNodeUnderMouse()",
+                        "void prepareLocalNodeDragBeforeInteractions()",
+                        "void preferLocalNodeSelectionAfterInteractions()",
                         "ax::NodeEditor::EditorContext * getEditor()",
                         "ax::NodeEditor::Detail::EditorContext * getNodeEditor()",
                         "bool show_data_links()",
@@ -2149,6 +2141,7 @@
                         "float & get_resizePadding() override",
                         "bool get_show_external() override",
                         "void set_show_external(bool b) override",
+                        "bool get_show_internal_signals() const override",
                         "ContextNodeGui * getGroupingGroup() override",
                         "MenuNodeView * getMenu()",
                         "std::unordered_set<LinkGui * > & getLinks()",
@@ -2180,7 +2173,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "584ce4c89b072824",
+            "file_hash": "5ffbab634c40e224",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
@@ -2253,13 +2246,16 @@
                             "initializers": [
                                 "m_show_debug(false)",
                                 "m_tree_height(360.0f)",
-                                "m_bottom_height(220.0f)"
+                                "m_bottom_height(220.0f)",
+                                "m_inspected_gui(nullptr)",
+                                "m_last_canvas_selection(ed::NodeId::Invalid)"
                             ]
                         }
                     ],
                     "members": {
                         "m_bottom_height": "float",
                         "m_filter": "std::string",
+                        "m_last_canvas_selection": "ed::NodeId",
                         "m_show_debug": "bool",
                         "m_tree_height": "float"
                     },
@@ -2269,7 +2265,10 @@
                         "char * name() const override",
                         "std::string nodeTypeLabel(BaseNodeGui* node)",
                         "void drawNodeTypeLabel(BaseNodeGui* node)",
-                        "BaseNodeGui * selectedGui()",
+                        "std::pair<BaseNodeGui*, ed::NodeId> canvasSelectedGui()",
+                        "void syncInspectionFromCanvas()",
+                        "BaseNodeGui * inspectedGui() const",
+                        "void inspectGui(BaseNodeGui* gui, ed::NodeId id = ed::NodeId::Invalid)",
                         "core::BaseNode * modelForGui(BaseNodeGui* gui)",
                         "bool editVec2(const char* label, Params<Vec2d>& param, float speed = 1.0f)",
                         "void drawFrameParameters(BaseNodeGui* gui)",
@@ -2289,7 +2288,7 @@
                     "namespace": "assist::visual::menu"
                 }
             },
-            "file_hash": "b2d7bfef768cea27",
+            "file_hash": "e83fe3a8b57723f",
             "include_path": "assist/visual/menu/NavigationMenu.h"
         },
         "src/assist/visual/menu/SelectionMenu.cpp": {
@@ -2469,6 +2468,8 @@
                         "ImVec2 toCanvas(const ImVec2& p) const",
                         "ImVec2 localScreenToCanvas(const ImVec2& screen) const",
                         "PinId findConnectionCandidate(PinId source, const ImVec2& mouseScreen, bool requireLive = true) const",
+                        "bool visuallyAbove(const Node* a, const Node* b) const",
+                        "Node * topNodeAt(const ImVec2& mouseCanvas, bool requireLive, bool opaqueOnly = false) const",
                         "bool keepStickyConnectionCandidate(PinId candidate, const ImVec2& mouseScreen, bool requireLive = true) const",
                         "void refreshHoverTargets(bool requireLive = true)"
                     ],
@@ -2496,7 +2497,7 @@
                     "namespace": "Detail"
                 }
             },
-            "file_hash": "48176a49fda6e03a",
+            "file_hash": "e868cf30ffb28c1b",
             "include_path": "node-editor.cpp"
         },
         "src/node-editor.h": {
@@ -2599,6 +2600,7 @@
                     "members": {
                         "m_HasRequestedSize": "bool",
                         "m_ID": "NodeId",
+                        "m_InlineVisualSubmitted": "bool",
                         "m_Invisible": "bool",
                         "m_IsGroup": "bool",
                         "m_IsLive": "bool",
@@ -2771,7 +2773,7 @@
                     "namespace": "ax::NodeEditor"
                 }
             },
-            "file_hash": "accfa9e0f4d65869",
+            "file_hash": "f2ab2b908713bdb4",
             "include_path": "node-editor.h"
         }
     }

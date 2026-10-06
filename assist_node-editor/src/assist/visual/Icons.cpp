@@ -587,7 +587,9 @@ void PinIcon::drawMuxSignal(ImDrawList* drawList,const ImRect& rect,ImU32 color,
 void PinIcon::drawInterface(
     ImDrawList* drawList,
     const ImRect& rect,
-    ImU32 color)
+    bool filled,
+    ImU32 color,
+    ImU32 innerColor)
 {
     const float s = rect.GetWidth() / 24.0f;
     const float t = 1.8f * s;
@@ -600,54 +602,36 @@ void PinIcon::drawInterface(
 
     const ImVec2 c = r.GetCenter();
 
-    // ------------------------------------------------------------
-    // DATA
-    // ------------------------------------------------------------
-
+    // DATA validity is encoded exactly like the ordinary diamond sockets:
+    // valid interfaces have a filled diamond, invalid interfaces stay hollow.
     const float d = 3.0f * s;
-
-    drawList->AddQuad(
+    const ImVec2 diamond[] = {
         ImVec2(c.x,     c.y - d),
         ImVec2(c.x + d, c.y),
         ImVec2(c.x,     c.y + d),
-        ImVec2(c.x - d, c.y),
-        color,
-        t);
+        ImVec2(c.x - d, c.y)
+    };
+    if (filled) {
+        drawList->AddConvexPolyFilled(diamond, 4, color);
+    } else {
+        if (innerColor & 0xFF000000)
+            drawList->AddConvexPolyFilled(diamond, 4, innerColor);
+        drawList->AddQuad(diamond[0], diamond[1], diamond[2], diamond[3], color, t);
+    }
 
-    // ------------------------------------------------------------
-    // INTERFACE
-    // ------------------------------------------------------------
-
+    // INTERFACE marker: two bars close to the data diamond.
     const float barH = 5.5f * s;
-
-    // Les deux barres sont proches du losange
     const float bar1X = c.x - d - 2.0f * s;
     const float bar2X = bar1X - 2.5f * s;
 
-    drawList->AddLine(
-        ImVec2(bar1X, c.y - barH),
-        ImVec2(bar1X, c.y + barH),
-        color,
-        t);
+    drawList->AddLine(ImVec2(bar1X, c.y - barH),
+                      ImVec2(bar1X, c.y + barH), color, t);
+    drawList->AddLine(ImVec2(bar2X, c.y - barH),
+                      ImVec2(bar2X, c.y + barH), color, t);
 
-    drawList->AddLine(
-        ImVec2(bar2X, c.y - barH),
-        ImVec2(bar2X, c.y + barH),
-        color,
-        t);
-
-    // ------------------------------------------------------------
-    // ACCESS LINK
-    // ------------------------------------------------------------
-
-    const float linkStart = c.x + d;
-    const float linkEnd   = r.Max.x;
-
-    drawList->AddLine(
-        ImVec2(linkStart, c.y),
-        ImVec2(linkEnd, c.y),
-        color,
-        t);
+    // ACCESS LINK.
+    drawList->AddLine(ImVec2(c.x + d, c.y),
+                      ImVec2(r.Max.x, c.y), color, t);
 }
 
 

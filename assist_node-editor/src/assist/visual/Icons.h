@@ -35,7 +35,8 @@ public :
 
     static void drawMuxSignal(ImDrawList* drawList,const ImRect& rect,ImU32 color,SocketType type,int pinCount = 3);
 
-    static void drawInterface(ImDrawList* drawList, const ImRect& rect, ImU32 color);
+    static void drawInterface(ImDrawList* drawList, const ImRect& rect, bool filled,
+                              ImU32 color, ImU32 innerColor = IM_COL32(0,0,0,0));
 
 };
 
