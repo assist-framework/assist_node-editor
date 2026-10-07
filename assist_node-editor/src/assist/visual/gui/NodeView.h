@@ -86,9 +86,9 @@ private:
         , m_show_flow(false)
         , m_grouping_group(nullptr)
         , m_context_view(core::RootContext::getRootContext())
-        , m_tooltip(nullptr)
         , m_projection(GraphProjection::Mixed)
         , m_splitPane(splitPane)
+        , m_tooltip(nullptr)
     {
         ed::Config config;
         config.SettingsFile = NULL;
