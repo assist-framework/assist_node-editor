@@ -1999,9 +1999,9 @@
                                 "m_show_flow(false)",
                                 "m_grouping_group(nullptr)",
                                 "m_context_view(core::RootContext::getRootContext())",
-                                "m_tooltip(nullptr)",
                                 "m_projection(GraphProjection::Mixed)",
-                                "m_splitPane(splitPane)"
+                                "m_splitPane(splitPane)",
+                                "m_tooltip(nullptr)"
                             ]
                         }
                     ],
@@ -2173,7 +2173,7 @@
                     "namespace": "assist::visual"
                 }
             },
-            "file_hash": "5ffbab634c40e224",
+            "file_hash": "a15c03edf0664f66",
             "include_path": "assist/visual/gui/NodeView.h"
         },
         "src/assist/visual/gui/SplitNodeView.h": {
