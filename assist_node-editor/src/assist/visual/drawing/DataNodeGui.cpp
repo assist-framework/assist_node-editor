@@ -4,6 +4,7 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/VisualFactory.h>
+#include <assist/visual/inspector/InspectorTabs.h>
 #include <memory>
 
 namespace assist::visual {
@@ -72,7 +73,7 @@ void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
         mw->addPopupWidget([d]() {
             auto data = d;
             if (!data) return false;
-            visual::TabViewFactory::invoke(data);
+            visual::draw_inspector_tabs({data, "node-editor", NodeEditor::toGui(data)});
             return true;
         },m_data->getName());
     }

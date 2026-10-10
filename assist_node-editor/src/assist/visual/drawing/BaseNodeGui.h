@@ -6,6 +6,7 @@
 #include <assist/visual/widget/WidgetData.h>
 #include <assist/visual/NodeLayout.h>
 #include <assist/visual/NodeGeometry.h>
+#include <assist/visual/navigation/NavigationTree.h>
 #include <iterator>
 
 namespace assist::visual {
@@ -76,7 +77,7 @@ public:
 
 /// Base class to draw a node
 ///
-class BaseNodeGui : public NodeActionGui, public core::InternalData {
+class BaseNodeGui : public NodeActionGui, public core::InternalData, public ImGuiHierarchyNode {
     friend class ResizeArea;
     friend class NodeEditor;
     friend struct FrameNode;
@@ -107,6 +108,14 @@ public:
     virtual void get_links(std::unordered_set<LinkGui*> & links) = 0;
 
     virtual const char * getName() const = 0;
+    const void* hierarchyId() const override { return this; }
+    std::string hierarchyName() const override { return getName(); }
+    std::string hierarchyType() const override;
+    std::vector<ImGuiHierarchyNode*> hierarchyChildren() const override;
+    bool hierarchyVisible() const override { return p_visible.getValue(); }
+    void setHierarchyVisible(bool value) override { p_visible.setValue(value); }
+    bool hierarchyIsBlock() const override;
+
 
     virtual const std::type_info & getOwnerType() = 0;
 

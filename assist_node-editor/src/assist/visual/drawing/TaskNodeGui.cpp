@@ -1,6 +1,7 @@
 #include <assist/core/model/Base.h>
 #include <assist/visual/drawing/TaskNodeGui.h>
 #include <assist/visual/VisualFactory.h>
+#include <assist/visual/inspector/InspectorTabs.h>
 #include <assist/visual/drawing/NodePinGui.h>
 
 namespace assist::visual {
@@ -105,7 +106,7 @@ void NodeTaskGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
         mw->addPopupWidget([n_wptr]() {
             auto node = n_wptr.lock();
             if (!node) return false;
-            visual::TabViewFactory::invoke(node.get());
+            visual::draw_inspector_tabs({node.get(), "node-editor", NodeEditor::toGui(node.get())});
             return true;
         },m_node->getName());
     }

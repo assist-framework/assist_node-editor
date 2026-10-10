@@ -31,6 +31,9 @@
 #include <assist/visual/MenuNodeView.h>
 #include <assist/visual/ImGuiCompat.h>
 #include <assist/visual/menu/FrameNavigationTree.h>
+#include <assist/visual/inspector/DataInspector.h>
+#include <assist/visual/inspector/InspectorTabs.h>
+#include <assist/visual/navigation/NavigationRow.h>
 
 namespace assist::visual::menu {
 
@@ -103,26 +106,10 @@ private:
         return node ? core::helper::NameDecoder::decodeClassName(node->getOwnerType()) : std::string();
     }
 
-    // Draw the component type as secondary text without creating another ImGui
-    // item. Keeping the TreeNode as the last item preserves its click/open
-    // semantics while making ASSIST and SOFA rows use the same presentation.
-    static void drawNodeTypeLabel(BaseNodeGui* node) {
+    static void drawNodeTypeLabel(BaseNodeGui* node, bool isBlock) {
         if (!node) return;
         const std::string type = nodeTypeLabel(node);
-        if (type.empty()) return;
-
-        const ImVec2 itemMin = ImGui::GetItemRectMin();
-        const ImVec2 itemMax = ImGui::GetItemRectMax();
-        const float labelX = itemMin.x + ImGui::GetTreeNodeToLabelSpacing();
-        const float typeX = labelX + ImGui::CalcTextSize(node->getName()).x + ImGui::GetStyle().ItemInnerSpacing.x;
-        if (typeX >= itemMax.x) return;
-
-        const ImVec2 textSize = ImGui::CalcTextSize(type.c_str());
-        const float y = itemMin.y + std::max(0.0f, (itemMax.y - itemMin.y - textSize.y) * 0.5f);
-        ImDrawList* drawList = ImGui::GetWindowDrawList();
-        drawList->PushClipRect(ImVec2(typeX, itemMin.y), itemMax, true);
-        drawList->AddText(ImVec2(typeX, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), type.c_str());
-        drawList->PopClipRect();
+        visual::draw_navigation_type_label(node->getName(), type.c_str(), isBlock);
     }
 
     static std::pair<BaseNodeGui*, ed::NodeId> canvasSelectedGui() {
@@ -187,6 +174,7 @@ private:
         return true;
     }
 
+public:
     static void drawFrameParameters(BaseNodeGui* gui) {
         if (!gui) return;
         bool visible = gui->p_visible.getValue();
@@ -216,124 +204,28 @@ private:
         ImGui::TextDisabled("Header: %.1f x %.1f", gui->getHeaderSize()[0], gui->getHeaderSize()[1]);
     }
 
-    static void drawData(core::BaseData* data) {
-        if (!data) return;
-
-        ImGui::PushID(data);
-        const float statusWidth = ImGui::GetFrameHeight();
-        bool opened = false;
-
-        if (ImGui::BeginTable("##data_row", 2,
-                              ImGuiTableFlags_SizingStretchProp |
-                              ImGuiTableFlags_NoSavedSettings)) {
-            ImGui::TableSetupColumn("##name", ImGuiTableColumnFlags_WidthStretch);
-            ImGui::TableSetupColumn("##status", ImGuiTableColumnFlags_WidthFixed, statusWidth);
-            ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetFrameHeight());
-
-            // Match GLModelInsight: the Data row follows the active ImGui theme,
-            // while persistence drawing/click/tooltip are owned by Utils.h.
-            ImVec4 rowBg = ImGui::GetStyleColorVec4(ImGuiCol_Header);
-            rowBg.w = std::min(rowBg.w, 0.34f);
-            ImGui::TableSetBgColor(
-                ImGuiTableBgTarget_RowBg0,
-                ImGui::ColorConvertFloat4ToU32(rowBg));
-
-            ImGui::TableSetColumnIndex(0);
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, 1.f, 1.f, 1.f));
-            opened = ImGui::TreeNodeEx("##data",
-                                       ImGuiTreeNodeFlags_OpenOnArrow |
-                                       ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                                       ImGuiTreeNodeFlags_SpanAvailWidth |
-                                       ImGuiTreeNodeFlags_NoTreePushOnOpen,
-                                       "%s", data->getName());
-            ImGui::PopStyleColor();
-
-            ImGui::TableSetColumnIndex(1);
-            visual::draw_save_status_indicator(data);
-
-            ImGui::EndTable();
-        }
-
-        ImGui::Dummy(ImVec2(0.0f, 2.0f));
-
-        if (opened) {
-            ImGui::Indent(ImGui::GetTreeNodeToLabelSpacing());
-            ImGui::PushItemWidth(-1.0f);
-            if (auto* widget = visual::get_widget(data)) widget->draw();
-            else {
-                const std::string value=data->getValueString();
-                if (!value.empty()) ImGui::TextWrapped("%s",value.c_str());
-                else ImGui::TextDisabled("No widget/value available.");
-            }
-            ImGui::PopItemWidth();
-            ImGui::Unindent(ImGui::GetTreeNodeToLabelSpacing());
-        }
-        ImGui::PopID();
-    }
-
-    static void drawDataTab(core::BaseNode* model) {
-        if (!model) { ImGui::TextDisabled("No model selected."); return; }
-        bool any=false;
-        std::unordered_set<core::BaseData*> seen;
-        auto add = [&](core::BaseData* data) {
-            if (!data || !seen.insert(data).second) return;
-            drawData(data);
-            any = true;
-        };
-
-        add(dynamic_cast<core::BaseData*>(model));
-        for (auto* p : model->getParams()) add(p);
-
-        if (auto* links = dynamic_cast<core::BaseLinkContainer*>(model)) {
-            for (auto* data : links->getDataIn()) add(data);
-            for (auto* data : links->getDataOut()) add(data);
-        }
-
-        if (auto* context = dynamic_cast<core::BaseNodeContext*>(model)) {
-            for (auto* proxy : context->inputProxies())
-                if (proxy) add(dynamic_cast<core::BaseData*>(proxy->getConnectable()));
-            for (auto* proxy : context->outputProxies())
-                if (proxy) add(dynamic_cast<core::BaseData*>(proxy->getConnectable()));
-        }
-
-        if (!any) ImGui::TextDisabled("No Data/Params/DataIn/DataOut on this node.");
-    }
-
-    void drawSelection(BaseNodeViewer* view, BaseNodeGui* gui) {
+private:
+    void drawSelection(BaseNodeViewer* /*view*/, BaseNodeGui* gui) {
         if (!gui) return;
-        ImGui::TextUnformatted(gui->getName());
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", core::helper::NameDecoder::decodeClassName(gui->getOwnerType()).c_str());
-        ImGui::Separator();
-        if (!ImGui::BeginTabBar("##NodeInspectorTabs")) return;
-        if (ImGui::BeginTabItem("Data")) {
-            if (auto* model = modelForGui(gui)) drawDataTab(model);
-            else gui->drawTreeMenu(view);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Frame")) { drawFrameParameters(gui); ImGui::EndTabItem(); }
-        ImGui::EndTabBar();
+        visual::draw_inspector_tabs({modelForGui(gui), "node-editor", gui});
     }
 
-    bool match_filter(BaseNodeGui * node) {
-        if (m_filter.empty()) return true;
+    bool match_filter(BaseNodeGui* node) {
+        if (!node) return false;
         const auto filter = to_lower(m_filter);
-        return to_lower(node->getName()).find(filter) != std::string::npos ||
-               to_lower(node->getClassName()).find(filter) != std::string::npos;
+        return filter.empty() ||
+               to_lower(node->hierarchyName()).find(filter) != std::string::npos ||
+               to_lower(node->hierarchyType()).find(filter) != std::string::npos;
     }
 
     bool nodeOrDescendantMatches(core::BaseNode* model) {
-        if (!model) return false;
-        if (auto* gui = NodeEditor::toGui(model); gui && match_filter(gui)) return true;
-        if (auto* context = dynamic_cast<core::BaseNodeContext*>(model))
-            for (auto* child : context->getNodes()) if (nodeOrDescendantMatches(child)) return true;
-        return false;
+        auto* gui = model ? NodeEditor::toGui(model) : nullptr;
+        return gui && visual::hierarchy_matches(*gui, to_lower(m_filter));
     }
 
     bool frameOrDescendantMatches(FrameNode* frame) {
-        return FrameNavigationTree::matches(frame, [this](BaseNodeGui* gui) {
-            return gui && match_filter(gui);
-        });
+        return frame && frame->gui &&
+               visual::hierarchy_matches(*frame->gui, to_lower(m_filter));
     }
 
     void drawNavigation(BaseNodeViewer* view) {
@@ -368,15 +260,16 @@ private:
     void drawNavigationFrame(BaseNodeViewer* view, FrameNode* frame) {
         if (!frame || !frame->gui) return;
         BaseNodeGui* node = frame->gui;
-        const auto match = [this](BaseNodeGui* gui) { return gui && match_filter(gui); };
+        // Children come from the node's polymorphic presentation contract.
+        const auto children = node->hierarchyChildren();
         bool hasChildren = false;
-        for (FrameNode* child : frame->children) {
-            if (child && child->gui && FrameNavigationTree::matches(child, match)) {
+        for (auto* child : children) {
+            if (child && visual::hierarchy_matches(*child, to_lower(m_filter))) {
                 hasChildren = true;
                 break;
             }
         }
-        const bool visible = node->p_visible.getValue();
+        const bool visible = node->hierarchyVisible();
         const ed::NodeId id = FrameNavigationTree::displayId(frame);
 
         ImGui::PushID(node);
@@ -388,18 +281,28 @@ private:
             flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
-        drawNodeTypeLabel(node);
+        // Expandable nodes are structural even when currently childless/filtered.
+        drawNodeTypeLabel(node, node->hierarchyIsBlock());
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
             inspectGui(node, id);
 
         ImGui::TableSetColumnIndex(1);
-        if (drawEyeButton(visible)) node->p_visible.setValue(!visible);
+        if (visual::draw_navigation_eye(visible)) node->setHierarchyVisible(!visible);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
 
         if (hasChildren && open) {
-            FrameNavigationTree::drawChildren(frame, match, [&](FrameNode* child) {
-                drawNavigationFrame(view, child);
-            });
+            for (auto* child : children) {
+                auto* gui = dynamic_cast<BaseNodeGui*>(child);
+                if (!gui || !visual::hierarchy_matches(*child, to_lower(m_filter)))
+                    continue;
+                // Keep the exact parent-specific presentation frame and id.
+                for (auto* childFrame : frame->children) {
+                    if (childFrame && childFrame->gui == gui) {
+                        drawNavigationFrame(view, childFrame);
+                        break;
+                    }
+                }
+            }
             ImGui::TreePop();
         }
         ImGui::PopID();
@@ -408,9 +311,9 @@ private:
     void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model) {
         if (!model) return;
         auto* node=NodeEditor::toGui(model); if (!node) return;
-        auto* context=dynamic_cast<core::BaseNodeContext*>(model);
-        bool hasChildren=context && !context->getNodes().empty();
-        bool visible=node->p_visible.getValue();
+        const auto children = node->hierarchyChildren();
+        bool hasChildren = !children.empty();
+        bool visible = node->hierarchyVisible();
 
         ImGui::PushID(node);
         ImGui::TableNextRow();
@@ -421,31 +324,25 @@ private:
             flags |= ImGuiTreeNodeFlags_Selected;
         if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
         const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
-        drawNodeTypeLabel(node);
+        // Expandable nodes are structural even when currently childless/filtered.
+        drawNodeTypeLabel(node, node->hierarchyIsBlock());
         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
             inspectGui(node, node->getId());
 
         ImGui::TableSetColumnIndex(1);
-        if (drawEyeButton(visible)) node->p_visible.setValue(!visible);
+        if (visual::draw_navigation_eye(visible)) node->setHierarchyVisible(!visible);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
 
         if (hasChildren && open) {
-            for (auto* child:context->getNodes())
-                if (nodeOrDescendantMatches(child)) drawNavigationNode(view, child);
+            for (auto* child : children) {
+                auto* gui = dynamic_cast<BaseNodeGui*>(child);
+                if (!gui || !visual::hierarchy_matches(*child, to_lower(m_filter))) continue;
+                if (auto* childModel = modelForGui(gui))
+                    drawNavigationNode(view, childModel);
+            }
             ImGui::TreePop();
         }
         ImGui::PopID();
-    }
-
-    static bool drawEyeButton(bool visible) {
-        const float h=ImGui::GetTextLineHeight(); const ImVec2 size(18.0f,h+2.0f); const ImVec2 p=ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("##visibility",size); const bool clicked=ImGui::IsItemClicked();
-        ImDrawList* dl=ImGui::GetWindowDrawList(); const ImU32 col=ImGui::GetColorU32(visible?ImGuiCol_Text:ImGuiCol_TextDisabled);
-        const ImVec2 c(p.x+size.x*.5f,p.y+size.y*.5f); const float rx=size.x*.38f,ry=size.y*.22f;
-        dl->AddBezierCubic({c.x-rx,c.y},{c.x-rx*.45f,c.y-ry*1.6f},{c.x+rx*.45f,c.y-ry*1.6f},{c.x+rx,c.y},col,1.4f);
-        dl->AddBezierCubic({c.x-rx,c.y},{c.x-rx*.45f,c.y+ry*1.6f},{c.x+rx*.45f,c.y+ry*1.6f},{c.x+rx,c.y},col,1.4f);
-        if (visible) dl->AddCircleFilled(c,std::max(2.0f,ry*.55f),col,12); else dl->AddLine({c.x-rx*.9f,c.y+ry*1.5f},{c.x+rx*.9f,c.y-ry*1.5f},col,1.6f);
-        return clicked;
     }
 
     void drawInNodeED(BaseNodeViewer * fw) override {

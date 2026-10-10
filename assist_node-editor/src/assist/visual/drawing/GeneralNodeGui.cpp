@@ -1,13 +1,49 @@
 #include "assist/core/model/Base.h"
 #include <assist/visual/drawing/GeneralNodeGui.h>
 #include <assist/visual/EditorFrameGraph.h>
+#include <assist/visual/NodeEditor.h>
+#include <assist/core/model/Context.h>
 #include <assist/visual/VisualFactory.h>
+#include <assist/visual/inspector/InspectorTabs.h>
 #include <assist/visual/drawing/NodePinGui.h>
 #include <assist/core/model/links/Interface.h>
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
 
 namespace assist::visual {
+
+std::string BaseNodeGui::hierarchyType() const {
+    return core::helper::NameDecoder::decodeClassName(
+        const_cast<BaseNodeGui*>(this)->getOwnerType());
+}
+
+std::vector<ImGuiHierarchyNode*> BaseNodeGui::hierarchyChildren() const {
+    std::vector<ImGuiHierarchyNode*> out;
+
+    // The frame graph is the authoritative presentation tree. It includes
+    // external SOFA wrapper children which are not Assist BaseNodes.
+    if (auto* graph = NodeEditor::getActiveFrameGraph()) {
+        if (auto* frame = graph->findNode(const_cast<BaseNodeGui*>(this))) {
+            for (auto* child : frame->children)
+                if (child && child->gui) out.push_back(child->gui);
+            return out;
+        }
+    }
+
+    // Compatibility for models not yet materialized by the current viewer.
+    if (auto* general = dynamic_cast<const GeneralNodeGui*>(this)) {
+        if (auto* context = dynamic_cast<core::ContainerContext*>(general->getNode()))
+            for (auto* child : context->getNodes())
+                if (auto* gui = NodeEditor::toGui(child)) out.push_back(gui);
+    }
+    return out;
+}
+
+bool BaseNodeGui::hierarchyIsBlock() const {
+    return dynamic_cast<const ExpandableNodeGui*>(this) != nullptr ||
+           !hierarchyChildren().empty();
+}
+
 
 bool BaseNodeGui::drawLayoutMenu() {
     if (!ImGui::BeginMenu("Layout")) return false;
@@ -173,7 +209,7 @@ void GeneralNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
         mw->addPopupWidget([n_wptr]() {
             auto node = n_wptr.lock();
             if (!node) return false;
-            visual::TabViewFactory::invoke(node);
+            visual::draw_inspector_tabs({node.get(), "node-editor", NodeEditor::toGui(node.get())});
             return true;
         },m_node->getName());
     }
