@@ -106,7 +106,7 @@ void NodeTaskGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
         mw->addPopupWidget([n_wptr]() {
             auto node = n_wptr.lock();
             if (!node) return false;
-            visual::draw_inspector_tabs({node.get(), "node-editor", NodeEditor::toGui(node.get())});
+            visual::draw_inspector_tabs({node.get(), "node-editor", NodeEditor::toGui(node.get()), {}, {}, {}, {}});
             return true;
         },m_node->getName());
     }

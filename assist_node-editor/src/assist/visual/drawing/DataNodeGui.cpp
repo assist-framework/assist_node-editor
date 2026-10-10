@@ -73,7 +73,7 @@ void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
         mw->addPopupWidget([d]() {
             auto data = d;
             if (!data) return false;
-            visual::draw_inspector_tabs({data, "node-editor", NodeEditor::toGui(data)});
+            visual::draw_inspector_tabs({data, "node-editor", NodeEditor::toGui(data), {}, {}, {}, {}});
             return true;
         },m_data->getName());
     }

@@ -107,7 +107,6 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
             }
         }
 
-        const ed::NodeId id = frameId ? frameId : gui->getId();
         ImVec2 nodeSize = visualNodeSize();
         const Vec2d persistedSize = gui->p_size.getValue();
         nodeSize.x = std::max({nodeSize.x, static_cast<float>(persistedSize[0]), 140.0f});

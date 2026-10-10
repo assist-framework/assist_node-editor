@@ -138,10 +138,6 @@ bool pinLabelLess(const FramePin* a, const FramePin* b) {
     return a < b;
 }
 
-void sortPins(std::vector<FramePin*>& pins) {
-    std::stable_sort(pins.begin(), pins.end(), pinLabelLess);
-}
-
 void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph* graph = nullptr) {
     // Sort by the *visible departure direction* of each cable rather than by the
     // remote Y alone.  connectionOrderY() projects the source->remote chord onto
@@ -271,15 +267,6 @@ bool isInternalDataSignalSource(core::InternalDataOwner* owner) {
         || dynamic_cast<core::BaseSignalOut*>(owner))
         return false;
     return hasInternalSignals(owner);
-}
-
-bool framePinForcedVisible(const FramePin* pin) {
-    if (!pin || !pin->gui) return false;
-    for (auto* socket : pin->gui->input_sockets())
-        if (socket && socket->isForcedVisible()) return true;
-    for (auto* socket : pin->gui->output_sockets())
-        if (socket && socket->isForcedVisible()) return true;
-    return false;
 }
 
 bool showAllInternalSignals() {

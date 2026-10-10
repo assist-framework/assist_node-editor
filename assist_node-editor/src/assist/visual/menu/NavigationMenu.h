@@ -207,7 +207,7 @@ public:
 private:
     void drawSelection(BaseNodeViewer* /*view*/, BaseNodeGui* gui) {
         if (!gui) return;
-        visual::draw_inspector_tabs({modelForGui(gui), "node-editor", gui});
+        visual::draw_inspector_tabs({modelForGui(gui), "node-editor", gui, {}, {}, {}, {}});
     }
 
     bool match_filter(BaseNodeGui* node) {
