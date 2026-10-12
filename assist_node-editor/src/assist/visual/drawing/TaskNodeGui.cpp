@@ -26,9 +26,11 @@ void NodeTaskGui::menuAction(BaseNodeViewer * /*fw*/) {
     ImGui::Separator();
 
     std::vector<core::BaseConnectable*> connectable;
-    connectable.insert(connectable.end(), m_node->getLinks().begin(), m_node->getLinks().end());
-    connectable.insert(connectable.end(), m_node->getDataIn().begin(), m_node->getDataIn().end());
-    connectable.insert(connectable.end(), m_node->getDataOut().begin(), m_node->getDataOut().end());
+    // Assist Iterable<T> dereferences to T*, but its declared iterator
+    // value_type is not a pointer. STL range-insert rejects it on libc++.
+    for (auto* link : m_node->getLinks()) connectable.push_back(link);
+    for (auto* data : m_node->getDataIn()) connectable.push_back(data);
+    for (auto* data : m_node->getDataOut()) connectable.push_back(data);
 
     for (unsigned i=0;i<m_node->getTasks().size();i++) {
         for (auto c : m_node->getTasks()[i]->getOutputSignals()) {

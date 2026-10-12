@@ -691,6 +691,12 @@ void Begin(const char* id, const ImVec2& size) {
     // throughout the interpolation instead of jumping one wheel notch at a time.
     ImGuiIO& beginIo = ImGui::GetIO();
     const bool beginCanvasHovered = g_Current->m_ViewScreen.Contains(beginIo.MousePos);
+    // The custom canvas covers an ImGui child, but its content is rendered
+    // through draw lists rather than ordinary selectable ImGui widgets. A
+    // background click must explicitly give this child keyboard focus so the
+    // editor-only Delete shortcut works without making it global.
+    if (beginCanvasHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        ImGui::SetWindowFocus();
     if (impl.zoomTarget <= 0.0f) impl.zoomTarget = impl.zoom;
     if (beginCanvasHovered && std::abs(beginIo.MouseWheel) > 1e-6f) {
         impl.zoomAnchorScreen = beginIo.MousePos;

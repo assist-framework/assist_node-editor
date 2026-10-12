@@ -2713,12 +2713,22 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     ImGui::PopStyleVar();
     ed::PopStyleColor();
 
-    // Resize is intentionally exclusive to an unfolded widget. Plain nodes and
-    // folded widget nodes are intrinsic-size objects in the new design.
-    if (openWidget) {
-        persistentSize = renderSize;
-        if (drawResize) drawResize(view);
+    // The compact geometry is intrinsic (not user-resizable), but it is still
+    // the *actual persisted size*. Without this update a compact node retains
+    // its default p_size={0,0}, even though the backend submitted a valid box.
+    // Include native measured extents as ImGui may grow the box to fit pins or
+    // spacing after SetNodeSize. This never drives compact rendering next frame:
+    // compact nodes always recompute their intrinsic dimensions above.
+    const ImVec2 actualSize = ed::GetNodeSize(state->getId());
+    if (std::isfinite(actualSize.x) && std::isfinite(actualSize.y)) {
+        renderSize[0] = stablePixel(std::max(renderSize[0], static_cast<double>(actualSize.x)));
+        renderSize[1] = stablePixel(std::max(renderSize[1], static_cast<double>(actualSize.y)));
     }
+    persistentSize = renderSize;
+
+    // Resize is intentionally exclusive to an unfolded widget. Plain nodes and
+    // folded widget nodes remain intrinsic-size objects.
+    if (openWidget && drawResize) drawResize(view);
     state->p_size.endEdit();
     ImVec2 absolute = ed::GetNodePosition(state->getId());
     state->m_absolute_position = Vec2d(absolute.x, absolute.y);

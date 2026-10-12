@@ -129,8 +129,9 @@ namespace assist::visual {
     }
 
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
+    // Use a single portable library-load initializer, with the original
+    // registration content inline. This works on MSVC, GCC and Apple Clang.
+    static const bool initPlugin = []() {
         NodeGuiFactory::add<core::BaseNode>(&create_node);
         NodeGuiFactory::add<core::BaseDataNode>(&create_data_node);
         NodeGuiFactory::add<core::TaskNode>(&create_task_node);
@@ -160,5 +161,6 @@ namespace assist::visual {
         PinFactory::add<core::BaseMultiplexorSignalOutputAccessor>(&external_signal_output_multiplexor);
 
         // PinFactory::add<core::TaskNode>(&add_task_node_pin);
-    }
+        return true;
+    }();
 }

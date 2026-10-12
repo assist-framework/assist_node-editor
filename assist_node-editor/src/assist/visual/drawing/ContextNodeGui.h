@@ -13,8 +13,10 @@ public:
     void buildFrame(FrameNode& frame) const override;
     bool frameChildrenVisible() const override { return getLayout() != FrameNodeLayout::NoLayout; }
     std::vector<core::BaseNode*> frameChildren() const override {
-        auto nodes = m_node->getNodes();
-        return {nodes.begin(), nodes.end()};
+        std::vector<core::BaseNode*> children;
+        for (auto* child : m_node->getNodes())
+            children.push_back(child);
+        return children;
     }
     std::size_t framePinCount() const override {
         return frameRangeSize(m_node->getConnectable()) + frameRangeSize(m_node->inputProxies())

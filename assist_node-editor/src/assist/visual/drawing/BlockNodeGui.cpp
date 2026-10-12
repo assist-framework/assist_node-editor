@@ -63,8 +63,9 @@ void BlockNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
        group_gui->p_position.setValue(p_position.getValue());
        group_gui->is_expanded.setValue(is_expanded.getValue());
 
-       auto range = m_block->getNodes();
-       std::vector<core::BaseNode*> to_move(range.begin(), range.end());
+       std::vector<core::BaseNode*> to_move;
+       for (auto* node : m_block->getNodes())
+           to_move.push_back(node);
        group_context->moveNodes(to_move);
         
        ed::DeleteNode((ed::NodeId)this);

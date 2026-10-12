@@ -10,6 +10,7 @@
 #include <limits>
 #include <memory>
 #include <cassert>
+#include <iostream>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -713,6 +714,11 @@ private:
             if (!frame || !frame->gui) continue;
             const auto id = frame->gui->getId();
             if (!m_drawnNodeIds.count(id.Get())) continue;
+            // AcceptDeletedItem() immediately removes the backend editor node.
+            // ASSIST intentionally keeps its model/FrameNode alive until the
+            // next frame, so its backend position is no longer meaningful.
+            // Continue validating every other live and drawn node normally.
+            if (m_user_delete_node.count(frame->gui)) continue;
             const ImVec2 actualPosition = ed::GetNodePosition(id);
             const ImVec2 actualSize = ed::GetNodeSize(id);
             const Vec2d savedSize = frame->gui->p_size.getValue();
@@ -724,8 +730,27 @@ private:
             // actually rendered. That is the mismatch that causes save/load drift.
             assert(savedSize[0] + tolerance >= actualSize.x);
             assert(savedSize[1] + tolerance >= actualSize.y);
-            assert(std::abs(resolvedPosition[0] - actualPosition.x) <= tolerance);
-            assert(std::abs(resolvedPosition[1] - actualPosition.y) <= tolerance);
+            // Native drag and selection processing runs after FrameNode::draw
+            // and before this diagnostic. During a mouse gesture the backend
+            // can update its interactive node position before the GUI's cached
+            // absolute position has been reconciled on the next frame. Require
+            // equality on settled frames, when it is a persistence invariant.
+            const ImGuiIO& io = ImGui::GetIO();
+            if (!io.MouseDown[ImGuiMouseButton_Left] &&
+                !io.MouseReleased[ImGuiMouseButton_Left]) {
+                if (std::abs(resolvedPosition[0] - actualPosition.x) > tolerance ||
+                    std::abs(resolvedPosition[1] - actualPosition.y) > tolerance) {
+                    const Vec2d savedPosition = frame->gui->p_position.getValue();
+                    std::cerr << "[NodeView geometry] id=" << id.Get()
+                              << " absolute=" << resolvedPosition[0] << "," << resolvedPosition[1]
+                              << " backend=" << actualPosition.x << "," << actualPosition.y
+                              << " persistent=" << savedPosition[0] << "," << savedPosition[1]
+                              << " mouse=" << io.MousePos.x << "," << io.MousePos.y
+                              << " projection=" << static_cast<int>(m_projection) << '\n';
+                }
+                assert(std::abs(resolvedPosition[0] - actualPosition.x) <= tolerance);
+                assert(std::abs(resolvedPosition[1] - actualPosition.y) <= tolerance);
+            }
         }
 #endif
     }
