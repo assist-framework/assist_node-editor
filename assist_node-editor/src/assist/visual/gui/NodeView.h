@@ -38,6 +38,37 @@
 
 namespace assist::visual {
 
+// The destination must be resolved before mutating a context's node collection.
+namespace detail {
+inline core::BaseNode::SPtr commitCreatedNode(core::BaseNode::SPtr node,
+                                              core::ContainerContext* destination,
+                                              const Vec2d& position,
+                                              bool initialize = true) {
+    if (!node || !destination) return nullptr;
+    destination->moveNode(node);
+    if (node->getContainerContext() != destination) {
+        std::cerr << "[NodeEditor] Cannot add component '"
+                  << node->getClassName() << "' to the selected context.\n";
+        return nullptr;
+    }
+    if (initialize) node->init();
+    if (auto* gui = NodeEditor::toGui(node.get()))
+        gui->setPosition(position);
+    return node;
+}
+// ClassEntry pointers are stable for the lifetime of a registered factory.
+// Queue the selection from ImGui; mutate the model on the following frame.
+struct PendingNodeCreation {
+    core::ClassEntry* entry = nullptr;
+    core::ContainerContext* context = nullptr;
+    ImVec2 position{0.0f, 0.0f};
+    void queue(core::ClassEntry* e, core::ContainerContext* c, ImVec2 p) {
+        entry = e; context = c; position = p;
+    }
+    bool pending() const { return entry != nullptr; }
+};
+} // namespace detail
+
 class NodeView : public BaseCustomGUI, public BaseNodeViewer {
     friend class MenuNodeView;
 
@@ -372,80 +403,94 @@ public:
         ed::EndDelete();
     }
 
+    void processPendingNodeCreation() {
+        if (!m_pendingCreation.pending()) return;
+        const detail::PendingNodeCreation request = m_pendingCreation;
+        m_pendingCreation = {};
+        if (!request.context || request.context != m_context_view) return;
+        auto node = core::ObjectFactory::create(request.entry);
+        if (!node) {
+            std::cerr << "[NodeEditor] Cannot create component '"
+                      << request.entry->getClassName() << "'.\n";
+            return;
+        }
+
+        core::ContainerContext* destination = request.context;
+        Vec2d position(request.position.x, request.position.y);
+        // Determine the target before mutating the vector-backed node list.
+        for (auto* existing : request.context->getNodes()) {
+            auto* candidate = NodeEditor::toGui<ContextNodeGui>(existing);
+            if (!candidate) continue;
+            auto* group = candidate->can_group(ed::NodeId{}, request.position, this);
+            if (!group || !group->getNodeContext()) continue;
+            destination = group->getNodeContext();
+            const ImVec2 local = request.position - ed::GetNodePosition(group->getId());
+            position = Vec2d(local.x, local.y) - Vec2d(0, group->getHeaderSize()[1]);
+            break;
+        }
+        if (!detail::commitCreatedNode(node, destination, position)) return;
+        record({
+            [node]() { node->setContainerContext(nullptr); },
+            [node, destination, position]() {
+                detail::commitCreatedNode(node, destination, position, false);
+            }
+        });
+        // Keep the current camera unchanged when creating a component.
+        // Explicit revealNode() navigation remains independent.
+    }
+
+    // Detect the background menu inside the canvas, but draw its ImGui popup
+    // after ed::End() in a stable parent window.
     void actionContextMenu() {
-        bool open = false;
         ed::Suspend();
-
-        if (ed::ShowBackgroundContextMenu()) {
-            open = true;
-            m_buffer.clear();
-            ImGui::OpenPopup("Add Component");
-        }
-
+        const bool requested = ed::ShowBackgroundContextMenu();
         ed::Resume();
+        if (!requested) return;
+        m_buffer.clear();
+        m_creationLastVisibleLeaves.clear();
+        m_creationPopupContext = m_context_view;
+        m_creationPopupRequested = true;
+        openPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
+    }
 
-        if(open) {
-            // Popup position is screen-space; node/model positions are canvas-space.
-            openPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
+    void drawCreatePopup() {
+        if (m_creationPopupRequested) {
+            ImGui::OpenPopup("Add Component");
+            m_creationPopupRequested = false;
         }
-
-        ed::Suspend();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-
         if (ImGui::BeginPopup("Add Component")) {
+            std::vector<MenuLeafHit<core::ClassEntry>> drawnLeafRects;
+            m_creationPopupVisible = true;
             ImGui::InputText("##edit", &m_buffer);
             auto filter = to_lower(m_buffer);
-
-            for (auto it=core::ObjectFactory::getFactories().cbegin();it!=core::ObjectFactory::getFactories().cend();it++) {
-                const core::ObjectFactory * factory = it->second;
-
-                NamespaceMapEntries<core::ClassEntry>::SPtr parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
-
-                if (auto entry = draw_menu_tree<core::ClassEntry>(factory->getName().c_str(), parsed, filter.c_str())) {
-                    core::BaseNode::SPtr node = core::ObjectFactory::create(entry);
-                    if (node) {
-                        auto root_context = m_context_view;
-                        root_context->moveNode(node);
-                        node->init();
-
-                        auto gui = NodeEditor::toGui(node.get());
-                        Vec2d position(openPopupPosition.x,openPopupPosition.y);
-
-                        for(auto n : root_context->getNodes()) {
-                            auto context_gui = NodeEditor::toGui<ContextNodeGui>(n);
-                            if(!context_gui) continue;
-
-                            if(auto new_context = context_gui->can_group(gui->getId(), openPopupPosition, this)) {
-                                auto new_node_context = dynamic_cast<core::BaseNodeContext*>(new_context->getNodeContext());
-                                node->setContainerContext(new_node_context);
-                                auto pos = openPopupPosition - ed::GetNodePosition(new_context->getId());
-                                position = Vec2d(pos.x, pos.y) - Vec2d(0, new_context->getHeaderSize()[1]);
-                                break;
-                            }
-                        }
-
-                        if (gui) gui->setPosition(position);
-                        auto* creation_context = node->getContainerContext();
-                        record({
-                            [node]() { node->setContainerContext(nullptr); },
-                            [node, creation_context, position]() {
-                                creation_context->moveNode(node);
-                                if (auto* restored = NodeEditor::toGui(node.get())) restored->setPosition(position);
-                            }
-                        });
-                    }
+            for (auto it = core::ObjectFactory::getFactories().cbegin();
+                 it != core::ObjectFactory::getFactories().cend(); ++it) {
+                const core::ObjectFactory* factory = it->second;
+                auto parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
+                if (auto* entry = draw_menu_tree<core::ClassEntry>(
+                        factory->getName().c_str(), parsed, filter.c_str(), &drawnLeafRects)) {
+                    m_pendingCreation.queue(entry, m_creationPopupContext, openPopupPosition);
+                    break;
                 }
             }
-
-            if(auto group = dynamic_cast<GroupNodeGui*>(NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
+            if (auto* group = dynamic_cast<GroupNodeGui*>(
+                    NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
                 group->menuAction(this);
             }
-
+            // ImGui can dismiss on mouse-down before MenuItem activates. Keep
+            // the visible leaf rectangles so that click can still select.
+            m_creationLastVisibleLeaves = std::move(drawnLeafRects);
             ImGui::EndPopup();
+        } else if (m_creationPopupVisible) {
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !m_pendingCreation.pending()) {
+                if (auto* entry = menuLeafAt(m_creationLastVisibleLeaves, ImGui::GetMousePos()))
+                    m_pendingCreation.queue(entry, m_creationPopupContext, openPopupPosition);
+            }
+            m_creationLastVisibleLeaves.clear();
+            m_creationPopupVisible = false;
         }
-
         ImGui::PopStyleVar();
-        ed::Resume();
     }
 
     void actionDoubleClick(MainWindow * /*mw*/) {
@@ -810,6 +855,8 @@ private:
         }
         m_user_delete_link.clear();
         applyPendingNodeDeletes();
+        NodeEditor::setActiveFrameGraph(nullptr);
+        processPendingNodeCreation();
         auto projectionSnapshots = activateProjectionPositions(projection);
 
         if (m_tooltip) m_tooltip->del_delete_callback(this);
@@ -915,19 +962,24 @@ private:
 
         // Resolve hover/click/drag/create against the geometry rendered above,
         // before context menus and connection logic consume those events.
-        prepareLocalNodeDragBeforeInteractions();
-        ed::ProcessInteractions();
-        preferLocalNodeSelectionAfterInteractions();
-        refreshHoverTooltip();
+        // The ImGui popup owns left-clicks until it has completely closed.
+        // Do not run the canvas interaction pass first: it can capture focus
+        // and dismiss Add Component before ImGui::MenuItem sees the click.
+        const bool createPopupOwnsInput = m_creationPopupRequested || m_creationPopupVisible;
+        if (!createPopupOwnsInput) {
+            prepareLocalNodeDragBeforeInteractions();
+            ed::ProcessInteractions();
+            preferLocalNodeSelectionAfterInteractions();
+            refreshHoverTooltip();
 
-        actionPinMenu(mw);
-        actionNodeMenu(mw);
-        actionContextMenu();
-        actionDoubleClick(mw);
+            actionPinMenu(mw);
+            actionNodeMenu(mw);
+            actionContextMenu();
+            actionDoubleClick(mw);
 
-        mouseClickPorts();
-
-        menuDelete();
+            mouseClickPorts();
+            menuDelete();
+        }
 
         m_menu.drawInNodeED(this);
 
@@ -937,6 +989,8 @@ private:
         // commit the cursor without changing the visible layout.
         ImGui::Dummy(ImVec2(0, 0));
         ed::End();
+        // ImGui popup outside the node-editor canvas input and transform.
+        drawCreatePopup();
 
 
 
@@ -957,9 +1011,13 @@ private:
         // Tree rows are laid out again every frame, so native top/bottom group
         // resizing fights the layout's SetNodePosition(). Handle vertical tree
         // resizing ourselves from a stable mouse-down reference instead.
-        const bool treeResizeHandled = processTreeResize();
-        if (!treeResizeHandled)
-            processActions();
+        // Post-draw drag/resize handlers must also ignore a popup click,
+        // including the frame when the popup is dismissed.
+        if (!createPopupOwnsInput && !m_creationPopupVisible) {
+            const bool treeResizeHandled = processTreeResize();
+            if (!treeResizeHandled)
+                processActions();
+        }
         validateDisplayedGeometry();
         handleViewResetPosition();
 
@@ -1937,6 +1995,11 @@ private:
     MenuNodeView m_menu;
 
     std::string m_buffer;
+    bool m_creationPopupRequested = false;
+    bool m_creationPopupVisible = false;
+    std::vector<MenuLeafHit<core::ClassEntry>> m_creationLastVisibleLeaves;
+    core::ContainerContext* m_creationPopupContext = nullptr;
+    detail::PendingNodeCreation m_pendingCreation;
 
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;
