@@ -86,6 +86,21 @@ public:
     typedef std::shared_ptr<BaseNodeGui> SPtr;
     typedef std::weak_ptr<BaseNodeGui> WPtr;
 
+    // A popup may outlive the transient editor frame or even its model.
+    // The opaque lifetime handle lets window callbacks validate a captured
+    // GUI pointer without dereferencing it after the owner is destroyed.
+    std::weak_ptr<void> popupLifetime() const { return m_popup_lifetime; }
+
+    // External GUI implementations (e.g. native SOFA nodes/objects) provide
+    // their actual owner without teaching assist_node-editor about SOFA.
+    virtual core::InternalDataOwner* inspectorOwner() const { return nullptr; }
+
+    // Optional view-only attachment capability. The generic editor does not
+    // need to know SOFA types to present Attach/Detach controls.
+    virtual bool canToggleAttachment() const { return false; }
+    virtual bool presentationDetached() const { return false; }
+    virtual void setPresentationDetached(bool /*detached*/) {}
+
     // `p_position` is the historical/default (merged) canvas position.
     // Split projections deliberately keep their own persistent positions so a
     // graph can be arranged for data inspection without destroying the layout
@@ -243,6 +258,7 @@ protected:
     Vec2d m_header_size;
     ed::NodeId m_ID;
     Vec2d m_absolute_position;
+    std::shared_ptr<void> m_popup_lifetime = std::make_shared<int>(0);
 
     BaseNodeGui()
     : p_position(_init(Vec2d{0, 0}, "position", "Saved position of the node in the merged editor canvas."))

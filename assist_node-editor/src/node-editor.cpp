@@ -62,6 +62,10 @@ ImU32 colorU32(const ImVec4& c) { return ImGui::ColorConvertFloat4ToU32(c); }
 // item rectangle centre. The offset is expressed in logical canvas units.
 constexpr float LINK_ANCHOR_Y_OFFSET = -1.75f;
 
+// Shared by wheel zoom, fit-to-content and camera restoration.
+constexpr float MIN_CANVAS_ZOOM = 0.10f;
+constexpr float MAX_CANVAS_ZOOM = 2.50f;
+
 
 void addRectCompat(ImDrawList* list, const ImVec2& a, const ImVec2& b, ImU32 color,
                    float rounding, ImDrawFlags flags, float thickness) {
@@ -189,6 +193,10 @@ struct EditorContext::Impl {
     ImVec2 nodeContentStartScreen{0,0};
     ImVec2 nodeContentStartCursor{0,0};
     int nodeVertexStart = -1;
+    // Scissor is temporarily inverse-transformed during node-local ImGui layout.
+    bool nodeLogicalClipActive = false;
+    int nodeClipCommandStart = -1;
+    ImVec4 nodePhysicalClip{};
     ImVec2 savedMousePos{0,0};
     bool mouseRemappedForNode = false;
     ImVec2 explicitGroupSize{0,0};
@@ -203,7 +211,6 @@ struct EditorContext::Impl {
     ImVec2 pan{0,0};
     float zoom = 1.0f;
     float zoomTarget = 1.0f;
-    float zoomVelocity = 0.0f;
     bool zoomAnimating = false;
     ImVec2 zoomAnchorScreen{0,0};
     ImVec2 zoomAnchorCanvas{0,0};
@@ -544,9 +551,8 @@ void EditorContext::NavigateTo(const ImRect& bounds, bool zoomIn, float) {
         const float availableY = std::max(1.0f, m_Impl->canvasSize.y - 2.0f * margin);
         const float fitZoom = std::min(availableX / std::max(1.0f, bounds.GetWidth()),
                                        availableY / std::max(1.0f, bounds.GetHeight()));
-        m_Impl->zoom = std::clamp(fitZoom, 0.35f, 2.5f);
+        m_Impl->zoom = std::clamp(fitZoom, MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM);
         m_Impl->zoomTarget = m_Impl->zoom;
-        m_Impl->zoomVelocity = 0.0f;
         m_Impl->zoomAnimating = false;
     }
 
@@ -683,6 +689,10 @@ void Begin(const char* id, const ImVec2& size) {
     }
     const ImVec2 requested = (size.x>0 || size.y>0) ? size : ImGui::GetContentRegionAvail();
     ImGui::BeginChild(id, requested, false, ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoMove);
+    // The canvas owns all panning. Node-local offscreen ImGui cursor
+    // positions should never leave an implicit child scroll transform.
+    ImGui::SetScrollX(0.0f);
+    ImGui::SetScrollY(0.0f);
     impl.active=true; impl.suspended=false; impl.canvasOriginScreen=ImGui::GetCursorScreenPos(); impl.canvasSize=ImGui::GetContentRegionAvail();
     g_Current->m_ViewScreen = ImRect(impl.canvasOriginScreen, ImVec2(impl.canvasOriginScreen.x+impl.canvasSize.x, impl.canvasOriginScreen.y+impl.canvasSize.y));
 
@@ -701,29 +711,24 @@ void Begin(const char* id, const ImVec2& size) {
     if (beginCanvasHovered && std::abs(beginIo.MouseWheel) > 1e-6f) {
         impl.zoomAnchorScreen = beginIo.MousePos;
         impl.zoomAnchorCanvas = impl.toCanvas(beginIo.MousePos);
-        impl.zoomTarget = std::clamp(impl.zoomTarget * std::pow(1.16f, beginIo.MouseWheel), 0.35f, 2.5f);
+        impl.zoomTarget = std::clamp(impl.zoomTarget * std::pow(1.16f, beginIo.MouseWheel), MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM);
         impl.zoomAnimating = true;
         if (!impl.config.EnableSmoothZoom) {
             impl.zoom = impl.zoomTarget;
-            impl.zoomVelocity = 0.0f;
             impl.zoomAnimating = false;
         }
     }
     if (impl.zoomAnimating) {
-        // Critically-damped spring.  Compared with a simple exponential lerp it
-        // keeps velocity continuous when several wheel notches arrive in quick
-        // succession, so zooming feels less stepped while remaining deterministic.
+        // Monotone smoothing cannot overshoot a reversed wheel target. A
+        // spring retaining its previous velocity caused visible wobble when
+        // the user reversed zoom direction at high magnification.
         const float dt = std::clamp(std::max(0.0f, beginIo.DeltaTime), 0.0f, 1.0f / 20.0f);
         const float omega = std::max(7.5f, 12.5f * impl.config.SmoothZoomPower);
-        const float x = impl.zoom - impl.zoomTarget;
-        const float e = std::exp(-omega * dt);
-        const float temp = (impl.zoomVelocity + omega * x) * dt;
-        impl.zoom = impl.zoomTarget + (x + temp) * e;
-        impl.zoomVelocity = (impl.zoomVelocity - omega * temp) * e;
-        if (std::abs(impl.zoomTarget - impl.zoom) < 5e-4f
-            && std::abs(impl.zoomVelocity) < 5e-4f) {
+        const float alpha = -std::expm1(-omega * dt);
+        impl.zoom += (impl.zoomTarget - impl.zoom) * alpha;
+        if (std::abs(impl.zoomTarget - impl.zoom)
+            <= std::max(1e-5f, 1e-4f * impl.zoomTarget)) {
             impl.zoom = impl.zoomTarget;
-            impl.zoomVelocity = 0.0f;
             impl.zoomAnimating = false;
         }
         impl.pan.x = impl.zoomAnchorScreen.x - impl.canvasOriginScreen.x - impl.zoomAnchorCanvas.x * impl.zoom;
@@ -795,6 +800,24 @@ void BeginNode(NodeId id) {
     impl.nodeContentStartScreen={screen.x+p.x*impl.zoom,screen.y+p.y*impl.zoom};
     ImGui::SetCursorScreenPos(impl.nodeContentStartScreen); impl.nodeContentStartCursor=ImGui::GetCursorPos();
     impl.nodeVertexStart = impl.drawList ? impl.drawList->VtxBuffer.Size : -1;
+    impl.nodeLogicalClipActive = false;
+    impl.nodeClipCommandStart = -1;
+    // ImGui decides whether text is visible before EndNode transforms its
+    // vertices. Inverse-transform the canvas clip for logical item submission
+    // so a magnified label crossing the viewport edge is not culled early.
+    if (impl.drawList && std::abs(impl.zoom-1.0f)>1e-4f) {
+        const ImVec2 clipMin = impl.drawList->GetClipRectMin();
+        const ImVec2 clipMax = impl.drawList->GetClipRectMax();
+        impl.nodePhysicalClip = ImVec4(clipMin.x, clipMin.y, clipMax.x, clipMax.y);
+        const ImVec2 origin = impl.nodeContentStartScreen;
+        const auto inverse = [&](ImVec2 a) {
+            return ImVec2(origin.x+(a.x-origin.x)/impl.zoom,
+                          origin.y+(a.y-origin.y)/impl.zoom);
+        };
+        ImGui::PushClipRect(inverse(clipMin), inverse(clipMax), false);
+        impl.nodeClipCommandStart = impl.drawList->CmdBuffer.Size - 1;
+        impl.nodeLogicalClipActive = true;
+    }
     // Dear ImGui items are laid out in logical 1x node-local units and their
     // draw vertices are scaled at EndNode(). Remap the mouse through the inverse
     // node-local zoom while the node is being submitted so buttons, labels and
@@ -899,6 +922,27 @@ void EndNode() {
             v.pos.x = origin.x + (v.pos.x-origin.x)*impl.zoom;
             v.pos.y = origin.y + (v.pos.y-origin.y)*impl.zoom;
         }
+    }
+    if (impl.nodeLogicalClipActive) {
+        // Restore the physical scissor for commands emitted while the
+        // node's clip was inverse-scaled. Always crop to the canvas so menus
+        // and adjacent panes cannot receive node drawing or mouse overlays.
+        const ImVec2 origin = impl.nodeContentStartScreen;
+        const auto sx = [&](float x) { return origin.x+(x-origin.x)*impl.zoom; };
+        const auto sy = [&](float y) { return origin.y+(y-origin.y)*impl.zoom; };
+        for (int i=impl.nodeClipCommandStart; i<impl.drawList->CmdBuffer.Size; ++i) {
+            ImDrawCmd& cmd=impl.drawList->CmdBuffer[i];
+            if (cmd.ElemCount==0) continue;
+            const ImVec4 logical=cmd.ClipRect;
+            cmd.ClipRect=ImVec4(
+                std::max(impl.nodePhysicalClip.x,sx(logical.x)),
+                std::max(impl.nodePhysicalClip.y,sy(logical.y)),
+                std::min(impl.nodePhysicalClip.z,sx(logical.z)),
+                std::min(impl.nodePhysicalClip.w,sy(logical.w)));
+        }
+        ImGui::PopClipRect();
+        impl.nodeLogicalClipActive=false;
+        impl.nodeClipCommandStart=-1;
     }
 
     const ImVec2 a=impl.toScreen(n->m_Rect.Min), b=impl.toScreen(n->m_Rect.Max);
@@ -1127,7 +1171,7 @@ static void updateInteractions() {
         const float dragDistance=std::hypot(io.MousePos.x-impl.rightPressScreen.x,io.MousePos.y-impl.rightPressScreen.y);
         if(dragDistance>3.0f) impl.rightPanning=true;
         if(impl.rightPanning) {
-            impl.zoomAnimating=false; impl.zoomTarget=impl.zoom; impl.zoomVelocity=0.0f;
+            impl.zoomAnimating=false; impl.zoomTarget=impl.zoom;
             impl.pan.x+=io.MouseDelta.x; impl.pan.y+=io.MouseDelta.y;
         }
     }
@@ -1256,7 +1300,7 @@ static void updateInteractions() {
         g_Current->m_Events.push_back({Detail::RenderEvent::Type::NodeResized,impl.resizeNode->m_ID,{},{},mouseCanvas});
     }
     if(canvasHovered && !impl.interactionBlockedThisFrame && ImGui::IsMouseDragging(ImGuiMouseButton_Middle,0.0f)) {
-        impl.zoomAnimating=false; impl.zoomTarget=impl.zoom; impl.zoomVelocity=0.0f;
+        impl.zoomAnimating=false; impl.zoomTarget=impl.zoom;
         impl.pan.x+=io.MouseDelta.x; impl.pan.y+=io.MouseDelta.y;
     }
     if(ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
@@ -1400,6 +1444,19 @@ void SetNodePosition(NodeId id,const ImVec2& p){
         impl.nodeContentStartScreen = impl.toScreen(ImVec2(p.x, p.y));
         impl.nodeContentStartScreen.x += pad.x;
         impl.nodeContentStartScreen.y += pad.y;
+        // Older callers may SetNodePosition immediately after BeginNode.
+        // Retarget the logical clip before those nodes submit any items.
+        if (impl.nodeLogicalClipActive) {
+            ImGui::PopClipRect();
+            const ImVec2 origin=impl.nodeContentStartScreen;
+            const ImVec4 clip=impl.nodePhysicalClip;
+            ImGui::PushClipRect(
+                ImVec2(origin.x+(clip.x-origin.x)/impl.zoom,
+                       origin.y+(clip.y-origin.y)/impl.zoom),
+                ImVec2(origin.x+(clip.z-origin.x)/impl.zoom,
+                       origin.y+(clip.w-origin.y)/impl.zoom), false);
+            impl.nodeClipCommandStart=impl.drawList->CmdBuffer.Size-1;
+        }
         ImGui::SetCursorScreenPos(impl.nodeContentStartScreen);
         impl.nodeContentStartCursor = ImGui::GetCursorPos();
     }
@@ -1538,8 +1595,8 @@ ImRect GetCurrentViewRect(){
 void SetCurrentView(const ImVec2& centerCanvas,float requestedZoom){
     if(!g_Current) return;
     auto& i=*g_Current->m_Impl;
-    const float z=std::clamp(requestedZoom,0.35f,2.5f);
-    i.zoom=z;i.zoomTarget=z;i.zoomVelocity=0.0f;i.zoomAnimating=false;
+    const float z=std::clamp(requestedZoom,MIN_CANVAS_ZOOM,MAX_CANVAS_ZOOM);
+    i.zoom=z;i.zoomTarget=z;i.zoomAnimating=false;
     const ImVec2 viewportCenter{i.canvasSize.x*0.5f,i.canvasSize.y*0.5f};
     i.pan={viewportCenter.x-centerCanvas.x*z,viewportCenter.y-centerCanvas.y*z};
     g_Current->m_ViewCanvas=ImRect(i.toCanvas(g_Current->m_ViewScreen.Min),i.toCanvas(g_Current->m_ViewScreen.Max));

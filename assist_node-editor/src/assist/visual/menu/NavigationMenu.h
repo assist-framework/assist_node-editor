@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <utility>
 #include <cmath>
+#include <cstdint>
 
 #include <node-editor.h>
 
@@ -33,11 +34,12 @@
 #include <assist/visual/menu/FrameNavigationTree.h>
 #include <assist/visual/inspector/DataInspector.h>
 #include <assist/visual/inspector/InspectorTabs.h>
+#include <assist/visual/window/MainWindow.h>
 #include <assist/visual/navigation/NavigationRow.h>
 
 namespace assist::visual::menu {
 
-class NavigationMenu : public BaseMenuNodeEditor {
+class NavigationMenu : public BaseMenuNodeEditor, private visual::ImGuiNavigationActions {
 public:
     NavigationMenu()
         : m_show_debug(false), m_tree_height(360.0f), m_bottom_height(220.0f),
@@ -55,6 +57,8 @@ public:
         if (ImGui::Button("Automatic layout")) NodeEditor::update_layout(ctx);
         ImGui::SameLine();
         ImGui::Checkbox("Show diagnostics", &m_show_debug);
+        ImGui::Separator();
+        ImGui::TextDisabled("Double-click a node for a floating inspector");
         ImGui::Separator();
 
         syncInspectionFromCanvas();
@@ -106,10 +110,27 @@ private:
         return node ? core::helper::NameDecoder::decodeClassName(node->getOwnerType()) : std::string();
     }
 
-    static void drawNodeTypeLabel(BaseNodeGui* node, bool isBlock) {
-        if (!node) return;
-        const std::string type = nodeTypeLabel(node);
-        visual::draw_navigation_type_label(node->getName(), type.c_str(), isBlock);
+    bool navigationSelected(const visual::ImGuiHierarchyNode& entry) const override {
+        auto* gui = dynamic_cast<const BaseNodeGui*>(&entry);
+        if (!gui) return false;
+        if (gui == m_inspected_gui) return true;
+        if (auto* graph = NodeEditor::getActiveFrameGraph())
+            if (auto* frame = graph->findNode(const_cast<BaseNodeGui*>(gui)))
+                return ed::IsNodeSelected(FrameNavigationTree::displayId(frame));
+        return ed::IsNodeSelected(gui->getId());
+    }
+    void navigationSelect(visual::ImGuiHierarchyNode& entry) override {
+        auto* gui = dynamic_cast<BaseNodeGui*>(&entry);
+        if (!gui) return;
+        ed::NodeId id = gui->getId();
+        if (auto* graph = NodeEditor::getActiveFrameGraph())
+            if (auto* frame = graph->findNode(gui))
+                id = FrameNavigationTree::displayId(frame);
+        inspectGui(gui, id);
+    }
+    void navigationOpenInspector(visual::ImGuiHierarchyNode& entry) override {
+        if (auto* gui = dynamic_cast<BaseNodeGui*>(&entry))
+            openInspectorPopup(gui);
     }
 
     static std::pair<BaseNodeGui*, ed::NodeId> canvasSelectedGui() {
@@ -163,7 +184,41 @@ private:
     static core::BaseNode* modelForGui(BaseNodeGui* gui) {
         if (auto* general = dynamic_cast<GeneralNodeGui*>(gui)) return general->getNode();
         if (auto* context = dynamic_cast<ContextNodeGui*>(gui)) return context->getNodeContext();
-        return nullptr;
+        // Some SOFA wrappers are also ASSIST nodes, others are external owners.
+        return gui ? dynamic_cast<core::BaseNode*>(gui->inspectorOwner()) : nullptr;
+    }
+
+    static visual::InspectorContext inspectorForGui(BaseNodeGui* gui) {
+        visual::InspectorContext context{modelForGui(gui), "node-editor", gui, {}, {}, {}, {}};
+        if (gui && !context.model) {
+            if (auto* owner = gui->inspectorOwner()) {
+                context.data_object = owner;
+                context.display_name = gui->getName();
+                context.display_type = nodeTypeLabel(gui);
+                // The owner-specific inspector is registered by the relevant
+                // plugin, not by the SOFA-independent node editor.
+                visual::resolve_inspector_owner_data(owner, context);
+            }
+        }
+        return context;
+    }
+
+    static void openInspectorPopup(BaseNodeGui* gui) {
+        if (!gui) return;
+        auto* window = visual::MainWindow::getActiveWindow();
+        if (!window) return;
+        const auto lifetime = gui->popupLifetime();
+        // ImGui's ## suffix keeps duplicate SOFA names independently inspectable.
+        const std::string title = std::string(gui->getName()) + "##NodeEditorInspector_" +
+                                  std::to_string(reinterpret_cast<std::uintptr_t>(gui));
+        window->addPopupWidget([gui, lifetime]() {
+            // Never dereference a GUI that has disappeared during scene reload,
+            // node deletion or a context mutation.
+            const auto alive = lifetime.lock();
+            if (!alive) return false;
+            visual::draw_inspector_tabs(inspectorForGui(gui));
+            return true;
+        }, title);
     }
 
     static bool editVec2(const char* label, Params<Vec2d>& param, float speed = 1.0f) {
@@ -177,6 +232,16 @@ private:
 public:
     static void drawFrameParameters(BaseNodeGui* gui) {
         if (!gui) return;
+        // Attached SOFA branches can be inspected without leaving the parent
+        // context, even if their canvas placeholder is not interactive.
+        if (gui->canToggleAttachment()) {
+            bool detached = gui->presentationDetached();
+            if (ImGui::Checkbox("Detached##SofaAttachment", &detached))
+                gui->setPresentationDetached(detached);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+                ImGui::SetTooltip("Show the SOFA node separately from its parent");
+            ImGui::Separator();
+        }
         bool visible = gui->p_visible.getValue();
         if (ImGui::Checkbox("Visible", &visible)) gui->p_visible.setValue(visible);
         editVec2("Position", gui->p_position);
@@ -207,7 +272,7 @@ public:
 private:
     void drawSelection(BaseNodeViewer* /*view*/, BaseNodeGui* gui) {
         if (!gui) return;
-        visual::draw_inspector_tabs({modelForGui(gui), "node-editor", gui, {}, {}, {}, {}});
+        visual::draw_inspector_tabs(inspectorForGui(gui));
     }
 
     bool match_filter(BaseNodeGui* node) {
@@ -269,26 +334,7 @@ private:
                 break;
             }
         }
-        const bool visible = node->hierarchyVisible();
-        const ed::NodeId id = FrameNavigationTree::displayId(frame);
-
-        ImGui::PushID(node);
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(0);
-        ImGuiTreeNodeFlags flags=ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                                 ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (node == m_inspected_gui || (id && ed::IsNodeSelected(id)))
-            flags |= ImGuiTreeNodeFlags_Selected;
-        if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
-        const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
-        // Expandable nodes are structural even when currently childless/filtered.
-        drawNodeTypeLabel(node, node->hierarchyIsBlock());
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
-            inspectGui(node, id);
-
-        ImGui::TableSetColumnIndex(1);
-        if (visual::draw_navigation_eye(visible)) node->setHierarchyVisible(!visible);
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
+        const bool open = visual::draw_navigation_row(*node, hasChildren, *this);
 
         if (hasChildren && open) {
             for (auto* child : children) {
@@ -305,7 +351,6 @@ private:
             }
             ImGui::TreePop();
         }
-        ImGui::PopID();
     }
 
     void drawNavigationNode(BaseNodeViewer* view, core::BaseNode* model) {
@@ -313,25 +358,7 @@ private:
         auto* node=NodeEditor::toGui(model); if (!node) return;
         const auto children = node->hierarchyChildren();
         bool hasChildren = !children.empty();
-        bool visible = node->hierarchyVisible();
-
-        ImGui::PushID(node);
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(0);
-        ImGuiTreeNodeFlags flags=ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
-                                 ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (node == m_inspected_gui || ed::IsNodeSelected(node->getId()))
-            flags |= ImGuiTreeNodeFlags_Selected;
-        if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
-        const bool open=ImGui::TreeNodeEx("##node",flags,"%s",node->getName());
-        // Expandable nodes are structural even when currently childless/filtered.
-        drawNodeTypeLabel(node, node->hierarchyIsBlock());
-        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
-            inspectGui(node, node->getId());
-
-        ImGui::TableSetColumnIndex(1);
-        if (visual::draw_navigation_eye(visible)) node->setHierarchyVisible(!visible);
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip(visible ? "Hide node" : "Show node");
+        const bool open = visual::draw_navigation_row(*node, hasChildren, *this);
 
         if (hasChildren && open) {
             for (auto* child : children) {
@@ -342,7 +369,6 @@ private:
             }
             ImGui::TreePop();
         }
-        ImGui::PopID();
     }
 
     void drawInNodeED(BaseNodeViewer * fw) override {
