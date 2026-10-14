@@ -1,4 +1,5 @@
 #include <assist/visual/EditorFrameGraph.h>
+#include <assist/visual/NodeEditorCpuProfile.h>
 
 #include <assist/core/model/Context.h>
 #include <assist/core/model/BaseData.h>
@@ -139,6 +140,7 @@ bool pinLabelLess(const FramePin* a, const FramePin* b) {
 }
 
 void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph* graph = nullptr) {
+    if (pins.size() < 2) return; // zero/one pin needs neither sorting nor allocating keys
     // Sort by the *visible departure direction* of each cable rather than by the
     // remote Y alone.  connectionOrderY() projects the source->remote chord onto
     // a fixed horizontal look-ahead.  Consequently a nearby connection strongly
@@ -158,10 +160,22 @@ void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph*
         return {order.first, order.second, own.first, own.second};
     };
 
+    // Key extraction traverses sockets and can allocate temporary containers.
+    // Resolve it exactly once per pin, never from stable_sort's O(n log n)
+    // comparison callback. Preserve the same hysteresis/label tie-breakers.
+    struct RankedPin {
+        FramePin* pin;
+        OrderKey order;
+    };
+    std::vector<RankedPin> ranked;
+    ranked.reserve(pins.size());
+    for (FramePin* pin : pins)
+        ranked.push_back({pin, key(pin)});
+
     constexpr double kReorderHysteresis = 3.0; // canvas pixels
-    std::stable_sort(pins.begin(), pins.end(), [&](FramePin* a, FramePin* b) {
-        const OrderKey ka = key(a);
-        const OrderKey kb = key(b);
+    std::stable_sort(ranked.begin(), ranked.end(), [](const RankedPin& a, const RankedPin& b) {
+        const OrderKey& ka = a.order;
+        const OrderKey& kb = b.order;
         if (ka.positioned && kb.positioned && std::abs(ka.y - kb.y) > kReorderHysteresis)
             return ka.y < kb.y;
         if (ka.positioned != kb.positioned) return ka.positioned;
@@ -170,8 +184,10 @@ void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph*
         if (ka.hasOwn && kb.hasOwn && std::abs(ka.ownY - kb.ownY) > 1e-3)
             return ka.ownY < kb.ownY;
         if (ka.hasOwn != kb.hasOwn) return ka.hasOwn;
-        return pinLabelLess(a, b);
+        return pinLabelLess(a.pin, b.pin);
     });
+    for (std::size_t i = 0; i < pins.size(); ++i)
+        pins[i] = ranked[i].pin;
 }
 
 // Keep the tree visually compact. Vertical resize interaction is resolved by
@@ -604,6 +620,7 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
                             const char* subtitleOverride,
                             bool drawExpansion,
                             bool drawHeaderPins) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::NodeHeader);
     // Header behavior is intentionally layout-independent. Layout code decides
     // only where this header is placed and how much width it receives. Pins,
     // title/subtitle and expansion interaction are always rendered here.
@@ -767,6 +784,7 @@ void FrameNode::requestTooltip(BaseNodeViewer* view) const {
 }
 
 float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::PinDraw);
     // FramePinLayout is a compact rendering recipe produced by NodePinGui.
     // Each branch below owns both label placement and socket submission so the
     // two cannot accidentally be drawn with different visibility/order rules.
@@ -1273,6 +1291,7 @@ void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
 
 double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width,
                           const std::vector<FramePin*>* signalPins) {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::PinList);
     // Build directional buckets before drawing. Inputs and outputs share rows;
     // in/out values and tasks occupy full-width sections. Returning the widest
     // required row lets FrameNode update its persistent minimum size.
@@ -1715,10 +1734,8 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
             }
         }
 
-        // buildFrame() may have added pins directly to this transient record.
-        // Rebuild the generic draw lists exactly as addNode()/prepareDrawLists()
-        // does for model-backed nodes.
-        child->finalizePins();
+        // Pin ordering is resolved once after the full presentation tree has
+        // been constructed. Sorting here would be repeated by finalizeTree().
         child->configured = true;
     } else {
         // Non-GUI presentation helpers are allowed, but they have no behavior to
@@ -1753,6 +1770,7 @@ FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool he
 }
 
 void FrameNode::finalizePins() {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::FinalizePins);
     inoutPins.clear(); inputPins.clear(); outputPins.clear(); taskPins.clear();
     for (FramePin* pin : directPins) {
         if (!pin || !pin->gui) continue;
@@ -1832,51 +1850,80 @@ bool FrameNode::childrenVisible(GraphProjection projection) const {
 }
 
 double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
-    // A collapsed tree/SOFA branch still exposes sockets connected outside that
-    // branch.  Order those rows with the same rendered-endpoint policy as normal
-    // FramePins.  A connected socket targets the remote rendered pivot; an
-    // unconnected socket keeps its previous rendered row.  With no geometry yet
-    // we fall back only to the socket name, never to a node center.
-    auto sortedSockets = [this](const std::vector<BaseSocket*>& source) {
-        std::vector<BaseSocket*> result = source;
-        struct Key { bool positioned=false; bool hasOwn=false; double y=0.0; };
-        auto key = [this](BaseSocket* socket) -> Key {
-            if (!graph || !socket) return {};
-            const auto target = graph->connectionOrderY(socket);
-            if (target.first) {
-                const auto own = graph->renderedPinY(socket);
-                return {true, own.first, target.second};
-            }
-            return {};
-        };
-        auto nameLess = [](BaseSocket* a, BaseSocket* b) {
-            if (a == b) return false;
-            if (!a) return b != nullptr;
-            if (!b) return false;
-            std::string lhs = a->getName(), rhs = b->getName();
-            std::transform(lhs.begin(), lhs.end(), lhs.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-            std::transform(rhs.begin(), rhs.end(), rhs.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-            if (lhs != rhs) return lhs < rhs;
-            return a < b;
-        };
-        std::stable_sort(result.begin(), result.end(), [&](BaseSocket* a, BaseSocket* b) {
-            const Key ka = key(a), kb = key(b);
-            constexpr double kReorderHysteresis = 3.0;
-            if (ka.positioned && kb.positioned && std::abs(ka.y-kb.y) > kReorderHysteresis) return ka.y < kb.y;
-            if (ka.positioned != kb.positioned) return ka.positioned;
-            const auto oa = graph ? graph->renderedPinY(a) : std::pair<bool,double>{false,0.0};
-            const auto ob = graph ? graph->renderedPinY(b) : std::pair<bool,double>{false,0.0};
-            if (oa.first && ob.first && std::abs(oa.second-ob.second) > 1e-3) return oa.second < ob.second;
-            return nameLess(a,b);
-        });
-        return result;
+    ::assist::visual::node_editor_cpu::Scope cpuProbe(
+        ::assist::visual::node_editor_cpu::Stage::ExternalSockets);
+
+    // Collapsed SOFA contexts may own thousands of descendant sockets, but only
+    // externally connected/forced-visible sockets can produce a displayed row.
+    // Filter before computing order keys and sorting. Filtering *after* sorting
+    // caused every invisible socket to participate in O(N log N) allocation,
+    // map lookup, string folding and comparison on each rendered frame.
+    //
+    // Evaluate the same positional and lexical tie-breakers as the old sort,
+    // but only once for each visible socket (instead of in the comparator).
+    struct OrderedSocket {
+        BaseSocket* socket = nullptr;
+        bool positioned = false;
+        double targetY = 0.0;
+        bool hasOwn = false;
+        double ownY = 0.0;
+        std::string lowerName;
     };
+
+    auto sortedSockets = [this](const std::vector<BaseSocket*>& source) {
+        std::vector<OrderedSocket> entries;
+        // Do not allocate a source-sized list when only a few are displayed.
+        for (BaseSocket* socket : source) {
+            if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket))
+                continue;
+            OrderedSocket item;
+            item.socket = socket;
+            if (graph) {
+                const auto order = graph->connectionOrderY(socket);
+                item.positioned = order.first;
+                item.targetY = order.second;
+                const auto own = graph->renderedPinY(socket);
+                item.hasOwn = own.first;
+                item.ownY = own.second;
+            }
+            item.lowerName = socket->getName();
+            std::transform(item.lowerName.begin(), item.lowerName.end(),
+                           item.lowerName.begin(), [](unsigned char ch) {
+                               return static_cast<char>(std::tolower(ch));
+                           });
+            entries.push_back(std::move(item));
+        }
+        if (entries.size() < 2) return entries;
+
+        constexpr double kReorderHysteresis = 3.0;
+        std::stable_sort(entries.begin(), entries.end(),
+                         [](const OrderedSocket& a, const OrderedSocket& b) {
+            if (a.positioned && b.positioned
+                && std::abs(a.targetY - b.targetY) > kReorderHysteresis)
+                return a.targetY < b.targetY;
+            if (a.positioned != b.positioned)
+                return a.positioned;
+            // The original comparator checked the previous rendered Y for
+            // both sockets even if neither had a remote target.
+            if (a.hasOwn && b.hasOwn && std::abs(a.ownY - b.ownY) > 1e-3)
+                return a.ownY < b.ownY;
+            if (a.lowerName != b.lowerName)
+                return a.lowerName < b.lowerName;
+            return a.socket < b.socket;
+        });
+        return entries;
+    };
+
     const auto sortedInputs = sortedSockets(externalInputs);
     const auto sortedOutputs = sortedSockets(externalOutputs);
+    ::assist::visual::node_editor_cpu::recordExternalSockets(
+        externalInputs.size() + externalOutputs.size(),
+        sortedInputs.size() + sortedOutputs.size());
+
     double inputWidth = 0, outputWidth = 0;
     const float x = ImGui::GetCursorPosX(), y = ImGui::GetCursorPosY();
-    for (BaseSocket* socket : sortedInputs) {
-        if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket)) continue;
+    for (const OrderedSocket& item : sortedInputs) {
+        BaseSocket* socket = item.socket;
         const double textWidth = ImGui::CalcTextSize(socket->getName()).x;
         FramePin::drawSocket(view, socket);
         ImGui::SameLine();
@@ -1885,8 +1932,8 @@ double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const 
     }
     ImGui::SetCursorPosY(y);
     ImGui::Dummy(ImVec2(0, 0));
-    for (BaseSocket* socket : sortedOutputs) {
-        if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket)) continue;
+    for (const OrderedSocket& item : sortedOutputs) {
+        BaseSocket* socket = item.socket;
         const ImVec2 text = ImGui::CalcTextSize(socket->getName());
         const float pinY = ImGui::GetCursorPosY();
         ImGui::SetCursorPosY(pinY + (PIN_ICON_SIZE - text.y) * 0.5f);
@@ -1902,6 +1949,7 @@ double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const 
 }
 
 double FrameNode::measureTreeContentWidth(double indent) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::TreeWidth);
     // Preflight pass for SOFA trees. It estimates intrinsic row widths without
     // submitting nodes, then includes hierarchy indentation in one shared
     // column width. This prevents size feedback from Node Editor padding.
@@ -2060,6 +2108,7 @@ double FrameNode::measureCompactContentHeight() const {
 
 Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
                               double width, double indent, bool standalone) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::TreeItem);
     // Tree drawing is deterministic: the parent supplies a shared column,
     // children consume indentation from that column, and rows are stacked
     // vertically from measured Node Editor heights.
@@ -2210,6 +2259,7 @@ void FrameNode::drawDetachedItems(BaseNodeViewer* view) const {
 }
 
 void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::TreeRoot);
     // The root orchestrates the SOFA column. Width is calculated before any
     // node submission; the decoration rectangle is calculated afterwards from
     // actual right/bottom extents and never fed back into the layout width.
@@ -2330,6 +2380,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
 }
 
 void FrameNode::draw(BaseNodeViewer* view) const {
+    node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::NodeDraw);
     // Single canvas rendering entry point. Layout selects behavior as data;
     // there are intentionally no specialized FrameNode renderer subclasses.
     if (!gui || !gui->p_visible.getValue()) return;
@@ -2778,14 +2829,19 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     // Start a new visibility epoch before resolving anything. Connections
     // discovered later can then force a socket visible for this complete frame
     // without leaking that transient decision into the next one.
-    clear();
-    BaseSocket::beginVisibilityFrame();
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildClear);
+        clear();
+        BaseSocket::beginVisibilityFrame();
+    }
     if (!context)
         return;
 
     // First materialization pass: build the node/pin records and all lookup
     // indexes. The currently opened context is retained as m_contextNode but
     // its children become the visible canvas roots.
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildMaterialize);
     if (auto* contextNode = dynamic_cast<core::BaseNode*>(context)) {
         if (auto* contextRecord = addNode(contextNode, nullptr, true)) {
             m_contextNode = contextRecord;
@@ -2797,13 +2853,19 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
                 m_roots.push_back(frameNode);
         }
     }
+    }
     // Give persistent pin GUIs a chance to select layout, label and endpoints
     // only after all base FramePin records exist.
-    for (FramePin& pin : m_pinStorage)
-        if (pin.gui) pin.gui->buildFrame(pin);
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildPinFrames);
+        for (FramePin& pin : m_pinStorage)
+            if (pin.gui) pin.gui->buildFrame(pin);
+    }
 
     // Task rows contain child pins. Resolve these pointers through the indexes
     // instead of querying factories during FramePin::draw.
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildTaskRefs);
     for (FramePin& pin : m_pinStorage) {
         if (!pin.task) continue;
         for (auto* owner : pin.taskInputModels)
@@ -2813,18 +2875,24 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
             if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
                 pin.taskOutputs.push_back(found->second);
     }
+    }
     // Node-specific configuration runs after pin configuration. SOFA and other
     // plugins may add presentation-only children/pins here. `configured`
     // prevents a model record reused by a plugin hierarchy from being applied
     // twice.
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildNodeFrames);
     for (FrameNode& node : m_nodeStorage) {
         if (node.gui && !node.configured) node.gui->buildFrame(node);
         node.configured = true;
+    }
     }
     // Labels/layouts are now final.  Re-finalize the complete presentation
     // hierarchy, not only m_nodeStorage: SOFA creates presentation-only child
     // FrameNodes via FrameNode::addChild(), and those rows otherwise keep the
     // provisional order computed before their FramePins were configured.
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildFinalize);
     std::unordered_set<FrameNode*> finalizedNodes;
     std::function<void(FrameNode*)> finalizeTree = [&](FrameNode* node) {
         if (!node || !finalizedNodes.insert(node).second) return;
@@ -2834,25 +2902,41 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     if (m_contextNode) finalizeTree(m_contextNode);
     for (FrameNode* root : m_roots) finalizeTree(root);
     for (FrameNode& node : m_nodeStorage) finalizeTree(&node);
+    }
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildTaskSort);
     for (FramePin& pin : m_pinStorage) {
         sortPinsByConnections(pin.taskInputs, this);
         sortPinsByConnections(pin.taskOutputs, this);
     }
+    }
     // Links are deliberately last: every endpoint now has a FramePin record.
     // notify_connection_to_sockets() establishes forced visibility before the
     // first node is rendered, eliminating traversal-order flicker.
-    collectLinks();
-    for (LinkGui* link : m_links)
-        if (link) link->notify_connection_to_sockets();
-    collectInternalSignalLinks();
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildLinks);
+        collectLinks();
+        for (LinkGui* link : m_links)
+            if (link) link->notify_connection_to_sockets();
+    }
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildSignals);
+        collectInternalSignalLinks();
+    }
     // Layout is also a scene-build concern. Rendering only consumes the final
     // positions and must not initiate model traversal or placement work.
-    if (!m_contextNode)
-        UpdateLayout::initialize_missing_layout(context);
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildLayout);
+        if (!m_contextNode)
+            UpdateLayout::initialize_missing_layout(context);
+    }
 
     // Cache filtered views once so mixed and split canvases read the same
     // resolved scene without reclassifying nodes during draw.
-    rebuildProjections();
+    {
+        node_editor_cpu::Scope cpuProbe(node_editor_cpu::Stage::BuildProjections);
+        rebuildProjections();
+    }
 }
 
 FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren) {
@@ -2906,7 +2990,8 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     }
 
     frameNode.configured = true;
-    prepareDrawLists(frameNode);
+    // The complete resolved hierarchy is finalized in the global final pass,
+    // after every pin GUI was configured and all SOFA children were added.
 
     if (frameNode.domain == GraphDomain::None)
         frameNode.domain = GraphDomain::Data | GraphDomain::Task;

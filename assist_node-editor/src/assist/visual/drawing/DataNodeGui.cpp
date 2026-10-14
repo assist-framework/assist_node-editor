@@ -4,7 +4,7 @@
 #include <assist/visual/drawing/DataNodeGui.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/VisualFactory.h>
-#include <assist/visual/inspector/InspectorTabs.h>
+#include <assist/visual/inspector/DataInspector.h>
 #include <memory>
 
 namespace assist::visual {
@@ -67,16 +67,7 @@ void DataNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
 }
 
 void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
-    visual::MainWindow * mw = visual::MainWindow::getActiveWindow();
-    if (mw) {
-        auto d = m_data;
-        mw->addPopupWidget([d]() {
-            auto data = d;
-            if (!data) return false;
-            visual::draw_inspector_tabs({data, "node-editor", NodeEditor::toGui(data), {}, {}, {}, {}});
-            return true;
-        },m_data->getName());
-    }
+    visual::open_data_inspector_popup(m_data);
 }
 
 Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
