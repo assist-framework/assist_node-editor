@@ -117,7 +117,7 @@ struct FramePin {
                            const std::vector<FramePin*>* signalPins = nullptr);
     static double drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
     float drawGrouped(BaseNodeViewer* view, float width, bool input) const;
-    void drawExpanded(BaseNodeViewer* view, float x, float y) const;
+    void drawExpanded(BaseNodeViewer* view, float x, float y, float parentZ) const;
     void collectLinks(std::unordered_set<LinkGui*>& links) const;
 };
 
@@ -218,6 +218,13 @@ struct FrameNode {
     bool detached = false;
 
     bool configured = false;
+    // True only when this record represents the context currently opened in
+    // the Node Editor: it must expose children even if its own GUI is folded.
+    bool forceChildren = false;
+    // Children of a collapsed SOFA aggregate can be deliberately omitted from
+    // this frame. Such a record is still a *branch*: it must draw exported
+    // boundary sockets and use its compact, not its expanded, dimensions.
+    bool childrenPruned = false;
 
     /// Rendering options resolved by NodeGui::buildFrame. FrameNode never
 

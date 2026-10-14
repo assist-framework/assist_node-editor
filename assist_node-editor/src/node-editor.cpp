@@ -777,16 +777,21 @@ void BeginNode(NodeId id) {
     // participates in one painter-order stream. EndNode only measures content;
     // it must not create a second, larger rectangle behind this one.
     if (impl.channelsSplit) impl.drawList->ChannelsSetCurrent(3);
-    if (impl.drawList && n->m_HasRequestedSize && !n->m_Invisible && !n->m_IsGroup) {
+    if (impl.drawList && n->m_HasRequestedSize && !n->m_Invisible) {
+        // Groups must share the normal node painter-order channel. Rendering
+        // their body in channel 1 at EndNode always put SOFA panels behind
+        // every ordinary channel-3 node, regardless of the actual Z.
         const ImVec2 a=impl.toScreen(n->m_Rect.Min);
         const ImVec2 b=impl.toScreen(n->m_Rect.Max);
-        const ImVec4 bg=impl.style.Colors[StyleColor_NodeBg];
+        const ImVec4 bg=impl.style.Colors[
+            n->m_IsGroup ? StyleColor_GroupBg : StyleColor_NodeBg];
         const ImVec4 border=n->m_Selected ? impl.style.Colors[StyleColor_SelNodeBorder]
                                          : impl.style.Colors[StyleColor_NodeBorder];
         const float borderWidth=n->m_Selected ? impl.style.SelectedNodeBorderWidth
                                               : impl.style.NodeBorderWidth;
-        impl.drawList->AddRectFilled(a,b,colorU32(bg),impl.style.NodeRounding*impl.zoom);
-        addRectCompat(impl.drawList,a,b,colorU32(border),impl.style.NodeRounding*impl.zoom,
+        const float rounding=(n->m_IsGroup ? impl.style.GroupRounding : impl.style.NodeRounding)*impl.zoom;
+        impl.drawList->AddRectFilled(a,b,colorU32(bg),rounding);
+        addRectCompat(impl.drawList,a,b,colorU32(border),rounding,
                       ImDrawFlags_RoundCornersAll,borderWidth*impl.zoom);
         n->m_InlineVisualSubmitted = true;
     }
@@ -949,6 +954,8 @@ void EndNode() {
     if (!n->m_Invisible && !n->m_InlineVisualSubmitted) {
         // Groups, tree helpers and legacy nodes that did not have a resolved
         // rectangle before BeginNode still use the measurement-driven path.
+        // Legacy nodes without resolved size still require a fallback. This
+        // cannot be moved before their content without a precomputed size.
         if(impl.channelsSplit) impl.drawList->ChannelsSetCurrent(1);
         ImVec4 bg=n->m_IsGroup?impl.style.Colors[StyleColor_GroupBg]:impl.style.Colors[StyleColor_NodeBg];
         // Node hover is intentionally visual-neutral. Hover remains available
@@ -1463,6 +1470,7 @@ void SetNodePosition(NodeId id,const ImVec2& p){
 }
 void SetNodeSize(NodeId id,const ImVec2&s){if(g_Current){auto*n=g_Current->m_Impl->ensureNode(id);n->m_RequestedSize={std::max(1.0f,s.x),std::max(1.0f,s.y)};n->m_HasRequestedSize=true;n->m_Size=n->m_RequestedSize;n->m_Rect=ImRect(n->m_Position,ImVec2(n->m_Position.x+n->m_Size.x,n->m_Position.y+n->m_Size.y));}}
 void SetNodeInvisible(NodeId id,bool invisible){if(g_Current){auto*n=g_Current->m_Impl->ensureNode(id);n->m_Invisible=invisible;if(invisible)n->m_Selected=false;}}
+void SetNodeIsGroup(NodeId id,bool group){if(g_Current && id){auto*n=g_Current->m_Impl->ensureNode(id);n->m_IsGroup=group;}}
 void SetGroupSize(NodeId id,const ImVec2&s){if(g_Current){SetNodeSize(id,s);auto*n=g_Current->m_Impl->ensureNode(id);n->m_IsGroup=true;}}
 ImVec2 GetNodePosition(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->m_Position;return{};} ImVec2 GetNodeSize(NodeId id){if(auto*n=g_Current?g_Current->FindNode(id):nullptr)return n->m_Size;return{};}
 void CenterNodeOnScreen(NodeId id){if(!g_Current)return;if(auto*n=g_Current->FindNode(id)){auto&i=*g_Current->m_Impl;i.pan={i.canvasSize.x*0.5f-(n->m_Position.x+n->m_Size.x*0.5f),i.canvasSize.y*0.5f-(n->m_Position.y+n->m_Size.y*0.5f)};}}

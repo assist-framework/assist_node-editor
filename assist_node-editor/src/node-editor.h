@@ -387,6 +387,9 @@ void EndDelete();
 void SetNodePosition(NodeId nodeId, const ImVec2& editorPosition);
 void SetNodeSize(NodeId nodeId, const ImVec2& size);
 void SetNodeInvisible(NodeId nodeId, bool invisible = true);
+// Explicitly update a node's presentation role on fold/unfold without
+// changing legacy Group() callers, which may set this during BeginNode().
+void SetNodeIsGroup(NodeId nodeId, bool isGroup);
 void SetGroupSize(NodeId nodeId, const ImVec2& size);
 ImVec2 GetNodePosition(NodeId nodeId);
 ImVec2 GetNodeSize(NodeId nodeId);

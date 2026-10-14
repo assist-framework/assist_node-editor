@@ -11,6 +11,10 @@
 #include <memory>
 #include <cassert>
 #include <iostream>
+#include <array>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -503,36 +507,129 @@ public:
         if (puigui) FramePin::socketDoubleClick(puigui);
     }
 
+    // Read node-editor's right-click event while its canvas is active, but
+    // render the actual ImGui popup after ed::End(). This is the same lifecycle
+    // fix used by Add Component: node-editor input processing can otherwise
+    // dismiss the popup before its button/MenuItem receives the click.
     void actionNodeMenu(MainWindow * /*mw*/) {
         ed::Suspend();
-        if (ed::ShowNodeContextMenu(&m_contextNodeId)) {
-            ImGui::OpenPopup("Node Menu");
-        }
+        ed::NodeId requestedId;
+        const bool requested = ed::ShowNodeContextMenu(&requestedId);
         ed::Resume();
+        // Some SOFA TreeBranch placeholders are outside the native backend's
+        // ordinary model-node hit test. Use the already-rendered frame-node
+        // rectangles on right-button release if the native query missed them.
+        // Avoid turning right-button panning into a context-menu request.
+        bool fallback = false;
+        if ((!requested || !requestedId) &&
+            ImGui::IsMouseReleased(ImGuiMouseButton_Right) &&
+            !ed::GetHoveredPin() && getClipRect().Contains(ImGui::GetMousePos())) {
+            const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Right);
+            if (drag.x * drag.x + drag.y * drag.y < 9.0f) {
+                if (FrameNode* frame = localNodeUnderMouse()) {
+                    requestedId = frame->frameId ? frame->frameId :
+                        (frame->gui ? frame->gui->getId() : ed::NodeId::Invalid);
+                    fallback = static_cast<bool>(requestedId);
+                }
+            }
+        }
+        if ((!requested && !fallback) || !requestedId) return;
+        m_contextNodeId = requestedId;
+        m_nodePopupRequested = true;
+        m_nodePopupAttachmentRectValid = false;
+    }
 
-        NodeActionGui * actiongui = m_contextNodeId.AsPointer<NodeActionGui>();
-        if (!actiongui) return;
+    // SOFA's Attach/Detach is a persistent BaseNodeGui capability, not a
+    // property of the inert TreeBranch action placeholder. Use the GUI owner
+    // for the mutation and keep the whole action inside the popup input pass.
+    bool commitPopupAttachment(ed::NodeId id) {
+        BaseNodeGui* visualGui = nullptr;
+        if (!resolveFrameActionGui(id, &visualGui) ||
+            !visualGui || !visualGui->canToggleAttachment())
+            return false;
+        const bool detached = visualGui->presentationDetached();
+        visualGui->setPresentationDetached(!detached);
+        m_nodePopupAttachmentRectValid = false;
+        return true;
+    }
 
-        ed::Suspend();
+    void drawNodePopup() {
+        if (m_nodePopupRequested) {
+            ImGui::OpenPopup("Node Menu");
+            m_nodePopupRequested = false;
+        }
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Node Menu")) {
-            if (auto* exported = dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui))
+            m_nodePopupVisible = true;
+            BaseNodeGui* visualGui = nullptr;
+            NodeActionGui* actiongui = resolveFrameActionGui(m_contextNodeId, &visualGui);
+            if (!actiongui) {
+                // Never cast/reuse a stale pointer-valued NodeId.
+                ImGui::CloseCurrentPopup();
+            } else if (auto* exported =
+                           dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui)) {
                 FramePin::drawExternalMenu(exported->pin());
-            else {
-                if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
-                    auto before = gui->getLayout();
-                    if (actiongui->drawLayoutMenu()) {
-                        auto after = gui->getLayout();
-                        record({[gui, before]() { gui->setLayout(before); },
-                                [gui, after]() { gui->setLayout(after); }});
+            } else {
+                bool attachPressed = false;
+                if (visualGui && visualGui->canToggleAttachment()) {
+                    const char* label = visualGui->presentationDetached() ? "Attach" : "Detach";
+                    // Press on mouse-down as well as on the normal Button
+                    // release: a popup can be dismissed by its owner window
+                    // before ImGui sees the release-frame activation.
+                    const bool clicked = ImGui::Button(label);
+                    const ImVec2 a = ImGui::GetItemRectMin();
+                    const ImVec2 b = ImGui::GetItemRectMax();
+                    m_nodePopupAttachmentMin = a;
+                    m_nodePopupAttachmentMax = b;
+                    m_nodePopupAttachmentId = m_contextNodeId;
+                    m_nodePopupAttachmentRectValid = true;
+                    attachPressed = clicked ||
+                        (ImGui::IsItemHovered() &&
+                         ImGui::IsMouseClicked(ImGuiMouseButton_Left));
+                    if (attachPressed && commitPopupAttachment(m_contextNodeId))
+                        ImGui::CloseCurrentPopup();
+                    ImGui::Separator();
+                } else {
+                    m_nodePopupAttachmentRectValid = false;
+                }
+                if (!attachPressed) {
+                    if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
+                        const auto before = gui->getLayout();
+                        if (actiongui->drawLayoutMenu()) {
+                            const auto after = gui->getLayout();
+                            record({[gui, before]() { gui->setLayout(before); },
+                                    [gui, after]() { gui->setLayout(after); }});
+                        }
+                    } else {
+                        actiongui->drawLayoutMenu();
                     }
-                } else actiongui->drawLayoutMenu();
-                actiongui->menuAction(this);
+                    // The SOFA attached TreeBranch placeholder exposes only
+                    // Attach/Detach. It has already been presented above via
+                    // the persistent visualGui capability; avoid a duplicate.
+                    if (!(visualGui && visualGui != dynamic_cast<BaseNodeGui*>(actiongui) &&
+                          visualGui->canToggleAttachment()))
+                        actiongui->menuAction(this);
+                }
             }
             ImGui::EndPopup();
+        } else {
+            // Same lost-mousedown recovery as Add Component, but for the
+            // single state-changing SOFA attachment action. Validate the
+            // target against *this frame's* graph before touching the GUI.
+            if (m_nodePopupVisible && m_nodePopupAttachmentRectValid &&
+                ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
+                m_nodePopupAttachmentId == m_contextNodeId) {
+                const ImVec2 mouse = ImGui::GetMousePos();
+                if (mouse.x >= m_nodePopupAttachmentMin.x &&
+                    mouse.x <= m_nodePopupAttachmentMax.x &&
+                    mouse.y >= m_nodePopupAttachmentMin.y &&
+                    mouse.y <= m_nodePopupAttachmentMax.y)
+                    commitPopupAttachment(m_nodePopupAttachmentId);
+            }
+            m_nodePopupAttachmentRectValid = false;
+            m_nodePopupVisible = false;
         }
         ImGui::PopStyleVar();
-        ed::Resume();
     }
 
     void actionPinMenu(MainWindow * /*mw*/) {
@@ -587,21 +684,142 @@ public:
                 node->renderWidget(tabs_y,this);
     }
 
+    // A link may cross the viewport with both endpoints offscreen. Cache its
+    // canvas-space endpoint bounds after an actual submission, then retain them
+    // while its owning nodes are culled. Missing/stale link information ALWAYS
+    // disables culling rather than risking the loss of a visible cable.
+    struct CachedLinkBounds {
+        BaseSocket* input = nullptr;
+        BaseSocket* output = nullptr;
+        ImVec2 first{0.0f, 0.0f};
+        ImVec2 second{0.0f, 0.0f};
+    };
+
+    void updateLinkVisibilityCache() {
+        if (m_cullContext != m_context_view || m_cullProjection != m_projection) {
+            m_visibleLinkBounds.clear();
+            m_cullContext = m_context_view;
+            m_cullProjection = m_projection;
+        }
+        std::unordered_set<LinkGui*> currentLinks;
+        for (FrameLink* link : m_frameGraph.links(m_projection))
+            if (link && link->gui) currentLinks.insert(link->gui);
+        for (auto it = m_visibleLinkBounds.begin(); it != m_visibleLinkBounds.end();) {
+            if (!currentLinks.count(it->first))
+                it = m_visibleLinkBounds.erase(it);
+            else
+                ++it;
+        }
+    }
+
+    // Called after ed::Link() has been submitted. This remains valid in canvas
+    // coordinates when the camera pans. Never overwrite a valid cached curve
+    // with missing geometry from a frame whose endpoints were deliberately
+    // culled.
+    void captureLinkVisibilityBounds() {
+        for (FrameLink* frameLink : m_frameGraph.links(m_projection)) {
+            if (!frameLink || !frameLink->gui) continue;
+            LinkGui* gui = frameLink->gui;
+            ImVec2 first{}, second{};
+            if (ed::GetLinkEndpoints(gui->getId(), &first, &second))
+                m_visibleLinkBounds[gui] =
+                    {gui->getInputSocket(), gui->getOutputSocket(), first, second};
+        }
+    }
+
+    bool rootCanBeCulled(const FrameNode* root,
+                         const ImVec2& clipMin, const ImVec2& clipMax,
+                         const std::unordered_set<LinkGui*>& activeLinks) const {
+        if (!root || !root->gui || !root->gui->p_visible.getValue())
+            return false;
+        // TaskFlow contains synthetic signal links whose endpoint geometry is
+        // not represented in the regular LinkGui cache. Keep every TaskFlow
+        // root submitted until synthetic link bounds are handled explicitly.
+        if (m_projection == GraphProjection::TaskFlow)
+            return false;
+        // Never cull while native selection/drag/navigation can still refer to
+        // an editor node which must remain submitted during that interaction.
+        if (ed::GetSelectedObjectCount() > 0)
+            return false;
+        std::function<bool(const FrameNode*)> hasDetached = [&](const FrameNode* frame) {
+            if (!frame) return false;
+            if (frame->detached) return true;
+            for (const FrameNode* child : frame->children)
+                if (hasDetached(child)) return true;
+            return false;
+        };
+        if (hasDetached(root)) return false;
+
+        const Vec2d position = root->gui->p_position.getValue();
+        const Vec2d size = root->gui->p_size.getValue();
+        if (!std::isfinite(position[0]) || !std::isfinite(position[1]) ||
+            !std::isfinite(size[0]) || !std::isfinite(size[1]) ||
+            size[0] <= 1.0 || size[1] <= 1.0)
+            return false;
+        const ed::NodeId id = root->frameId ? root->frameId : root->gui->getId();
+        if (!id) return false;
+        const ImVec2 backendSize = ed::GetNodeSize(id);
+        const float width = std::max(static_cast<float>(size[0]), backendSize.x);
+        const float height = std::max(static_cast<float>(size[1]), backendSize.y);
+        constexpr float margin = 80.0f; // screen pixels, accommodates pins/headers
+        const ImVec2 min = ed::CanvasToScreen(
+            ImVec2(static_cast<float>(position[0]), static_cast<float>(position[1])));
+        const ImVec2 max = ed::CanvasToScreen(
+            ImVec2(static_cast<float>(position[0]) + width,
+                   static_cast<float>(position[1]) + height));
+        if (!(max.x + margin < clipMin.x || min.x - margin > clipMax.x ||
+              max.y + margin < clipMin.y || min.y - margin > clipMax.y))
+            return false;
+
+        // The node itself is offscreen. Preserve any incident link whose
+        // endpoint rectangle can intersect the screen, even when BOTH actual
+        // endpoints are outside. Keep a generous curvature/zoom margin for
+        // Bezier link handles; unknown geometry is conservatively retained.
+        std::unordered_set<LinkGui*> incidentLinks;
+        root->collectLinks(incidentLinks);
+        const float linkMargin = std::max(400.0f,
+            std::max(clipMax.x - clipMin.x, clipMax.y - clipMin.y));
+        for (LinkGui* link : incidentLinks) {
+            if (!link || !activeLinks.count(link)) continue;
+            auto saved = m_visibleLinkBounds.find(link);
+            if (saved == m_visibleLinkBounds.end() ||
+                saved->second.input != link->getInputSocket() ||
+                saved->second.output != link->getOutputSocket())
+                return false;
+            const ImVec2 a = ed::CanvasToScreen(saved->second.first);
+            const ImVec2 b = ed::CanvasToScreen(saved->second.second);
+            const ImVec2 lineMin(std::min(a.x,b.x), std::min(a.y,b.y));
+            const ImVec2 lineMax(std::max(a.x,b.x), std::max(a.y,b.y));
+            if (!(lineMax.x + linkMargin < clipMin.x ||
+                  lineMin.x - linkMargin > clipMax.x ||
+                  lineMax.y + linkMargin < clipMin.y ||
+                  lineMin.y - linkMargin > clipMax.y))
+                return false;
+        }
+        return true;
+    }
+
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
-        for (FrameLink* link : m_frameGraph.links(m_projection))
+        std::unordered_set<LinkGui*> activeLinks;
+        for (FrameLink* link : m_frameGraph.links(m_projection)) {
+            if (!link || !link->gui) continue;
             m_links.insert(link->gui);
-
-        // Update visibility flags
-        for(LinkGui* link : m_links) {
-            link->notify_connection_to_sockets();
+            activeLinks.insert(link->gui);
         }
+        updateLinkVisibilityCache();
+
+        const ImDrawList* drawList = ImGui::GetWindowDrawList();
+        const ImVec2 clipMin = drawList->GetClipRectMin();
+        const ImVec2 clipMax = drawList->GetClipRectMax();
+
+        // FrameGraph::build() already notified these links in this visibility
+        // epoch. Repeating it per draw duplicates the socket traversal.
 
         // Then draw nodes in the same effective Z order used by the backend
         // hit-test.  A selected node that was brought to front is therefore
         // visually submitted after its peers as well.
-        std::vector<FrameNode*> orderedRoots = m_frameGraph.roots();
         std::function<float(const FrameNode*)> subtreeZ = [&](const FrameNode* node) -> float {
             if (!node) return 0.0f;
             float z = node->gui ? ed::GetNodeZPosition(node->gui->getId()) : 0.0f;
@@ -609,12 +827,25 @@ public:
                 z = std::max(z, subtreeZ(child));
             return z;
         };
-        std::stable_sort(orderedRoots.begin(), orderedRoots.end(), [&](FrameNode* a, FrameNode* b) {
-            return subtreeZ(a) < subtreeZ(b);
+        // Sorting must never re-traverse whole subtrees for each comparison:
+        // take one Z snapshot per visible root, then sort just those keys.
+        std::vector<std::pair<float, FrameNode*>> orderedRoots;
+        orderedRoots.reserve(m_frameGraph.roots().size());
+        for (FrameNode* root : m_frameGraph.roots())
+            orderedRoots.emplace_back(subtreeZ(root), root);
+        std::stable_sort(orderedRoots.begin(), orderedRoots.end(), [](const auto& a, const auto& b) {
+            return a.first < b.first;
         });
-        for (FrameNode* node : orderedRoots)
-            if (node && EditorFrameGraph::accepts(m_projection, node->domain))
-                node->draw(this);
+        m_culledRootCount = 0;
+        for (const auto& [z, node] : orderedRoots) {
+            if (!node || !EditorFrameGraph::accepts(m_projection, node->domain))
+                continue;
+            if (rootCanBeCulled(node, clipMin, clipMax, activeLinks)) {
+                ++m_culledRootCount;
+                continue;
+            }
+            node->draw(this);
+        }
     }
 
     inline void showLinks() {
@@ -949,6 +1180,7 @@ private:
         }
 
         showLinks();
+        captureLinkVisibilityBounds();
 
         // Capture only after ordinary pins, boundary/export pins and links have
         // all been submitted. The next frame then sorts against exactly the Y
@@ -965,8 +1197,10 @@ private:
         // The ImGui popup owns left-clicks until it has completely closed.
         // Do not run the canvas interaction pass first: it can capture focus
         // and dismiss Add Component before ImGui::MenuItem sees the click.
-        const bool createPopupOwnsInput = m_creationPopupRequested || m_creationPopupVisible;
-        if (!createPopupOwnsInput) {
+        const bool editorPopupOwnsInput =
+            m_creationPopupRequested || m_creationPopupVisible ||
+            m_nodePopupRequested || m_nodePopupVisible;
+        if (!editorPopupOwnsInput) {
             prepareLocalNodeDragBeforeInteractions();
             ed::ProcessInteractions();
             preferLocalNodeSelectionAfterInteractions();
@@ -991,8 +1225,7 @@ private:
         ed::End();
         // ImGui popup outside the node-editor canvas input and transform.
         drawCreatePopup();
-
-
+        drawNodePopup();
 
         if (d_show_external.getValue()) {
             if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
@@ -1013,7 +1246,7 @@ private:
         // resizing ourselves from a stable mouse-down reference instead.
         // Post-draw drag/resize handlers must also ignore a popup click,
         // including the frame when the popup is dismissed.
-        if (!createPopupOwnsInput && !m_creationPopupVisible) {
+        if (!editorPopupOwnsInput && !m_creationPopupVisible && !m_nodePopupVisible) {
             const bool treeResizeHandled = processTreeResize();
             if (!treeResizeHandled)
                 processActions();
@@ -1047,6 +1280,8 @@ private:
         NodeEditor::setActiveProjection(GraphProjection::Mixed);
         restoreProjectionPositions(projection, projectionSnapshots);
         m_projection = previousProjection;
+
+
     }
 
 public:
@@ -1247,7 +1482,10 @@ public:
             const ed::NodeId frameNodeId = frame->frameId
                                                ? frame->frameId
                                                : (frame->gui ? frame->gui->getId() : ed::NodeId::Invalid);
-            if (frameNodeId == id)
+            // Attached SOFA tree branches use an inert placeholder NodeId
+            // rather than the persistent SofaNodeRefGui Id. Its actionGui
+            // handles Attach/Detach and must resolve through this frame.
+            if (frameNodeId == id || (frame->placeholderId && frame->placeholderId == id))
                 return frame;
 
             for (const FrameNode* child : frame->children)
@@ -1997,9 +2235,22 @@ private:
     std::string m_buffer;
     bool m_creationPopupRequested = false;
     bool m_creationPopupVisible = false;
+    bool m_nodePopupRequested = false;
+    bool m_nodePopupVisible = false;
+    ed::NodeId m_nodePopupAttachmentId;
+    ImVec2 m_nodePopupAttachmentMin{0.0f, 0.0f};
+    ImVec2 m_nodePopupAttachmentMax{0.0f, 0.0f};
+    bool m_nodePopupAttachmentRectValid = false;
     std::vector<MenuLeafHit<core::ClassEntry>> m_creationLastVisibleLeaves;
     core::ContainerContext* m_creationPopupContext = nullptr;
     detail::PendingNodeCreation m_pendingCreation;
+
+    // Per-view, per-projection canvas-space link bounds for conservative
+    // culling. Their endpoint identity is checked every time before reuse.
+    std::unordered_map<LinkGui*, CachedLinkBounds> m_visibleLinkBounds;
+    core::ContainerContext* m_cullContext = nullptr;
+    GraphProjection m_cullProjection = GraphProjection::Mixed;
+    unsigned m_culledRootCount = 0;
 
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;

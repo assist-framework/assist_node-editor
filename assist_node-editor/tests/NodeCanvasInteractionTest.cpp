@@ -397,5 +397,52 @@ int main(){
     ed::BeginNode(ed::NodeId(&survivorNode));ImGui::Dummy(ImVec2(80,30));ed::EndNode();
     ed::ProcessInteractions();ed::End();endFrame();
 
+
+    // Group backgrounds, normal node bodies and their pin glyphs must share a
+    // painter-order channel. In the former backend a group background always
+    // ended up in channel 1, so its red body stayed behind the blue ordinary
+    // node even when the group was submitted LAST (and visually above).
+    int zGroup=0, zNormal=0;
+    const ImU32 red=IM_COL32(255,0,0,255), blue=IM_COL32(0,0,255,255);
+    for(bool groupLast : {false,true}) {
+        io.MousePos=ImVec2(0,0);
+        beginFrame();
+        ed::SetCurrentEditor(ctx);
+        ed::Begin("group-node-layer-order");
+        ImDrawList* drawList=ImGui::GetWindowDrawList();
+        auto group = [&]() {
+            ed::PushStyleColor(ed::StyleColor_GroupBg, ImVec4(1,0,0,1));
+            ed::SetNodePosition(ed::NodeId(&zGroup), ImVec2(180,120));
+            ed::SetGroupSize(ed::NodeId(&zGroup), ImVec2(300,180));
+            ed::BeginNode(ed::NodeId(&zGroup));
+            ed::Group(ImVec2(300,180));
+            ImGui::Dummy(ImVec2(50,20));
+            ed::EndNode();
+            ed::PopStyleColor();
+        };
+        auto normal = [&]() {
+            ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(0,0,1,1));
+            ed::SetNodePosition(ed::NodeId(&zNormal), ImVec2(220,140));
+            ed::SetNodeSize(ed::NodeId(&zNormal), ImVec2(130,90));
+            ed::BeginNode(ed::NodeId(&zNormal));
+            ImGui::Dummy(ImVec2(80,40));
+            ed::EndNode();
+            ed::PopStyleColor();
+        };
+        if(groupLast) {normal();group();} else {group();normal();}
+        ed::End();
+        // After channel merge, compare the actual indexed draw order of the
+        // uniquely coloured backgrounds, not just the backend Z metadata.
+        int lastRed=-1, lastBlue=-1;
+        for(int i=0;i<drawList->IdxBuffer.Size;++i) {
+            const ImU32 color=drawList->VtxBuffer[drawList->IdxBuffer[i]].col;
+            if(color==red) lastRed=i;
+            if(color==blue) lastBlue=i;
+        }
+        assert(lastRed>=0 && lastBlue>=0);
+        assert((lastRed>lastBlue)==groupLast);
+        endFrame();
+    }
+
     ed::SetCurrentEditor(nullptr);ed::DestroyEditor(ctx);ImGui::DestroyContext();return 0;
 }
