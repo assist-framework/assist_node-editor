@@ -1004,13 +1004,18 @@ void FramePin::drawSignalInsight(core::SignalContainer* container) {
     drawSignalActivity(container);
 }
 
-void FramePin::drawSocketMenu(BaseSocket* socket) {
-    // Only writable data outputs currently expose an inline value editor.
+void FramePin::drawSocketMenuContents(BaseSocket* socket) {
+    // The enclosing view owns the popup lifecycle.
     auto* output = dynamic_cast<SocketData_Out*>(socket);
-    if (!output || !ImGui::BeginPopup("Pin Menu")) return;
+    if (!output) return;
     ImGui::TextUnformatted(output->getOwner()->getName());
     ImGui::Separator();
     if (auto* widget = get_widget(output->getOwner())) widget->draw();
+}
+
+void FramePin::drawSocketMenu(BaseSocket* socket) {
+    if (!socket || !ImGui::BeginPopup("Pin Menu")) return;
+    drawSocketMenuContents(socket);
     ImGui::EndPopup();
 }
 
@@ -1271,10 +1276,9 @@ void FramePin::drawExternalInsight(BaseExternalNodePin* pin) {
     drawFrameMembers(root);
 }
 
-void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
-    // Multiplex membership is edited from the transient renderer, while the
-    // operation itself mutates the persistent model through the proxy API.
-    if (!pin || !ImGui::BeginPopup("Pin Menu")) return;
+void FramePin::drawExternalMenuContents(BaseExternalNodePin* pin) {
+    // The caller owns the popup, for both node and pin context actions.
+    if (!pin) return;
 
     std::string name = pin->getName();
     if (ImGui::InputText("##rename", &name)) {
@@ -1323,6 +1327,11 @@ void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
         }
         ImGui::EndMenu();
     }
+}
+
+void FramePin::drawExternalMenu(BaseExternalNodePin* pin) {
+    if (!pin || !ImGui::BeginPopup("Pin Menu")) return;
+    drawExternalMenuContents(pin);
     ImGui::EndPopup();
 }
 
@@ -1605,6 +1614,16 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
         ed::SetNodePosition(child->placeholderId,
                             ImVec2(static_cast<float>(placeholderPosition[0]),
                                    static_cast<float>(placeholderPosition[1])));
+        // A detached SOFA placeholder is a normal z-ordered visual: give
+        // BeginNode its header rectangle instead of using the fallback
+        // background channel at EndNode.
+        const float placeholderHeight = static_cast<float>(std::max(
+            40.0, static_cast<double>(ImGui::GetFrameHeight()
+                 + ImGui::GetTextLineHeightWithSpacing()
+                 + size_padding_y() + HEADER_VERTICAL_BREATHING_ROOM)));
+        ed::SetNodeSize(child->placeholderId, ImVec2(
+            static_cast<float>(placeholderWidth + size_padding_x()),
+            placeholderHeight));
         ed::BeginNode(child->placeholderId);
         ImGui::Dummy(ImVec2(static_cast<float>(placeholderWidth), 0.0f));
         child->drawHeader(view, static_cast<float>(placeholderWidth),
@@ -2141,6 +2160,37 @@ double FrameNode::measureCompactContentHeight() const {
     if (hasTasks)
         height += pinListAdvance(taskPins);
 
+    // A folded SOFA tree draws the *visible descendants' external sockets*
+    // after its own direct pins. These rows were missing from the preflight:
+    // BeginNode painted only a header-high background, even though EndNode
+    // later measured the full body. Both must cover the same pin rows now that
+    // the body is painted inline to obey the native Z order.
+    const bool collapsedTreeSockets =
+        expandable && !expanded
+        && (layout == FrameNodeLayout::TreeRoot
+            || (layout == FrameNodeLayout::TreeBranch
+                && (!children.empty() || childrenPruned)));
+    if (collapsedTreeSockets) {
+        const auto visibleRows = [](const std::vector<BaseSocket*>& sockets) {
+            return std::count_if(sockets.begin(), sockets.end(), [](BaseSocket* socket) {
+                return socket && socket->isForcedVisible()
+                       && socketAcceptedInProjection(socket);
+            });
+        };
+        const auto inputRows = visibleRows(externalInputs);
+        const auto outputRows = visibleRows(externalOutputs);
+        const auto rowCount = std::max(inputRows, outputRows);
+        if (rowCount > 0) {
+            // drawExternalSockets() renders input and output columns from the
+            // same Y origin and joins them at their longest column, with a
+            // zero-height Dummy between and after the columns.
+            if (!hasData && !hasTasks)
+                height += sectionSeparatorHeight();
+            height += static_cast<double>(rowCount) * pinItemAdvance()
+                      + 3.0 * spacing;  // column/merge cursor commits
+        }
+    }
+
     return stablePixel(std::max(
         40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
 }
@@ -2159,6 +2209,16 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         ed::SetNodePosition(placeholderId, ImVec2(x, y));
+        // The inline painter needs the rectangle before BeginNode. Otherwise
+        // EndNode draws this SOFA placeholder in the global background layer,
+        // behind unrelated nodes regardless of its selected Z.
+        const float placeholderHeight = static_cast<float>(std::max(
+            40.0, static_cast<double>(ImGui::GetFrameHeight()
+                 + ImGui::GetTextLineHeightWithSpacing()
+                 + size_padding_y() + HEADER_VERTICAL_BREATHING_ROOM)));
+        ed::SetNodeSize(placeholderId, ImVec2(
+            static_cast<float>(std::max(1.0, width - indent + size_padding_x())),
+            placeholderHeight));
         ed::BeginNode(placeholderId);
         safeDummy(ImVec2(static_cast<float>(width - indent), 0.0f));
         drawHeader(view, static_cast<float>(width - indent),
@@ -2187,6 +2247,15 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
 
     ed::SetNodePosition(id, ImVec2(x + indent, y));
+    // Tree rows previously provided their size only after submitting their
+    // pins/content. That forced the canvas backend to draw the node body in
+    // its global background channel, so an elevated SOFA node still appeared
+    // behind ordinary nodes. Preflight the compact extent before BeginNode.
+    // The final measured size below remains authoritative for geometry.
+    const double initialHeight = std::max(requestedHeight, measureCompactContentHeight());
+    ed::SetNodeSize(id, ImVec2(
+        static_cast<float>(contentWidth + size_padding_x()),
+        static_cast<float>(std::max(1.0, initialHeight))));
     ed::BeginNode(id);
     const ImVec2 origin = ImGui::GetCursorPos();
     double resultWidth = std::max(contentWidth,
@@ -2316,6 +2385,14 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
 
     ed::SetNodePosition(gui->getId(), {static_cast<float>(position[0]), static_cast<float>(position[1])});
+    // Match ordinary ASSIST nodes: submit the root rectangle in the same
+    // painter-order channel as its labels and pins. Its persisted p_size can
+    // contain the whole SOFA tree, so use only the compact header/pin height
+    // here; full tree geometry is measured separately below.
+    const double initialRootHeight = std::max(requestedHeight, measureCompactContentHeight());
+    ed::SetNodeSize(gui->getId(), ImVec2(
+        static_cast<float>(std::max(1.0, width)),
+        static_cast<float>(std::max(1.0, initialRootHeight))));
     ed::BeginNode(gui->getId());
     const ImVec2 origin = ImGui::GetCursorPos();
     gui->m_header_size[0] = drawHeader(view, static_cast<float>(contentWidth))

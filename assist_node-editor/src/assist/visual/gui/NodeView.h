@@ -568,7 +568,7 @@ public:
                 ImGui::CloseCurrentPopup();
             } else if (auto* exported =
                            dynamic_cast<BaseExternalNodePin::NodeExportedContainer*>(actiongui)) {
-                FramePin::drawExternalMenu(exported->pin());
+                FramePin::drawExternalMenuContents(exported->pin());
             } else {
                 bool attachPressed = false;
                 if (visualGui && visualGui->canToggleAttachment()) {
@@ -632,28 +632,48 @@ public:
         ImGui::PopStyleVar();
     }
 
+    // Like node/background menus, pin menus must be drawn *after* ed::End().
+    // Opening BeginPopup while the canvas is active gives it an incompatible
+    // ID/window owner, so nested controls can lose focus and dismiss the menu.
     void actionPinMenu(MainWindow * /*mw*/) {
         ed::Suspend();
-        if (ed::ShowPinContextMenu(&m_contextPinId)) {
-            ImGui::OpenPopup("Pin Menu");
-        }
+        ed::PinId requestedId;
+        const bool requested = ed::ShowPinContextMenu(&requestedId);
         ed::Resume();
+        if (!requested || !requestedId) return;
+        m_contextPinId = requestedId;
+        m_pinPopupRequested = true;
+    }
 
-        BaseSocket * pin_gui = m_contextPinId.AsPointer<BaseSocket>();
-        if (pin_gui == NULL) return;
-
-        ed::Suspend();
-
+    void drawPinPopup() {
+        if (m_pinPopupRequested) {
+            ImGui::OpenPopup("Pin Menu");
+            m_pinPopupRequested = false;
+        }
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
-        if (FramePin* framePin = m_frameGraph.findPin(pin_gui->get_pin())) {
-            if (framePin->externalGui)
-                FramePin::drawExternalMenu(framePin->externalGui);
-            else
-                FramePin::drawSocketMenu(pin_gui);
+        if (ImGui::BeginPopup("Pin Menu")) {
+            m_pinPopupVisible = true;
+            // Pin IDs contain pointers. Only dereference a socket which was
+            // submitted in the present frame (never a deleted model owner).
+            if (!m_contextPinId || !m_drawnPinIds.count(m_contextPinId.Get())
+                || m_frameGraph.isSyntheticSignalPin(m_contextPinId)) {
+                // Synthetic TaskFlow signal pin IDs are not BaseSocket pointers.
+                ImGui::CloseCurrentPopup();
+            } else if (auto* socket = m_contextPinId.AsPointer<BaseSocket>()) {
+                if (FramePin* framePin = m_frameGraph.findPin(socket->get_pin())) {
+                    if (framePin->externalGui)
+                        FramePin::drawExternalMenuContents(framePin->externalGui);
+                    else
+                        FramePin::drawSocketMenuContents(socket);
+                } else {
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::EndPopup();
+        } else {
+            m_pinPopupVisible = false;
         }
         ImGui::PopStyleVar();
-
-        ed::Resume();
     }
 
     const ImRect& getClipRect() { return reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetViewRect(); }
@@ -1047,6 +1067,10 @@ private:
         m_last_drag_pos = {0, 0};
         m_contextNodeId = {};
         m_contextPinId = {};
+        m_nodePopupRequested = false;
+        m_nodePopupVisible = false;
+        m_pinPopupRequested = false;
+        m_pinPopupVisible = false;
         if (m_tooltip) m_tooltip->del_delete_callback(this);
         m_tooltip = nullptr;
         m_tooltip_priority = -1;
@@ -1199,8 +1223,15 @@ private:
         // and dismiss Add Component before ImGui::MenuItem sees the click.
         const bool editorPopupOwnsInput =
             m_creationPopupRequested || m_creationPopupVisible ||
-            m_nodePopupRequested || m_nodePopupVisible;
-        if (!editorPopupOwnsInput) {
+            m_nodePopupRequested || m_nodePopupVisible ||
+            m_pinPopupRequested || m_pinPopupVisible;
+        if (editorPopupOwnsInput) {
+            // End() otherwise runs the backend interaction pass implicitly
+            // when the editor menu is visible. Consume that pass in blocked
+            // mode so clicks on menus/submenus don't select or drag nodes.
+            ed::BlockInteractionsForCurrentFrame();
+            ed::ProcessInteractions();
+        } else {
             prepareLocalNodeDragBeforeInteractions();
             ed::ProcessInteractions();
             preferLocalNodeSelectionAfterInteractions();
@@ -1226,6 +1257,7 @@ private:
         // ImGui popup outside the node-editor canvas input and transform.
         drawCreatePopup();
         drawNodePopup();
+        drawPinPopup();
 
         if (d_show_external.getValue()) {
             if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
@@ -1246,7 +1278,8 @@ private:
         // resizing ourselves from a stable mouse-down reference instead.
         // Post-draw drag/resize handlers must also ignore a popup click,
         // including the frame when the popup is dismissed.
-        if (!editorPopupOwnsInput && !m_creationPopupVisible && !m_nodePopupVisible) {
+        if (!editorPopupOwnsInput &&
+            !m_creationPopupVisible && !m_nodePopupVisible && !m_pinPopupVisible) {
             const bool treeResizeHandled = processTreeResize();
             if (!treeResizeHandled)
                 processActions();
@@ -2237,6 +2270,8 @@ private:
     bool m_creationPopupVisible = false;
     bool m_nodePopupRequested = false;
     bool m_nodePopupVisible = false;
+    bool m_pinPopupRequested = false;
+    bool m_pinPopupVisible = false;
     ed::NodeId m_nodePopupAttachmentId;
     ImVec2 m_nodePopupAttachmentMin{0.0f, 0.0f};
     ImVec2 m_nodePopupAttachmentMax{0.0f, 0.0f};

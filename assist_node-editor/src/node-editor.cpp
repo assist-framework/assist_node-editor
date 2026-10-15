@@ -705,10 +705,19 @@ void Begin(const char* id, const ImVec2& size) {
     // through draw lists rather than ordinary selectable ImGui widgets. A
     // background click must explicitly give this child keyboard focus so the
     // editor-only Delete shortcut works without making it global.
-    if (beginCanvasHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    // Canvas-space hit testing is not ImGui window ownership. Popup menus
+    // float over the canvas: a left-click on their TreeNode/Checkbox/Button
+    // is geometrically inside m_ViewScreen, but must NOT focus this canvas.
+    // SetWindowFocus() would close the popup before its items see the click.
+    // Check the actual hovered ImGui child AND popup stack at the earliest
+    // point, before NodeView's later ProcessInteractions() input guard.
+    const bool canvasAcceptsMouseInput = beginCanvasHovered
+        && ImGui::IsWindowHovered()
+        && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
+    if (canvasAcceptsMouseInput && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         ImGui::SetWindowFocus();
     if (impl.zoomTarget <= 0.0f) impl.zoomTarget = impl.zoom;
-    if (beginCanvasHovered && std::abs(beginIo.MouseWheel) > 1e-6f) {
+    if (canvasAcceptsMouseInput && std::abs(beginIo.MouseWheel) > 1e-6f) {
         impl.zoomAnchorScreen = beginIo.MousePos;
         impl.zoomAnchorCanvas = impl.toCanvas(beginIo.MousePos);
         impl.zoomTarget = std::clamp(impl.zoomTarget * std::pow(1.16f, beginIo.MouseWheel), MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM);
@@ -1084,10 +1093,12 @@ static void updateInteractions() {
     if(!g_Current) return;
     auto& impl=*g_Current->m_Impl;
     ImGuiIO& io=ImGui::GetIO();
-    // Use the canvas rectangle rather than Dear ImGui's current-window hover
-    // state: overlays/tooltips can temporarily become the current window even
-    // though the pointer is still geometrically inside the editor.
-    const bool canvasHovered = g_Current->m_ViewScreen.Contains(io.MousePos);
+    // A canvas-space rectangle can lie *under* an active ImGui popup.
+    // Give the popup exclusive mouse ownership: context clicks, node drags,
+    // panning and selection must not compete with its controls.
+    const bool canvasHovered = g_Current->m_ViewScreen.Contains(io.MousePos)
+        && ImGui::IsWindowHovered()
+        && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
 
     impl.refreshHoverTargets(true);
 

@@ -106,12 +106,14 @@ struct FramePin {
     static void drawSocketInsight(BaseSocket* socket);
     static void drawSignalInsight(core::SignalContainer* container);
     static void drawSocketMenu(BaseSocket* socket);
+    static void drawSocketMenuContents(BaseSocket* socket);
     static void socketDoubleClick(BaseSocket* socket);
     static void drawSocketIcon(const BaseSocket& socket);
     static void drawExportedSocket(BaseNodeViewer* view, BaseSocket* socket, ed::PinKind kind);
     static void drawExternalIcon(BaseExternalNodePin* pin);
     static void drawExternalInsight(BaseExternalNodePin* pin);
     static void drawExternalMenu(BaseExternalNodePin* pin);
+    static void drawExternalMenuContents(BaseExternalNodePin* pin);
     static void drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin);
     static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width,
                            const std::vector<FramePin*>* signalPins = nullptr);
