@@ -2096,7 +2096,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
 
     // A leaf keeps the user-requested width as a minimum. p_size includes
     // Node Editor padding while this function measures content width.
-    if (children.empty() && gui && widget && widgetOpen())
+    if (children.empty() && !expandable && gui && widget && widgetOpen())
         measured = std::max(measured,
                             std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
 
@@ -2377,7 +2377,11 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     // expanded p_size is used as the compact node's minimum height.
     const bool leaf = children.empty() && !childrenPruned;
     const double contentWidth = measureTreeContentWidth();
-    Vec2d* editableSize = leaf ? &gui->p_size.beginEdit() : nullptr;
+    // An expandable TreeRoot stores the *total tree* size in p_size.
+    // That cannot be used as the height of its own header box: doing so
+    // grows its saved height by the sum of descendants every frame.
+    // Root dimensions are editable only for an ordinary non-tree leaf.
+    Vec2d* editableSize = (leaf && !expandable) ? &gui->p_size.beginEdit() : nullptr;
     const double width = contentWidth + size_padding_x();
     const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
     const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
@@ -2438,7 +2442,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (editableSize) gui->p_size.endEdit();
     double rectangleWidth = std::max<double>(contentWidth, rootSize.x);
     double bottom = position[1] + rootSize.y;
-    if (expandable && childrenVisible(NodeEditor::getActiveProjection())) {
+    if (expandable && !children.empty() &&
+        childrenVisible(NodeEditor::getActiveProjection())) {
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
             bottom += TREE_NODE_GAP;
@@ -2488,8 +2493,9 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
             ImDrawFlags_RoundCornersAll, 3.0f * ed::GetCurrentZoom());
         gui->p_size.setValue({stablePixel(std::max(width, rectangleWidth)),
                               stablePixel(bottom - position[1] + size_padding_y())});
-    } else if (!children.empty() || childrenPruned) {
-        // Match the old collapsed-branch path even when children were pruned.
+    } else if (expandable || !children.empty() || childrenPruned) {
+        // Empty/closed roots must not retain their former full-tree extent.
+        // The compact header alone determines this presentation size.
         gui->p_size.setValue({stablePixel(std::max(width, gui->m_header_size[0] + size_padding_x())),
                               stablePixel(gui->m_header_size[1] + size_padding_y())});
     }
