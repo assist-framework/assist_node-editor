@@ -72,9 +72,14 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
     if (auto* data = dynamic_cast<core::BaseDataNode*>(m_node))
         frame.addPin(data, true);
-    for (auto* connectable : m_node->getConnectable())
+    for (auto* connectable : m_node->getConnectable()) {
         if (auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable))
             frame.addPin(interface, false, true);
+        // A signal-only BaseNode has no registered tasks. The signal is still
+        // a connectable output and must become a direct FramePin.
+        if (auto* signal = dynamic_cast<core::BaseSignalOut*>(connectable))
+            frame.addPin(signal);
+    }
     if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         for (auto* pin : links->getLinks()) frame.addPin(pin);
         for (auto* pin : links->getDataIn()) frame.addPin(pin);
@@ -216,6 +221,13 @@ void GeneralNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
 }
 
 void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
+    // Include signal connections owned by nodes without a TaskContainer.
+    for (auto* connectable : m_node->getConnectable()) {
+        if (auto* signal = dynamic_cast<core::BaseSignalOut*>(connectable)) {
+            if (auto* pin = NodeEditor::toPinGui(signal))
+                pin->get_links(links);
+        }
+    }
     for (auto param : m_node->getParams()) {
         auto data_param = NodeEditor::toPinGui(param);
         if(!data_param) continue;

@@ -6,10 +6,42 @@
 #include <assist/visual/VisualFactory.h>
 #include <assist/visual/inspector/DataInspector.h>
 #include <memory>
+#include <cctype>
 
 namespace assist::visual {
 
+namespace {
+// Remove every C++ namespace qualification, including nested template types.
+// Presentation-only: getDataTypeInfo and the serialized type stay untouched.
+std::string withoutNamespaces(const std::string& name) {
+    std::string result;
+    for (std::size_t i = 0; i < name.size();) {
+        const unsigned char ch = static_cast<unsigned char>(name[i]);
+        if (std::isalpha(ch) || ch == '_') {
+            const std::size_t begin = i++;
+            while (i < name.size()) {
+                const unsigned char next = static_cast<unsigned char>(name[i]);
+                if (!std::isalnum(next) && next != '_') break;
+                ++i;
+            }
+            if (i + 1 < name.size() && name[i] == ':' && name[i + 1] == ':') {
+                i += 2;
+                continue;
+            }
+            result.append(name, begin, i - begin);
+        } else {
+            result += name[i++];
+        }
+    }
+    return result;
+}
+} // namespace
 
+void DataNodeGui::buildFrame(FrameNode& frame) const {
+    GeneralNodeGui::buildFrame(frame);
+    frame.subtitle = withoutNamespaces(
+        core::helper::NameDecoder::decodeFullName(m_data->getDataTypeInfo()));
+}
 
 void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
     auto data = m_data;

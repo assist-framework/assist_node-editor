@@ -57,8 +57,12 @@ public:
         auto res = core::makeMultiIterable<BaseSocket>();
 
         for (auto c : getNode()->getConnectable()) {
-            auto pin = NodeEditor::toPinGui<DataNodePin>(c);
-            if(pin) res.add(pin->output_sockets());
+            if (auto pin = NodeEditor::toPinGui<DataNodePin>(c))
+                res.add(pin->output_sockets());
+            // Signals on plain BaseNodes are not attached to a task pin.
+            if (auto signal = dynamic_cast<core::BaseSignalOut*>(c))
+                if (auto pin = NodeEditor::toPinGui<SignalOutPin>(signal))
+                    res.add(pin->output_sockets());
         }
 
         return res;

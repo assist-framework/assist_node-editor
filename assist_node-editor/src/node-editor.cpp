@@ -699,10 +699,10 @@ void Begin(const char* id, const ImVec2& size) {
     }
     const ImVec2 requested = (size.x>0 || size.y>0) ? size : ImGui::GetContentRegionAvail();
     ImGui::BeginChild(id, requested, false, ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoMove);
-    // The canvas owns all panning. Node-local offscreen ImGui cursor
-    // positions should never leave an implicit child scroll transform.
-    ImGui::SetScrollX(0.0f);
-    ImGui::SetScrollY(0.0f);
+    // The editor child has NoScrollbar/NoScrollWithMouse: its scroll is not
+    // a second camera. Forcing SetScrollX/Y every frame introduces a deferred
+    // Dear ImGui scroll update on top of the editor's own cursor-anchored pan,
+    // making the canvas and pin positions oscillate under zoom.
     impl.active=true; impl.suspended=false; impl.canvasOriginScreen=ImGui::GetCursorScreenPos(); impl.canvasSize=ImGui::GetContentRegionAvail();
     g_Current->m_ViewScreen = ImRect(impl.canvasOriginScreen, ImVec2(impl.canvasOriginScreen.x+impl.canvasSize.x, impl.canvasOriginScreen.y+impl.canvasSize.y));
 

@@ -29,6 +29,8 @@ public:
 
     ~DataNodeGui() override { }
 
+    void buildFrame(FrameNode& frame) const override;
+
     void get_links(std::unordered_set<LinkGui*> & links) override;
 
     void menuAction(BaseNodeViewer * fw) override;

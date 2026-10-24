@@ -130,6 +130,9 @@ private:
         config.SettingsFile = NULL;
         config.NavigateButtonIndex = ImGuiMouseButton_Right;
         config.ContextMenuButtonIndex = ImGuiMouseButton_Right;
+        // The no-scroll canvas change removed the feedback that caused visible
+        // camera/pin trembling. Restore continuous, cursor-anchored zoom
+        // between wheel notches for a smoother visual transition.
         config.EnableSmoothZoom = true;
         config.SmoothZoomPower = 1.15f;
 
