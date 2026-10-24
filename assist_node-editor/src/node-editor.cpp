@@ -208,12 +208,15 @@ struct EditorContext::Impl {
     ImDrawList* drawList = nullptr;
     ImVec2 canvasOriginScreen{0,0};
     ImVec2 canvasSize{0,0};
-    ImVec2 pan{0,0};
+    // Keep camera translation precise for remote nodes and high magnification.
+    // Round to ImVec2 only at the actual ImGui rendering boundary.
+    struct PreciseVec2 { double x = 0.0, y = 0.0; };
+    PreciseVec2 pan{};
     float zoom = 1.0f;
     float zoomTarget = 1.0f;
     bool zoomAnimating = false;
     ImVec2 zoomAnchorScreen{0,0};
-    ImVec2 zoomAnchorCanvas{0,0};
+    PreciseVec2 zoomAnchorCanvas{};
 
     NodeId hoveredNode{};
     PinId hoveredPin{};
@@ -346,12 +349,19 @@ struct EditorContext::Impl {
     }
 
     ImVec2 toScreen(const ImVec2& p) const {
-        return {canvasOriginScreen.x + pan.x + p.x * zoom,
-                canvasOriginScreen.y + pan.y + p.y * zoom};
+        return {static_cast<float>(static_cast<double>(canvasOriginScreen.x) + pan.x
+                                   + static_cast<double>(p.x) * zoom),
+                static_cast<float>(static_cast<double>(canvasOriginScreen.y) + pan.y
+                                   + static_cast<double>(p.y) * zoom)};
+    }
+    PreciseVec2 toCanvasPrecise(const ImVec2& p) const {
+        const double scale = std::max(static_cast<double>(zoom), 1e-6);
+        return {(static_cast<double>(p.x) - canvasOriginScreen.x - pan.x) / scale,
+                (static_cast<double>(p.y) - canvasOriginScreen.y - pan.y) / scale};
     }
     ImVec2 toCanvas(const ImVec2& p) const {
-        return {(p.x - canvasOriginScreen.x - pan.x) / std::max(zoom, 1e-6f),
-                (p.y - canvasOriginScreen.y - pan.y) / std::max(zoom, 1e-6f)};
+        const PreciseVec2 value = toCanvasPrecise(p);
+        return {static_cast<float>(value.x), static_cast<float>(value.y)};
     }
 
     ImVec2 localScreenToCanvas(const ImVec2& screen) const {
@@ -558,8 +568,8 @@ void EditorContext::NavigateTo(const ImRect& bounds, bool zoomIn, float) {
 
     const ImVec2 center = bounds.GetCenter();
     const ImVec2 viewportCenter{m_Impl->canvasSize.x * 0.5f, m_Impl->canvasSize.y * 0.5f};
-    m_Impl->pan = {viewportCenter.x - center.x * m_Impl->zoom,
-                   viewportCenter.y - center.y * m_Impl->zoom};
+    m_Impl->pan = {static_cast<double>(viewportCenter.x) - static_cast<double>(center.x) * m_Impl->zoom,
+                   static_cast<double>(viewportCenter.y) - static_cast<double>(center.y) * m_Impl->zoom};
 }
 
 } // namespace Detail
@@ -718,13 +728,23 @@ void Begin(const char* id, const ImVec2& size) {
         ImGui::SetWindowFocus();
     if (impl.zoomTarget <= 0.0f) impl.zoomTarget = impl.zoom;
     if (canvasAcceptsMouseInput && std::abs(beginIo.MouseWheel) > 1e-6f) {
-        impl.zoomAnchorScreen = beginIo.MousePos;
-        impl.zoomAnchorCanvas = impl.toCanvas(beginIo.MousePos);
+        // A wheel burst is one gesture: do not repeatedly sample the anchor
+        // while the previous notch is animating, even if the pointer drifts.
+        if (!impl.zoomAnimating) {
+            impl.zoomAnchorScreen = beginIo.MousePos;
+            impl.zoomAnchorCanvas = impl.toCanvasPrecise(beginIo.MousePos);
+        }
         impl.zoomTarget = std::clamp(impl.zoomTarget * std::pow(1.16f, beginIo.MouseWheel), MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM);
         impl.zoomAnimating = true;
         if (!impl.config.EnableSmoothZoom) {
             impl.zoom = impl.zoomTarget;
             impl.zoomAnimating = false;
+            // Without interpolation the animation block below does not execute.
+            // Apply zoom and cursor-anchored translation in the same frame.
+            impl.pan.x = static_cast<double>(impl.zoomAnchorScreen.x - impl.canvasOriginScreen.x)
+                         - impl.zoomAnchorCanvas.x * impl.zoom;
+            impl.pan.y = static_cast<double>(impl.zoomAnchorScreen.y - impl.canvasOriginScreen.y)
+                         - impl.zoomAnchorCanvas.y * impl.zoom;
         }
     }
     if (impl.zoomAnimating) {
@@ -740,8 +760,10 @@ void Begin(const char* id, const ImVec2& size) {
             impl.zoom = impl.zoomTarget;
             impl.zoomAnimating = false;
         }
-        impl.pan.x = impl.zoomAnchorScreen.x - impl.canvasOriginScreen.x - impl.zoomAnchorCanvas.x * impl.zoom;
-        impl.pan.y = impl.zoomAnchorScreen.y - impl.canvasOriginScreen.y - impl.zoomAnchorCanvas.y * impl.zoom;
+        impl.pan.x = static_cast<double>(impl.zoomAnchorScreen.x - impl.canvasOriginScreen.x)
+                     - impl.zoomAnchorCanvas.x * impl.zoom;
+        impl.pan.y = static_cast<double>(impl.zoomAnchorScreen.y - impl.canvasOriginScreen.y)
+                     - impl.zoomAnchorCanvas.y * impl.zoom;
     }
     g_Current->m_ViewCanvas = ImRect(impl.toCanvas(g_Current->m_ViewScreen.Min), impl.toCanvas(g_Current->m_ViewScreen.Max));
     g_Current->m_Events.clear();
@@ -762,7 +784,8 @@ void Begin(const char* id, const ImVec2& size) {
     impl.drawList->AddRectFilled(g_Current->m_ViewScreen.Min,g_Current->m_ViewScreen.Max,colorU32(impl.style.Colors[StyleColor_Bg]));
     const float grid=std::max(8.0f, 64.0f * impl.zoom);
     const ImU32 gridColor=colorU32(impl.style.Colors[StyleColor_Grid]);
-    const float ox=std::fmod(impl.pan.x,grid), oy=std::fmod(impl.pan.y,grid);
+    const float ox=static_cast<float>(std::fmod(impl.pan.x,grid)),
+                oy=static_cast<float>(std::fmod(impl.pan.y,grid));
     for(float x=g_Current->m_ViewScreen.Min.x+ox;x<g_Current->m_ViewScreen.Max.x;x+=grid) impl.drawList->AddLine({x,g_Current->m_ViewScreen.Min.y},{x,g_Current->m_ViewScreen.Max.y},gridColor);
     for(float y=g_Current->m_ViewScreen.Min.y+oy;y<g_Current->m_ViewScreen.Max.y;y+=grid) impl.drawList->AddLine({g_Current->m_ViewScreen.Min.x,y},{g_Current->m_ViewScreen.Max.x,y},gridColor);
     impl.drawList->ChannelsSetCurrent(2);
@@ -1617,7 +1640,8 @@ void SetCurrentView(const ImVec2& centerCanvas,float requestedZoom){
     const float z=std::clamp(requestedZoom,MIN_CANVAS_ZOOM,MAX_CANVAS_ZOOM);
     i.zoom=z;i.zoomTarget=z;i.zoomAnimating=false;
     const ImVec2 viewportCenter{i.canvasSize.x*0.5f,i.canvasSize.y*0.5f};
-    i.pan={viewportCenter.x-centerCanvas.x*z,viewportCenter.y-centerCanvas.y*z};
+    i.pan={static_cast<double>(viewportCenter.x)-static_cast<double>(centerCanvas.x)*z,
+           static_cast<double>(viewportCenter.y)-static_cast<double>(centerCanvas.y)*z};
     g_Current->m_ViewCanvas=ImRect(i.toCanvas(g_Current->m_ViewScreen.Min),i.toCanvas(g_Current->m_ViewScreen.Max));
 }
 int GetActiveResizeEdges(NodeId nodeId){

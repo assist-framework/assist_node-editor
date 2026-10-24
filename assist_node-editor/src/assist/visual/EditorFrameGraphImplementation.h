@@ -66,10 +66,10 @@ bool isVisiblePin(const FramePin* pin) {
 }
 
 double sectionSeparatorHeight() {
-    // drawSectionSeparator() is Spacing + a 1 px Dummy + Spacing. Compact
-    // FrameNode sizing must reserve that exact vertical extent before BeginNode
-    // because ordinary nodes now use one authoritative pre-resolved rectangle.
-    return 2.0 * ImGui::GetStyle().ItemSpacing.y + 1.0;
+    // Spacing, Dummy(1 px), Spacing each advance ImGui's cursor by one
+    // ItemSpacing.y. Omitting the Dummy's spacing made a pre-sized component
+    // background shorter than its content, notably with signal/task sections.
+    return 3.0 * ImGui::GetStyle().ItemSpacing.y + 1.0;
 }
 
 void drawSectionSeparator(float width) {
