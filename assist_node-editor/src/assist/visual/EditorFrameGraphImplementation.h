@@ -933,7 +933,9 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         const float childrenY = ImGui::GetCursorPosY();
         ImGui::Dummy(ImVec2(0, 0));
         float inputWidth = 0, outputWidth = 0;
-        for (FramePin* child : taskInputs) inputWidth = std::max(inputWidth, child->draw(view, width));
+        for (FramePin* child : taskInputs)
+            if (isVisiblePin(child))
+                inputWidth = std::max(inputWidth, child->draw(view, width));
 
         // Generic task policies (OnModification, requirements, ...) are not
         // BaseConnectable objects and historically had no node-editor pin. In
@@ -954,7 +956,9 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
 
         const float inputBottom = ImGui::GetCursorPosY();
         ImGui::SetCursorPosY(childrenY); ImGui::Dummy(ImVec2(0, 0));
-        for (FramePin* child : taskOutputs) outputWidth = std::max(outputWidth, child->draw(view, width));
+        for (FramePin* child : taskOutputs)
+            if (isVisiblePin(child))
+                outputWidth = std::max(outputWidth, child->draw(view, width));
         ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY())); ImGui::Dummy(ImVec2(0, 0));
         return std::max(nameWidth, inputWidth + outputWidth) + 30;
     }
@@ -1840,6 +1844,23 @@ FramePin* FrameNode::addPin(core::InternalDataOwner* owner, bool direct, bool he
 }
 
 void FrameNode::finalizePins() {
+    // A task output belongs only in the owning task's child output column.
+    // Some GUI subclasses can expose the same connectable as a direct pin.
+    // Keep the record in pins for links and task children, but never draw
+    // its label a second time in the data/output section.
+    std::unordered_set<core::BaseLocalTask*> displayedTasks;
+    for (FramePin* pin : directPins) {
+        if (!pin || !pin->gui || pin->gui->getPinType() != NodePinGui::PIN_TASK)
+            continue;
+        if (auto* task = dynamic_cast<core::BaseLocalTask*>(pin->model))
+            displayedTasks.insert(task);
+    }
+    directPins.erase(std::remove_if(directPins.begin(), directPins.end(),
+        [&displayedTasks](const FramePin* pin) {
+            auto* signal = pin ? dynamic_cast<core::BaseSignalOut*>(pin->model) : nullptr;
+            return signal && displayedTasks.count(signal->getOwner()) != 0;
+        }), directPins.end());
+
     inoutPins.clear(); inputPins.clear(); outputPins.clear(); taskPins.clear();
     for (FramePin* pin : directPins) {
         if (!pin || !pin->gui) continue;
@@ -3016,10 +3037,12 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
         if (!pin.task) continue;
         for (auto* owner : pin.taskInputModels)
             if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-                pin.taskInputs.push_back(found->second);
+                if (std::find(pin.taskInputs.begin(), pin.taskInputs.end(), found->second) == pin.taskInputs.end())
+                    pin.taskInputs.push_back(found->second);
         for (auto* owner : pin.taskOutputModels)
             if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-                pin.taskOutputs.push_back(found->second);
+                if (std::find(pin.taskOutputs.begin(), pin.taskOutputs.end(), found->second) == pin.taskOutputs.end())
+                    pin.taskOutputs.push_back(found->second);
     }
     }
     // Node-specific configuration runs after pin configuration. SOFA and other

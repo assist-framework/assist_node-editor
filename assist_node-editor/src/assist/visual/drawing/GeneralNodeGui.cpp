@@ -9,6 +9,7 @@
 #include <assist/core/model/links/Interface.h>
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
+#include <algorithm>
 
 namespace assist::visual {
 
@@ -72,13 +73,21 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
     if (auto* data = dynamic_cast<core::BaseDataNode*>(m_node))
         frame.addPin(data, true);
+    auto* registeredTasks = dynamic_cast<core::TaskContainer*>(m_node);
     for (auto* connectable : m_node->getConnectable()) {
         if (auto* interface = dynamic_cast<core::BaseDataInterface*>(connectable))
             frame.addPin(interface, false, true);
-        // A signal-only BaseNode has no registered tasks. The signal is still
-        // a connectable output and must become a direct FramePin.
-        if (auto* signal = dynamic_cast<core::BaseSignalOut*>(connectable))
-            frame.addPin(signal);
+        if (auto* signal = dynamic_cast<core::BaseSignalOut*>(connectable)) {
+            // Registered task outputs are drawn in their owning task row,
+            // never again as a standalone output in the data-pin section.
+            bool hasTaskRow = false;
+            if (registeredTasks) {
+                const auto& tasks = registeredTasks->getTasks();
+                hasTaskRow = std::find(tasks.begin(), tasks.end(), signal->getOwner()) != tasks.end();
+            }
+            // Keep signals that have no registered task row connectable.
+            if (!hasTaskRow) frame.addPin(signal);
+        }
     }
     if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
         for (auto* pin : links->getLinks()) frame.addPin(pin);
