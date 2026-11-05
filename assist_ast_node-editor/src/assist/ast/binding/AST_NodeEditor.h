@@ -40,8 +40,8 @@ namespace AST_NodeEditor {
 
         auto node = assist::core::RootContext::getRootContext()->getNode(name);
         if (node == NULL) {
-            std::cerr << "[AST Loader] Cannot restore GUI state for node '" << name
-                      << "': no matching node exists in the root context." << std::endl;
+            // Saved GUI layouts may reference nodes removed from the scene.
+            // Skip obsolete entries without affecting the remaining layout.
             return;
         }
 

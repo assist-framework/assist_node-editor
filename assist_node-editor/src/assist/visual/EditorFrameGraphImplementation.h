@@ -113,7 +113,10 @@ constexpr float DATA_ROW_EXTRA_Y = 3.0f;
 void drawDataRowBackground(float width, float height = 0.0f) {
     width = std::max(1.0f, width);
     if (height <= 0.0f)
-        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+        // A data row submits the pin item followed by an extra-height
+        // Dummy. Each item advances the cursor by ItemSpacing.y.
+        height = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
+                 + 2.0f * ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
 
     // Keep the historical slightly-blue row separation visible in every theme.
     // Derive it from the selection accent so presets stay coherent, but enforce
@@ -1400,7 +1403,8 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
     }
     if (!inputs.empty() || !outputs.empty()) {
         const float y = ImGui::GetCursorPosY();
-        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+        const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
+                                + 2.0f * ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
         const std::size_t rowCount = std::max(inputs.size(), outputs.size());
         const ImVec2 bgStart = ImGui::GetCursorScreenPos();
         for (std::size_t row = 0; row < rowCount; ++row) {
@@ -1429,7 +1433,13 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
             drawSectionSeparator(width);
         for (FramePin* pin : tasks) taskWidth = std::max(taskWidth, pin->draw(view, width));
     }
-    return std::max({inWidth + outWidth + 100.f, inoutWidth, taskWidth, signalInsightWidth});
+    // Reserve the directional column separation only when at least one
+    // directional pin is actually visible. Previously an unconditional
+    // 100-pixel contribution widened task-only and in/out-only nodes.
+    const float directionalWidth = (!inputs.empty() || !outputs.empty())
+        ? inWidth + outWidth + 24.f
+        : 0.0f;
+    return std::max({directionalWidth, inoutWidth, taskWidth, signalInsightWidth});
 }
 
 double FramePin::drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width) {
@@ -1538,7 +1548,8 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
                                 + std::count_if(boundaryInputsForDraw().begin(), boundaryInputsForDraw().end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
     const std::size_t outputRows = std::count_if(outputPins.begin(), outputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
                                  + std::count_if(boundaryOutputsForDraw().begin(), boundaryOutputsForDraw().end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
-    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
+    const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight())
+                            + 2.0f * ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
     const ImVec2 bgStart = ImGui::GetCursorScreenPos();
     for (std::size_t row = 0; row < std::max(inputRows, outputRows); ++row) {
         ImGui::SetCursorScreenPos(bgStart + ImVec2(0.0f, static_cast<float>(row) * rowHeight));
@@ -2076,7 +2087,13 @@ double FrameNode::measureTreeContentWidth(double indent) const {
         }
         }
     }
-    measured = std::max({measured, inputWidth + outputWidth + 100.0, otherWidth});
+    // Match FramePin::drawList(): an empty directional section must not
+    // reserve an arbitrary 100-pixel gap. Otherwise the tree preflight
+    // width exceeds the actual pin layout and widens ancestor rectangles.
+    const double directionalWidth = (inputWidth > 0.0 || outputWidth > 0.0)
+        ? inputWidth + outputWidth + 24.0
+        : 0.0;
+    measured = std::max({measured, directionalWidth, otherWidth});
 
     // A folded preview measures only the public proxy rows. When expanded,
     // each child contributes its real pin widths through recursion below.
@@ -2101,12 +2118,15 @@ double FrameNode::measureTreeContentWidth(double indent) const {
                             std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
 
     measured += indent;
-    // A folded preview/graph must be sized from its public boundary, not
-    // from children which are present only for link discovery.
+    // The returned width already includes this level's indentation.
+    // Passing the accumulated indentation to descendants counted ancestor
+    // offsets repeatedly (15 + 30 + 45 ...) instead of once per edge,
+    // making the tree selection/decoration rectangle wider than its nodes.
+    // Each recursive edge contributes exactly one indentation step.
     if (childrenVisible(NodeEditor::getActiveProjection()))
         for (const FrameNode* child : children)
             if (child && !child->detached)
-                measured = std::max(measured, child->measureTreeContentWidth(indent + 15.0));
+                measured = std::max(measured, child->measureTreeContentWidth(15.0));
     return stablePixel(std::max(80.0, measured));
 }
 
@@ -2555,13 +2575,23 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             for (FrameNode* child : children) {
                 if (!child || !child->gui || child->detached) continue;
                 const Vec2d childPos = child->gui->p_position.getValue();
-                Vec2d childSize = child->gui->p_size.getValue();
-                // p_size can be an old/manual minimum and compact nodes do not
-                // continuously persist their intrinsic size. Always include the
-                // current task/pin/header requirements when fitting the parent.
-                childSize[0] = std::max(childSize[0], child->measureTreeContentWidth() + size_padding_x());
-                childSize[1] = std::max(childSize[1], child->measureCompactContentHeight());
-                size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40.0);
+                // Compact children are intrinsically sized. Reusing their old
+                // persisted dimensions as a minimum makes historical widths
+                // propagate indefinitely into every ancestor group.
+                Vec2d childSize{
+                    child->measureTreeContentWidth() + size_padding_x(),
+                    child->measureCompactContentHeight()
+                };
+                // Expanded child canvases and unfolded widgets are deliberately
+                // resizable: preserve their user-requested minimum dimensions.
+                if ((child->contextCanvas && child->expanded &&
+                     child->childrenVisible(NodeEditor::getActiveProjection())) ||
+                    child->widgetOpen()) {
+                    const Vec2d requested = child->gui->p_size.getValue();
+                    childSize[0] = std::max(childSize[0], requested[0]);
+                    childSize[1] = std::max(childSize[1], requested[1]);
+                }
+                size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 12.0);
                 size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
             }
         }
@@ -2681,7 +2711,17 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                     for (FrameNode* child : children) {
                         if (!child || !child->gui) continue;
                         Vec2d childPos = child->gui->p_position.getValue();
-                        Vec2d childSize = child->gui->p_size.getValue();
+                        Vec2d childSize{
+                            child->measureTreeContentWidth() + size_padding_x(),
+                            child->measureCompactContentHeight()
+                        };
+                        if ((child->contextCanvas && child->expanded &&
+                             child->childrenVisible(NodeEditor::getActiveProjection())) ||
+                            child->widgetOpen()) {
+                            const Vec2d requested = child->gui->p_size.getValue();
+                            childSize[0] = std::max(childSize[0], requested[0]);
+                            childSize[1] = std::max(childSize[1], requested[1]);
+                        }
                         if (child->detached) {
                             auto it = detachedCanvasPlacements.find(child->gui);
                             if (it != detachedCanvasPlacements.end())
@@ -2691,7 +2731,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                             childSize = {std::max(80.0, child->measureTreeContentWidth()),
                                          std::max(1.0, child->gui->getHeaderSize()[1])};
                         }
-                        size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 40);
+                        size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 12);
                         size[1] = std::max(size[1], childPos[1] + childSize[1] + state->m_header_size[1] + 15);
                     }
                 }

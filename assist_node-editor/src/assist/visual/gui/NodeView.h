@@ -1961,6 +1961,14 @@ public:
 
                 const FrameNode* dragFrame = findFrameNodeById(node->m_ID);
 
+                // A detached component has two distinct editor identities:
+                // the stationary placeholder in its parent, and the actual
+                // movable node. Dragging or selecting the placeholder must
+                // never change the real component's persistent position.
+                if (dragFrame && dragFrame->placeholderId &&
+                    dragFrame->placeholderId == node->m_ID)
+                    continue;
+
                 // SOFA nodes that own a tree can be represented by a presentation
                 // placeholder while attached. That placeholder intentionally has a
                 // no-op dragAction(), because structural rows inside the tree must not

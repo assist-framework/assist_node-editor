@@ -345,7 +345,7 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
         requiredSize[1] = std::max(requiredSize[1],
                                    static_cast<double>(parentRenderedSize.y));
 
-        constexpr double childRightMargin = 40.0;
+        constexpr double childRightMargin = 12.0;
         constexpr double childBottomMargin = 15.0;
         for (FrameNode* child : children) {
             if (!child || !child->gui || child->detached) continue;
@@ -374,12 +374,15 @@ void FrameNode::renderWidget(int /*tabsY*/, BaseNodeViewer* view) const {
         requiredSize[1] = std::ceil(std::max(1.0, requiredSize[1]));
         const Vec2d persisted = gui->p_size.getValue();
         if (requiredSize[0] > persisted[0] || requiredSize[1] > persisted[1]) {
+            // The group background and selection border have already been
+            // submitted using the visual extent established by FrameNode::draw().
+            // Persist the newly required extent for the NEXT frame only.
+            // Updating m_visualNodeSize here would claim that the current frame
+            // displayed a larger rectangle than it actually drew, causing
+            // overlays, nested-group fitting and selection bounds to disagree.
             gui->p_size.setValue(requiredSize);
-            // Update only ASSIST's visual bounds. Never enlarge the backend node
-            // here: doing so would make the transparent body steal clicks again.
-            setVisualNodeSize(
-                ImVec2(static_cast<float>(requiredSize[0]),
-                       static_cast<float>(requiredSize[1])));
+            // In particular, do not update the native interactive rectangle:
+            // its reduced header-sized bounds deliberately allow child picking.
         }
     }
 }
