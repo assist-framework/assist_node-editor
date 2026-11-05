@@ -26,7 +26,7 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_was_double_clicked(false)
 , m_node(node)
 , m_resize(this)
-{ setLayout(FrameNodeLayout::ChildCanvas); }
+{ setLayout(FrameNodeLayout::TreeRoot); }
 
 void ContextNodeGui::buildFrame(FrameNode& frame) const {
     auto* self = const_cast<ContextNodeGui*>(this);
@@ -51,8 +51,8 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
 
     const bool boundaryOnlyTaskFlow = dynamic_cast<core::GroupNode*>(m_node) != nullptr;
     if (boundaryOnlyTaskFlow) {
-        frame.restrictSignalSources = true;
-        frame.taskProjectionShowsChildren = false;
+        frame.restrictSignalSources = !frame.forceChildren;
+        frame.taskProjectionShowsChildren = frame.forceChildren;
     }
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
     // GroupNode::getConnectable() deliberately exposes the connectables behind
@@ -67,11 +67,10 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
             continue;
         frame.addPin(interface, false, true);
     }
-    if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        for (auto* pin : links->getLinks()) frame.addPin(pin);
-        for (auto* pin : links->getDataIn()) frame.addPin(pin);
-        for (auto* pin : links->getDataOut()) frame.addPin(pin);
-    }
+    // Context nodes inherit their link registry from BaseNode.
+    for (auto* pin : m_node->getLinks()) frame.addPin(pin);
+    for (auto* pin : m_node->getDataIn()) frame.addPin(pin);
+    for (auto* pin : m_node->getDataOut()) frame.addPin(pin);
     if (auto* tasks = dynamic_cast<core::TaskContainer*>(m_node)) {
         for (auto* task : tasks->getTasks()) {
             frame.addPin(task);
@@ -287,11 +286,9 @@ Iterable<BaseSocket> ContextNodeGui::input_sockets() {
             if (pin) res.add(pin->input_sockets());
         }
     }
-    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
-        for (auto link : task->getLinks()) {
-            auto pin = NodeEditor::toPinGui(link);
-            if (pin) res.add(pin->input_sockets());
-        }
+    for (auto link : getNodeContext()->getLinks()) {
+        auto pin = NodeEditor::toPinGui(link);
+        if (pin) res.add(pin->input_sockets());
     }
 
     return res;
@@ -317,11 +314,9 @@ Iterable<BaseSocket> ContextNodeGui::output_sockets() {
             if (pin) res.add(pin->output_sockets());
         }
     }
-    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
-        for (auto link : task->getLinks()) {
-            auto pin = NodeEditor::toPinGui(link);
-            if (pin) res.add(pin->output_sockets());
-        }
+    for (auto link : getNodeContext()->getLinks()) {
+        auto pin = NodeEditor::toPinGui(link);
+        if (pin) res.add(pin->output_sockets());
     }
 
     return res;
@@ -401,11 +396,9 @@ void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
             if (pin) pin->get_links(links);
         }
     }
-    if(auto task = dynamic_cast<core::BaseLinkContainer*>(getNodeContext())) {
-        for (auto link : task->getLinks()) {
-            auto pin = NodeEditor::toPinGui(link);
-            if(pin) pin->get_links(links);
-        }
+    for (auto link : getNodeContext()->getLinks()) {
+        auto pin = NodeEditor::toPinGui(link);
+        if (pin) pin->get_links(links);
     }
 }
 

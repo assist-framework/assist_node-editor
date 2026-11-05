@@ -10,6 +10,7 @@
 namespace assist::visual {
 
 class ContextNodeGui;
+class BaseNodeGui;
 
 class BaseNodeViewer {
 public:
@@ -17,6 +18,9 @@ public:
     virtual bool registerNodeId(ed::NodeId id) = 0;
     virtual bool registerPinId(ed::PinId id) = 0;
     virtual bool registerLinkId(ed::LinkId id) = 0;
+    // Visual proxies may be drawn on a different SOFA node than their model
+    // owner. Never submit a cable unless its endpoint pins were drawn.
+    virtual bool hasDrawnPin(ed::PinId /*id*/) const { return false; }
 
     virtual void draw_tool_tip(core::Allocator * t, std::function<void()> d, int priority = 0) = 0;
 
@@ -54,7 +58,13 @@ public:
 
     virtual core::ContainerContext* getContext() = 0;
 
+    // Presentation-only SOFA graphs keep their parent model context.
+    virtual BaseNodeGui* getOpenedFrame() const { return nullptr; }
+
     virtual void setContext(core::ContainerContext* context) = 0;
+    // SOFA subframes are presentational contexts, not ASSIST ContainerContexts.
+    // Keep their navigation view-only and independent of model ownership.
+    virtual void enterFrame(BaseNodeGui* /*frame*/) {}
     virtual void revealNode(core::BaseNode* node) = 0;
     virtual void setExpanded(ContextNodeGui* context, bool expanded) = 0;
 };

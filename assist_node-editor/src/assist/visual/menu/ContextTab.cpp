@@ -4,117 +4,143 @@
 #include "imgui.h"
 #include <assist/visual/menu/ContextTab.h>
 #include <assist/visual/NodeEditor.h>
+#include <assist/visual/BaseNodeViewer.h>
+#include <assist/visual/drawing/BaseNodeGui.h>
+#include <assist/core/model/nodes/BaseNodeContext.h>
+#include <algorithm>
+#include <cstddef>
+#include <unordered_set>
 
 namespace assist::visual::menu {
 
 ContextTab::ContextTab() {
-    m_open_tab.push_back(core::RootContext::getRootContext());
+    try_open(core::RootContext::getRootContext());
 }
 
-void ContextTab::try_open(core::ContainerContext * context) {
-    auto it = std::find(m_open_tab.begin(), m_open_tab.end(), context);
-    if(it == m_open_tab.end())
-        m_open_tab.push_back(context);
-}
-
-void ContextTab::preDraw(BaseNodeViewer * view) {
-    std::vector<core::ContainerContext*> children;
-
-    auto current_context = view->getContext();
-
-    // Update openned tab
-    for(auto n : current_context->getNodes()) {
-        if(auto gui = dynamic_cast<ContextNodeGui*>(NodeEditor::toGui(n))) {
-            auto node = dynamic_cast<core::ContainerContext*>(n);
-            children.push_back(node);
-            if(gui->was_double_clicked()) {
-                try_open(node);
-                view->setContext(m_open_tab.back());
+bool ContextTab::contextAlive(core::ContainerContext* candidate) {
+    if (!candidate) return false;
+    auto* root = core::RootContext::getRootContext();
+    if (candidate == root) return true;
+    std::vector<core::ContainerContext*> work{root};
+    std::unordered_set<core::ContainerContext*> visited;
+    while (!work.empty()) {
+        auto* context = work.back();
+        work.pop_back();
+        if (!context || !visited.insert(context).second) continue;
+        for (auto* node : context->getNodes()) {
+            if (auto* nested = dynamic_cast<core::BaseNodeContext*>(node)) {
+                if (static_cast<core::ContainerContext*>(nested) == candidate) return true;
+                work.push_back(nested);
             }
-        }   
+        }
     }
+    return false;
+}
 
-    // Draw openned tab
-    if(ImGui::BeginTabBar("ChildContext", ImGuiTabBarFlags_Reorderable)) {
-        auto to_delete = m_open_tab.end();
-        for(auto it = m_open_tab.begin(); it != m_open_tab.end(); ++it) {    
-            auto context = *it;
+void ContextTab::try_open(core::ContainerContext* context, BaseNodeGui* frame) {
+    if (!context) return;
+    const auto it = std::find_if(m_open_tab.begin(), m_open_tab.end(),
+        [context, frame](const Tab& tab) {
+            return tab.context == context && tab.frame == frame;
+        });
+    if (it != m_open_tab.end()) return;
+    Tab tab;
+    tab.context = context;
+    tab.frame = frame;
+    if (frame) tab.lifetime = frame->popupLifetime();
+    m_open_tab.push_back(tab);
+}
 
-            auto name = context->getName();
-            if(strlen(name) == 0)
-                name = "root";
-        
+void ContextTab::navigate(BaseNodeViewer* view, const Tab& tab) {
+    if (!view || !contextAlive(tab.context)) return;
+    if (tab.frame) {
+        if (!tab.lifetime.expired()) view->enterFrame(tab.frame);
+    } else {
+        view->setContext(tab.context);
+    }
+}
+
+void ContextTab::preDraw(BaseNodeViewer* view) {
+    if (!view) return;
+    auto* root = core::RootContext::getRootContext();
+    // Tabs are non-owning. Evict destroyed ASSIST contexts and SOFA frames.
+    m_open_tab.erase(std::remove_if(m_open_tab.begin(), m_open_tab.end(),
+        [root](const Tab& tab) {
+            if (tab.context == root && !tab.frame) return false;
+            return !contextAlive(tab.context)
+                || (tab.frame && tab.lifetime.expired());
+        }), m_open_tab.end());
+    if (m_open_tab.empty()) try_open(root);
+
+    // Read navigation state, not the previous frame's double-click flag.
+    auto* context = view->getContext();
+    auto* frame = view->getOpenedFrame();
+    if (context && contextAlive(context)) {
+        try_open(context);
+        if (frame) try_open(context, frame);
+    }
+    const auto isActive = [context, frame](const Tab& tab) {
+        return tab.context == context && tab.frame == frame;
+    };
+    std::size_t closed = m_open_tab.size();
+    if (ImGui::BeginTabBar("ChildContext", ImGuiTabBarFlags_Reorderable)) {
+        for (std::size_t i = 0; i < m_open_tab.size(); ++i) {
+            const Tab tab = m_open_tab[i];
+            const bool isRoot = tab.context == root && !tab.frame;
+            const char* name = tab.frame ? tab.frame->getName()
+                                         : tab.context->getName();
+            if (!name || !*name) name = "root";
             bool open = true;
-            bool* open_ptr = context == m_open_tab[0] ? nullptr : &open;
-            auto flag = context == current_context ? ImGuiTabItemFlags_SetSelected : 0;
-
-            ImGui::PushID(context);
-            if (ImGui::BeginTabItem(name, open_ptr, flag))
-                ImGui::EndTabItem();
-            
-            if (ImGui::IsItemClicked())
-                view->setContext(context);
+            ImGui::PushID(tab.frame ? static_cast<const void*>(tab.frame)
+                                   : static_cast<const void*>(tab.context));
+            const bool shown = ImGui::BeginTabItem(name, isRoot ? nullptr : &open,
+                isActive(tab) ? ImGuiTabItemFlags_SetSelected : 0);
+            if (shown) ImGui::EndTabItem();
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && open)
+                navigate(view, tab);
             ImGui::PopID();
-
-            if(!open)
-                to_delete = it;
+            if (!open) closed = i;
         }
-        if(to_delete != m_open_tab.end() 
-        && to_delete != m_open_tab.begin() // do not delete root tab
-        ) { 
-            auto tab_index = to_delete - m_open_tab.begin();
-
-            if(*to_delete == current_context)
-                view->setContext(m_open_tab[tab_index - 1]);
-
-            m_open_tab.erase(to_delete);
-        }
-        
         ImGui::EndTabBar();
+    }
+    if (closed < m_open_tab.size() && closed != 0) {
+        const bool activeClosed = isActive(m_open_tab[closed]);
+        const Tab parentTab = m_open_tab[closed - 1];
+        m_open_tab.erase(m_open_tab.begin() + static_cast<std::ptrdiff_t>(closed));
+        if (activeClosed) navigate(view, parentTab);
     }
 
     ImGui::Separator();
-
-    // Update breadscrumb
-    std::vector<core::ContainerContext*> context_stack;
-    context_stack.push_back(current_context);
-    
-    while(auto node = dynamic_cast<core::BaseNodeContext*>(context_stack.back())) {
-        auto parent = node->getContainerContext();
-        context_stack.push_back(parent);
+    if (!context || !contextAlive(context)) return;
+    // Breadcrumb ancestry stays model-based; append a focused SOFA subframe.
+    std::vector<core::ContainerContext*> chain;
+    std::unordered_set<core::ContainerContext*> seen;
+    for (auto* cursor = context; cursor && seen.insert(cursor).second;) {
+        chain.push_back(cursor);
+        auto* group = dynamic_cast<core::BaseNodeContext*>(cursor);
+        cursor = group ? group->getContainerContext() : nullptr;
     }
-    
-    // Draw breadscrumb
-    while(context_stack.size() > 0) {
-        auto context = context_stack.back();
-        context_stack.pop_back();
-
+    std::reverse(chain.begin(), chain.end());
+    for (auto* ancestor : chain) {
         ImGui::SameLine();
-        ImGui::Text("/");
+        ImGui::TextUnformatted("/");
         ImGui::SameLine();
-
-        auto name = context->getName();
-        if(strlen(name) == 0)
-            name = "root";
-
-        ImGui::Text("%s", name);
-        if(ImGui::IsItemHovered()) 
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        const char* name = ancestor->getName();
+        if (!name || !*name) name = "root";
+        ImGui::PushID(ancestor);
+        ImGui::TextUnformatted(name);
+        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         if (ImGui::IsItemClicked()) {
-            if(context_stack.size() == 0) { // current context
-                ImGui::OpenPopup("Go to");
-            } else {
-                try_open(context);
-                view->setContext(context);
-            }
+            try_open(ancestor);
+            view->setContext(ancestor);
         }
-
-        if(context_stack.size() == 0 
-        && children.size() > 0
-        && ImGui::BeginPopup("Go to")) {
-            draw_children_menu(view, children);
-            ImGui::EndPopup();
-        }
+        ImGui::PopID();
+    }
+    if (frame) {
+        ImGui::SameLine();
+        ImGui::TextUnformatted("/");
+        ImGui::SameLine();
+        ImGui::TextUnformatted(frame->getName());
     }
 }
 

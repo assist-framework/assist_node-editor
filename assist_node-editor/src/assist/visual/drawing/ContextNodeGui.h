@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/visual/drawing/GeneralNodeGui.h>
+#include <assist/visual/BaseNodeViewer.h>
 
 namespace assist::visual {
 
@@ -44,16 +45,37 @@ public:
     virtual ContextNodeGui * can_group(ax::NodeEditor::NodeId id, ImVec2 pos,  NodeView * fw) {
         if (getId() == id) return NULL;
 
-        Vec2d const& size = p_size.getValue();
+        if (!p_visible.getValue()) return nullptr;
 
-        auto ap = get_absolute_position();
-        auto g_pos = ImVec2(ap[0], ap[1]);
-        auto g_sz = ImVec2(size[0],size[1]);
+        // Match the visible group rectangle. A collapsed context has an
+        // intrinsic backend size, not its saved expanded p_size. Expanded
+        // ChildCanvas groups instead have a header-only backend hit box;
+        // their full visual extent is stored in p_size.
+        const ImVec2 rendered = ed::GetNodeSize(getId());
+        const Vec2d& saved = p_size.getValue();
+        ImVec2 targetSize = rendered;
+        // The native hit box of a preview tree only covers its title row,
+        // while p_size covers the visible tree body. Use the *resolved* layout:
+        // projections may differ from the persistent GUI layout.
+        const FrameNode* resolved = NodeEditor::findResolvedNode(m_node);
+        const bool fullGroupBounds = resolved
+            ? (resolved->contextCanvas && resolved->expanded) ||
+              resolved->layout == FrameNodeLayout::TreeRoot ||
+              resolved->layout == FrameNodeLayout::TreeBranch
+            : (getLayout() == FrameNodeLayout::ChildCanvas && isExpanded());
+        if (fullGroupBounds) {
+            targetSize.x = std::max(targetSize.x, static_cast<float>(saved[0]));
+            targetSize.y = std::max(targetSize.y, static_cast<float>(saved[1]));
+        }
+        if (!(targetSize.x > 0.0f)) targetSize.x = static_cast<float>(m_header_size[0]);
+        if (!(targetSize.y > 0.0f)) targetSize.y = static_cast<float>(m_header_size[1]);
+        if (!(targetSize.x > 0.0f && targetSize.y > 0.0f)) return nullptr;
 
-        if (pos[0]<g_pos.x) return NULL;
-        if (pos[0]>g_pos.x+g_sz.x) return NULL;
-        if (pos[1]<g_pos.y) return NULL;
-        if (pos[1]>g_pos.y+g_sz.y) return NULL;
+        const Vec2d absolute = get_absolute_position();
+        const ImVec2 origin(static_cast<float>(absolute[0]), static_cast<float>(absolute[1]));
+        if (pos.x < origin.x || pos.x > origin.x + targetSize.x ||
+            pos.y < origin.y || pos.y > origin.y + targetSize.y)
+            return nullptr;
 
         if (FrameNode* frameNode = NodeEditor::findResolvedNode(m_node)) {
             for (FrameNode* child : frameNode->children) {
@@ -78,9 +100,11 @@ public:
     
     inline bool was_double_clicked() { return m_was_double_clicked; }
 
-    void doubleClickAction(BaseNodeViewer * /*fw*/) override {
-        m_was_double_clicked = true; 
-        ed::DeselectNode(m_ID); 
+    void doubleClickAction(BaseNodeViewer* fw) override {
+        m_was_double_clicked = true;
+        ed::DeselectNode(m_ID);
+        // Open the ordinary child graph, without changing Tree View defaults.
+        if (fw) fw->setContext(m_node);
     }
 
     std::pair<Vec2d, Vec2d> compute_child_bounding_box();

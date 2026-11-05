@@ -89,11 +89,10 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
             if (!hasTaskRow) frame.addPin(signal);
         }
     }
-    if (auto* links = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        for (auto* pin : links->getLinks()) frame.addPin(pin);
-        for (auto* pin : links->getDataIn()) frame.addPin(pin);
-        for (auto* pin : links->getDataOut()) frame.addPin(pin);
-    }
+    // All Assist BaseNodes now own links; a second interface cast is unnecessary.
+    for (auto* pin : m_node->getLinks()) frame.addPin(pin);
+    for (auto* pin : m_node->getDataIn()) frame.addPin(pin);
+    for (auto* pin : m_node->getDataOut()) frame.addPin(pin);
     if (auto* tasks = dynamic_cast<core::TaskContainer*>(m_node)) {
         for (auto* task : tasks->getTasks()) {
             frame.addPin(task);
@@ -243,12 +242,10 @@ void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
         data_param->get_links(links);
     }
 
-    if (auto* link_container = dynamic_cast<core::BaseLinkContainer*>(m_node)) {
-        for (auto link : link_container->getLinks()) {
-            auto data_link = NodeEditor::toPinGui(link);
-            if(!data_link) continue;
-            data_link->get_links(links);
-        }
+    for (auto link : m_node->getLinks()) {
+        auto data_link = NodeEditor::toPinGui(link);
+        if (!data_link) continue;
+        data_link->get_links(links);
     }
 
     if (auto* task_container = dynamic_cast<core::TaskContainer*>(m_node)) {

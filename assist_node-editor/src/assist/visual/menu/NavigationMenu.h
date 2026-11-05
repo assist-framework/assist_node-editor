@@ -325,8 +325,13 @@ private:
     void drawNavigationFrame(BaseNodeViewer* view, FrameNode* frame) {
         if (!frame || !frame->gui) return;
         BaseNodeGui* node = frame->gui;
-        // Children come from the node's polymorphic presentation contract.
-        const auto children = node->hierarchyChildren();
+        // The transient FrameNode hierarchy, not core::ContainerContext,
+        // is authoritative for native SOFA children. A plain SOFA wrapper
+        // has no ASSIST child model list to fall back to.
+        std::vector<visual::ImGuiHierarchyNode*> children;
+        children.reserve(frame->children.size());
+        for (FrameNode* child : frame->children)
+            if (child && child->gui) children.push_back(child->gui);
         bool hasChildren = false;
         for (auto* child : children) {
             if (child && visual::hierarchy_matches(*child, to_lower(m_filter))) {

@@ -82,6 +82,9 @@ public:
     bool registerNodeId(ed::NodeId id) override { return m_drawnNodeIds.insert(id.Get()).second; }
     bool registerPinId(ed::PinId id) override { return m_drawnPinIds.insert(id.Get()).second; }
     bool registerLinkId(ed::LinkId id) override { return m_drawnLinkIds.insert(id.Get()).second; }
+    bool hasDrawnPin(ed::PinId id) const override {
+        return id && m_drawnPinIds.count(id.Get()) != 0;
+    }
 
     static const char* getDescription() {
         return "Explore and edit the live Assist graph as an interactive node canvas.";
@@ -156,6 +159,7 @@ private:
 
         if (!m_splitPane) {
             m_signalSplitView = std::unique_ptr<NodeView>(new NodeView(true));
+            m_signalSplitView->m_parentView = this;
             m_signalSplitView->setProjection(GraphProjection::TaskFlow);
             m_signalSplitView->d_menu_width.setValue(0.0);
         }
@@ -412,6 +416,7 @@ public:
 
     void processPendingNodeCreation() {
         if (!m_pendingCreation.pending()) return;
+        if (m_opened_frame) { m_pendingCreation = {}; return; }
         const detail::PendingNodeCreation request = m_pendingCreation;
         m_pendingCreation = {};
         if (!request.context || request.context != m_context_view) return;
@@ -501,13 +506,45 @@ public:
     }
 
     void actionDoubleClick(MainWindow * /*mw*/) {
-        auto nodeid = ed::GetDoubleClickedNode();
-        NodeActionGui * actiongui = nodeid.AsPointer<NodeActionGui>();
-        if (actiongui) actiongui->doubleClickAction(this);
+        // A NodeId can remain cached by the editor across a context change.
+        // Never reinterpret that stale id as a new double click on Back.
+        if (m_navigationChangedThisFrame ||
+            !ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            return;
+        // Backend IDs may outlive the model/presentation objects they once
+        // represented (notably after reloading a SOFA scene or changing a
+        // focused subframe). Never cast a raw ID back to an owning C++ object.
+        // Resolve it against the freshly built frame graph instead.
+        const ed::NodeId nodeid = ed::GetDoubleClickedNode();
+        if (nodeid) {
+            for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+                if (!frame || !frame->actionGui) continue;
+                if (frame->actionGui->getId() != nodeid) continue;
+                frame->actionGui->doubleClickAction(this);
+                break;
+            }
+        }
 
-        auto pinid = ed::GetDoubleClickedPin();
-        BaseSocket * puigui = pinid.AsPointer<BaseSocket>();
-        if (puigui) FramePin::socketDoubleClick(puigui);
+        // A node action can switch contexts. Do not process a pin event from
+        // the old canvas after that navigation, and never reinterpret stale
+        // or synthetic signal PinIds as BaseSocket pointers.
+        if (m_navigationChangedThisFrame) return;
+        const ed::PinId pinid = ed::GetDoubleClickedPin();
+        if (!pinid) return;
+        for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+            if (!frame) continue;
+            for (FramePin* pin : frame->pins) {
+                if (!pin) continue;
+                if (pin->inputSocket && ed::PinId(pin->inputSocket) == pinid) {
+                    FramePin::socketDoubleClick(pin->inputSocket);
+                    return;
+                }
+                if (pin->outputSocket && ed::PinId(pin->outputSocket) == pinid) {
+                    FramePin::socketDoubleClick(pin->outputSocket);
+                    return;
+                }
+            }
+        }
     }
 
     // Read node-editor's right-click event while its canvas is active, but
@@ -596,9 +633,14 @@ public:
                     m_nodePopupAttachmentRectValid = false;
                 }
                 if (!attachPressed) {
-                    if (auto* gui = dynamic_cast<BaseNodeGui*>(actiongui)) {
+                    // Attached SOFA TreeBranch rows use a lightweight action
+                    // placeholder. Layout, however, belongs to their real
+                    // persistent GUI so the Graph choice can open that subframe.
+                    // Keep the normal undo history for both kinds of rows.
+                    if (auto* gui = visualGui ? visualGui
+                                              : dynamic_cast<BaseNodeGui*>(actiongui)) {
                         const auto before = gui->getLayout();
-                        if (actiongui->drawLayoutMenu()) {
+                        if (gui->drawLayoutMenu()) {
                             const auto after = gui->getLayout();
                             record({[gui, before]() { gui->setLayout(before); },
                                     [gui, after]() { gui->setLayout(after); }});
@@ -606,9 +648,8 @@ public:
                     } else {
                         actiongui->drawLayoutMenu();
                     }
-                    // The SOFA attached TreeBranch placeholder exposes only
-                    // Attach/Detach. It has already been presented above via
-                    // the persistent visualGui capability; avoid a duplicate.
+                    // The placeholder's attach action has already been
+                    // presented via visualGui, so don't render it twice.
                     if (!(visualGui && visualGui != dynamic_cast<BaseNodeGui*>(actiongui) &&
                           visualGui->canToggleAttachment()))
                         actiongui->menuAction(this);
@@ -760,9 +801,9 @@ public:
         // root submitted until synthetic link bounds are handled explicitly.
         if (m_projection == GraphProjection::TaskFlow)
             return false;
-        // Never cull while native selection/drag/navigation can still refer to
-        // an editor node which must remain submitted during that interaction.
-        if (ed::GetSelectedObjectCount() > 0)
+        // Re-entering a context must submit every potential selected node
+        // before restoring its saved selection, even when currently offscreen.
+        if (m_selectionRestorePending || ed::GetSelectedObjectCount() > 0)
             return false;
         std::function<bool(const FrameNode*)> hasDetached = [&](const FrameNode* frame) {
             if (!frame) return false;
@@ -869,6 +910,13 @@ public:
             }
             node->draw(this);
         }
+
+        // Draw the temporarily lifted child last, above the source group.
+        // Its original tree/canvas renderer has already skipped it, so the
+        // native node ID and its pin IDs are submitted exactly once.
+        if (m_ctrl_group_lift.gui && m_ctrl_group_lift.moved)
+            if (FrameNode* lifted = m_frameGraph.findNode(m_ctrl_group_lift.gui))
+                if (lifted->floatingGroupDrag) lifted->draw(this);
     }
 
     inline void showLinks() {
@@ -917,6 +965,11 @@ public:
         if (!m_signalSplitView) return;
         if (m_signalSplitView->getContext() != m_context_view)
             m_signalSplitView->setContext(m_context_view);
+        if (m_signalSplitView->m_opened_frame != m_opened_frame) {
+            m_signalSplitView->m_opened_frame = m_opened_frame;
+            m_signalSplitView->m_frameNavigation = m_frameNavigation;
+            m_signalSplitView->m_change_context = true;
+        }
         m_signalSplitView->d_show_external.setValue(d_show_external.getValue());
         m_signalSplitView->d_show_internal_signals.setValue(d_show_internal_signals.getValue());
 
@@ -1063,10 +1116,16 @@ private:
         // interactions instead of trying to finish/record them after deletion.
         m_drag_before.clear();
         m_drag_active = false;
+        m_ctrl_group_lift = {};
+        m_ctrl_drag_moved = false;
         m_resize_gui = nullptr;
         m_tree_resize_gui = nullptr;
         m_tree_resize_active = false;
+        // A delete can invalidate an elevated group before its saved NodeIds
+        // are restored. Never touch those backend identities afterwards.
         m_grouping_group = nullptr;
+        m_foregroundGroup = nullptr;
+        m_foregroundGroupZ.clear();
         m_last_drag_pos = {0, 0};
         m_contextNodeId = {};
         m_contextPinId = {};
@@ -1098,7 +1157,32 @@ private:
         }
     }
 
+    // The editor holds a non-owning context pointer. A SofaRoot can be
+    // deleted while its context is open; never dereference that stale pointer
+    // from the following build(), even if the backend still selects its ID.
+    static bool contextIsAlive(core::ContainerContext* target) {
+        if (!target) return false;
+        auto* root = core::RootContext::getRootContext();
+        if (target == root) return true;
+        std::unordered_set<core::ContainerContext*> seen;
+        std::vector<core::ContainerContext*> work{root};
+        while (!work.empty()) {
+            auto* context = work.back();
+            work.pop_back();
+            if (!context || !seen.insert(context).second) continue;
+            for (auto* node : context->getNodes()) {
+                auto* nested = dynamic_cast<core::BaseNodeContext*>(node);
+                if (!nested) continue;
+                if (static_cast<core::ContainerContext*>(nested) == target)
+                    return true;
+                work.push_back(nested);
+            }
+        }
+        return false;
+    }
+
     void drawCanvas(MainWindow * mw, GraphProjection projection) {
+        m_navigationChangedThisFrame = false;
         const GraphProjection previousProjection = m_projection;
         m_projection = projection;
 
@@ -1113,6 +1197,19 @@ private:
         }
         m_user_delete_link.clear();
         applyPendingNodeDeletes();
+        if (!contextIsAlive(m_context_view)) {
+            // Important: do not call setContext() here. That would read the
+            // deleted context through rememberContextView()/cameraKey().
+            m_context_view = core::RootContext::getRootContext();
+            m_opened_frame = nullptr;
+            m_frameNavigation.clear();
+            m_pending_reveal_node = nullptr;
+            m_visibleLinkBounds.clear();
+            m_change_context = true;
+            m_navigationChangedThisFrame = true;
+            ed::SetCurrentEditor(m_Editor);
+            ed::ClearSelection();
+        }
         NodeEditor::setActiveFrameGraph(nullptr);
         processPendingNodeCreation();
         auto projectionSnapshots = activateProjectionPositions(projection);
@@ -1127,7 +1224,14 @@ private:
         // runs inside build().
         NodeEditor::setActiveProjection(m_projection);
         NodeEditor::setActiveViewer(this);
-        m_frameGraph.build(m_context_view);
+        m_frameGraph.build(m_context_view, m_opened_frame);
+        if (m_opened_frame && !m_frameGraph.focusResolved()) {
+            // Target was deleted or detached from this context. Never
+            // dereference the stale GUI identity or keep an empty editor.
+            m_opened_frame = nullptr;
+            m_frameNavigation.clear();
+            m_frameGraph.build(m_context_view);
+        }
         NodeEditor::setActiveFrameGraph(&m_frameGraph);
 
         ImGui::BeginChild("NodeView");
@@ -1185,17 +1289,25 @@ private:
         auto posTab = ImGui::GetCursorPos();
 
         m_menu.preDraw(this);
+        // Navigation tabs may change the context after the first build.
+        // Resolve the new graph immediately instead of drawing a stale SOFA
+        // subframe and letting its old selection reopen it next frame.
+        if (m_navigationChangedThisFrame) {
+            m_frameGraph.build(m_context_view, m_opened_frame);
+            NodeEditor::setActiveFrameGraph(&m_frameGraph);
+        }
 
         const auto posNow = ImGui::GetCursorPos();
         ed::Begin("Node editor");
         applySavedContextViewOnEnter();
         beginDrawFrame();
+        prepareFloatingGroupPreview();
         showNodes();
         fitUnvisitedContextAfterNodes();
         processPendingReveal();
 
         if (d_show_external.getValue()) {
-            if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
+            if(!m_opened_frame && dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
                 if(FrameNode* node = m_frameGraph.contextNode()) {
                     auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
                     auto corner = view_rect.GetTL() + ImVec2{15, 15};
@@ -1207,6 +1319,7 @@ private:
         }
 
         showLinks();
+        restoreContextSelection();
         captureLinkVisibilityBounds();
 
         // Capture only after ordinary pins, boundary/export pins and links have
@@ -1369,17 +1482,64 @@ public:
         float zoom = 1.0f;
     };
 
+    struct ContextSelectionState {
+        std::vector<ed::NodeId> nodes;
+        std::vector<ed::LinkId> links;
+    };
+
+    // Persist selection separately for every opened context / SOFA subframe.
+    // The canvas backend is shared when switching tabs, so its selection
+    // otherwise leaks into or disappears from the next context.
+    void rememberContextSelection() {
+        if (!m_Editor || !m_context_view) return;
+        ed::SetCurrentEditor(m_Editor);
+        ContextSelectionState selection;
+        const int count = ed::GetSelectedObjectCount();
+        if (count > 0) {
+            selection.nodes.resize(count);
+            const int nodeCount = ed::GetSelectedNodes(selection.nodes.data(), count);
+            selection.nodes.resize(std::max(0, nodeCount));
+            selection.links.resize(count);
+            const int linkCount = ed::GetSelectedLinks(selection.links.data(), count);
+            selection.links.resize(std::max(0, linkCount));
+        }
+        m_context_selections[cameraKey(m_context_view)] = std::move(selection);
+    }
+
+    void restoreContextSelection() {
+        if (!m_selectionRestorePending) return;
+        m_selectionRestorePending = false;
+        if (!m_context_view) return;
+        const auto found = m_context_selections.find(cameraKey(m_context_view));
+        if (found == m_context_selections.end()) return;
+        ed::SetCurrentEditor(m_Editor);
+        // Snapshot IDs are non-owning. Only restore objects actually submitted
+        // in the current scene, never an ID belonging to a deleted SOFA node.
+        for (ed::NodeId id : found->second.nodes)
+            if (id && m_drawnNodeIds.count(id.Get()))
+                ed::SelectNode(id, true);
+        for (ed::LinkId id : found->second.links)
+            if (id && m_drawnLinkIds.count(id.Get()))
+                ed::SelectLink(id, true);
+    }
+
+    const void* cameraKey(core::ContainerContext* context) const {
+        if (context == m_context_view && m_opened_frame)
+            return static_cast<const void*>(m_opened_frame);
+        return static_cast<const void*>(context);
+    }
+
     void rememberContextView(core::ContainerContext* context) {
         if (!context || !m_Editor) return;
         ed::SetCurrentEditor(m_Editor);
         const ImRect view = ed::GetCurrentViewRect();
         if (view.GetWidth() <= 0.0f || view.GetHeight() <= 0.0f) return;
-        m_context_camera[context] = {view.GetCenter(), ed::GetCurrentZoom()};
+        m_context_camera[cameraKey(context)] = {view.GetCenter(), ed::GetCurrentZoom()};
     }
 
     void applySavedContextViewOnEnter() {
         if (!m_change_context || !m_context_view) return;
-        auto it = m_context_camera.find(m_context_view);
+        auto it = m_context_camera.find(cameraKey(m_context_view));
         if (it == m_context_camera.end()) return; // first visit: fit after nodes exist
         ed::SetCurrentView(it->second.center, it->second.zoom);
         m_change_context = false;
@@ -1705,13 +1865,84 @@ public:
         return true;
     }
 
+    // Grouping preview affects only native Node Editor Z, not the persistent
+    // node layout. Bring the complete target group (and its nested children)
+    // in front of the dragged component, then restore the original ordering
+    // as soon as the pointer leaves, Ctrl is released or the drag ends.
+    void restoreGroupingZ() {
+        ed::SetCurrentEditor(m_Editor);
+        for (const auto& [id, z] : m_foregroundGroupZ)
+            if (id && m_drawnNodeIds.count(id.Get()))
+                ed::SetNodeZPosition(id, z);
+        m_foregroundGroupZ.clear();
+        m_foregroundGroup = nullptr;
+    }
+
+    void setGroupingTarget(ContextNodeGui* target) {
+        m_grouping_group = target;
+        if (m_foregroundGroup == target) return;
+        restoreGroupingZ();
+        if (!target) return;
+        FrameNode* targetFrame = m_frameGraph.findNode(static_cast<BaseNodeGui*>(target));
+        if (!targetFrame) return;
+
+        float highestZ = 0.0f;
+        std::function<void(const FrameNode*)> findTop =
+            [&](const FrameNode* frame) {
+                if (!frame) return;
+                if (frame->gui) {
+                    const ed::NodeId id = frame->frameId ? frame->frameId : frame->gui->getId();
+                    if (id && m_drawnNodeIds.count(id.Get()))
+                        highestZ = std::max(highestZ, ed::GetNodeZPosition(id));
+                }
+                for (const FrameNode* child : frame->children) findTop(child);
+            };
+        for (const FrameNode* frame : m_frameGraph.roots()) findTop(frame);
+
+        std::function<void(const FrameNode*, float)> raise =
+            [&](const FrameNode* frame, float depth) {
+                if (!frame) return;
+                if (frame->gui) {
+                    const ed::NodeId id = frame->frameId ? frame->frameId : frame->gui->getId();
+                    if (id && m_drawnNodeIds.count(id.Get())) {
+                        m_foregroundGroupZ.emplace_back(id, ed::GetNodeZPosition(id));
+                        ed::SetNodeZPosition(id, highestZ + depth + 1.0f);
+                    }
+                }
+                for (const FrameNode* child : frame->children)
+                    raise(child, depth + 1.0f);
+            };
+        raise(targetFrame, 0.0f);
+        m_foregroundGroup = target;
+    }
+
     void processActions() {
+        // Commit the model reparenting only after ed::End, never while
+        // FrameNode traversal or native drag interactions are in progress.
+        if (m_ctrl_group_lift.gui) {
+            if (m_ctrl_group_lift.finished) {
+                if (m_ctrl_group_lift.commit && m_ctrl_group_lift.moved) {
+                    do_group_or_ungroup(m_ctrl_group_lift.id);
+                } else if (m_ctrl_group_lift.commit && !m_ctrl_group_lift.moved) {
+                    // Ctrl-click on a nested component remains a selection
+                    // toggle even when ASSIST intercepts the gesture.
+                    if (m_ctrl_group_lift.wasSelected)
+                        ed::DeselectNode(m_ctrl_group_lift.id);
+                    else
+                        ed::SelectNode(m_ctrl_group_lift.id, true);
+                }
+                m_ctrl_group_lift = {};
+                m_ctrl_drag_moved = false;
+                setGroupingTarget(nullptr);
+            }
+            return;
+        }
         auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
         if (action == NULL) {
             finishDragHistory();
             finishResizeHistory();
             m_last_drag_pos = {0, 0};
-            m_grouping_group = nullptr;
+            setGroupingTarget(nullptr);
             return;
         }
 
@@ -1762,13 +1993,15 @@ public:
                 else
                     actionGui->dragAction(this, displacement);
 
-                if (ImGui::GetIO().KeyCtrl &&
-                    (std::abs(displacement[0]) > 1e-6 || std::abs(displacement[1]) > 1e-6)) {
-                    // Grouping is a Ctrl-*drag* gesture. Keep it separate from
-                    // the new Ctrl-click selection toggle so a simple additive
-                    // selection can never accidentally group/ungroup a child.
-                    m_ctrl_drag_moved = true;
-                    try_group_or_ungroup(node->m_ID);
+                if (ImGui::GetIO().KeyCtrl) {
+                    // Arm only on a real Ctrl-drag, never on Ctrl-click.
+                    // Once armed, resolve the target even on stationary frames,
+                    // so the pending-drop highlight cannot become stale.
+                    if (std::abs(displacement[0]) > 1e-6 ||
+                        std::abs(displacement[1]) > 1e-6)
+                        m_ctrl_drag_moved = true;
+                    if (m_ctrl_drag_moved)
+                        try_group_or_ungroup(node->m_ID);
                 }
             }
         } else if (ax::NodeEditor::Detail::SizeAction * a = action->AsSize()) {
@@ -1803,11 +2036,11 @@ public:
             if (io.MouseReleased[ImGuiMouseButton_Left]) {
                 if (m_ctrl_drag_moved) do_group_or_ungroup();
                 m_ctrl_drag_moved = false;
-                m_grouping_group = nullptr;
+                setGroupingTarget(nullptr);
             }
         } else {
             if (io.MouseReleased[ImGuiMouseButton_Left]) m_ctrl_drag_moved = false;
-            m_grouping_group = nullptr;
+            setGroupingTarget(nullptr);
         }
     }
 
@@ -1855,8 +2088,57 @@ public:
         return best;
     }
 
+    // Build a floating visual from mouse-to-node canvas delta, including
+    // Ctrl + mouse release, without modifying a relative p_position.
+    void prepareFloatingGroupPreview() {
+        if (!m_ctrl_group_lift.gui) return;
+        const ImGuiIO& io = ImGui::GetIO();
+        if (!io.KeyCtrl ||
+            (!io.MouseDown[ImGuiMouseButton_Left] &&
+             !io.MouseReleased[ImGuiMouseButton_Left])) {
+            m_ctrl_group_lift = {};
+            m_ctrl_drag_moved = false;
+            setGroupingTarget(nullptr);
+            return;
+        }
+        FrameNode* frame = m_frameGraph.findNode(m_ctrl_group_lift.gui);
+        if (!frame || !frame->model) {
+            m_ctrl_group_lift = {};
+            m_ctrl_drag_moved = false;
+            setGroupingTarget(nullptr);
+            return;
+        }
+        const ImVec2 mouse = ed::ScreenToCanvas(ImGui::GetMousePos());
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f))
+            m_ctrl_group_lift.moved = true;
+        if (m_ctrl_group_lift.moved) {
+            frame->floatingGroupDrag = true;
+            frame->floatingGroupPosition = Vec2d{
+                m_ctrl_group_lift.nodeStart.x + mouse.x - m_ctrl_group_lift.mouseStart.x,
+                m_ctrl_group_lift.nodeStart.y + mouse.y - m_ctrl_group_lift.mouseStart.y
+            };
+        }
+    }
+
     void prepareLocalNodeDragBeforeInteractions() {
         const ImGuiIO& io = ImGui::GetIO();
+
+        if (m_ctrl_group_lift.gui) {
+            // Suppress the native action throughout this gesture, including
+            // release, so a link underneath cannot capture the same click.
+            ed::BlockInteractionsForCurrentFrame();
+            if (!io.MouseDown[ImGuiMouseButton_Left]) {
+                m_ctrl_group_lift.finished = true;
+                m_ctrl_group_lift.commit = io.KeyCtrl && io.MouseReleased[ImGuiMouseButton_Left];
+                return;
+            }
+            if (m_ctrl_group_lift.moved) {
+                m_ctrl_drag_moved = true;
+                ed::SelectNode(m_ctrl_group_lift.id, false);
+                try_group_or_ungroup(m_ctrl_group_lift.id);
+            }
+            return;
+        }
 
         if (m_local_node_drag.active) {
             if (!m_local_node_drag.gui || !m_frameGraph.findNode(m_local_node_drag.gui)) {
@@ -1888,6 +2170,33 @@ public:
             m_local_node_drag.lastMouse = mouse;
             ed::SelectNode(m_local_node_drag.id, false);
             return;
+        }
+
+        // In a tree preview the parent recomputes the child's position every
+        // frame. Take ownership of Ctrl-drag before native node picking does,
+        // and later draw that one leaf at a cursor-relative free position.
+        if (io.KeyCtrl && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
+            && !ed::GetHoveredPin() && !m_opened_frame) {
+            FrameNode* frame = localNodeUnderMouse();
+            if (frame && frame->gui && frame->model && frame->parent &&
+                !dynamic_cast<core::BaseNodeContext*>(frame->model) &&
+                dynamic_cast<core::GroupNode*>(frame->parent->model)) {
+                const ed::NodeId id = frame->frameId ? frame->frameId : frame->gui->getId();
+                if (id) {
+                    const int capacity = ed::GetSelectedObjectCount();
+                    std::vector<ed::NodeId> selected(capacity);
+                    const int count = ed::GetSelectedNodes(selected.data(), capacity);
+                    const auto end = selected.begin() + std::max(0, count);
+                    const bool wasSelected = std::find(selected.begin(), end, id) != end;
+                    m_ctrl_group_lift.gui = frame->gui;
+                    m_ctrl_group_lift.id = id;
+                    m_ctrl_group_lift.mouseStart = ed::ScreenToCanvas(ImGui::GetMousePos());
+                    m_ctrl_group_lift.nodeStart = ed::GetNodePosition(id);
+                    m_ctrl_group_lift.wasSelected = wasSelected;
+                    ed::BlockInteractionsForCurrentFrame();
+                    return;
+                }
+            }
         }
 
         if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) || io.KeyCtrl)
@@ -1938,33 +2247,42 @@ public:
     bool show_tasks() { return m_show_tasks; }
 
     void try_group_or_ungroup(ed::NodeId id) {
-        m_grouping_group = nullptr;
-        if (!m_context_view) return;
+        if (!m_context_view || m_opened_frame) {
+            setGroupingTarget(nullptr);
+            return;
+        }
 
         for (auto n : m_context_view->getNodes()) {
-            if(auto g = dynamic_cast<core::GroupNode*>(n)) {
-                ContextNodeGui * group_gui = NodeEditor::toGui<ContextNodeGui>(g);
-                if (!group_gui) continue;
-
+            if (auto* g = dynamic_cast<core::GroupNode*>(n)) {
+                auto* groupGui = NodeEditor::toGui<ContextNodeGui>(g);
+                if (!groupGui) continue;
                 auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
-                m_grouping_group = group_gui->can_group(id, pos, this);
-                if (m_grouping_group) return; //already find in childs of the group
+                if (auto* target = groupGui->can_group(id, pos, this)) {
+                    setGroupingTarget(target);
+                    return;
+                }
             }
         }
+        setGroupingTarget(nullptr);
     }
 
-    void do_group_or_ungroup() {
+    void do_group_or_ungroup(ed::NodeId explicitNode = ed::NodeId::Invalid) {
         std::vector<ed::NodeId> selectedNodesId;
-        selectedNodesId.resize(ed::GetSelectedObjectCount());
-        int nodeCount = ed::GetSelectedNodes(selectedNodesId.data(), static_cast<int>(selectedNodesId.size()));
-        selectedNodesId.resize(nodeCount);
+        if (explicitNode) {
+            // Move only the grabbed leaf, not other Ctrl-selected nodes.
+            selectedNodesId.push_back(explicitNode);
+        } else {
+            selectedNodesId.resize(ed::GetSelectedObjectCount());
+            int nodeCount = ed::GetSelectedNodes(selectedNodesId.data(), static_cast<int>(selectedNodesId.size()));
+            selectedNodesId.resize(nodeCount);
 
-        auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
-        if (action != NULL) {
-            if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
-                for (unsigned i=0;i<a->m_Objects.size();i++) {
-                    auto node = a->m_Objects[i]->AsNode();
-                    if (node) selectedNodesId.push_back(node->m_ID);
+            auto action = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(m_Editor)->GetCurrentAction();
+            if (action != NULL) {
+                if (ax::NodeEditor::Detail::DragAction * a = action->AsDrag()) {
+                    for (unsigned i=0;i<a->m_Objects.size();i++) {
+                        auto node = a->m_Objects[i]->AsNode();
+                        if (node) selectedNodesId.push_back(node->m_ID);
+                    }
                 }
             }
         }
@@ -2112,11 +2430,75 @@ public:
         });
     }
 
+    BaseNodeGui* getOpenedFrame() const override {
+        return (m_splitPane && m_parentView) ? m_parentView->getOpenedFrame() : m_opened_frame;
+    }
+
     void setContext(core::ContainerContext* context) override {
-        if (!context || context == m_context_view) return;
+        if (m_splitPane && m_parentView) {
+            m_parentView->setContext(context);
+            return;
+        }
+        // Selecting an existing navigation tab is still a context navigation:
+        // a focused SOFA subframe may be open inside that very same context.
+        if (!context || (context == m_context_view && !m_opened_frame)) return;
+        m_navigationChangedThisFrame = true;
         rememberContextView(m_context_view);
+        rememberContextSelection();
+        ed::SetCurrentEditor(m_Editor);
+        ed::ClearSelection(); // Restore the destination tab's selection after rendering.
+        m_selectionRestorePending = true;
+        m_pending_reveal_node = nullptr;
+        m_opened_frame = nullptr;
+        m_frameNavigation.clear();
+        m_ctrl_group_lift = {};
+        m_ctrl_drag_moved = false;
+        setGroupingTarget(nullptr);
         m_context_view = context;
         m_change_context = true;
+        m_visibleLinkBounds.clear();
+    }
+
+    void enterFrame(BaseNodeGui* frame) override {
+        if (!frame) return;
+        if (m_splitPane && m_parentView) {
+            m_parentView->enterFrame(frame);
+            return;
+        }
+        core::ContainerContext* parent = frame->getContext();
+        if (!parent) return;
+        if (frame == m_opened_frame && parent == m_context_view) return;
+        if (parent != m_context_view) {
+            // setContext already saves and clears the previous selection.
+            setContext(parent);
+        } else {
+            rememberContextView(m_context_view);
+            rememberContextSelection();
+            ed::SetCurrentEditor(m_Editor);
+            ed::ClearSelection();
+        }
+        m_navigationChangedThisFrame = true;
+        m_frameNavigation.push_back(m_opened_frame);
+        m_opened_frame = frame;
+        m_selectionRestorePending = true;
+        m_change_context = true;
+        m_visibleLinkBounds.clear();
+    }
+
+    void leaveFrame() {
+        if (m_splitPane && m_parentView) { m_parentView->leaveFrame(); return; }
+        if (!m_opened_frame) return;
+        m_navigationChangedThisFrame = true;
+        rememberContextView(m_context_view);
+        rememberContextSelection();
+        ed::SetCurrentEditor(m_Editor);
+        ed::ClearSelection();
+        m_selectionRestorePending = true;
+        m_pending_reveal_node = nullptr;
+        m_opened_frame = m_frameNavigation.empty() ? nullptr : m_frameNavigation.back();
+        if (!m_frameNavigation.empty()) m_frameNavigation.pop_back();
+        m_change_context = true;
+        m_visibleLinkBounds.clear();
     }
 
     void revealNode(core::BaseNode* node) override {
@@ -2244,7 +2626,9 @@ private:
 
     bool m_change_context;
     bool m_fit_all_requested = false;
-    std::unordered_map<core::ContainerContext*, ContextCameraState> m_context_camera;
+    std::unordered_map<const void*, ContextCameraState> m_context_camera;
+    std::unordered_map<const void*, ContextSelectionState> m_context_selections;
+    bool m_selectionRestorePending = false;
     core::BaseNode* m_pending_reveal_node = nullptr;
 
     ax::NodeEditor::EditorContext* m_Editor;
@@ -2295,7 +2679,15 @@ private:
     ed::PinId m_contextPinId;
 
     ContextNodeGui * m_grouping_group;
+    // Non-owning, never dereferenced after a deletion; Z snapshots are only
+    // restored for node IDs submitted in the current render frame.
+    ContextNodeGui* m_foregroundGroup = nullptr;
+    std::vector<std::pair<ed::NodeId, float>> m_foregroundGroupZ;
     core::ContainerContext * m_context_view;
+    BaseNodeGui* m_opened_frame = nullptr; // Non-owning: validated by every FrameGraph build
+    bool m_navigationChangedThisFrame = false; // Ignore stale backend double clicks
+    std::vector<BaseNodeGui*> m_frameNavigation;
+    NodeView* m_parentView = nullptr;
     GraphProjection m_projection;
     bool m_splitPane = false;
     std::unique_ptr<NodeView> m_signalSplitView;
@@ -2307,6 +2699,17 @@ private:
         bool active = false;
     };
     LocalNodeDragState m_local_node_drag;
+    struct CtrlGroupLiftState {
+        BaseNodeGui* gui = nullptr;
+        ed::NodeId id;
+        ImVec2 mouseStart{0.0f, 0.0f};
+        ImVec2 nodeStart{0.0f, 0.0f};
+        bool moved = false;
+        bool wasSelected = false;
+        bool finished = false;
+        bool commit = false;
+    };
+    CtrlGroupLiftState m_ctrl_group_lift;
 
     std::vector<HistoryEntry> m_history;
     std::size_t m_history_cursor = 0;

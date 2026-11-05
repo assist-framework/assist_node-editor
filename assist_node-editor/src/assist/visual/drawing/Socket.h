@@ -86,6 +86,10 @@ public:
 
     static void beginVisibilityFrame() { ++s_visibilityFrame; }
 
+    // Transient graph-only visibility. Unlike setVisibility(), this never
+    // writes the saved SOFA/ASSIST pin visibility preference.
+    void revealForCurrentFrame() { forceVisibleForCurrentFrame(); }
+
 
     void setVisibility(bool b) {
         visibility = b;

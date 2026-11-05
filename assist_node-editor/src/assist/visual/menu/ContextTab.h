@@ -2,6 +2,7 @@
 
 #include <assist/core/model/Base.h>
 #include <vector>
+#include <memory>
 
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/visual/MenuNodeView.h>
@@ -24,10 +25,16 @@ public:
     void postDraw(BaseNodeViewer * ) override;
 
 private:
-    std::vector<core::ContainerContext*> m_open_tab;
+    struct Tab {
+        core::ContainerContext* context = nullptr;
+        BaseNodeGui* frame = nullptr;
+        std::weak_ptr<void> lifetime;
+    };
+    std::vector<Tab> m_open_tab;
 
-    void try_open(core::ContainerContext * context);
-
+    void try_open(core::ContainerContext* context, BaseNodeGui* frame = nullptr);
+    static bool contextAlive(core::ContainerContext* context);
+    static void navigate(BaseNodeViewer* view, const Tab& tab);
     void draw_children_menu(BaseNodeViewer * view, std::vector<core::ContainerContext*> const& children);
 };
 

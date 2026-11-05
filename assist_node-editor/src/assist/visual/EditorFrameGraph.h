@@ -88,6 +88,7 @@ struct FramePin {
     core::InternalDataOwner* model = nullptr;
     NodePinGui* gui = nullptr;
     BaseExternalNodePin* externalGui = nullptr;
+    FrameNode* ownerNode = nullptr; // Actual presentation owner, not a proxy aggregate
     GraphDomain domain = GraphDomain::None;
     bool multiplexMember = false;
     bool multiplexEndpoint = false;
@@ -185,6 +186,30 @@ struct FrameNode {
 
     std::vector<FramePin*> contextOutputs;
 
+    // Presentation-only views of existing SofaRoot export pins whose targets
+    // are hidden beneath a folded/hidden SOFA descendant.
+    std::vector<FramePin*> hiddenSofaInputProxies;
+    std::vector<FramePin*> hiddenSofaOutputProxies;
+
+    // Expanded SofaRoot ChildCanvas still exposes public proxies, but when
+    // their SOFA source is masked by a folded child they are drawn on that
+    // child instead. Keep the original records for link discovery while
+    // filtering only the root's displayed boundary pins.
+    bool filterSofaGraphBoundary = false;
+    std::vector<FramePin*> sofaGraphInputProxies;
+    std::vector<FramePin*> sofaGraphOutputProxies;
+
+    // Render-policy marker: a preview can reveal links that cross an
+    // explicit folded SOFA proxy boundary without revealing unrelated
+    // internal links of ordinary ASSIST groups.
+    bool sofaPresentation = false;
+
+    bool hasHiddenSofaExports() const {
+        return !hiddenSofaInputProxies.empty() || !hiddenSofaOutputProxies.empty();
+    }
+    const std::vector<FramePin*>& boundaryInputsForDraw() const;
+    const std::vector<FramePin*>& boundaryOutputsForDraw() const;
+
     /// Stable draw lists produced by finalizePins/prepareDrawLists.
 
     std::vector<FramePin*> inoutPins;
@@ -210,6 +235,11 @@ struct FrameNode {
     BaseWidget* widget = nullptr;
 
     ed::NodeId frameId;
+
+    // Presentation-only free position for a component lifted out of a group
+    // by Ctrl-drag. The model remains in its original context until release.
+    bool floatingGroupDrag = false;
+    Vec2d floatingGroupPosition{0.0, 0.0};
 
     ed::NodeId placeholderId;
 
@@ -342,8 +372,6 @@ private:
     /// zero height.
     double measureCompactContentHeight() const;
 
-    double drawExternalSockets(BaseNodeViewer* view, double width) const;
-
     bool widgetOpen() const;
     void drawInlineWidget(BaseNodeViewer* view, float width, float height) const;
 
@@ -357,6 +385,12 @@ private:
 
 };
 
+// Shared presentation predicates: used both when collecting connected pins
+// (before node submission) and when painting their links (after submission).
+bool insideOpenedFrame(const FrameNode* root, const FrameNode* node);
+bool presentationInternalLinkAllowed(const FrameNode* first, const FrameNode* second,
+                                     bool crossesSofaProxyBoundary = false);
+
 struct FrameSignalLink {
 
     core::BaseInternalSignal* signal = nullptr;
@@ -367,6 +401,24 @@ struct FrameSignalLink {
 
     ed::PinId target;
 
+};
+
+// A route aliases a persistent exported SOFA connectable to a public pin
+// drawn on its last visible SofaNode. All pointers are transient/non-owning.
+struct SofaVisualProxyRoute {
+    const FrameNode* visibleNode = nullptr;
+    BaseSocket* inputSocket = nullptr;
+    BaseSocket* outputSocket = nullptr;
+};
+
+// Presentation-only routing resolution shared between the pre-draw visibility
+// pass and FrameLink::draw, so both use the same folded-SOFA policy.
+struct SofaResolvedLinkRoute {
+    SofaVisualProxyRoute input;
+    SofaVisualProxyRoute output;
+    const FrameNode* visibleInput = nullptr;
+    const FrameNode* visibleOutput = nullptr;
+    bool crossesSofaProxyBoundary = false;
 };
 
 struct FrameLink {
@@ -394,7 +446,7 @@ public:
 
     friend struct FrameNode;
 
-    void build(core::ContainerContext* context);
+    void build(core::ContainerContext* context, BaseNodeGui* focusedGui = nullptr);
 
     void collectLinks();
 
@@ -411,11 +463,20 @@ public:
 
     FrameLink* findLink(LinkGui* gui) const;
 
+    void registerSofaVisualProxy(core::BaseConnectable* real,
+                                 FramePin* proxy, FrameNode* visibleNode);
+    SofaVisualProxyRoute sofaVisualProxyRoute(core::BaseConnectable* real) const;
+    SofaResolvedLinkRoute resolveSofaLinkRoute(const FrameLink& link) const;
+
     static bool accepts(GraphProjection projection, GraphDomain domain);
 
     const std::vector<FrameNode*>& roots() const { return m_roots; }
 
     FrameNode* contextNode() const { return m_contextNode; }
+    BaseNodeGui* focusedGui() const { return m_focusedGui; }
+    // The opened SOFA context is a logical boundary; roots() are its children.
+    const FrameNode* focusedFrame() const { return m_focusedFrame; }
+    bool focusResolved() const { return m_focusResolved; }
 
     const std::vector<FrameNode*>& nodes(GraphProjection projection) const;
 
@@ -446,6 +507,11 @@ private:
     std::deque<FrameSignalLink> m_signalLinkStorage;
     std::vector<FrameNode*> m_roots;
     FrameNode* m_contextNode = nullptr;
+    // The opened SOFA node is a logical context boundary, not a rendered root.
+    // Its *children* are the visible roots of the focused editor canvas.
+    FrameNode* m_focusedFrame = nullptr;
+    BaseNodeGui* m_focusedGui = nullptr; // Non-owning identity, never dereference during lookup
+    bool m_focusResolved = false;
     std::vector<FrameNode*> m_mixedNodes;
     std::vector<FrameNode*> m_dataNodes;
     std::vector<FrameNode*> m_taskNodes;
@@ -463,6 +529,11 @@ private:
     std::unordered_map<NodePinGui*, FramePin*> m_pinGuiIndex;
     std::unordered_set<LinkGui*> m_links;
     std::unordered_map<LinkGui*, FrameLink*> m_linkIndex;
+    std::unordered_map<core::BaseConnectable*, SofaVisualProxyRoute> m_sofaVisualProxyRoutes;
+    // Exported proxy sockets have a different GUI from the SOFA data they
+    // expose. A folded descendant can own their display without owning the
+    // persistent model proxy.
+    std::unordered_map<NodePinGui*, const FrameNode*> m_sofaProxyVisualOwners;
     // Last complete rendered pin geometry.  Exact socket positions preserve the
     // visible row slots.  Semantic remote positions deliberately exclude the
     // short internal bridge of an exported proxy (both ends represent the same

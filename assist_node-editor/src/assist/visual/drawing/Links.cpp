@@ -5,6 +5,8 @@
 #include <assist/visual/drawing/ExportedPins.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/EditorFrameGraph.h>
+#include <assist/visual/drawing/ContextNodeGui.h>
+#include <assist/visual/ContainerDrawPolicy.h>
 
 namespace assist::visual {
 
@@ -15,6 +17,31 @@ LinkGui::LinkGui(BaseSocket * in,BaseSocket * out)
     , m_width(2.0)
     , m_color(1,1,1,1)
 {}
+
+// The resolved FrameNode is authoritative: a model whose saved GUI layout is
+// ChildCanvas may be temporarily projected as TreeBranch inside a preview.
+// No SOFA- or GroupNode-specific branch belongs in this policy.
+struct ContextPresentation {
+    FrameNodeLayout layout = FrameNodeLayout::ChildCanvas;
+    bool expanded = true;
+};
+
+static ContextPresentation contextPresentation(core::BaseNodeContext* context) {
+    auto* model = dynamic_cast<core::BaseNode*>(context);
+    if (!model) return {};
+    if (auto* frame = NodeEditor::findResolvedNode(model)) {
+        // The currently opened context is presented by its children as an
+        // editable graph, even if its persistent GUI uses TreeRoot elsewhere.
+        if (frame->forceChildren) return {FrameNodeLayout::ChildCanvas, true};
+        return {frame->layout,
+                frame->expanded && frame->childrenVisible(NodeEditor::getActiveProjection())};
+    }
+    if (auto* gui = NodeEditor::toGui(model)) {
+        auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui);
+        return {gui->getLayout(), !expandable || expandable->isExpanded()};
+    }
+    return {};
+}
 
 static BaseSocket * findSocketInContext(BaseSocket* socket, core::BaseNodeContext* n_ctx, SocketType type) {
     if (type == INPUT) {
@@ -43,19 +70,25 @@ static BaseSocket * findSocketInContext(BaseSocket* socket, core::BaseNodeContex
     return NULL;
 }
 
-// template<typename T, typename = std::enable_if<std::is_same_v<T, core::InputProxy> || std::is_same_v<T, core::OutputProxy>, std::true_type>>
-static BaseSocket * findSocket(BaseSocket* socket, core::ContainerContext * lca, SocketType type) {
-    if (socket== NULL) return NULL;
-
-    auto context = socket->getContainerContext();
-    if (context == lca) return socket;
-
-    while (context && context->getParent() && context->getParent() != lca)
+// Resolve a cross-context logical link one boundary at a time. A preview
+// exposes its visible *real* child pin and does not paint the proxy. A graph
+// (or any folded container) still resolves through the public proxy. This
+// permits nested combinations of preview and graph without special-casing
+// SOFA, GroupNode, or BlockNode.
+static BaseSocket* findSocket(BaseSocket* socket, core::ContainerContext* lca, SocketType type) {
+    if (!socket || !lca) return nullptr;
+    auto* context = socket->getContainerContext();
+    while (context && context != lca) {
+        auto* group = dynamic_cast<core::BaseNodeContext*>(context);
+        if (!group) return nullptr;
+        const auto policy = contextPresentation(group);
+        if (!directContainerPreviewLinks(policy.layout, policy.expanded)) {
+            socket = findSocketInContext(socket, group, type);
+            if (!socket) return nullptr;
+        }
         context = context->getParent();
-
-    auto n_ctx = dynamic_cast<core::BaseNodeContext*>(context);
-    if (n_ctx == NULL) return NULL;
-    return findSocketInContext(socket,n_ctx,type);
+    }
+    return context == lca ? socket : nullptr;
 }
 
 void LinkGui::disconnect() {
@@ -149,36 +182,142 @@ void drawResolvedLink(ed::LinkId id, BaseSocket* a, BaseSocket* b, bool structur
 
 } // namespace
 
+// SOFA wrappers can share a root ContainerContext even when their real
+// presentation LCA is a nested TreeRoot. Do not reveal private child-to-child
+// data links merely because the enclosing root has been opened as a graph.
+bool insideOpenedFrame(const FrameNode* root, const FrameNode* node) {
+    for (; node; node = node->parent)
+        if (node == root) return true;
+    return false;
+}
+
+bool presentationInternalLinkAllowed(const FrameNode* a, const FrameNode* b,
+                                     bool crossesSofaProxyBoundary) {
+    if (!a || !b) return true;
+    std::unordered_set<const FrameNode*> first;
+    for (auto* node = a; node; node = node->parent) first.insert(node);
+    const FrameNode* common = nullptr;
+    for (auto* node = b; node; node = node->parent)
+        if (first.count(node)) { common = node; break; }
+    for (auto* node = common; node; node = node->parent) {
+        if (node->forceChildren) break; // opened graph context
+        if (!showContainerInternalLinks(node->layout,
+                node->expanded && node->childrenVisible(NodeEditor::getActiveProjection()))) {
+            // Only a visible public proxy of a folded SOFA branch can bridge
+            // its tree-preview ancestor. Ordinary same-group links remain
+            // hidden in Preview, and ASSIST group boundaries are unchanged.
+            if (!crossesSofaProxyBoundary || !node->sofaPresentation)
+                return false;
+        }
+    }
+    return true;
+}
+
 void FrameLink::draw(BaseNodeViewer * view) const {
     if (!gui) return;
     BaseSocket* pinIn = gui->getInputSocket();
     BaseSocket* pinOut = gui->getOutputSocket();
     if (!pinIn || !pinOut) return;
-    ed::LinkId id = gui->getId();
-    if (!view->registerLinkId(id)) return;
+    // A navigation-only SOFA frame has no public model ContainerContext.
+    // Show its own data/child links, but do not draw a ghost cable to
+    // invisible siblings outside the focused subgraph.
+    auto* graph = NodeEditor::getActiveFrameGraph();
+    const SofaResolvedLinkRoute route = graph
+        ? graph->resolveSofaLinkRoute(*this) : SofaResolvedLinkRoute{};
+    const FrameNode* visualInput = graph ? route.visibleInput
+                                         : (input ? input->ownerNode : nullptr);
+    const FrameNode* visualOutput = graph ? route.visibleOutput
+                                          : (output ? output->ownerNode : nullptr);
+    if (graph && graph->focusResolved() && graph->focusedFrame()) {
+        const FrameNode* opened = graph->focusedFrame();
+        if (!input || !output ||
+            !insideOpenedFrame(opened, visualInput) ||
+            !insideOpenedFrame(opened, visualOutput))
+            return;
+    }
+    if (!presentationInternalLinkAllowed(
+            visualInput, visualOutput, route.crossesSofaProxyBoundary))
+        return;
+    // If both logical endpoints are inside a container, their LCA belongs
+    // to that container. Internal links (including short structural proxy
+    // bridges) are drawn only in an expanded graph. This also suppresses
+    // links inside an enclosing preview with nested graph-mode children.
+    auto* common = core::RootContext::findLCA(
+        pinIn->getContainerContext(), pinOut->getContainerContext());
+    for (auto* context = common; context; context = context->getParent()) {
+        auto* group = dynamic_cast<core::BaseNodeContext*>(context);
+        if (!group) continue;
+        const auto policy = contextPresentation(group);
+        if (!showContainerInternalLinks(policy.layout, policy.expanded)) {
+            // SOFA nodes share a model ContainerContext even when their
+            // presentation has folded subtrees. A public proxy crossing that
+            // folded boundary must remain drawable in its SOFA preview, but
+            // must not bypass unrelated ASSIST Block/Group preview rules.
+            auto* model = dynamic_cast<core::BaseNode*>(group);
+            auto* frame = model ? NodeEditor::findResolvedNode(model) : nullptr;
+            if (!route.crossesSofaProxyBoundary || !frame || !frame->sofaPresentation)
+                return;
+        }
+        // A context opened as its own editor is the top of this canvas.
+        // Ancestors outside the canvas must not suppress its graph links.
+        if (auto* model = dynamic_cast<core::BaseNode*>(group))
+            if (auto* frame = NodeEditor::findResolvedNode(model))
+                if (frame->forceChildren) break;
+    }
 
-    if (pinIn->getContainerContext() == pinOut->getContainerContext()) {
-        drawResolvedLink(id, pinIn, pinOut);
+    const bool sameContext = pinIn->getContainerContext() == pinOut->getContainerContext();
+    const bool hasSofaProxy = route.input.visibleNode || route.output.visibleNode;
+
+    // Internal connections whose both endpoints fold into the *same* SofaNode
+    // must not be drawn back to that node's public interface.
+    if (hasSofaProxy && route.input.visibleNode && route.output.visibleNode &&
+        route.input.visibleNode == route.output.visibleNode)
+        return;
+
+    // Resolve ordinary ASSIST exported sockets once; they remain the default
+    // cross-context route. SOFA promoted proxies can override these endpoints
+    // only when their actual pin IDs were registered by the node painter.
+    auto lca = sameContext ? nullptr : core::RootContext::findLCA(
+        pinIn->getContainerContext(), pinOut->getContainerContext());
+    BaseSocket* routedIn = lca ? findSocket(pinIn, lca, INPUT) : nullptr;
+    BaseSocket* routedOut = lca ? findSocket(pinOut, lca, OUTPUT) : nullptr;
+    if (hasSofaProxy && route.crossesSofaProxyBoundary) {
+        const auto wasDrawn = [view](BaseSocket* socket) {
+            return socket && view->hasDrawnPin(socket->getId());
+        };
+        const auto select = [&](BaseSocket* promoted, BaseSocket* model,
+                                BaseSocket* usual) -> BaseSocket* {
+            if (wasDrawn(promoted)) return promoted;
+            if (wasDrawn(usual)) return usual;
+            if (wasDrawn(model)) return model;
+            return nullptr;
+        };
+        BaseSocket* visibleIn = select(route.input.inputSocket, pinIn, routedIn);
+        BaseSocket* visibleOut = select(route.output.outputSocket, pinOut, routedOut);
+        // Do not draw ghost links to pruned descendants or hidden pins.
+        if (!visibleIn || !visibleOut || visibleIn == visibleOut) return;
+        if (!view->registerLinkId(gui->getId())) return;
+        drawResolvedLink(gui->getId(), visibleIn, visibleOut);
         return;
     }
 
-    // Cross-context logical links are represented at the lowest common visible
-    // context by their external proxy sockets. That *visible route* is a normal
-    // light link. Separate LinkGui objects owned by each proxy draw the short
-    // internal bridge and are detected as structural by isInternalProxySocket().
-    auto lca = core::RootContext::findLCA(pinIn->getContainerContext(), pinOut->getContainerContext());
-    if (lca) {
-        BaseSocket* socketInput = findSocket(pinIn, lca, INPUT);
-        BaseSocket* socketOutput = findSocket(pinOut, lca, OUTPUT);
-        if (socketInput && socketOutput) {
-            drawResolvedLink(id, socketInput, socketOutput);
-            return;
-        }
+    // Preserve the historical path for links not redirected by a folded
+    // SofaNode. In particular, existing SofaRoot and ASSIST group links do
+    // not change their context or proxy routing.
+    if (sameContext) {
+        if (!view->registerLinkId(gui->getId())) return;
+        drawResolvedLink(gui->getId(), pinIn, pinOut);
+        return;
     }
-
-    // If proxy resolution fails, keep the unresolved cross-context segment
-    // discreet rather than presenting it as ordinary editable wiring.
-    drawResolvedLink(id, pinIn, pinOut, true);
+    if (lca) {
+        if (routedIn && routedOut) {
+            if (!view->registerLinkId(gui->getId())) return;
+            drawResolvedLink(gui->getId(), routedIn, routedOut);
+        }
+        return;
+    }
+    if (!view->registerLinkId(gui->getId())) return;
+    drawResolvedLink(gui->getId(), pinIn, pinOut, true);
 }
 
 

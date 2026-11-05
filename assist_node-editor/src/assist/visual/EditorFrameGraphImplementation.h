@@ -1,4 +1,5 @@
 #include <assist/visual/EditorFrameGraph.h>
+#include <assist/visual/ContainerDrawPolicy.h>
 
 #include <assist/core/model/Context.h>
 #include <assist/core/model/BaseData.h>
@@ -81,6 +82,21 @@ void drawSectionSeparator(float width) {
         ImGui::GetColorU32(ImGuiCol_Separator), 1.0f);
     ImGui::Dummy(ImVec2(boundedWidth, 1.0f));
     ImGui::Spacing();
+}
+
+// ChildCanvas, TreeRoot and TreeBranch are distinct renderers: the drop target
+// must share one highlight rule across all of them.
+bool pendingGroupingTarget(BaseNodeViewer* view, BaseNodeGui* gui) {
+    return view && gui && view->getGroupingGroup() == gui;
+}
+
+Vec4f groupDropColor(BaseNodeViewer* view, BaseNodeGui* gui, Vec4f color) {
+    if (pendingGroupingTarget(view, gui)) {
+        color[0] = std::min(1.0f, color[0] * 1.45f + 0.14f);
+        color[1] = std::min(1.0f, color[1] * 1.45f + 0.14f);
+        color[2] = std::min(1.0f, color[2] * 1.45f + 0.14f);
+    }
+    return color;
 }
 
 double stablePixel(double value) {
@@ -392,6 +408,15 @@ std::size_t visiblePinCount(const std::vector<FramePin*>& pins) {
         pins.begin(), pins.end(), [](const FramePin* pin) { return isVisiblePin(pin); }));
 }
 
+// Multiplex members have no individual boundary socket; only their common
+// public multiplex endpoint is rendered. Count exactly what the drawer emits.
+std::size_t visibleBoundaryPinCount(const std::vector<FramePin*>& pins) {
+    return static_cast<std::size_t>(std::count_if(
+        pins.begin(), pins.end(), [](const FramePin* pin) {
+            return pin && !pin->multiplexMember && isVisiblePin(pin);
+        }));
+}
+
 double taskRowAdvance(const FramePin* pin) {
     if (!pin || !pin->task || !isVisiblePin(pin))
         return 0.0;
@@ -463,8 +488,8 @@ double pinListAdvance(const std::vector<FramePin*>& pins,
 
 double dataAndExportedPinsAdvance(const FrameNode& node) {
     const std::size_t inouts = visiblePinCount(node.inoutPins);
-    const std::size_t inputs = visiblePinCount(node.inputPins) + visiblePinCount(node.contextInputs);
-    const std::size_t outputs = visiblePinCount(node.outputPins) + visiblePinCount(node.contextOutputs);
+    const std::size_t inputs = visiblePinCount(node.inputPins) + visibleBoundaryPinCount(node.boundaryInputsForDraw());
+    const std::size_t outputs = visiblePinCount(node.outputPins) + visibleBoundaryPinCount(node.boundaryOutputsForDraw());
 
     // drawDataAndExportedPins() does not add the leading branch Dummies used by
     // drawList(), but it always commits the merged bottom with one zero Dummy.
@@ -1510,9 +1535,9 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
         }
     float y = ImGui::GetCursorPosY();
     const std::size_t inputRows = std::count_if(inputPins.begin(), inputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
-                                + std::count_if(contextInputs.begin(), contextInputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+                                + std::count_if(boundaryInputsForDraw().begin(), boundaryInputsForDraw().end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
     const std::size_t outputRows = std::count_if(outputPins.begin(), outputPins.end(), [](FramePin* p){ return isVisiblePin(p); })
-                                 + std::count_if(contextOutputs.begin(), contextOutputs.end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
+                                 + std::count_if(boundaryOutputsForDraw().begin(), boundaryOutputsForDraw().end(), [](FramePin* p){ return p && !p->multiplexMember && isVisiblePin(p); });
     const float rowHeight = std::max<float>(PIN_ICON_SIZE, ImGui::GetTextLineHeight()) + ImGui::GetStyle().ItemSpacing.y + DATA_ROW_EXTRA_Y;
     const ImVec2 bgStart = ImGui::GetCursorScreenPos();
     for (std::size_t row = 0; row < std::max(inputRows, outputRows); ++row) {
@@ -1525,7 +1550,7 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
             inWidth = std::max(inWidth, pin->draw(view, width));
             ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
         }
-    for (FramePin* pin : contextInputs)
+    for (FramePin* pin : boundaryInputsForDraw())
         if (!pin->multiplexMember && isVisiblePin(pin)) {
             inWidth = std::max(inWidth, pin->drawGrouped(view, 0, true));
             ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
@@ -1537,7 +1562,7 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
             outWidth = std::max(outWidth, pin->draw(view, width));
             ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
         }
-    for (FramePin* pin : contextOutputs)
+    for (FramePin* pin : boundaryOutputsForDraw())
         if (!pin->multiplexMember && isVisiblePin(pin)) {
             outWidth = std::max(outWidth, pin->drawGrouped(view, width, false));
             ImGui::Dummy(ImVec2(0.0f, DATA_ROW_EXTRA_Y));
@@ -1580,6 +1605,7 @@ void FrameNode::drawChildren(BaseNodeViewer* view, Vec2d offset) const {
         if (!child || !child->gui) continue;
         if (!child->gui->p_visible.getValue()) continue;
         if (!EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain)) continue;
+        if (child->floatingGroupDrag) continue;
 
         if (!child->detached) {
             // If this child was detached during a previous frame, attaching it
@@ -1688,12 +1714,12 @@ void FrameNode::drawExportedPins(BaseNodeViewer* view) const {
 
     Vec2d input{left, y0}, output{right, y0};
     const float parentZ = ed::GetNodeZPosition(gui->getId());
-    for (FramePin* pin : contextInputs)
+    for (FramePin* pin : boundaryInputsForDraw())
         if (!pin->multiplexMember && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) {
             pin->drawExpanded(view, input[0], input[1], parentZ);
             input[1] += 25;
         }
-    for (FramePin* pin : contextOutputs)
+    for (FramePin* pin : boundaryOutputsForDraw())
         if (!pin->multiplexMember && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) {
             pin->drawExpanded(view, output[0], output[1], parentZ);
             output[1] += 25;
@@ -1708,7 +1734,7 @@ void FrameNode::drawBoundaryIcons(BaseNodeViewer* view, ImVec2 position, bool in
     // coordinate makes recent ImGui versions report that SetCursorScreenPos()
     // extended the window without a submitted item.
     const ImVec2 savedCursorScreen = ImGui::GetCursorScreenPos();
-    auto const& boundary = inputs ? contextInputs : contextOutputs;
+    auto const& boundary = inputs ? boundaryInputsForDraw() : boundaryOutputsForDraw();
     for (FramePin* pin : boundary) {
         if (pin->multiplexMember || !pin->externalGui ||
             !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain)) continue;
@@ -1742,7 +1768,7 @@ void FrameNode::drawBoundaryAnchors(BaseNodeViewer* view, ImVec2 position, bool 
     // canvas links require pins inside nodes. Transparent one-pixel
     // nodes bridge overlay boundary icons to the canvas link system.
     position += inputs ? ImVec2{21.f, 11.f} : ImVec2{5.f, 11.f};
-    auto const& boundary = inputs ? contextInputs : contextOutputs;
+    auto const& boundary = inputs ? boundaryInputsForDraw() : boundaryOutputsForDraw();
     ed::PinKind kind = inputs ? ed::PinKind::Output : ed::PinKind::Input;
     for (FramePin* pin : boundary) {
         if (pin->multiplexMember || !pin->externalGui ||
@@ -1798,7 +1824,7 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
         // callback; only fill the generic callback when it did not provide one.
         if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(childGui)) {
             child->expandable = true;
-            child->expanded = expandable->isExpanded();
+            child->expanded = child->forceChildren || expandable->isExpanded();
             if (!child->setExpanded) {
                 child->setExpanded = [expandable](bool expanded) {
                     if (expandable->isExpanded() == expanded) return;
@@ -1827,6 +1853,10 @@ FrameNode& FrameNode::addChild(FrameNodeLayout childLayout, BaseNodeGui* childGu
     FrameNode* result = child.get();
     ownedChildren.push_back(std::move(child));
     children.push_back(result);
+    // SOFA nodes created through this presentation-only path never enter
+    // EditorFrameGraph::addNode(), so the GUI index must be updated here.
+    // Without it the navigation tree cannot resolve any SOFA child row.
+    if (graph && childGui) graph->m_nodeGuiIndex.emplace(childGui, result);
     return *result;
 }
 
@@ -1932,8 +1962,34 @@ std::vector<FramePin*> FrameNode::resolvedSignalPins() const {
     };
 
     for (FramePin* pin : directPins) add(pin);
-    for (FramePin* pin : signalSourcePins) add(pin);
+    // Descendant source pins are retained for link discovery but are not
+    // synthesized as visible internal signals in a preview or folded graph.
+    if (forceChildren || showContainerInternalLinks(
+            layout, expanded && childrenVisible(NodeEditor::getActiveProjection())))
+        for (FramePin* pin : signalSourcePins) add(pin);
     return result;
+}
+
+const std::vector<FramePin*>& FrameNode::boundaryInputsForDraw() const {
+    if (filterSofaGraphBoundary &&
+        containerDrawingMode(layout) == ContainerDrawingMode::Graph && expanded)
+        return sofaGraphInputProxies;
+    if (containerDrawingMode(layout) == ContainerDrawingMode::Preview &&
+        expanded && childrenVisible(NodeEditor::getActiveProjection()) &&
+        hasHiddenSofaExports())
+        return hiddenSofaInputProxies;
+    return contextInputs;
+}
+
+const std::vector<FramePin*>& FrameNode::boundaryOutputsForDraw() const {
+    if (filterSofaGraphBoundary &&
+        containerDrawingMode(layout) == ContainerDrawingMode::Graph && expanded)
+        return sofaGraphOutputProxies;
+    if (containerDrawingMode(layout) == ContainerDrawingMode::Preview &&
+        expanded && childrenVisible(NodeEditor::getActiveProjection()) &&
+        hasHiddenSofaExports())
+        return hiddenSofaOutputProxies;
+    return contextOutputs;
 }
 
 bool FrameNode::childrenVisible(GraphProjection projection) const {
@@ -1941,109 +1997,9 @@ bool FrameNode::childrenVisible(GraphProjection projection) const {
         return false;
     if (!expandable)
         return true;
-    return expanded || projection == GraphProjection::TaskFlow;
-}
-
-double FrameNode::drawExternalSockets(BaseNodeViewer* view, double width) const {
-
-    // Collapsed SOFA contexts may own thousands of descendant sockets, but only
-    // externally connected/forced-visible sockets can produce a displayed row.
-    // Filter before computing order keys and sorting. Filtering *after* sorting
-    // caused every invisible socket to participate in O(N log N) allocation,
-    // map lookup, string folding and comparison on each rendered frame.
-    //
-    // Evaluate the same positional and lexical tie-breakers as the old sort,
-    // but only once for each visible socket (instead of in the comparator).
-    struct OrderedSocket {
-        BaseSocket* socket = nullptr;
-        bool positioned = false;
-        double targetY = 0.0;
-        bool hasOwn = false;
-        double ownY = 0.0;
-        std::string lowerName;
-    };
-
-    auto sortedSockets = [this](const std::vector<BaseSocket*>& source) {
-        std::vector<OrderedSocket> entries;
-        // Do not allocate a source-sized list when only a few are displayed.
-        for (BaseSocket* socket : source) {
-            if (!socket || !socket->isForcedVisible() || !socketAcceptedInProjection(socket))
-                continue;
-            OrderedSocket item;
-            item.socket = socket;
-            if (graph) {
-                const auto order = graph->connectionOrderY(socket);
-                item.positioned = order.first;
-                item.targetY = order.second;
-                const auto own = graph->renderedPinY(socket);
-                item.hasOwn = own.first;
-                item.ownY = own.second;
-            }
-            item.lowerName = socket->getName();
-            std::transform(item.lowerName.begin(), item.lowerName.end(),
-                           item.lowerName.begin(), [](unsigned char ch) {
-                               return static_cast<char>(std::tolower(ch));
-                           });
-            entries.push_back(std::move(item));
-        }
-        if (entries.size() < 2) return entries;
-
-        constexpr double kReorderHysteresis = 3.0;
-        std::stable_sort(entries.begin(), entries.end(),
-                         [](const OrderedSocket& a, const OrderedSocket& b) {
-            if (a.positioned && b.positioned
-                && std::abs(a.targetY - b.targetY) > kReorderHysteresis)
-                return a.targetY < b.targetY;
-            if (a.positioned != b.positioned)
-                return a.positioned;
-            // The original comparator checked the previous rendered Y for
-            // both sockets even if neither had a remote target.
-            if (a.hasOwn && b.hasOwn && std::abs(a.ownY - b.ownY) > 1e-3)
-                return a.ownY < b.ownY;
-            if (a.lowerName != b.lowerName)
-                return a.lowerName < b.lowerName;
-            return a.socket < b.socket;
-        });
-        return entries;
-    };
-
-    const auto sortedInputs = sortedSockets(externalInputs);
-    const auto sortedOutputs = sortedSockets(externalOutputs);
-
-    // An empty collapsed SOFA boundary is not an ImGui item. The two zero-sized
-    // cursor-commit Dummies below would otherwise insert two ItemSpacing.y
-    // advances after the header despite there being no external socket to draw.
-    // This made the backend node taller than its pre-drawn box, so the next
-    // TreeLayout sibling appeared to have an unexplained blank gap.
-    if (sortedInputs.empty() && sortedOutputs.empty())
-        return 0.0;
-
-    double inputWidth = 0, outputWidth = 0;
-    const float x = ImGui::GetCursorPosX(), y = ImGui::GetCursorPosY();
-    for (const OrderedSocket& item : sortedInputs) {
-        BaseSocket* socket = item.socket;
-        const double textWidth = ImGui::CalcTextSize(socket->getName()).x;
-        FramePin::drawSocket(view, socket);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(socket->getName());
-        inputWidth = std::max(inputWidth, textWidth + PIN_ICON_SIZE);
-    }
-    ImGui::SetCursorPosY(y);
-    ImGui::Dummy(ImVec2(0, 0));
-    for (const OrderedSocket& item : sortedOutputs) {
-        BaseSocket* socket = item.socket;
-        const ImVec2 text = ImGui::CalcTextSize(socket->getName());
-        const float pinY = ImGui::GetCursorPosY();
-        ImGui::SetCursorPosY(pinY + (PIN_ICON_SIZE - text.y) * 0.5f);
-        ImGui::SetCursorPosX(x + width - text.x - PIN_ICON_SIZE);
-        ImGui::TextUnformatted(socket->getName());
-        ImGui::SetCursorPosX(x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
-        ImGui::SetCursorPosY(pinY);
-        FramePin::drawSocket(view, socket);
-        outputWidth = std::max(outputWidth, static_cast<double>(text.x + PIN_ICON_SIZE));
-    }
-    ImGui::Dummy({0, 0});
-    return inputWidth + outputWidth;
+    // A folded container is folded in every projection. TaskFlow must not
+    // expose its children behind a proxy-only public boundary.
+    return expanded;
 }
 
 double FrameNode::measureTreeContentWidth(double indent) const {
@@ -2122,16 +2078,21 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     }
     measured = std::max({measured, inputWidth + outputWidth + 100.0, otherWidth});
 
-    double externalInput = 0, externalOutput = 0;
-    for (BaseSocket* socket : externalInputs)
-        if (socket && socket->isForcedVisible() && socketAcceptedInProjection(socket))
-            externalInput = std::max(externalInput,
-                                     static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
-    for (BaseSocket* socket : externalOutputs)
-        if (socket && socket->isForcedVisible() && socketAcceptedInProjection(socket))
-            externalOutput = std::max(externalOutput,
-                                      static_cast<double>(ImGui::CalcTextSize(socket->getName()).x + PIN_ICON_SIZE));
-    measured = std::max(measured, externalInput + externalOutput);
+    // A folded preview measures only the public proxy rows. When expanded,
+    // each child contributes its real pin widths through recursion below.
+    if (showContainerProxyPins(layout, expanded && childrenVisible(NodeEditor::getActiveProjection()),
+                                   hasHiddenSofaExports())) {
+        double proxyInput = 0.0, proxyOutput = 0.0;
+        for (const FramePin* pin : boundaryInputsForDraw())
+            if (pin && !pin->multiplexMember && isVisiblePin(pin))
+                proxyInput = std::max(proxyInput,
+                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x + PIN_ICON_SIZE));
+        for (const FramePin* pin : boundaryOutputsForDraw())
+            if (pin && !pin->multiplexMember && isVisiblePin(pin))
+                proxyOutput = std::max(proxyOutput,
+                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x + PIN_ICON_SIZE));
+        measured = std::max(measured, proxyInput + proxyOutput);
+    }
 
     // A leaf keeps the user-requested width as a minimum. p_size includes
     // Node Editor padding while this function measures content width.
@@ -2140,9 +2101,12 @@ double FrameNode::measureTreeContentWidth(double indent) const {
                             std::max(1.0, gui->p_size.getValue()[0] - size_padding_x()));
 
     measured += indent;
-    for (const FrameNode* child : children)
-        if (child && !child->detached)
-            measured = std::max(measured, child->measureTreeContentWidth(indent + 15.0));
+    // A folded preview/graph must be sized from its public boundary, not
+    // from children which are present only for link discovery.
+    if (childrenVisible(NodeEditor::getActiveProjection()))
+        for (const FrameNode* child : children)
+            if (child && !child->detached)
+                measured = std::max(measured, child->measureTreeContentWidth(indent + 15.0));
     return stablePixel(std::max(80.0, measured));
 }
 
@@ -2181,7 +2145,9 @@ double FrameNode::measureCompactContentHeight() const {
 
     const auto signalPins = resolvedSignalPins();
     const bool hasSignals = internalSignalRowCount(signalPins) > 0;
-    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    const bool hasBoundary = showContainerProxyPins(layout, expanded && childrenVisible(NodeEditor::getActiveProjection()),
+                                   hasHiddenSofaExports())
+                             && ((visibleBoundaryPinCount(boundaryInputsForDraw()) != 0) || (visibleBoundaryPinCount(boundaryOutputsForDraw()) != 0));
     const bool hasData = hasVisiblePins(dataPins) || hasBoundary || hasSignals;
     const bool hasTasks = hasVisiblePins(taskPins);
 
@@ -2199,37 +2165,6 @@ double FrameNode::measureCompactContentHeight() const {
     if (hasTasks)
         height += pinListAdvance(taskPins);
 
-    // A folded SOFA tree draws the *visible descendants' external sockets*
-    // after its own direct pins. These rows were missing from the preflight:
-    // BeginNode painted only a header-high background, even though EndNode
-    // later measured the full body. Both must cover the same pin rows now that
-    // the body is painted inline to obey the native Z order.
-    const bool collapsedTreeSockets =
-        expandable && !expanded
-        && (layout == FrameNodeLayout::TreeRoot
-            || (layout == FrameNodeLayout::TreeBranch
-                && (!children.empty() || childrenPruned)));
-    if (collapsedTreeSockets) {
-        const auto visibleRows = [](const std::vector<BaseSocket*>& sockets) {
-            return std::count_if(sockets.begin(), sockets.end(), [](BaseSocket* socket) {
-                return socket && socket->isForcedVisible()
-                       && socketAcceptedInProjection(socket);
-            });
-        };
-        const auto inputRows = visibleRows(externalInputs);
-        const auto outputRows = visibleRows(externalOutputs);
-        const auto rowCount = std::max(inputRows, outputRows);
-        if (rowCount > 0) {
-            // drawExternalSockets() renders input and output columns from the
-            // same Y origin and joins them at their longest column, with a
-            // zero-height Dummy between and after the columns.
-            if (!hasData && !hasTasks)
-                height += sectionSeparatorHeight();
-            height += static_cast<double>(rowCount) * pinItemAdvance()
-                      + 3.0 * spacing;  // column/merge cursor commits
-        }
-    }
-
     return stablePixel(std::max(
         40.0, height + size_padding_y() + NODE_BOTTOM_BREATHING_ROOM));
 }
@@ -2240,12 +2175,19 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // children consume indentation from that column, and rows are stacked
     // vertically from measured Node Editor heights.
     if (!gui || !gui->p_visible.getValue()) return {};
+    if (floatingGroupDrag) {
+        // Preserve the original tree slot, but do not render a second copy:
+        // NodeView submits this FrameNode as a floating component afterwards.
+        return {std::max(1.0, width - indent),
+                std::max(1.0, measureCompactContentHeight())};
+    }
     if (layout == FrameNodeLayout::TreeBranch && detached && !standalone) {
         // A detached branch is represented twice conceptually but never with
         // the same ID: a placeholder remains in the tree and the real node is
         // drawn later at its saved standalone position.
         if (!view->registerNodeId(placeholderId)) return {};
-        const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+        const Vec4f color = groupDropColor(view, gui,
+            resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
         ed::SetNodePosition(placeholderId, ImVec2(x, y));
         // The inline painter needs the rectangle before BeginNode. Otherwise
@@ -2275,7 +2217,8 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     // Pruned descendants do not turn a collapsed SOFA branch into a leaf.
     const bool leaf = children.empty() && !childrenPruned;
     Vec2d* editableSize = leaf && gui ? &gui->p_size.beginEdit() : nullptr;
-    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    const Vec4f color = groupDropColor(view, gui,
+            resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
     // `width` is the common tree column. Indentation consumes space on the
     // left, so every attached item keeps the same right edge.
     const double contentWidth = std::max(1.0, width - indent);
@@ -2299,25 +2242,20 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
     const ImVec2 origin = ImGui::GetCursorPos();
     double resultWidth = std::max(contentWidth,
                                   static_cast<double>(drawHeader(view, static_cast<float>(contentWidth - (leaf ? 10 : 0)))));
-    const bool collapsed = !leaf && expandable && !expanded;
-    const bool hasExternal = collapsed && (std::any_of(externalInputs.begin(), externalInputs.end(),
-                                                       [](BaseSocket* socket) { return socket && socket->isForcedVisible()
-                                                                 && socketAcceptedInProjection(socket); })
-                                           || std::any_of(externalOutputs.begin(), externalOutputs.end(),
-                                                          [](BaseSocket* socket) { return socket && socket->isForcedVisible()
-                                                                 && socketAcceptedInProjection(socket); }));
+    // Preview-expanded contexts show real child pins; folded contexts show
+    // only their public proxies. There are no aggregate SOFA socket rows.
     const auto signalPins = resolvedSignalPins();
     const bool hasSignals = internalSignalRowCount(signalPins) > 0;
-    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
-    if (hasVisiblePins(directPins) || hasBoundary || hasExternal || hasSignals) drawSectionSeparator(contentWidth);
+    const bool hasBoundary = showContainerProxyPins(layout, expanded && childrenVisible(NodeEditor::getActiveProjection()),
+                                   hasHiddenSofaExports())
+                             && ((visibleBoundaryPinCount(boundaryInputsForDraw()) != 0) || (visibleBoundaryPinCount(boundaryOutputsForDraw()) != 0));
+    if (hasVisiblePins(directPins) || hasBoundary || hasSignals) drawSectionSeparator(contentWidth);
     resultWidth = std::max(resultWidth,
                            hasBoundary ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
                                        : FramePin::drawList(view, directPins, static_cast<float>(contentWidth), &signalPins));
     if (hasBoundary && hasVisiblePins(taskPins))
         resultWidth = std::max(resultWidth,
                                FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
-    if (!leaf && gui && hasExternal)
-        resultWidth = std::max(resultWidth, drawExternalSockets(view, contentWidth));
     if (widgetOpen()) {
         drawSectionSeparator(static_cast<float>(contentWidth));
         const float widgetY = ImGui::GetCursorPosY();
@@ -2410,8 +2348,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     if (!gui || !view->registerNodeId(gui->getId())) return;
     const Vec2d position = gui->p_position.getValue();
     // A collapsed SOFA branch intentionally has no materialized child records.
-    // It is not a leaf: otherwise its external pins disappear and its old
-    // expanded p_size is used as the compact node's minimum height.
+    // It is not a leaf: the proxy-only compact boundary must not reuse its
+    // old fully expanded p_size as the header's minimum height.
     const bool leaf = children.empty() && !childrenPruned;
     const double contentWidth = measureTreeContentWidth();
     // An expandable TreeRoot stores the *total tree* size in p_size.
@@ -2421,7 +2359,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     Vec2d* editableSize = (leaf && !expandable) ? &gui->p_size.beginEdit() : nullptr;
     const double width = contentWidth + size_padding_x();
     const double requestedHeight = editableSize ? (*editableSize)[1] : 0.0;
-    const Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    const Vec4f color = groupDropColor(view, gui,
+            resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
 
@@ -2438,25 +2377,19 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     const ImVec2 origin = ImGui::GetCursorPos();
     gui->m_header_size[0] = drawHeader(view, static_cast<float>(contentWidth))
                             + size_padding_x();
-    const bool hasExternal = expandable && !expanded
-                             && (std::any_of(externalInputs.begin(), externalInputs.end(),
-                                             [](BaseSocket* socket) { return socket && socket->isForcedVisible()
-                                                                 && socketAcceptedInProjection(socket); })
-                                 || std::any_of(externalOutputs.begin(), externalOutputs.end(),
-                                                [](BaseSocket* socket) { return socket && socket->isForcedVisible()
-                                                                 && socketAcceptedInProjection(socket); }));
+    // Public proxy rows are the only folded-preview boundary.
     const auto signalPins = resolvedSignalPins();
     const bool hasSignals = internalSignalRowCount(signalPins) > 0;
-    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
-    if (hasVisiblePins(directPins) || hasBoundary || hasExternal || hasSignals)
+    const bool hasBoundary = showContainerProxyPins(layout, expanded && childrenVisible(NodeEditor::getActiveProjection()),
+                                   hasHiddenSofaExports())
+                             && ((visibleBoundaryPinCount(boundaryInputsForDraw()) != 0) || (visibleBoundaryPinCount(boundaryOutputsForDraw()) != 0));
+    if (hasVisiblePins(directPins) || hasBoundary || hasSignals)
         drawSectionSeparator(static_cast<float>(contentWidth));
     double requiredWidth = hasBoundary
                                ? drawDataAndExportedPins(view, static_cast<float>(contentWidth))
                                : FramePin::drawList(view, directPins, static_cast<float>(contentWidth), &signalPins);
     if (hasBoundary && hasVisiblePins(taskPins))
         requiredWidth = std::max(requiredWidth, FramePin::drawList(view, taskPins, static_cast<float>(contentWidth)));
-    if (hasExternal)
-        requiredWidth = std::max(requiredWidth, drawExternalSockets(view, contentWidth));
     gui->m_header_size[0] = std::max(gui->m_header_size[0],
                                      requiredWidth + size_padding_x());
     gui->m_header_size[1] = ImGui::GetCursorPosY() - origin.y;
@@ -2511,9 +2444,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
                 if (visibleId && ed::GetNodeZPosition(visibleId) <= parentZ)
                     ed::SetNodeZPosition(visibleId, parentZ + 1.0f);
 
-                // In TaskFlow collapsed SOFA branches still submit their task
-                // descendants, so their Z hierarchy must follow the same forced
-                // visibility rule as drawTreeItem().
+                // Apply the same projection-dependent child visibility as
+                // drawTreeItem(); a folded context never submits descendants.
                 if (!child->detached && child->childrenVisible(NodeEditor::getActiveProjection()))
                     raiseAttachedChildren(child, parentZ + 1.0f);
             }
@@ -2526,7 +2458,8 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
             ImGui::GetWindowDrawList(),
             ed::CanvasToScreen(ImVec2(actual.x, actual.y + ed::GetNodeSize(gui->getId()).y)),
             ed::CanvasToScreen(ImVec2(actual.x + rectangleWidth, actual.y + treeHeight + 2)),
-            ImColor(200, 200, 200, 200), ed::GetStyle().NodeRounding * ed::GetCurrentZoom(),
+            pendingGroupingTarget(view, gui) ? ImColor(255, 255, 225, 255) : ImColor(200, 200, 200, 200),
+            ed::GetStyle().NodeRounding * ed::GetCurrentZoom(),
             ImDrawFlags_RoundCornersAll, 3.0f * ed::GetCurrentZoom());
         gui->p_size.setValue({stablePixel(std::max(width, rectangleWidth)),
                               stablePixel(bottom - position[1] + size_padding_y())});
@@ -2560,23 +2493,15 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         auto* state = gui;
         if (!view->registerNodeId(state->getId())) return;
         if (beginDraw) beginDraw();
-        Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
-
-        // Visual feedback while Ctrl-dragging a node over a compatible group.
-        // NodeView already resolves the target in m_grouping_group; the refactor
-        // only stopped reflecting that state in the FrameNode renderer.
-        const bool groupingTarget = view && view->getGroupingGroup() == state;
-        if (groupingTarget) {
-            color[0] = std::min(1.0f, color[0] * 1.35f + 0.08f);
-            color[1] = std::min(1.0f, color[1] * 1.35f + 0.08f);
-            color[2] = std::min(1.0f, color[2] * 1.35f + 0.08f);
-        }
+        const bool groupingTarget = pendingGroupingTarget(view, state);
+        const Vec4f color = groupDropColor(view, state,
+            resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
 
         // Request the context tooltip at the same point in the frame as an
         // ordinary node: before submitting the node. Pin/task tooltips drawn
         // later can still override it. This avoids a context-only one-frame lag
         // in hovered-node ownership.
-        if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+        if (model && ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
             auto* tooltipModel = model;
             view->draw_tool_tip(tooltipModel, [this, tooltipModel]() {
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f);
@@ -2601,7 +2526,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         // panel: one large rectangle behind their internal graph, with a border
         // derived from the block colour instead of a generic white outline.
         ed::PushStyleColor(ed::StyleColor_GroupBg,
-                           ImVec4(color[0], color[1], color[2], expanded ? (groupingTarget ? 0.38f : 0.28f) : color[3]));
+                           ImVec4(color[0], color[1], color[2], expanded ? (groupingTarget ? 0.52f : 0.28f) : color[3]));
         const float borderBoost = groupingTarget ? 0.22f : 0.12f;
         ed::PushStyleColor(ed::StyleColor_GroupBorder,
                            ImVec4(std::min(1.0f, color[0] + borderBoost),
@@ -2678,9 +2603,11 @@ void FrameNode::draw(BaseNodeViewer* view) const {
 
         const auto signalPins = resolvedSignalPins();
         const bool hasSignals = internalSignalRowCount(signalPins) > 0;
+        const bool boundaryRows = !renderExpanded
+            && (visibleBoundaryPinCount(boundaryInputsForDraw()) != 0
+                || visibleBoundaryPinCount(boundaryOutputsForDraw()) != 0);
         const bool hasData = hasVisiblePins(inoutPins) || hasVisiblePins(inputPins)
-                             || hasVisiblePins(outputPins) || hasVisiblePins(contextInputs)
-                             || hasVisiblePins(contextOutputs) || hasSignals;
+                             || hasVisiblePins(outputPins) || boundaryRows || hasSignals;
         const bool hasTasks = hasVisiblePins(taskPins);
         if (hasData || hasTasks) drawSectionSeparator(size[0] - size_padding_x());
         double pinsWidth = 0;
@@ -2845,7 +2772,10 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     if (!view->registerNodeId(state->m_ID))
         return;
 
-    Vec2d const& position = state->p_position.getValue();
+    // The free drag overrides only the drawn position, never p_position
+    // or the node's ownership and proxy links.
+    const Vec2d position = floatingGroupDrag
+        ? floatingGroupPosition : state->p_position.getValue();
     Vec2d& persistentSize = state->p_size.beginEdit();
     const bool openWidget = widget && widgetOpen();
     const bool compactWidget = !openWidget;
@@ -2876,7 +2806,8 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         });
     }
 
-    Vec4f color = resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f);
+    Vec4f color = groupDropColor(view, gui,
+        resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
     ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, color[3]);
     ed::SetNodePosition(state->getId(), ImVec2(position[0], position[1]));
@@ -2896,7 +2827,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
     for (FramePin* pin : outputPins) dataPins.push_back(pin);
     const auto signalPins = resolvedSignalPins();
     const bool hasSignals = internalSignalRowCount(signalPins) > 0;
-    const bool hasBoundary = hasVisiblePins(contextInputs) || hasVisiblePins(contextOutputs);
+    const bool hasBoundary = (visibleBoundaryPinCount(boundaryInputsForDraw()) != 0) || (visibleBoundaryPinCount(boundaryOutputsForDraw()) != 0);
     const bool hasData = hasVisiblePins(dataPins) || hasBoundary || hasSignals;
     const bool hasTasks = hasVisiblePins(taskPins);
     const bool hasWidgetSection = widgetOpen();
@@ -2973,6 +2904,8 @@ void EditorFrameGraph::clear() {
     // the new scene is being assembled.
     m_links.clear();
     m_linkIndex.clear();
+    m_sofaVisualProxyRoutes.clear();
+    m_sofaProxyVisualOwners.clear();
     m_pinIndex.clear();
     m_pinRecordIndex.clear();
     m_pinGuiIndex.clear();
@@ -2981,6 +2914,7 @@ void EditorFrameGraph::clear() {
     m_nodeGuiIndex.clear();
     m_roots.clear();
     m_contextNode = nullptr;
+    m_focusedFrame = nullptr;
     m_mixedNodes.clear();
     m_dataNodes.clear();
     m_taskNodes.clear();
@@ -2993,7 +2927,7 @@ void EditorFrameGraph::clear() {
     m_nodeStorage.clear();
 }
 
-void EditorFrameGraph::build(core::ContainerContext* context) {
+void EditorFrameGraph::build(core::ContainerContext* context, BaseNodeGui* focusedGui) {
     // Reclaim stale *display* state before materializing the current live graph.
     // Model and connection records themselves remain transient per-build.
     pruneDeadPresentationState();
@@ -3002,6 +2936,8 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
     // without leaking that transient decision into the next one.
     {
         clear();
+        m_focusedGui = focusedGui;
+        m_focusResolved = false;
         BaseSocket::beginVisibilityFrame();
     }
     if (!context)
@@ -3023,6 +2959,58 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
         }
     }
     }
+    // A SOFA subframe has real data/children but no separate ASSIST model
+    // ContainerContext. Re-root this transient presentation instead of
+    // changing model parenting or the saved Tree View layout.
+    if (m_focusedGui) {
+        std::unordered_set<const FrameNode*> visited;
+        std::function<FrameNode*(FrameNode*)> locate = [&](FrameNode* node) -> FrameNode* {
+            if (!node || !visited.insert(node).second) return nullptr;
+            if (node->gui == m_focusedGui) return node;
+            for (FrameNode* child : node->children)
+                if (auto* match = locate(child)) return match;
+            return nullptr;
+        };
+        FrameNode* focused = m_contextNode ? locate(m_contextNode) : nullptr;
+        if (!focused)
+            for (FrameNode* root : m_roots)
+                if ((focused = locate(root))) break;
+        if (focused) {
+            m_focusResolved = true;
+            m_focusedFrame = focused;
+            // SofaNodeRefGui already forces the full focus path to materialize
+            // during buildFrame(). The opened node is now the CONTEXT, not a
+            // visible node: it must not draw its own coloured rectangle around
+            // its children. This matches ASSIST ContainerContext navigation.
+            focused->forceChildren = true;
+            focused->expanded = true; // presentation only; don't change is_expanded
+            m_roots = focused->children;
+        }
+    }
+
+    // Only the active context is a graph. A child context is a Tree preview
+    // regardless of its persistent GUI layout. Do not mutate that layout.
+    {
+        auto projectTree = [&](auto&& self, FrameNode* frame, bool top) -> void {
+            if (!frame || !frame->gui || frame->layout == FrameNodeLayout::NoLayout)
+                return;
+            const bool container = frame->expandable || frame->contextCanvas ||
+                frame->childrenPruned || !frame->children.empty();
+            if (container)
+                frame->layout = top ? FrameNodeLayout::TreeRoot
+                                    : FrameNodeLayout::TreeBranch;
+            else if (!top)
+                frame->layout = FrameNodeLayout::TreeLeaf;
+            frame->contextCanvas = false;
+            for (FrameNode* child : frame->children)
+                self(self, child, false);
+        };
+        for (FrameNode* frame : m_roots)
+            if (frame && (frame->expandable || frame->contextCanvas ||
+                          frame->childrenPruned || !frame->children.empty()))
+                projectTree(projectTree, frame, true);
+    }
+
     // Give persistent pin GUIs a chance to select layout, label and endpoints
     // only after all base FramePin records exist.
     {
@@ -3083,6 +3071,40 @@ void EditorFrameGraph::build(core::ContainerContext* context) {
         collectLinks();
         for (LinkGui* link : m_links)
             if (link) link->notify_connection_to_sockets();
+
+        // Ordinary socket notification intentionally ignores SOFA->SOFA
+        // connections to avoid clutter in a tree. In a genuine graph, reveal
+        // the endpoints of every permitted data link for this frame only.
+        // Evaluate the same resolved presentation policy used by FrameLink::draw
+        // *before* drawing nodes, otherwise connected pins cannot be drawn.
+        // The opened node is no longer in m_roots. Keep it as the
+        // connectivity boundary for internal-link visibility.
+        const FrameNode* opened = m_focusedFrame;
+        for (const FrameLink& link : m_linkStorage) {
+            if (!link.gui || !link.input || !link.output) continue;
+            const SofaResolvedLinkRoute route = resolveSofaLinkRoute(link);
+            if (!presentationInternalLinkAllowed(
+                    route.visibleInput, route.visibleOutput,
+                    route.crossesSofaProxyBoundary))
+                continue;
+            if (opened &&
+                (!insideOpenedFrame(opened, route.visibleInput) ||
+                 !insideOpenedFrame(opened, route.visibleOutput)))
+                continue;
+            if (auto* socket = link.gui->getInputSocket())
+                socket->revealForCurrentFrame();
+            if (auto* socket = link.gui->getOutputSocket())
+                socket->revealForCurrentFrame();
+            // SOFA->SOFA notifications intentionally do not force raw data
+            // visible. When the route terminates on a public folded-boundary
+            // proxy, reveal that actual displayed socket before node drawing.
+            if (route.crossesSofaProxyBoundary) {
+                if (route.input.inputSocket)
+                    route.input.inputSocket->revealForCurrentFrame();
+                if (route.output.outputSocket)
+                    route.output.outputSocket->revealForCurrentFrame();
+            }
+        }
     }
     {
         // Synthetic internal-signal links are drawn only in TaskFlow. Do not
@@ -3146,7 +3168,7 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     if (frameNode.contextCanvas || frameNode.expandable) {
         if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui)) {
             frameNode.expandable = true;
-            frameNode.expanded = expandable->isExpanded();
+            frameNode.expanded = frameNode.forceChildren || expandable->isExpanded();
             if (!frameNode.setExpanded) {
                 frameNode.setExpanded = [expandable](bool expanded) {
                     if (expandable->isExpanded() == expanded) return;
@@ -3172,6 +3194,29 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
         for (auto* child : gui->frameChildren())
             if (auto* childRecord = addNode(child, &frameNode))
                 frameNode.children.push_back(childRecord);
+
+    // A child with a saved ChildCanvas layout is still a TreeBranch when its
+    // visible parent is a preview. Override the *transient* drawing role,
+    // never the persistent NodeGui layout. This applies to ordinary ASSIST
+    // blocks/groups and SOFA plugin-created descendants alike.
+    // The opened context is exempt: its children become independent graph
+    // roots, not nested preview rows.
+    if (!forceChildren &&
+        containerDrawingMode(frameNode.layout) == ContainerDrawingMode::Preview) {
+        const auto projectChild = [&](auto&& self, FrameNode* child) -> void {
+            if (!child || child->layout == FrameNodeLayout::NoLayout) return;
+            const bool branch = child->expandable || child->childrenPruned
+                || !child->children.empty()
+                || (child->model && dynamic_cast<core::BaseNodeContext*>(child->model));
+            child->layout = branch ? FrameNodeLayout::TreeBranch
+                                   : FrameNodeLayout::TreeLeaf;
+            child->contextCanvas = false;
+            for (FrameNode* descendant : child->children)
+                self(self, descendant);
+        };
+        for (FrameNode* child : frameNode.children)
+            projectChild(projectChild, child);
+    }
     return &frameNode;
 }
 
@@ -3179,6 +3224,76 @@ void EditorFrameGraph::prepareDrawLists(FrameNode& node) {
     // Preserve collection order within each semantic section. Exported
     // boundary and header pins have separate lists and are not duplicated here.
     node.finalizePins();
+}
+
+void EditorFrameGraph::registerSofaVisualProxy(
+    core::BaseConnectable* real, FramePin* proxy, FrameNode* visibleNode) {
+    if (!real || !proxy || !proxy->externalGui || !visibleNode) return;
+    auto& route = m_sofaVisualProxyRoutes[real];
+    route.visibleNode = visibleNode;
+    m_sofaProxyVisualOwners[proxy->gui] = visibleNode;
+    if (proxy->gui && proxy->gui->getPinType() == NodePinGui::PIN_INPUT)
+        route.inputSocket = proxy->externalGui->getExternalSocket();
+    if (proxy->gui && proxy->gui->getPinType() == NodePinGui::PIN_OUTPUT)
+        route.outputSocket = proxy->externalGui->getExternalSocket();
+}
+
+SofaVisualProxyRoute EditorFrameGraph::sofaVisualProxyRoute(core::BaseConnectable* real) const {
+    auto it = m_sofaVisualProxyRoutes.find(real);
+    return it == m_sofaVisualProxyRoutes.end() ? SofaVisualProxyRoute{} : it->second;
+}
+
+SofaResolvedLinkRoute EditorFrameGraph::resolveSofaLinkRoute(const FrameLink& link) const {
+    SofaResolvedLinkRoute resolved;
+    resolved.visibleInput = link.input ? link.input->ownerNode : nullptr;
+    resolved.visibleOutput = link.output ? link.output->ownerNode : nullptr;
+    if (!link.gui) return resolved;
+    BaseSocket* input = link.gui->getInputSocket();
+    BaseSocket* output = link.gui->getOutputSocket();
+    if (!input || !output) return resolved;
+
+    // The real->proxy internal bridge must never be routed back onto its
+    // own external proxy socket (that would create a zero-length self-link).
+    const auto internal = [](BaseSocket* socket) {
+        auto* pin = dynamic_cast<BaseExternalNodePin*>(socket->get_pin());
+        return pin && socket == pin->getInternalSocket();
+    };
+    if (internal(input) || internal(output)) return resolved;
+
+    const auto route = [&](BaseSocket* socket) {
+        if (!socket) return SofaVisualProxyRoute{};
+        if (auto* external = dynamic_cast<BaseExternalNodePin*>(socket->get_pin())) {
+            // A persistent link may terminate directly on the exported pin,
+            // not on its underlying SOFA data. The previous implementation
+            // deliberately skipped all BaseExternalNodePin endpoints, so the
+            // preview policy suppressed these links on folded SofaNodes.
+            auto found = m_sofaProxyVisualOwners.find(external);
+            if (found == m_sofaProxyVisualOwners.end()) return SofaVisualProxyRoute{};
+            SofaVisualProxyRoute result{};
+            result.visibleNode = found->second;
+            if (socket == external->getExternalSocket()) {
+                if (external->external_PinSide() == ed::PinKind::Input)
+                    result.inputSocket = socket;
+                else
+                    result.outputSocket = socket;
+            }
+            return result;
+        }
+        return sofaVisualProxyRoute(socket->getConnectable());
+    };
+    resolved.input = route(input);
+    resolved.output = route(output);
+    if (resolved.input.visibleNode) resolved.visibleInput = resolved.input.visibleNode;
+    if (resolved.output.visibleNode) resolved.visibleOutput = resolved.output.visibleNode;
+    // Some exported peers are the opened frame itself and consequently have
+    // no separate rendered FrameNode. They are still outside a folded child.
+    const auto outside = [](const FrameNode* host, const FrameNode* peer) {
+        return host && (!peer || !insideOpenedFrame(host, peer));
+    };
+    resolved.crossesSofaProxyBoundary =
+        outside(resolved.input.visibleNode, resolved.visibleOutput) ||
+        outside(resolved.output.visibleNode, resolved.visibleInput);
+    return resolved;
 }
 
 FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* node, GraphDomain domain, bool direct) {
@@ -3192,6 +3307,7 @@ FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* no
             node->pins.push_back(pin);
         if (direct && std::find(node->directPins.begin(), node->directPins.end(), pin) == node->directPins.end())
             node->directPins.push_back(pin);
+        if (direct && !pin->ownerNode) pin->ownerNode = node;
         node->domain |= domain;
         if (isInternalDataSignalSource(owner) && ownerHasVisibleInternalSignal(owner))
             node->domain |= GraphDomain::Task;
@@ -3226,8 +3342,10 @@ FramePin* EditorFrameGraph::addPin(core::InternalDataOwner* owner, FrameNode* no
     m_pinGuiIndex.emplace(gui, result);
     if (node)
         node->pins.push_back(result);
-    if (node && direct)
+    if (node && direct) {
         node->directPins.push_back(result);
+        result->ownerNode = node;
+    }
     if (node) {
         node->domain |= domain;
         if (isInternalDataSignalSource(owner)) node->domain |= GraphDomain::Task;
@@ -3280,10 +3398,8 @@ std::pair<bool, double> EditorFrameGraph::connectionOrderY(FramePin* pin) const 
         }
         if (auto* connectable = socket->getConnectable()) connectables.insert(connectable);
     }
-    // A collapsed SOFA node draws a child socket, while the visible cross-context
-    // link terminates on the child's exported proxy socket.  Both sockets expose
-    // the same BaseConnectable; use that semantic alias only when the exact ID
-    // had no visible semantic route.
+    // Proxy sockets and the real data socket expose the same BaseConnectable.
+    // Use semantic aliases when the exact visible socket ID has no route.
     if (!departureCount) {
         for (const auto* connectable : connectables) {
             if (auto it = departureByConnectable.find(connectable); it != departureByConnectable.end()) {
@@ -3425,10 +3541,9 @@ void EditorFrameGraph::captureRenderedPinGeometry() {
         }
     }
 
-    // SOFA's collapsed tree presentation can expose raw child sockets through
-    // externalInputs/externalOutputs without those sockets being a direct row of
-    // the parent FrameNode.  Register them explicitly so semantic proxy aliasing
-    // never depends on how the SOFA plugin happened to materialize that child.
+    // Retain optional external socket capture for other presentation plugins.
+    // Folded SOFA roots now draw only proxy rows and no longer populate these
+    // legacy externalInputs/externalOutputs lists.
     std::unordered_set<const FrameNode*> visitedNodes;
     std::function<void(const FrameNode*)> captureExternalSockets = [&](const FrameNode* node) {
         if (!node || !visitedNodes.insert(node).second) return;
@@ -3543,6 +3658,13 @@ void EditorFrameGraph::collectLinks() {
         for (FramePin* pin : m_contextNode->contextInputs) pin->collectLinks(m_links);
         for (FramePin* pin : m_contextNode->contextOutputs) pin->collectLinks(m_links);
     }
+    // Preserve the opened SOFA context's own direct connections without
+    // drawing its node/frame as a separate root.
+    if (m_focusedFrame) {
+        for (FramePin* pin : m_focusedFrame->directPins) pin->collectLinks(m_links);
+        for (FramePin* pin : m_focusedFrame->contextInputs) pin->collectLinks(m_links);
+        for (FramePin* pin : m_focusedFrame->contextOutputs) pin->collectLinks(m_links);
+    }
 
     // Convert persistent links into resolved frame links. Endpoint FramePins
     // and domain are cached for projection filtering and tooltip/render use.
@@ -3574,6 +3696,34 @@ void EditorFrameGraph::collectLinks() {
     }
 }
 
+// Synthetic TaskFlow signal links are not FrameLink objects and need the
+// same internal/external visibility test. Walk the model LCA but consult
+// transient FrameNodes: saved layouts and off-canvas ancestor groups must
+// not override the current presentation.
+bool syntheticLinkAllowed(core::ContainerContext* source,
+                          core::ContainerContext* target) {
+    if (!source || !target) return true;
+    auto* common = core::RootContext::findLCA(source, target);
+    for (auto* context = common; context; context = context->getParent()) {
+        auto* group = dynamic_cast<core::BaseNodeContext*>(context);
+        auto* node = group ? dynamic_cast<core::BaseNode*>(group) : nullptr;
+        auto* frame = node ? NodeEditor::findResolvedNode(node) : nullptr;
+        if (!frame) continue;
+        if (frame->forceChildren) break;
+        if (!showContainerInternalLinks(frame->layout,
+                frame->expanded && frame->childrenVisible(NodeEditor::getActiveProjection())))
+            return false;
+    }
+    return true;
+}
+
+core::ContainerContext* syntheticSignalSourceContext(core::InternalDataOwner* owner) {
+    auto* connectable = dynamic_cast<core::BaseConnectable*>(signalSourceOwner(owner));
+    if (!connectable) return nullptr;
+    auto* parent = connectable->getConnectableOwner();
+    return parent ? parent->getContainerContext() : nullptr;
+}
+
 void EditorFrameGraph::collectInternalSignalLinks() {
     m_signalLinkStorage.clear();
     std::unordered_set<core::BaseInternalSignal*> seenSignals;
@@ -3587,12 +3737,17 @@ void EditorFrameGraph::collectInternalSignalLinks() {
         if (!pin || !pin->model || !isInternalDataSignalSource(pin->model)) continue;
         auto* container = signalContainerFor(pin->model);
         if (!container) continue;
+        auto* sourceContext = syntheticSignalSourceContext(pin->model);
 
         for (auto* signal : container->getSignals()) {
             if (!signal || !seenSignals.insert(signal).second) continue;
 
             for (auto* input : signal->getInstalledInputs()) {
                 if (!input) continue;
+                auto* task = input->getTask();
+                if (!syntheticLinkAllowed(sourceContext,
+                        task ? task->getContainerContext() : nullptr))
+                    continue;
                 ed::PinId target(input);
                 if (auto* connectable = dynamic_cast<core::TaskInput_BaseConnectable*>(input)) {
                     auto found = m_pinRecordIndex.find(connectable);
@@ -3609,6 +3764,10 @@ void EditorFrameGraph::collectInternalSignalLinks() {
 
             for (auto* requirement : signal->getInstalledRequirements()) {
                 if (!requirement) continue;
+                auto* task = requirement->getTask();
+                if (!syntheticLinkAllowed(sourceContext,
+                        task ? task->getContainerContext() : nullptr))
+                    continue;
                 m_signalLinkStorage.emplace_back();
                 FrameSignalLink& link = m_signalLinkStorage.back();
                 link.signal = signal;
