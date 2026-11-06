@@ -196,9 +196,26 @@ void GeneralNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2
     p_size.endEdit();
 }
 
-void GeneralNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
+void GeneralNodeGui::menuAction(BaseNodeViewer * fw) {
     ImGui::Text("%s",m_node->getName());
     ImGui::Separator();
+
+    if (fw && ImGui::BeginMenu("Create Data View")) {
+        for (core::BaseParams* param : m_node->getParams()) {
+            if (param && ImGui::MenuItem(param->getName()))
+                fw->requestDataView(param);
+        }
+        for (core::BaseDataOut* data : m_node->getDataOut())
+            if (data && ImGui::MenuItem(data->getName()))
+                fw->requestDataView(data);
+        for (core::BaseDataIn* data : m_node->getDataIn())
+            if (data && ImGui::MenuItem(data->getName()))
+                fw->requestDataView(data);
+        for (core::BaseDataLinkInOut* data : m_node->getInOutputLinks())
+            if (data && ImGui::MenuItem(data->getName()))
+                fw->requestDataView(data);
+        ImGui::EndMenu();
+    }
 
     if (ImGui::TreeNode("Parameters")) {
         for(core::BaseParams * p : m_node->getParams()) {

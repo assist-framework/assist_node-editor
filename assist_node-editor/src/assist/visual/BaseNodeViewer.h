@@ -65,6 +65,9 @@ public:
     // SOFA subframes are presentational contexts, not ASSIST ContainerContexts.
     // Keep their navigation view-only and independent of model ownership.
     virtual void enterFrame(BaseNodeGui* /*frame*/) {}
+    // Explicit user action: request a positionable alias for an existing Data.
+    // Non-NodeEditor viewers may ignore the request.
+    virtual void requestDataView(core::BaseData* /*source*/) {}
     virtual void revealNode(core::BaseNode* node) = 0;
     virtual void setExpanded(ContextNodeGui* context, bool expanded) = 0;
 };

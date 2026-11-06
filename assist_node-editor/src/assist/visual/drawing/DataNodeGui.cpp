@@ -1,4 +1,5 @@
 #include "assist/core/model/Base.h"
+#include <assist/core/model/nodes/DataView.h>
 #include "assist/visual/NodeEditor.h"
 #include "assist/visual/drawing/NodePinGui.h"
 #include <assist/visual/drawing/DataNodeGui.h>
@@ -7,6 +8,7 @@
 #include <assist/visual/inspector/DataInspector.h>
 #include <memory>
 #include <cctype>
+#include <algorithm>
 
 namespace assist::visual {
 
@@ -41,6 +43,25 @@ void DataNodeGui::buildFrame(FrameNode& frame) const {
     GeneralNodeGui::buildFrame(frame);
     frame.subtitle = withoutNamespaces(
         core::helper::NameDecoder::decodeFullName(m_data->getDataTypeInfo()));
+    if (auto* view = dynamic_cast<const core::DataView*>(m_data)) {
+        if (auto* source = view->source()) {
+            core::BaseConnectable* endpoint =
+                dynamic_cast<core::BaseConnectable*>(source);
+            if (!endpoint)
+                if (auto* param = dynamic_cast<core::BaseParams*>(source))
+                    endpoint = param->toConnectable();
+            const auto* owner = endpoint ? endpoint->getConnectableOwner() : nullptr;
+            frame.subtitle = std::string("View of ") +
+                (owner ? std::string(owner->getName()) + "." : "") +
+                source->getName();
+        } else if (!view->sourcePathNode().empty()) {
+            frame.subtitle = "View | missing " + view->sourcePathNode() +
+                (view->sourcePathAttribute().empty()
+                    ? "" : "." + view->sourcePathAttribute());
+        } else {
+            frame.subtitle = "View | disconnected";
+        }
+    }
 }
 
 void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
@@ -69,6 +90,12 @@ core::BaseNode::SPtr DataNodeGui::duplicate(BaseNodeViewer * ) {
     currObject.templateName = n->getTemplateName();
 
     auto res = core::ObjectFactory::create(&currObject);
+    if (auto* originalView = dynamic_cast<core::DataView*>(m_data)) {
+        if (auto* newView = dynamic_cast<core::DataView*>(res.get())) {
+            newView->bind(originalView->source());
+            newView->setPersistent(originalView->isPersistent());
+        }
+    }
     if (res) {
         //copy params
         for(auto param : n->getParams()) {
@@ -86,10 +113,24 @@ core::BaseNode::SPtr DataNodeGui::duplicate(BaseNodeViewer * ) {
     return res;
 }
 
-void DataNodeGui::menuAction(BaseNodeViewer * /*fw*/) {
+void DataNodeGui::menuAction(BaseNodeViewer * fw) {
     ImGui::Text("%s",m_data->getName());
     ImGui::Separator();
 
+    if (fw && ImGui::MenuItem("Create Data View"))
+        fw->requestDataView(m_data);
+    if (auto* view = dynamic_cast<core::DataView*>(m_data)) {
+        if (auto* original = view->source()) {
+            ImGui::TextDisabled("Source: %s", original->getName());
+            if (auto* node = dynamic_cast<core::BaseNode*>(original)) {
+                if (fw && ImGui::MenuItem("Reveal source"))
+                    fw->revealNode(node);
+            }
+        } else {
+            ImGui::TextDisabled("Source disconnected");
+        }
+    }
+    ImGui::Separator();
     ImGui::Checkbox("Show value editor", &m_show_widget);
 
     auto widget = get_widget(m_data);
@@ -111,6 +152,15 @@ Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
         }
     }
 
+    // Distinguish an alias from an owning DataNode without changing tag colors.
+    if (dynamic_cast<const core::DataView*>(m_data)) {
+        const Vec4f original = fw->get_data_color();
+        // A small tint relative to the user's configured DataNode color.
+        return Vec4f(std::min(1.0f, original[0] + 0.08f),
+                     std::min(1.0f, original[1] + 0.12f),
+                     std::min(1.0f, original[2] + 0.15f),
+                     original[3]);
+    }
     return fw->get_data_color();
 }
 

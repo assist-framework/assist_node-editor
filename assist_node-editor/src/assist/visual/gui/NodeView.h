@@ -21,6 +21,8 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/model/Context.h>
+#include <assist/core/model/nodes/DataView.h>
+#include <assist/core/model/links/ProxyLink.h>
 #include <assist/core/ObjectFactory.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
@@ -84,6 +86,15 @@ public:
     bool registerLinkId(ed::LinkId id) override { return m_drawnLinkIds.insert(id.Get()).second; }
     bool hasDrawnPin(ed::PinId id) const override {
         return id && m_drawnPinIds.count(id.Get()) != 0;
+    }
+
+    void requestDataView(core::BaseData* source) override {
+        if (!source || !m_context_view || !contextIsAlive(m_context_view)) return;
+        if (auto* proxy = dynamic_cast<core::BaseConnectableParam*>(source))
+            source = proxy->owningData();
+        if (!m_pendingViewSource.bind(source)) return;
+        m_pendingViewContext = m_context_view;
+        m_pendingViewPosition = m_dataViewPopupPosition + ImVec2(60.0f, 32.0f);
     }
 
     static const char* getDescription() {
@@ -414,6 +425,32 @@ public:
         ed::EndDelete();
     }
 
+    void processPendingDataViewCreation() {
+        core::BaseData* source = m_pendingViewSource.source();
+        core::ContainerContext* destination = m_pendingViewContext;
+        const ImVec2 position = m_pendingViewPosition;
+        m_pendingViewContext = nullptr;
+        if (!source || !destination || !contextIsAlive(destination) ||
+            destination != m_context_view || m_opened_frame) {
+            m_pendingViewSource.reset();
+            return;
+        }
+
+        auto view = std::make_shared<core::DataView>();
+        if (!view->bind(source)) {
+            m_pendingViewSource.reset();
+            return;
+        }
+        view->setPersistent(true);
+        m_pendingViewSource.reset();
+        const Vec2d canvasPosition(position.x, position.y);
+        if (!detail::commitCreatedNode(view, destination, canvasPosition)) return;
+        record({[view]() { view->setContainerContext(nullptr); },
+                [view, destination, canvasPosition]() {
+                    detail::commitCreatedNode(view, destination, canvasPosition, false);
+                }});
+    }
+
     void processPendingNodeCreation() {
         if (!m_pendingCreation.pending()) return;
         if (m_opened_frame) { m_pendingCreation = {}; return; }
@@ -421,6 +458,8 @@ public:
         m_pendingCreation = {};
         if (!request.context || request.context != m_context_view) return;
         auto node = core::ObjectFactory::create(request.entry);
+        if (auto* view = dynamic_cast<core::DataView*>(node.get()))
+            view->setPersistent(true); // Add Component is user-originated.
         if (!node) {
             std::cerr << "[NodeEditor] Cannot create component '"
                       << request.entry->getClassName() << "'.\n";
@@ -575,6 +614,7 @@ public:
         }
         if ((!requested && !fallback) || !requestedId) return;
         m_contextNodeId = requestedId;
+        m_dataViewPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
         m_nodePopupRequested = true;
         m_nodePopupAttachmentRectValid = false;
     }
@@ -686,6 +726,7 @@ public:
         ed::Resume();
         if (!requested || !requestedId) return;
         m_contextPinId = requestedId;
+        m_dataViewPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
         m_pinPopupRequested = true;
     }
 
@@ -709,6 +750,25 @@ public:
                         FramePin::drawExternalMenuContents(framePin->externalGui);
                     else
                         FramePin::drawSocketMenuContents(socket);
+
+                    // The alias action is equally valid for an ordinary data
+                    // socket and for the public export of a folded context.
+                    auto* endpoint = socket->getConnectable();
+                    for (unsigned depth = 0; depth < 32; ++depth) {
+                        auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
+                        if (!proxy) break;
+                        auto* target = proxy->getConnectable();
+                        if (!target || target == endpoint) break;
+                        endpoint = target;
+                    }
+                    auto* source = dynamic_cast<core::BaseData*>(endpoint);
+                    if (auto* param = dynamic_cast<core::BaseConnectableParam*>(endpoint))
+                        source = param->owningData();
+                    if (source) {
+                        ImGui::Separator();
+                        if (ImGui::MenuItem("Create Data View"))
+                            requestDataView(source);
+                    }
                 } else {
                     ImGui::CloseCurrentPopup();
                 }
@@ -917,6 +977,105 @@ public:
         if (m_ctrl_group_lift.gui && m_ctrl_group_lift.moved)
             if (FrameNode* lifted = m_frameGraph.findNode(m_ctrl_group_lift.gui))
                 if (lifted->floatingGroupDrag) lifted->draw(this);
+    }
+
+    // The view relationship is informational, not a node-editor LinkId.
+    // Draw only a temporary, non-interactive overlay when the user hovers
+    // or selects a DataView. Hidden endpoints never get a ghost line.
+    void drawDataViewSources() {
+        if (m_projection == GraphProjection::TaskFlow) return;
+        auto* overlay = ImGui::GetForegroundDrawList();
+        const ImRect& clip = getClipRect();
+        overlay->PushClipRect(clip.Min, clip.Max, true);
+
+        for (FrameNode* viewFrame : m_frameGraph.nodes(m_projection)) {
+            auto* view = viewFrame
+                ? dynamic_cast<core::DataView*>(viewFrame->model) : nullptr;
+            if (!view || !viewFrame->gui || !view->source()) continue;
+            const ed::NodeId viewId = viewFrame->gui->getId();
+            if (!viewId || !m_drawnNodeIds.count(viewId.Get())) continue;
+            if (ed::GetHoveredNode() != viewId && !ed::IsNodeSelected(viewId))
+                continue;
+
+            core::BaseData* source = view->source();
+            core::BaseConnectable* endpoint =
+                dynamic_cast<core::BaseConnectable*>(source);
+            if (!endpoint)
+                if (auto* param = dynamic_cast<core::BaseParams*>(source))
+                    endpoint = param->toConnectable();
+
+            FrameNode* sourceFrame = nullptr;
+            if (endpoint) {
+                if (auto* node = dynamic_cast<core::BaseNode*>(
+                        endpoint->getConnectableOwner()))
+                    sourceFrame = m_frameGraph.findNode(node);
+            }
+
+            const auto rendered = [this](const FrameNode* frame) {
+                return frame && frame->gui && frame->gui->getId() &&
+                    m_drawnNodeIds.count(frame->gui->getId().Get()) != 0;
+            };
+
+            // When an underlying node is folded, a matching public proxy pin
+            // may be rendered on its visible enclosing FrameNode instead.
+            if (!rendered(sourceFrame) && endpoint) {
+                for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+                    if (!rendered(frame)) continue;
+                    for (FramePin* pin : frame->pins) {
+                        if (!pin) continue;
+                        auto matches = [endpoint, this](BaseSocket* socket) {
+                            if (!socket || !hasDrawnPin(socket->getId()))
+                                return false;
+                            auto* candidate = socket->getConnectable();
+                            // A displayed folded-boundary pin may be a proxy
+                            // for the actual value owner.
+                            for (unsigned depth = 0; depth < 32; ++depth) {
+                                auto* proxy = dynamic_cast<core::BaseProxy*>(candidate);
+                                if (!proxy) break;
+                                auto* target = proxy->getConnectable();
+                                if (!target || target == candidate) break;
+                                candidate = target;
+                            }
+                            return candidate == endpoint;
+                        };
+                        if (matches(pin->inputSocket) ||
+                            matches(pin->outputSocket) ||
+                            (pin->externalGui &&
+                             matches(pin->externalGui->getExternalSocket()))) {
+                            sourceFrame = frame;
+                            break;
+                        }
+                    }
+                    if (rendered(sourceFrame)) break;
+                }
+            }
+
+            if (!rendered(sourceFrame) || sourceFrame->gui == viewFrame->gui)
+                continue;
+
+            const ed::NodeId fromId = viewId;
+            const ed::NodeId toId = sourceFrame->gui->getId();
+            const ImVec2 p0 = ed::GetNodePosition(fromId);
+            const ImVec2 s0 = ed::GetNodeSize(fromId);
+            const ImVec2 p1 = ed::GetNodePosition(toId);
+            const ImVec2 s1 = ed::GetNodeSize(toId);
+            const ImVec2 a = ed::CanvasToScreen(
+                ImVec2(p0.x + s0.x * 0.5f, p0.y + s0.y * 0.5f));
+            const ImVec2 b = ed::CanvasToScreen(
+                ImVec2(p1.x + s1.x * 0.5f, p1.y + s1.y * 0.5f));
+            const float bend = std::max(36.0f, std::abs(a.x - b.x) * 0.28f);
+            const float sign = b.x >= a.x ? 1.0f : -1.0f;
+            const ImVec2 c1(a.x + sign * bend, a.y);
+            const ImVec2 c2(b.x - sign * bend, b.y);
+            overlay->AddBezierCubic(a, c1, c2, b,
+                IM_COL32(69, 215, 182, 220), 2.4f);
+            // Name the exact source pin: one component can expose many Data.
+            const ImVec2 label((a.x + b.x) * 0.5f + 8.0f,
+                               (a.y + b.y) * 0.5f - 17.0f);
+            overlay->AddText(label, IM_COL32(126, 242, 210, 255),
+                             source->getName());
+        }
+        overlay->PopClipRect();
     }
 
     inline void showLinks() {
@@ -1212,6 +1371,7 @@ private:
         }
         NodeEditor::setActiveFrameGraph(nullptr);
         processPendingNodeCreation();
+        processPendingDataViewCreation();
         auto projectionSnapshots = activateProjectionPositions(projection);
 
         if (m_tooltip) m_tooltip->del_delete_callback(this);
@@ -1362,6 +1522,8 @@ private:
             menuDelete();
         }
 
+        // Resolve against the current frame's hover/selection.
+        drawDataViewSources();
         m_menu.drawInNodeED(this);
 
         // AutoLayout::drawDebug(m_context_view);
@@ -2674,6 +2836,10 @@ private:
     std::vector<MenuLeafHit<core::ClassEntry>> m_creationLastVisibleLeaves;
     core::ContainerContext* m_creationPopupContext = nullptr;
     detail::PendingNodeCreation m_pendingCreation;
+    core::DataReference m_pendingViewSource;
+    core::ContainerContext* m_pendingViewContext = nullptr;
+    ImVec2 m_pendingViewPosition{0.0f, 0.0f};
+    ImVec2 m_dataViewPopupPosition{0.0f, 0.0f};
 
     // Per-view, per-projection canvas-space link bounds for conservative
     // culling. Their endpoint identity is checked every time before reuse.
