@@ -165,58 +165,60 @@ private:
     SocketData_Out m_pin_out;
 };
 
-class DataNodePin : public NodePinGui, public OutputPin {
+// The left-hand socket is a write target for DataLinkOut<T>, not a
+// ConnectableData<T> input. DataNode keeps its local value; DataView forwards
+// edits to its referenced source. Both sides use the plain diamond icon.
+class DataNodePin : public NodePinGui, public InputPin, public OutputPin {
 public:
     explicit DataNodePin(core::BaseDataNode* node)
-        : m_node(node), m_pin_out(node, this) {}
+        : m_node(node)
+        , m_pin_in(node, this)
+        , m_pin_out(node, this) {}
 
-    bool isVisible() const override { return m_pin_out.isVisible(); }
-    void setVisible(bool value) override { m_pin_out.setVisibility(value); }
+    bool isVisible() const override {
+        return m_pin_in.isVisible() || m_pin_out.isVisible();
+    }
+    void setVisible(bool value) override {
+        m_pin_in.setVisibility(value);
+        m_pin_out.setVisibility(value);
+    }
 
-    PinType getPinType() override { return PIN_OUTPUT; }
+    PinType getPinType() override { return PIN_INOUT; }
 
     void buildFrame(FramePin& frame) override {
-        frame.layout = FramePinLayout::OutputOnly;
+        frame.layout = FramePinLayout::BareInOut;
+        frame.inputSocket = &m_pin_in;
         frame.outputSocket = &m_pin_out;
     }
 
     void get_links(std::unordered_set<LinkGui*>& links) override {
+        m_pin_in.get_links(links);
         m_pin_out.get_links(links);
     }
 
+    BaseSocket* getInSocket() override { return &m_pin_in; }
     BaseSocket* getOutSocket() override { return &m_pin_out; }
-    // Compatibility for callers holding DataNodePin*: an owning DataNode
-    // never has an input socket after the local-only refactor.
-    BaseSocket* getInSocket() { return nullptr; }
 
     Iterable<BaseSocket> input_sockets() override {
-        return core::makeEmptyIterable<BaseSocket>();
+        return core::makeSingleIterable<BaseSocket>(&m_pin_in);
     }
     Iterable<BaseSocket> output_sockets() override {
         return core::makeSingleIterable<BaseSocket>(&m_pin_out);
     }
+
     const char* getName() const override { return m_node->getName(); }
 
 private:
     core::BaseDataNode* m_node;
+    SocketData_In m_pin_in;
     SocketData_Out m_pin_out;
 };
 
-/** DataView has an output pin only: source is an alias, not a cable. */
+// A DataView is an alias, not an incoming data link. Its left diamond is
+// nevertheless a valid LinkOut write destination through the same socket.
 class DataViewPin : public DataNodePin {
 public:
     explicit DataViewPin(core::DataView* node) : DataNodePin(node) {}
-
-    PinType getPinType() override { return PIN_OUTPUT; }
-
-    void buildFrame(FramePin& frame) override {
-        frame.layout = FramePinLayout::OutputOnly;
-        frame.outputSocket = getOutSocket();
-    }
-
-    Iterable<BaseSocket> input_sockets() override {
-        return core::makeEmptyIterable<BaseSocket>();
-    }
 };
 
 class DataInPin : public NodePinGui, public InputPin {
