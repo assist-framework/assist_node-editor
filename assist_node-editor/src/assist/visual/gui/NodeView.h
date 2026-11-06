@@ -547,9 +547,10 @@ public:
     void actionDoubleClick(MainWindow * /*mw*/) {
         // A NodeId can remain cached by the editor across a context change.
         // Never reinterpret that stale id as a new double click on Back.
-        if (m_navigationChangedThisFrame ||
-            !ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-            return;
+        if (m_navigationChangedThisFrame) return;
+        // ax::NodeEditor delivers the double-click in its own interaction
+        // pass. ImGui's mouse double-click flag is not guaranteed to remain
+        // set after that pass; the backend NodeId/PinId is authoritative.
         // Backend IDs may outlive the model/presentation objects they once
         // represented (notably after reloading a SOFA scene or changing a
         // focused subframe). Never cast a raw ID back to an owning C++ object.
@@ -558,7 +559,11 @@ public:
         if (nodeid) {
             for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
                 if (!frame || !frame->actionGui) continue;
-                if (frame->actionGui->getId() != nodeid) continue;
+                // Tree placeholders and transient SOFA projections may submit
+                // a different backend id than the persistent action GUI.
+                if (frame->actionGui->getId() != nodeid &&
+                    frame->frameId != nodeid && frame->placeholderId != nodeid)
+                    continue;
                 frame->actionGui->doubleClickAction(this);
                 break;
             }
@@ -639,6 +644,10 @@ public:
             m_nodePopupRequested = false;
         }
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
+        // Value widgets can request a width based on available space. A popup
+        // with auto sizing and no upper bound feeds that width back every frame.
+        ImGui::SetNextWindowSizeConstraints(ImVec2(240.0f, 0.0f),
+                                            ImVec2(480.0f, std::numeric_limits<float>::max()));
         if (ImGui::BeginPopup("Node Menu")) {
             m_nodePopupVisible = true;
             BaseNodeGui* visualGui = nullptr;
@@ -895,7 +904,16 @@ public:
               max.y + margin < clipMin.y || min.y - margin > clipMax.y))
             return false;
 
-        // The node itself is offscreen. Preserve any incident link whose
+        // The node itself is offscreen. Never cull a connected root: the
+        // backend needs its offscreen pins submitted for links to stay visible
+        // when panning (especially across the left viewport boundary).
+        // This is conservative, but never hides a real connection.
+        std::unordered_set<LinkGui*> attachedLinks;
+        root->collectLinks(attachedLinks);
+        for (LinkGui* link : attachedLinks)
+            if (link && activeLinks.count(link)) return false;
+
+        // Preserve any incident link whose
         // endpoint rectangle can intersect the screen, even when BOTH actual
         // endpoints are outside. Keep a generous curvature/zoom margin for
         // Bezier link handles; unknown geometry is conservatively retained.

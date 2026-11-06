@@ -3205,8 +3205,10 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
     // expandable/contextCanvas without installing setExpanded (SOFA node refs
     // are one such presentation path).  Normalize both the snapshot state and
     // the mutation callback from the persistent ExpandableNodeGui here.
-    if (frameNode.contextCanvas || frameNode.expandable) {
-        if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui)) {
+    // SOFA task/context wrappers are expandable even in TreeRoot and
+    // TreeBranch layouts. Binding only ChildCanvas dropped their disclosure
+    // arrow until users manually switched to childRectangle.
+    if (auto* expandable = dynamic_cast<ExpandableNodeGui*>(gui)) {
             frameNode.expandable = true;
             frameNode.expanded = frameNode.forceChildren || expandable->isExpanded();
             if (!frameNode.setExpanded) {
@@ -3216,7 +3218,6 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
                     else expandable->shrink();
                 };
             }
-        }
     }
 
     frameNode.configured = true;
