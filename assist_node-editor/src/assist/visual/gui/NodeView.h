@@ -21,7 +21,7 @@
 #include <assist/core/ObjectFactory.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/model/Context.h>
-#include <assist/core/model/nodes/DataView.h>
+#include <assist/visual/DataViewReference.h>
 #include <assist/core/model/links/ProxyLink.h>
 #include <assist/core/ObjectFactory.h>
 
@@ -119,6 +119,82 @@ public:
         if (!m_Editor) return;
         ed::SetCurrentEditor(m_Editor);
         m_Editor->NavigateTo(bounds, true, 0.0f);
+    }
+
+    struct DataViewPresentation {
+        DataViewReference source;
+        core::ContainerContext* context = nullptr;
+        std::string sourcePathNode;
+        std::string sourcePathAttribute;
+        Vec2d position{0.0, 0.0};
+        bool selected = false;
+    };
+    using DataViewPresentationPtr = std::shared_ptr<DataViewPresentation>;
+
+    const std::vector<DataViewPresentationPtr>& getDataViews() const {
+        return m_dataViews;
+    }
+    bool isDataViewContextAlive(core::ContainerContext* context) const {
+        return contextIsAlive(context);
+    }
+    void clearDataViews() { m_dataViews.clear(); }
+
+    DataViewPresentationPtr addDataView(core::BaseData* source,
+                                        core::ContainerContext* context,
+                                        const Vec2d& position,
+                                        std::string pathNode = {},
+                                        std::string pathAttribute = {}) {
+        if (!context) context = m_context_view;
+        if (!context || !contextIsAlive(context)) return nullptr;
+        auto entry = std::make_shared<DataViewPresentation>();
+        entry->context = context;
+        entry->position = position;
+        entry->sourcePathNode = std::move(pathNode);
+        entry->sourcePathAttribute = std::move(pathAttribute);
+        if (source && !entry->source.bind(source)) return nullptr;
+
+        if (source && (entry->sourcePathNode.empty() ||
+                       entry->sourcePathAttribute.empty())) {
+            core::BaseConnectable* endpoint =
+                dynamic_cast<core::BaseConnectable*>(source);
+            if (!endpoint)
+                if (auto* param = dynamic_cast<core::BaseParams*>(source))
+                    endpoint = param->toConnectable();
+            for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
+                auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
+                if (!proxy) break;
+                auto* target = proxy->getConnectable();
+                if (!target || target == endpoint) break;
+                endpoint = target;
+            }
+            if (endpoint) {
+                // A DataNode is itself the public data endpoint. Its AST path
+                // is the node name with an empty attribute, not Node.Node.
+                if (auto* dataNode = dynamic_cast<core::BaseDataNode*>(endpoint)) {
+                    if (entry->sourcePathNode.empty())
+                        entry->sourcePathNode = dataNode->getName();
+                    entry->sourcePathAttribute.clear();
+                } else {
+                    if (auto* owner = endpoint->getConnectableOwner())
+                        if (entry->sourcePathNode.empty())
+                            entry->sourcePathNode = owner->getName();
+                    if (entry->sourcePathAttribute.empty())
+                        entry->sourcePathAttribute = source->getName();
+                }
+            }
+        }
+        m_dataViews.push_back(entry);
+        return entry;
+    }
+
+    void removeDataView(const DataViewPresentationPtr& entry) {
+        m_dataViews.erase(std::remove(m_dataViews.begin(), m_dataViews.end(), entry),
+                          m_dataViews.end());
+    }
+    void restoreDataView(const DataViewPresentationPtr& entry) {
+        if (!entry) return;
+        if (std::find(m_dataViews.begin(), m_dataViews.end(), entry) == m_dataViews.end())
+            m_dataViews.push_back(entry);
     }
 
     void requestDataView(core::BaseData* source) override {
@@ -469,19 +545,15 @@ public:
             return;
         }
 
-        auto view = std::make_shared<core::DataView>();
-        if (!view->bind(source)) {
-            m_pendingViewSource.reset();
+        const Vec2d canvasPosition(position.x, position.y);
+        auto entry = addDataView(source, destination, canvasPosition);
+        m_pendingViewSource.reset();
+        if (!entry) {
+            std::cerr << "[NodeView] Cannot create a Data View presentation.\n";
             return;
         }
-        view->setPersistent(true);
-        m_pendingViewSource.reset();
-        const Vec2d canvasPosition(position.x, position.y);
-        if (!detail::commitCreatedNode(view, destination, canvasPosition)) return;
-        record({[view]() { view->setContainerContext(nullptr); },
-                [view, destination, canvasPosition]() {
-                    detail::commitCreatedNode(view, destination, canvasPosition, false);
-                }});
+        record({[this, entry]() { removeDataView(entry); },
+                [this, entry]() { restoreDataView(entry); }});
     }
 
     void processPendingNodeCreation() {
@@ -491,8 +563,6 @@ public:
         m_pendingCreation = {};
         if (!request.context || request.context != m_context_view) return;
         auto node = core::ObjectFactory::create(request.entry);
-        if (auto* view = dynamic_cast<core::DataView*>(node.get()))
-            view->setPersistent(true); // Add Component is user-originated.
         if (!node) {
             std::cerr << "[NodeEditor] Cannot create component '"
                       << request.entry->getClassName() << "'.\n";
@@ -1064,102 +1134,135 @@ public:
                 if (lifted->floatingGroupDrag) lifted->draw(this);
     }
 
-    // The view relationship is informational, not a node-editor LinkId.
-    // Draw only a temporary, non-interactive overlay when the user hovers
-    // or selects a DataView. Hidden endpoints never get a ghost line.
+
+    // Data Views are presentation records owned by NodeView, not model nodes
+    // and not graph Links. Their cards have independent canvas positions.
     void drawDataViewSources() {
         if (m_projection == GraphProjection::TaskFlow) return;
         auto* overlay = ImGui::GetForegroundDrawList();
         const ImRect& clip = getClipRect();
         overlay->PushClipRect(clip.Min, clip.Max, true);
 
-        for (FrameNode* viewFrame : m_frameGraph.nodes(m_projection)) {
-            auto* view = viewFrame
-                ? dynamic_cast<core::DataView*>(viewFrame->model) : nullptr;
-            if (!view || !viewFrame->gui || !view->source()) continue;
-            const ed::NodeId viewId = viewFrame->gui->getId();
-            if (!viewId || !m_drawnNodeIds.count(viewId.Get())) continue;
-            if (ed::GetHoveredNode() != viewId && !ed::IsNodeSelected(viewId))
+        std::vector<DataViewPresentationPtr> remove;
+        ed::Suspend();
+        for (const auto& entry : m_dataViews) {
+            if (!entry || !contextIsAlive(entry->context) ||
+                entry->context != m_context_view)
                 continue;
 
-            core::BaseData* source = view->source();
-            core::BaseConnectable* endpoint =
-                dynamic_cast<core::BaseConnectable*>(source);
-            if (!endpoint)
-                if (auto* param = dynamic_cast<core::BaseParams*>(source))
-                    endpoint = param->toConnectable();
-
-            FrameNode* sourceFrame = nullptr;
-            if (endpoint) {
-                if (auto* node = dynamic_cast<core::BaseNode*>(
-                        endpoint->getConnectableOwner()))
-                    sourceFrame = m_frameGraph.findNode(node);
+            ImVec2 screenPosition = ed::CanvasToScreen(ImVec2(
+                static_cast<float>(entry->position[0]),
+                static_cast<float>(entry->position[1])));
+            const ImVec2 cardSize(176.0f, 58.0f);
+            ImGui::SetCursorScreenPos(screenPosition);
+            ImGui::PushID(entry.get());
+            ImGui::InvisibleButton("##assist_data_view", cardSize);
+            const bool hovered = ImGui::IsItemHovered();
+            const bool active = ImGui::IsItemActive();
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+                for (const auto& other : m_dataViews)
+                    if (other) other->selected = false;
+                entry->selected = true;
+            }
+            if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+                const ImVec2 previousMouse = ImGui::GetIO().MousePos - ImGui::GetIO().MouseDelta;
+                const ImVec2 previousCanvas = ed::ScreenToCanvas(previousMouse);
+                const ImVec2 currentCanvas = ed::ScreenToCanvas(ImGui::GetIO().MousePos);
+                entry->position += Vec2d(currentCanvas.x - previousCanvas.x,
+                                         currentCanvas.y - previousCanvas.y);
+                screenPosition = ed::CanvasToScreen(ImVec2(
+                    static_cast<float>(entry->position[0]),
+                    static_cast<float>(entry->position[1])));
+            }
+            if (ImGui::BeginPopupContextItem("##assist_data_view_menu")) {
+                if (ImGui::MenuItem("Remove Data View"))
+                    remove.push_back(entry);
+                ImGui::EndPopup();
             }
 
-            const auto rendered = [this](const FrameNode* frame) {
-                return frame && frame->gui && frame->gui->getId() &&
-                    m_drawnNodeIds.count(frame->gui->getId().Get()) != 0;
-            };
+            const ImVec2 cardMax = screenPosition + cardSize;
+            overlay->AddRectFilled(screenPosition, cardMax,
+                                   IM_COL32(37, 65, 68, 238), 6.0f);
+            overlay->AddRect(screenPosition, cardMax,
+                             entry->selected || hovered
+                                 ? IM_COL32(69, 215, 182, 245)
+                                 : IM_COL32(95, 145, 145, 210),
+                             6.0f, ImDrawFlags_RoundCornersAll, 1.5f);
+            overlay->AddText(screenPosition + ImVec2(9.0f, 7.0f),
+                             IM_COL32(200, 240, 230, 255), "Data View");
 
-            // When an underlying node is folded, a matching public proxy pin
-            // may be rendered on its visible enclosing FrameNode instead.
-            if (!rendered(sourceFrame) && endpoint) {
-                for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
-                    if (!rendered(frame)) continue;
-                    for (FramePin* pin : frame->pins) {
-                        if (!pin) continue;
-                        auto matches = [endpoint, this](BaseSocket* socket) {
-                            if (!socket || !hasDrawnPin(socket->getId()))
-                                return false;
-                            auto* candidate = socket->getConnectable();
-                            // A displayed folded-boundary pin may be a proxy
-                            // for the actual value owner.
-                            for (unsigned depth = 0; depth < 32; ++depth) {
-                                auto* proxy = dynamic_cast<core::BaseProxy*>(candidate);
-                                if (!proxy) break;
-                                auto* target = proxy->getConnectable();
-                                if (!target || target == candidate) break;
-                                candidate = target;
+            core::BaseData* source = entry->source.source();
+            std::string sourceLabel = source
+                ? source->getName()
+                : (entry->sourcePathNode.empty()
+                    ? std::string("Disconnected")
+                    : entry->sourcePathNode + "." + entry->sourcePathAttribute);
+            overlay->AddText(screenPosition + ImVec2(9.0f, 29.0f),
+                             IM_COL32(224, 232, 232, 255), sourceLabel.c_str());
+
+            if (source && (hovered || entry->selected)) {
+                core::BaseConnectable* endpoint =
+                    dynamic_cast<core::BaseConnectable*>(source);
+                if (!endpoint)
+                    if (auto* param = dynamic_cast<core::BaseParams*>(source))
+                        endpoint = param->toConnectable();
+
+                FrameNode* sourceFrame = nullptr;
+                if (endpoint) {
+                    if (auto* owner = dynamic_cast<core::BaseNode*>(
+                            endpoint->getConnectableOwner()))
+                        sourceFrame = m_frameGraph.findNode(owner);
+                }
+                const auto rendered = [this](const FrameNode* frame) {
+                    return frame && frame->gui && frame->gui->getId() &&
+                        m_drawnNodeIds.count(frame->gui->getId().Get()) != 0;
+                };
+                if (!rendered(sourceFrame) && endpoint) {
+                    for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
+                        if (!rendered(frame)) continue;
+                        for (FramePin* pin : frame->pins) {
+                            if (!pin) continue;
+                            const auto matches = [endpoint, this](BaseSocket* socket) {
+                                if (!socket || !hasDrawnPin(socket->getId())) return false;
+                                auto* candidate = socket->getConnectable();
+                                for (unsigned depth = 0; depth < 32; ++depth) {
+                                    auto* proxy = dynamic_cast<core::BaseProxy*>(candidate);
+                                    if (!proxy) break;
+                                    auto* target = proxy->getConnectable();
+                                    if (!target || target == candidate) break;
+                                    candidate = target;
+                                }
+                                return candidate == endpoint;
+                            };
+                            if (matches(pin->inputSocket) || matches(pin->outputSocket) ||
+                                (pin->externalGui &&
+                                 matches(pin->externalGui->getExternalSocket()))) {
+                                sourceFrame = frame;
+                                break;
                             }
-                            return candidate == endpoint;
-                        };
-                        if (matches(pin->inputSocket) ||
-                            matches(pin->outputSocket) ||
-                            (pin->externalGui &&
-                             matches(pin->externalGui->getExternalSocket()))) {
-                            sourceFrame = frame;
-                            break;
                         }
+                        if (rendered(sourceFrame)) break;
                     }
-                    if (rendered(sourceFrame)) break;
+                }
+                if (rendered(sourceFrame)) {
+                    const ed::NodeId toId = sourceFrame->gui->getId();
+                    const ImVec2 p1 = ed::GetNodePosition(toId);
+                    const ImVec2 s1 = ed::GetNodeSize(toId);
+                    const ImVec2 a = screenPosition + ImVec2(cardSize.x * 0.5f, cardSize.y * 0.5f);
+                    const ImVec2 b = ed::CanvasToScreen(
+                        ImVec2(p1.x + s1.x * 0.5f, p1.y + s1.y * 0.5f));
+                    const float bend = std::max(36.0f, std::abs(a.x - b.x) * 0.28f);
+                    const float sign = b.x >= a.x ? 1.0f : -1.0f;
+                    overlay->AddBezierCubic(
+                        a, ImVec2(a.x + sign * bend, a.y),
+                        ImVec2(b.x - sign * bend, b.y), b,
+                        IM_COL32(69, 215, 182, 220), 2.4f);
                 }
             }
-
-            if (!rendered(sourceFrame) || sourceFrame->gui == viewFrame->gui)
-                continue;
-
-            const ed::NodeId fromId = viewId;
-            const ed::NodeId toId = sourceFrame->gui->getId();
-            const ImVec2 p0 = ed::GetNodePosition(fromId);
-            const ImVec2 s0 = ed::GetNodeSize(fromId);
-            const ImVec2 p1 = ed::GetNodePosition(toId);
-            const ImVec2 s1 = ed::GetNodeSize(toId);
-            const ImVec2 a = ed::CanvasToScreen(
-                ImVec2(p0.x + s0.x * 0.5f, p0.y + s0.y * 0.5f));
-            const ImVec2 b = ed::CanvasToScreen(
-                ImVec2(p1.x + s1.x * 0.5f, p1.y + s1.y * 0.5f));
-            const float bend = std::max(36.0f, std::abs(a.x - b.x) * 0.28f);
-            const float sign = b.x >= a.x ? 1.0f : -1.0f;
-            const ImVec2 c1(a.x + sign * bend, a.y);
-            const ImVec2 c2(b.x - sign * bend, b.y);
-            overlay->AddBezierCubic(a, c1, c2, b,
-                IM_COL32(69, 215, 182, 220), 2.4f);
-            // Name the exact source pin: one component can expose many Data.
-            const ImVec2 label((a.x + b.x) * 0.5f + 8.0f,
-                               (a.y + b.y) * 0.5f - 17.0f);
-            overlay->AddText(label, IM_COL32(126, 242, 210, 255),
-                             source->getName());
+            ImGui::PopID();
         }
+        ed::Resume();
+        for (const auto& entry : remove) removeDataView(entry);
         overlay->PopClipRect();
     }
 
@@ -2988,7 +3091,8 @@ private:
     std::vector<MenuLeafHit<core::ClassEntry>> m_creationLastVisibleLeaves;
     core::ContainerContext* m_creationPopupContext = nullptr;
     detail::PendingNodeCreation m_pendingCreation;
-    core::DataReference m_pendingViewSource;
+    DataViewReference m_pendingViewSource;
+    std::vector<DataViewPresentationPtr> m_dataViews;
     core::ContainerContext* m_pendingViewContext = nullptr;
     ImVec2 m_pendingViewPosition{0.0f, 0.0f};
     ImVec2 m_dataViewPopupPosition{0.0f, 0.0f};

@@ -2,11 +2,68 @@
 
 #include <assist/core/model/Base.h>
 #include <assist/ast/AstFactory.h>
+#include <assist/ast/binding/AST_Utils.h>
 #include <assist/visual/gui/NodeView.h>
+#include <algorithm>
+#include <sstream>
+#include <vector>
 
 namespace assist::ast {
 
 namespace AST_NodeView {
+
+    static std::string contextPath(const core::ContainerContext* context) {
+        std::vector<std::string> parts;
+        while (context && context->getParent()) {
+            auto* owner = dynamic_cast<const core::BaseNode*>(context);
+            if (!owner) break;
+            parts.push_back(owner->getName());
+            context = context->getParent();
+        }
+        std::reverse(parts.begin(), parts.end());
+        std::ostringstream result;
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            if (i) result << '/';
+            result << parts[i];
+        }
+        return result.str();
+    }
+
+    static core::ContainerContext* resolveContextPath(const std::string& path) {
+        core::ContainerContext* context = core::RootContext::getRootContext();
+        std::size_t begin = 0;
+        while (begin < path.size()) {
+            const auto end = path.find('/', begin);
+            const std::string name = path.substr(
+                begin, end == std::string::npos ? std::string::npos : end - begin);
+            core::BaseNode* child = nullptr;
+            if (auto* root = dynamic_cast<core::RootContext*>(context))
+                child = root->getNode(name);
+            else if (auto* parent = dynamic_cast<core::BaseNodeContext*>(context))
+                child = parent->getNode(name);
+            context = dynamic_cast<core::ContainerContext*>(child);
+            if (!context) return nullptr;
+            if (end == std::string::npos) break;
+            begin = end + 1;
+        }
+        return context;
+    }
+
+    static core::BaseData* resolveData(core::ContainerContext* context,
+                                       const AstConnectionPath& path) {
+        if (!context) return nullptr;
+        auto* endpoint = AstGetConnectableFactory::invoke(context, path);
+        for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
+            auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
+            if (!proxy) break;
+            auto* target = proxy->getConnectable();
+            if (!target || target == endpoint) break;
+            endpoint = target;
+        }
+        if (auto* parameter = dynamic_cast<core::BaseConnectableParam*>(endpoint))
+            return parameter->owningData();
+        return dynamic_cast<core::BaseData*>(endpoint);
+    }
 
     bool load(visual::NodeView * v, AstElement * elmt) {
         auto parent = elmt->as<AstInternalDataElement>();
@@ -22,6 +79,49 @@ namespace AST_NodeView {
             }
         }
 
+        v->clearDataViews();
+        for (const auto& child : parent->getChilds()) {
+            if (!child || child->getClassName() != "__data_view__") continue;
+            const auto contextAttr = child->getAttribute("context");
+            auto* context = resolveContextPath(
+                contextAttr && contextAttr->hasValue() ? contextAttr->getValue() : std::string{});
+            if (!context) {
+                std::cerr << "[AST NodeView] Cannot restore Data View context '"
+                          << (contextAttr && contextAttr->hasValue()
+                                  ? contextAttr->getValue() : std::string{})
+                          << "'." << std::endl;
+                continue;
+            }
+
+            std::string pathNode, pathAttribute;
+            core::BaseData* source = nullptr;
+            auto sourceAttr = child->getAttribute("source");
+            if (sourceAttr && !sourceAttr->getConnectionPaths().empty()) {
+                const auto& path = sourceAttr->getConnectionPaths().front();
+                pathNode = path.path_node;
+                pathAttribute = path.node_attribute;
+                source = resolveData(context, path);
+                if (!source) {
+                    std::cerr << "[AST NodeView] Cannot resolve Data View source '"
+                              << pathNode << "." << pathAttribute << "'."
+                              << std::endl;
+                }
+                if (sourceAttr->getConnectionPaths().size() > 1)
+                    std::cerr << "[AST NodeView] Data View source must contain exactly one path; "
+                                 "extra paths were ignored." << std::endl;
+            }
+
+            double x = 0.0, y = 0.0;
+            if (auto attr = child->getAttribute("x"); attr && attr->hasValue()) {
+                try { x = std::stod(attr->getValue()); } catch (...) {}
+            }
+            if (auto attr = child->getAttribute("y"); attr && attr->hasValue()) {
+                try { y = std::stod(attr->getValue()); } catch (...) {}
+            }
+            v->addDataView(source, context, Vec2d(x, y),
+                           std::move(pathNode), std::move(pathAttribute));
+        }
+
         parent->bind(v);
         return true;
     }
@@ -32,6 +132,43 @@ namespace AST_NodeView {
 
         for (auto p : v->getParams()) {
             AstSaveFactory::invoke(p,c);
+        }
+
+        auto* parent = c->as<AstInternalDataElement>();
+        if (!parent) return false;
+        for (const auto& view : v->getDataViews()) {
+            if (!view || !v->isDataViewContextAlive(view->context)) continue;
+            auto item = AstInternalDataElement::create("__data_view__");
+
+            auto contextAttr = AstAttribute::create("context");
+            contextAttr->setValue(contextPath(view->context));
+            item->addAttribute(contextAttr);
+
+            auto sourceAttr = AstAttribute::create("source");
+            auto* source = view->source.source();
+            core::BaseConnectable* endpoint =
+                dynamic_cast<core::BaseConnectable*>(source);
+            if (!endpoint)
+                if (auto* parameter = dynamic_cast<core::BaseParams*>(source))
+                    endpoint = parameter->toConnectable();
+            bool savedSource = endpoint && save_link(sourceAttr, view->context, endpoint);
+            if (!savedSource && !view->sourcePathNode.empty())
+                sourceAttr->addConnectionPath(
+                    {view->sourcePathNode, view->sourcePathAttribute});
+            if (!sourceAttr->getConnectionPaths().empty())
+                item->addAttribute(sourceAttr);
+            else
+                std::cerr << "[AST NodeView] Cannot serialize Data View source for '"
+                          << (source ? source->getName() : "disconnected source")
+                          << "'." << std::endl;
+
+            auto x = AstAttribute::create("x");
+            x->setValue(std::to_string(view->position[0]));
+            item->addAttribute(x);
+            auto y = AstAttribute::create("y");
+            y->setValue(std::to_string(view->position[1]));
+            item->addAttribute(y);
+            parent->addChild(item);
         }
 
         c->bind(v);

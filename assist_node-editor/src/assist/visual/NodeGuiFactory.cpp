@@ -15,7 +15,6 @@
 #include <assist/core/model/nodes/GroupNode.h>
 #include <assist/core/model/Base.h>
 #include <assist/core/model/BaseData.h>
-#include <assist/core/model/nodes/DataView.h>
 #include <assist/core/model/BaseLinks.h>
 #include <assist/core/model/links/Signals.h>
 #include <assist/core/model/nodes/BlockNode.h>
@@ -144,7 +143,6 @@ namespace assist::visual {
         PinFactory::add<core::BaseDataInterface>(&add_pin<core::BaseDataInterface,InterfaceNodePin,true>);
         PinFactory::add<core::BaseConnectableParam>(&add_pin<core::BaseConnectableParam,ParamsNodePin,false>);
         PinFactory::add<core::BaseDataNode>(&add_pin<core::BaseDataNode,DataNodePin,true>);
-        PinFactory::add<core::DataView>(&add_pin<core::DataView,DataViewPin,true>);
         PinFactory::add<core::BaseDataLinkIn>(&add_pin<core::BaseDataLinkIn, DataLinkInPin,true>);
         PinFactory::add<core::BaseDataLinkOut>(&add_pin<core::BaseDataLinkOut, DataLinkOutPin,true>);
         PinFactory::add<core::BaseDataLinkInOut>(&add_pin<core::BaseDataLinkInOut, DataLinkInOutPin,true>);
