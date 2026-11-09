@@ -88,6 +88,39 @@ public:
         return id && m_drawnPinIds.count(id.Get()) != 0;
     }
 
+    // Optional runtime diagnostics for reproducible Python-driven rendering tests.
+    // A submitted link is not necessarily accepted by the node-editor backend:
+    // ed::Link() rejects links whose pins were not submitted in this frame.
+    struct FrameRenderStats {
+        std::uint64_t frame = 0;
+        std::size_t modelLinks = 0;
+        std::size_t submittedNodes = 0;
+        std::size_t submittedPins = 0;
+        std::size_t submittedLinks = 0;
+        std::size_t acceptedLinks = 0;
+        std::size_t oneEndpointOutside = 0;
+        std::size_t bothEndpointsOutside = 0;
+        float zoom = 1.0f;
+        std::vector<std::uintptr_t> acceptedLinkIds;
+        std::size_t sofaProxyModelLinks = 0;
+        std::size_t sofaProxyAcceptedLinks = 0;
+        std::size_t sofaBoundaryModelLinks = 0;
+        std::size_t sofaBoundaryAcceptedLinks = 0;
+    };
+
+    void enableFrameDiagnostics(bool enabled) { m_frameDiagnosticsEnabled = enabled; }
+    FrameRenderStats frameRenderStats() const { return m_frameRenderStats; }
+    std::array<float, 4> canvasViewBounds() const {
+        if (!m_Editor) return {0.f, 0.f, 0.f, 0.f};
+        const ImRect& r = m_Editor->GetViewRect();
+        return {r.Min.x, r.Min.y, r.Max.x, r.Max.y};
+    }
+    void navigateToCanvasBounds(const ImRect& bounds) {
+        if (!m_Editor) return;
+        ed::SetCurrentEditor(m_Editor);
+        m_Editor->NavigateTo(bounds, true, 0.0f);
+    }
+
     void requestDataView(core::BaseData* source) override {
         if (!source || !m_context_view || !contextIsAlive(m_context_view)) return;
         if (auto* proxy = dynamic_cast<core::BaseConnectableParam*>(source))
@@ -557,16 +590,13 @@ public:
         // Resolve it against the freshly built frame graph instead.
         const ed::NodeId nodeid = ed::GetDoubleClickedNode();
         if (nodeid) {
-            for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
-                if (!frame || !frame->actionGui) continue;
-                // Tree placeholders and transient SOFA projections may submit
-                // a different backend id than the persistent action GUI.
-                if (frame->actionGui->getId() != nodeid &&
-                    frame->frameId != nodeid && frame->placeholderId != nodeid)
-                    continue;
-                frame->actionGui->doubleClickAction(this);
-                break;
-            }
+            // Use the same ID-to-action resolution as node menus. In a nested
+            // graph, the rendered ID can belong to a SOFA tree placeholder or
+            // a context projection rather than to the persistent action GUI.
+            // The flat projection iteration previously skipped those nodes,
+            // and also discarded ordinary nodes without a separate actionGui.
+            if (NodeActionGui* action = resolveFrameActionGui(nodeid))
+                action->doubleClickAction(this);
         }
 
         // A node action can switch contexts. Do not process a pin event from
@@ -862,7 +892,9 @@ public:
 
     bool rootCanBeCulled(const FrameNode* root,
                          const ImVec2& clipMin, const ImVec2& clipMax,
-                         const std::unordered_set<LinkGui*>& activeLinks) const {
+                         const std::unordered_set<LinkGui*>& activeLinks,
+                         const std::unordered_set<const FrameNode*>& connectedRoots,
+                         bool unresolvedLinkEndpoint) const {
         if (!root || !root->gui || !root->gui->p_visible.getValue())
             return false;
         // TaskFlow contains synthetic signal links whose endpoint geometry is
@@ -882,6 +914,14 @@ public:
             return false;
         };
         if (hasDetached(root)) return false;
+
+        // A link is live only when both rendered endpoint pins are submitted.
+        // The owning roots are computed once per frame from the resolved SOFA
+        // presentation routes, including folded/exported proxy pins. Do not
+        // cull an incident root even when the original link belongs to a
+        // different persistent GUI. Unknown routes must remain conservative.
+        if (unresolvedLinkEndpoint || connectedRoots.count(root) != 0)
+            return false;
 
         const Vec2d position = root->gui->p_position.getValue();
         const Vec2d size = root->gui->p_size.getValue();
@@ -952,6 +992,32 @@ public:
         }
         updateLinkVisibilityCache();
 
+        // Resolve visual link owners only once, not once per offscreen root.
+        // This also handles the last visible SofaNode that owns a promoted pin
+        // instead of the original hidden SOFA component.
+        std::unordered_set<const FrameNode*> connectedRoots;
+        bool unresolvedLinkEndpoint = false;
+        if (m_projection != GraphProjection::TaskFlow) {
+            for (FrameLink* link : m_frameGraph.links(m_projection)) {
+                if (!link || !link->gui) continue;
+                const SofaResolvedLinkRoute route = m_frameGraph.resolveSofaLinkRoute(*link);
+                const auto protectAncestors = [&connectedRoots](const FrameNode* endpoint) {
+                    for (const FrameNode* node = endpoint; node; node = node->parent)
+                        connectedRoots.insert(node);
+                };
+                // Keep both the actual pin owners and their presentation
+                // owners submitted. An offscreen cable may use its ordinary
+                // socket or a promoted SOFA proxy; neither endpoint may be
+                // lost merely because its icon leaves the viewport.
+                protectAncestors(link->input ? link->input->ownerNode : nullptr);
+                protectAncestors(link->output ? link->output->ownerNode : nullptr);
+                protectAncestors(route.visibleInput);
+                protectAncestors(route.visibleOutput);
+                if (!route.visibleInput || !route.visibleOutput)
+                    unresolvedLinkEndpoint = true;
+            }
+        }
+
         const ImDrawList* drawList = ImGui::GetWindowDrawList();
         const ImVec2 clipMin = drawList->GetClipRectMin();
         const ImVec2 clipMax = drawList->GetClipRectMax();
@@ -982,7 +1048,8 @@ public:
         for (const auto& [z, node] : orderedRoots) {
             if (!node || !EditorFrameGraph::accepts(m_projection, node->domain))
                 continue;
-            if (rootCanBeCulled(node, clipMin, clipMax, activeLinks)) {
+            if (rootCanBeCulled(node, clipMin, clipMax, activeLinks,
+                                connectedRoots, unresolvedLinkEndpoint)) {
                 ++m_culledRootCount;
                 continue;
             }
@@ -1257,7 +1324,22 @@ private:
             // The persisted extent may intentionally include a complete tree or
             // child canvas, but it must never be smaller than what node-editor
             // actually rendered. That is the mismatch that causes save/load drift.
-            assert(savedSize[0] + tolerance >= actualSize.x);
+            if (savedSize[0] + tolerance < actualSize.x ||
+                savedSize[1] + tolerance < actualSize.y) {
+                std::cerr << "[NodeView geometry size] node=" << frame->title
+                          << " layout=" << static_cast<int>(frame->layout)
+                          << " expanded=" << frame->expanded
+                          << " visualGroup=" << frame->contextCanvas
+                          << " saved=(" << savedSize[0] << "," << savedSize[1] << ")"
+                          << " rendered=(" << actualSize.x << "," << actualSize.y << ")"
+                          << " at=(" << actualPosition.x << "," << actualPosition.y << ")\n";
+            }
+            // TreeLeaf rows are stretched to their parent's common column.
+            // Their intrinsic persisted width intentionally does not include
+            // that borrowed width (otherwise a measure/persist feedback loop
+            // makes entire SOFA trees wider on every frame).
+            const bool borrowedTreeColumn = frame->layout == FrameNodeLayout::TreeLeaf;
+            assert(borrowedTreeColumn || savedSize[0] + tolerance >= actualSize.x);
             assert(savedSize[1] + tolerance >= actualSize.y);
             // Native drag and selection processing runs after FrameNode::draw
             // and before this diagnostic. During a mouse gesture the backend
@@ -1497,6 +1579,58 @@ private:
         }
 
         showLinks();
+        // Snapshot actual backend acceptance, not just registration attempts.
+        // Disabled by default to avoid an extra scan in production frames.
+        if (m_frameDiagnosticsEnabled) {
+            auto& stats = m_frameRenderStats;
+            ++stats.frame;
+            stats.modelLinks = m_frameGraph.links(m_projection).size();
+            stats.submittedNodes = m_drawnNodeIds.size();
+            stats.submittedPins = m_drawnPinIds.size();
+            stats.submittedLinks = m_drawnLinkIds.size();
+            stats.acceptedLinks = 0;
+            stats.acceptedLinkIds.clear();
+            stats.oneEndpointOutside = 0;
+            stats.bothEndpointsOutside = 0;
+            stats.zoom = ed::GetCurrentZoom();
+            const ImRect viewport = ed::GetCurrentEditor()->GetViewRect();
+            for (auto id : m_drawnLinkIds) {
+                ImVec2 a{}, b{};
+                if (!ed::GetLinkEndpoints(ed::LinkId(id), &a, &b)) continue;
+                ++stats.acceptedLinks;
+                stats.acceptedLinkIds.push_back(id);
+                const int outside = static_cast<int>(!viewport.Contains(a))
+                                  + static_cast<int>(!viewport.Contains(b));
+                if (outside == 1) ++stats.oneEndpointOutside;
+                if (outside == 2) ++stats.bothEndpointsOutside;
+            }
+            std::sort(stats.acceptedLinkIds.begin(), stats.acceptedLinkIds.end());
+            stats.sofaProxyModelLinks = 0;
+            stats.sofaProxyAcceptedLinks = 0;
+            stats.sofaBoundaryModelLinks = 0;
+            stats.sofaBoundaryAcceptedLinks = 0;
+            // These counts describe the resolved, per-frame visual routing,
+            // not whether a node merely happens to be of type SofaRoot.
+            for (const FrameLink* link : m_frameGraph.links(m_projection)) {
+                if (!link || !link->gui) continue;
+                const SofaResolvedLinkRoute route = m_frameGraph.resolveSofaLinkRoute(*link);
+                const bool usesProxy = route.input.visibleNode || route.output.visibleNode
+                    || route.input.inputSocket || route.input.outputSocket
+                    || route.output.inputSocket || route.output.outputSocket;
+                if (!usesProxy && !route.crossesSofaProxyBoundary) continue;
+                const auto id = static_cast<std::uintptr_t>(link->gui->getId().Get());
+                const bool accepted = std::binary_search(
+                    stats.acceptedLinkIds.begin(), stats.acceptedLinkIds.end(), id);
+                if (usesProxy) {
+                    ++stats.sofaProxyModelLinks;
+                    if (accepted) ++stats.sofaProxyAcceptedLinks;
+                }
+                if (route.crossesSofaProxyBoundary) {
+                    ++stats.sofaBoundaryModelLinks;
+                    if (accepted) ++stats.sofaBoundaryAcceptedLinks;
+                }
+            }
+        }
         restoreContextSelection();
         captureLinkVisibilityBounds();
 
@@ -2920,6 +3054,8 @@ private:
     std::function<void()> m_draw_tool_tip;
     int m_tooltip_priority = -1;
     EditorFrameGraph m_frameGraph;
+    bool m_frameDiagnosticsEnabled = false;
+    FrameRenderStats m_frameRenderStats;
     std::unordered_set<std::uintptr_t> m_drawnNodeIds, m_drawnPinIds, m_drawnLinkIds;
 };
 

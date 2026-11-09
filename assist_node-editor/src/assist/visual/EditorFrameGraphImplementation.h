@@ -2209,7 +2209,9 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         const Vec4f color = groupDropColor(view, gui,
             resolveColor ? resolveColor(view) : Vec4f(0.3f, 0.3f, 0.3f, 1.f));
         ed::PushStyleColor(ed::StyleColor_NodeBg, ImVec4(color[0], color[1], color[2], color[3]));
-        ed::SetNodePosition(placeholderId, ImVec2(x, y));
+        // Detached placeholders occupy the original child's indented tree
+        // column, not the root column. Match ordinary attached branches.
+        ed::SetNodePosition(placeholderId, ImVec2(x + indent, y));
         // The inline painter needs the rectangle before BeginNode. Otherwise
         // EndNode draws this SOFA placeholder in the global background layer,
         // behind unrelated nodes regardless of its selected Z.
@@ -2486,8 +2488,14 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
     } else if (expandable || !children.empty() || childrenPruned) {
         // Empty/closed roots must not retain their former full-tree extent.
         // The compact header alone determines this presentation size.
-        gui->p_size.setValue({stablePixel(std::max(width, gui->m_header_size[0] + size_padding_x())),
-                              stablePixel(gui->m_header_size[1] + size_padding_y())});
+        // An ImGui header can finish taller than the estimated header height.
+        // Persist at least the rectangle actually submitted for this collapsed
+        // root, rather than letting the geometry validator encounter a shorter
+        // stored height on the very same frame.
+        gui->p_size.setValue({stablePixel(std::max({width, static_cast<double>(rootSize.x),
+                                                   gui->m_header_size[0] + size_padding_x()})),
+                              stablePixel(std::max(static_cast<double>(rootSize.y),
+                                                   gui->m_header_size[1] + size_padding_y()))});
     }
     drawDetachedItems(view);
     const ImVec2 absolute = ed::GetNodePosition(gui->getId());
@@ -2553,9 +2561,59 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                                   std::min(1.0f, color[1] + borderBoost),
                                   std::min(1.0f, color[2] + borderBoost),
                                   expanded ? (groupingTarget ? 0.95f : 0.78f) : 0.0f));
+        const bool renderExpanded = expanded && childrenVisible(NodeEditor::getActiveProjection());
+        // A compact ordinary node can be taller than its pre-draw pin-row
+        // estimate. The backend retains its last *visual* extent; unlike an
+        // expanded ChildCanvas, an ordinary node has no reduced hit rectangle.
+        // Use that extent for parent fitting, but never use the hit rectangle
+        // of a nested ChildCanvas as its visual extent.
+        const auto childVisualExtent = [](const FrameNode* child) -> Vec2d {
+            Vec2d result{
+                child->measureTreeContentWidth() + size_padding_x(),
+                child->measureCompactContentHeight()
+            };
+            if (!child->contextCanvas) {
+                const ImVec2 rendered = ed::GetNodeSize(child->gui->getId());
+                if (std::isfinite(rendered.x) && rendered.x > 0.0f)
+                    result[0] = std::max(result[0], static_cast<double>(rendered.x));
+                if (std::isfinite(rendered.y) && rendered.y > 0.0f)
+                    result[1] = std::max(result[1], static_cast<double>(rendered.y));
+            }
+            if ((child->contextCanvas && child->expanded &&
+                 child->childrenVisible(NodeEditor::getActiveProjection())) ||
+                child->widgetOpen()) {
+                const Vec2d requested = child->gui->p_size.getValue();
+                result[0] = std::max(result[0], requested[0]);
+                result[1] = std::max(result[1], requested[1]);
+            }
+            return result;
+        };
+        // Fit before submitting the native group rectangle. Previously the
+        // callback changed p_position/p_size *after* BeginNode(), so the body
+        // was painted using the old bounds while children used the new ones.
+        // Do not fit during Ctrl-group dragging, where temporary free positions
+        // must not mutate the container's persistent geometry.
+        if (renderExpanded && !ImGui::GetIO().KeyCtrl && fitChildren) {
+            for (FrameNode* child : children) {
+                if (!child || !child->gui) continue;
+                if (child->detached) ensureDetachedCanvasPlacement(child);
+                else restoreAttachedCanvasPlacement(child);
+            }
+            std::vector<std::pair<BaseNodeGui*, Vec2d>> detachedFreePositions;
+            for (FrameNode* child : children) {
+                if (!child || !child->gui || !child->detached) continue;
+                auto it = detachedCanvasPlacements.find(child->gui);
+                if (it == detachedCanvasPlacements.end() || !it->second.freePositionIsAbsolute)
+                    continue;
+                detachedFreePositions.push_back({child->gui, child->gui->getPosition()});
+                child->gui->setPosition(it->second.attachedRelativePosition);
+            }
+            fitChildren(view);
+            for (auto& entry : detachedFreePositions)
+                entry.first->setPosition(entry.second);
+        }
         Vec2d const& position = state->p_position.getValue();
         Vec2d& persistentSize = state->p_size.beginEdit();
-        const bool renderExpanded = expanded && childrenVisible(NodeEditor::getActiveProjection());
         // Collapsed contexts/groups are intrinsic objects.  Never use a stale
         // or zero p_size for their visible rectangle; p_size is reserved for
         // the expanded, user-resizable geometry and survives the collapse.
@@ -2575,22 +2633,9 @@ void FrameNode::draw(BaseNodeViewer* view) const {
             for (FrameNode* child : children) {
                 if (!child || !child->gui || child->detached) continue;
                 const Vec2d childPos = child->gui->p_position.getValue();
-                // Compact children are intrinsically sized. Reusing their old
-                // persisted dimensions as a minimum makes historical widths
-                // propagate indefinitely into every ancestor group.
-                Vec2d childSize{
-                    child->measureTreeContentWidth() + size_padding_x(),
-                    child->measureCompactContentHeight()
-                };
-                // Expanded child canvases and unfolded widgets are deliberately
-                // resizable: preserve their user-requested minimum dimensions.
-                if ((child->contextCanvas && child->expanded &&
-                     child->childrenVisible(NodeEditor::getActiveProjection())) ||
-                    child->widgetOpen()) {
-                    const Vec2d requested = child->gui->p_size.getValue();
-                    childSize[0] = std::max(childSize[0], requested[0]);
-                    childSize[1] = std::max(childSize[1], requested[1]);
-                }
+                // Ordinary children use their actual native visual extent;
+                // expanded ChildCanvas children use their full requested size.
+                const Vec2d childSize = childVisualExtent(child);
                 size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 12.0);
                 size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
             }
@@ -2668,20 +2713,11 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                     else restoreAttachedCanvasPlacement(child);
                 }
 
-                if (fitChildren) {
-                    std::vector<std::pair<BaseNodeGui*, Vec2d>> detachedFreePositions;
-                    for (FrameNode* child : children) {
-                        if (!child || !child->gui || !child->detached) continue;
-                        auto it = detachedCanvasPlacements.find(child->gui);
-                        if (it == detachedCanvasPlacements.end() || !it->second.freePositionIsAbsolute)
-                            continue;
-                        detachedFreePositions.push_back({child->gui, child->gui->getPosition()});
-                        child->gui->setPosition(it->second.attachedRelativePosition);
-                    }
-                    fitChildren(view);
-                    for (auto& entry : detachedFreePositions)
-                        entry.first->setPosition(entry.second);
-                } else {
+                // The GUI-owned fit callback already ran before BeginNode(),
+                // making the visible background agree with the final bounds.
+                // Pure presentation contexts have no callback; retain their
+                // existing fallback child-fit calculation here.
+                if (!fitChildren) {
                     double minChildX = 0.0;
                     for (FrameNode* child : children) {
                         if (!child || !child->gui) continue;
@@ -2711,17 +2747,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
                     for (FrameNode* child : children) {
                         if (!child || !child->gui) continue;
                         Vec2d childPos = child->gui->p_position.getValue();
-                        Vec2d childSize{
-                            child->measureTreeContentWidth() + size_padding_x(),
-                            child->measureCompactContentHeight()
-                        };
-                        if ((child->contextCanvas && child->expanded &&
-                             child->childrenVisible(NodeEditor::getActiveProjection())) ||
-                            child->widgetOpen()) {
-                            const Vec2d requested = child->gui->p_size.getValue();
-                            childSize[0] = std::max(childSize[0], requested[0]);
-                            childSize[1] = std::max(childSize[1], requested[1]);
-                        }
+                        Vec2d childSize = childVisualExtent(child);
                         if (child->detached) {
                             auto it = detachedCanvasPlacements.find(child->gui);
                             if (it != detachedCanvasPlacements.end())
@@ -3032,8 +3058,11 @@ void EditorFrameGraph::build(core::ContainerContext* context, BaseNodeGui* focus
     // regardless of its persistent GUI layout. Do not mutate that layout.
     {
         auto projectTree = [&](auto&& self, FrameNode* frame, bool top) -> void {
-            if (!frame || !frame->gui || frame->layout == FrameNodeLayout::NoLayout)
-                return;
+            if (!frame || !frame->gui) return;
+            // Ordinary components can have NoLayout in the free canvas, but
+            // when rendered as children of a preview tree they are real tree
+            // leaves. Leaving them as NoLayout gave them a borrowed tree-column
+            // width without the matching layout semantics and validation.
             const bool container = frame->expandable || frame->contextCanvas ||
                 frame->childrenPruned || !frame->children.empty();
             if (container)

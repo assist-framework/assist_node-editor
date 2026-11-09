@@ -364,11 +364,21 @@ struct EditorContext::Impl {
         return {static_cast<float>(value.x), static_cast<float>(value.y)};
     }
 
+    // Dear ImGui's ItemSize() truncates each subsequent row to an integer
+    // screen coordinate. Starting its layout at a fractional canvas origin
+    // makes the fractional part leak into each pin's canvas-space position
+    // during animated zoom. Use a pixel-aligned *layout* origin, but retain
+    // nodeContentStartScreen as the exact projected origin for drawing.
+    ImVec2 nodeLayoutOrigin() const {
+        return {std::floor(nodeContentStartScreen.x),
+                std::floor(nodeContentStartScreen.y)};
+    }
     ImVec2 localScreenToCanvas(const ImVec2& screen) const {
         if (!currentNode) return toCanvas(screen);
         const auto& p = style.NodePadding;
-        return {currentNode->m_Position.x + p.x + (screen.x - nodeContentStartScreen.x),
-                currentNode->m_Position.y + p.y + (screen.y - nodeContentStartScreen.y)};
+        const ImVec2 layout = nodeLayoutOrigin();
+        return {currentNode->m_Position.x + p.x + (screen.x - layout.x),
+                currentNode->m_Position.y + p.y + (screen.y - layout.y)};
     }
 
     PinId findConnectionCandidate(PinId source, const ImVec2& mouseScreen, bool requireLive = true) const {
@@ -835,7 +845,9 @@ void BeginNode(NodeId id) {
     // raw screen pixels while scaling text/pin vertices, so content drifted
     // inward/outward relative to the node rectangle as zoom moved away from 1.
     impl.nodeContentStartScreen={screen.x+p.x*impl.zoom,screen.y+p.y*impl.zoom};
-    ImGui::SetCursorScreenPos(impl.nodeContentStartScreen); impl.nodeContentStartCursor=ImGui::GetCursorPos();
+    // ImGui lays out labels/pins at integral pixels; only the final vertices
+    // are translated and scaled to the precise projected node origin.
+    ImGui::SetCursorScreenPos(impl.nodeLayoutOrigin()); impl.nodeContentStartCursor=ImGui::GetCursorPos();
     impl.nodeVertexStart = impl.drawList ? impl.drawList->VtxBuffer.Size : -1;
     impl.nodeLogicalClipActive = false;
     impl.nodeClipCommandStart = -1;
@@ -846,10 +858,11 @@ void BeginNode(NodeId id) {
         const ImVec2 clipMin = impl.drawList->GetClipRectMin();
         const ImVec2 clipMax = impl.drawList->GetClipRectMax();
         impl.nodePhysicalClip = ImVec4(clipMin.x, clipMin.y, clipMax.x, clipMax.y);
-        const ImVec2 origin = impl.nodeContentStartScreen;
+        const ImVec2 projected = impl.nodeContentStartScreen;
+        const ImVec2 layout = impl.nodeLayoutOrigin();
         const auto inverse = [&](ImVec2 a) {
-            return ImVec2(origin.x+(a.x-origin.x)/impl.zoom,
-                          origin.y+(a.y-origin.y)/impl.zoom);
+            return ImVec2(layout.x+(a.x-projected.x)/impl.zoom,
+                          layout.y+(a.y-projected.y)/impl.zoom);
         };
         ImGui::PushClipRect(inverse(clipMin), inverse(clipMax), false);
         impl.nodeClipCommandStart = impl.drawList->CmdBuffer.Size - 1;
@@ -863,8 +876,9 @@ void BeginNode(NodeId id) {
     if (std::abs(impl.zoom-1.0f)>1e-4f) {
         ImGuiIO& io=ImGui::GetIO();
         impl.savedMousePos=io.MousePos;
-        io.MousePos={impl.nodeContentStartScreen.x+(io.MousePos.x-impl.nodeContentStartScreen.x)/impl.zoom,
-                     impl.nodeContentStartScreen.y+(io.MousePos.y-impl.nodeContentStartScreen.y)/impl.zoom};
+        const ImVec2 layout = impl.nodeLayoutOrigin();
+        io.MousePos={layout.x+(io.MousePos.x-impl.nodeContentStartScreen.x)/impl.zoom,
+                     layout.y+(io.MousePos.y-impl.nodeContentStartScreen.y)/impl.zoom};
         impl.mouseRemappedForNode=true;
     }
     ImGui::BeginGroup();
@@ -952,21 +966,23 @@ void EndNode() {
     // Scale the node's submitted ImGui vertices around the logical content
     // origin. This gives the canvas a real visual zoom without changing the
     // persistent model geometry or accumulating measurement error.
-    if (impl.drawList && impl.nodeVertexStart >= 0 && std::abs(impl.zoom-1.0f)>1e-4f) {
-        const ImVec2 origin = impl.nodeContentStartScreen;
+    if (impl.drawList && impl.nodeVertexStart >= 0) {
+        const ImVec2 projected = impl.nodeContentStartScreen;
+        const ImVec2 layout = impl.nodeLayoutOrigin();
         for (int i=impl.nodeVertexStart;i<impl.drawList->VtxBuffer.Size;++i) {
             ImDrawVert& v=impl.drawList->VtxBuffer[i];
-            v.pos.x = origin.x + (v.pos.x-origin.x)*impl.zoom;
-            v.pos.y = origin.y + (v.pos.y-origin.y)*impl.zoom;
+            v.pos.x = projected.x + (v.pos.x-layout.x)*impl.zoom;
+            v.pos.y = projected.y + (v.pos.y-layout.y)*impl.zoom;
         }
     }
     if (impl.nodeLogicalClipActive) {
         // Restore the physical scissor for commands emitted while the
         // node's clip was inverse-scaled. Always crop to the canvas so menus
         // and adjacent panes cannot receive node drawing or mouse overlays.
-        const ImVec2 origin = impl.nodeContentStartScreen;
-        const auto sx = [&](float x) { return origin.x+(x-origin.x)*impl.zoom; };
-        const auto sy = [&](float y) { return origin.y+(y-origin.y)*impl.zoom; };
+        const ImVec2 projected = impl.nodeContentStartScreen;
+        const ImVec2 layout = impl.nodeLayoutOrigin();
+        const auto sx = [&](float x) { return projected.x+(x-layout.x)*impl.zoom; };
+        const auto sy = [&](float y) { return projected.y+(y-layout.y)*impl.zoom; };
         for (int i=impl.nodeClipCommandStart; i<impl.drawList->CmdBuffer.Size; ++i) {
             ImDrawCmd& cmd=impl.drawList->CmdBuffer[i];
             if (cmd.ElemCount==0) continue;
@@ -1301,7 +1317,11 @@ static void updateInteractions() {
                 if(io.KeyCtrl) {
                     if(n->m_Selected) impl.ctrlToggleNode=n;
                     else { n->m_Selected=true; impl.selectionChanged=true; }
-                } else if(!n->m_Selected) {
+                } else {
+                    // A plain click always selects exactly the clicked node.
+                    // Previously clicking an already-selected node kept every
+                    // other selected node, unexpectedly turning a drag into a
+                    // multi-node drag without Ctrl.
                     ClearSelection();
                     n->m_Selected=true;
                     impl.selectionChanged=true;
@@ -1482,23 +1502,27 @@ void SetNodePosition(NodeId id,const ImVec2& p){
     // renders at the requested position in the same frame.
     if (impl.currentNode == n) {
         const auto& pad = impl.style.NodePadding;
+        // Match BeginNode(): padding is expressed in canvas coordinates.
+        // Otherwise a repositioned node's contents and pins drift away from
+        // its body by (zoom - 1) * padding during smooth zoom.
         impl.nodeContentStartScreen = impl.toScreen(ImVec2(p.x, p.y));
-        impl.nodeContentStartScreen.x += pad.x;
-        impl.nodeContentStartScreen.y += pad.y;
+        impl.nodeContentStartScreen.x += pad.x * impl.zoom;
+        impl.nodeContentStartScreen.y += pad.y * impl.zoom;
         // Older callers may SetNodePosition immediately after BeginNode.
         // Retarget the logical clip before those nodes submit any items.
         if (impl.nodeLogicalClipActive) {
             ImGui::PopClipRect();
-            const ImVec2 origin=impl.nodeContentStartScreen;
+            const ImVec2 projected=impl.nodeContentStartScreen;
+            const ImVec2 layout=impl.nodeLayoutOrigin();
             const ImVec4 clip=impl.nodePhysicalClip;
             ImGui::PushClipRect(
-                ImVec2(origin.x+(clip.x-origin.x)/impl.zoom,
-                       origin.y+(clip.y-origin.y)/impl.zoom),
-                ImVec2(origin.x+(clip.z-origin.x)/impl.zoom,
-                       origin.y+(clip.w-origin.y)/impl.zoom), false);
+                ImVec2(layout.x+(clip.x-projected.x)/impl.zoom,
+                       layout.y+(clip.y-projected.y)/impl.zoom),
+                ImVec2(layout.x+(clip.z-projected.x)/impl.zoom,
+                       layout.y+(clip.w-projected.y)/impl.zoom), false);
             impl.nodeClipCommandStart=impl.drawList->CmdBuffer.Size-1;
         }
-        ImGui::SetCursorScreenPos(impl.nodeContentStartScreen);
+        ImGui::SetCursorScreenPos(impl.nodeLayoutOrigin());
         impl.nodeContentStartCursor = ImGui::GetCursorPos();
     }
 }
