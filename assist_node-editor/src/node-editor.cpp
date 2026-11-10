@@ -237,6 +237,10 @@ struct EditorContext::Impl {
     // Ctrl-click toggling is committed on release so Ctrl-drag keeps the node in
     // the drag set and remains compatible with ASSIST's grouping gesture.
     Node* ctrlToggleNode = nullptr;
+    // When a multi-selection is clicked without moving, collapse it to the
+    // clicked node on release. If the pointer moves, retain the complete set
+    // and translate all selected nodes together.
+    Node* plainClickCollapseNode = nullptr;
     ImVec2 dragPressScreen{0,0};
     bool dragMoved = false;
 
@@ -1314,17 +1318,26 @@ static void updateInteractions() {
                 //  - Ctrl-drag keeps the node selected during the gesture so
                 //    ASSIST grouping/ungrouping can still use the drag set.
                 impl.ctrlToggleNode=nullptr;
+                impl.plainClickCollapseNode=nullptr;
                 if(io.KeyCtrl) {
                     if(n->m_Selected) impl.ctrlToggleNode=n;
                     else { n->m_Selected=true; impl.selectionChanged=true; }
-                } else {
-                    // A plain click always selects exactly the clicked node.
-                    // Previously clicking an already-selected node kept every
-                    // other selected node, unexpectedly turning a drag into a
-                    // multi-node drag without Ctrl.
+                } else if (!n->m_Selected) {
+                    // Clicking an unselected node selects only that node.
                     ClearSelection();
                     n->m_Selected=true;
                     impl.selectionChanged=true;
+                } else {
+                    // Preserve a multi-selection while the pointer is held so
+                    // dragging any selected member moves the complete set.
+                    // A click without a real drag still collapses to this node
+                    // on release, preserving the editor's single-click rule.
+                    std::size_t selectedNodes = 0;
+                    for (const auto& [_, object] : impl.objects)
+                        if (object && object->m_Node && object->m_Node->m_Selected)
+                            ++selectedNodes;
+                    if (selectedNodes > 1)
+                        impl.plainClickCollapseNode = n;
                 }
                 impl.dragging=true;impl.lastMouseCanvas=mouseCanvas;impl.dragPressScreen=io.MousePos;impl.dragMoved=false;impl.dragAction.m_Objects.clear();
                 for(auto& [_,obj]:impl.objects) if(obj->m_Node&&obj->m_Node->m_Selected) impl.dragAction.m_Objects.push_back(obj.get());
@@ -1388,6 +1401,13 @@ static void updateInteractions() {
             impl.selectionChanged=true;
         }
         impl.ctrlToggleNode=nullptr;
+        Detail::Node* collapseAfterClick = impl.plainClickCollapseNode;
+        impl.plainClickCollapseNode = nullptr;
+        if (collapseAfterClick && !impl.dragMoved) {
+            ClearSelection();
+            collapseAfterClick->m_Selected = true;
+            impl.selectionChanged = true;
+        }
         impl.dragMoved=false;
         impl.dragging=false;impl.resizing=false;impl.resizeEdges=0;impl.resizeNode=nullptr;
         impl.boxSelecting=false;
@@ -1627,6 +1647,10 @@ bool DeleteNode(NodeId id){
         }
     }
 
+    if (impl.plainClickCollapseNode == victim)
+        impl.plainClickCollapseNode = nullptr;
+    if (impl.ctrlToggleNode == victim)
+        impl.ctrlToggleNode = nullptr;
     impl.nodes.erase(it);
     impl.selectionChanged=true;
     return true;

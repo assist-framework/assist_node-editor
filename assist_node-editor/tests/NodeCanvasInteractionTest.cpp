@@ -147,7 +147,44 @@ int main(){
     assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
     assert(ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
 
+    // A plain click on an already-selected member collapses the set only when
+    // released without movement. This keeps the single-click selection rule.
+    io.KeyCtrl=false;
     io.MousePos=ed::CanvasToScreen(selectA.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MouseDown[0]=false;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(!ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+
+    // Re-add B with Ctrl, then drag A without Ctrl. Both selected nodes must
+    // move together, while a no-motion click still collapses the selection.
+    io.KeyCtrl=true; io.MousePos=ed::CanvasToScreen(selectB.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+
+    io.KeyCtrl=false;
+    const ImVec2 beforeA = ed::GetNodePosition(ed::NodeId(&ids.selectA));
+    const ImVec2 beforeB = ed::GetNodePosition(ed::NodeId(&ids.selectB));
+    io.MousePos=ed::CanvasToScreen(selectA.GetCenter()); io.MouseDown[0]=true;
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    io.MousePos=ed::CanvasToScreen(selectA.GetCenter()+ImVec2(35.0f,18.0f));
+    beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    auto* multiDrag = reinterpret_cast<ed::Detail::EditorContext*>(ctx)->GetCurrentAction();
+    assert(multiDrag && multiDrag->AsDrag());
+    assert(multiDrag->AsDrag()->m_Objects.size() == 2);
+    const ImVec2 afterA = ed::GetNodePosition(ed::NodeId(&ids.selectA));
+    const ImVec2 afterB = ed::GetNodePosition(ed::NodeId(&ids.selectB));
+    assert(afterA.x > beforeA.x && afterA.y > beforeA.y);
+    assert(afterB.x > beforeB.x && afterB.y > beforeB.y);
+    io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectA)));
+    assert(ed::IsNodeSelected(ed::NodeId(&ids.selectB)));
+
+    // Ctrl-click toggling remains available and removes only the clicked node.
+    io.KeyCtrl=true; io.MousePos=ed::CanvasToScreen(selectA.GetCenter()); io.MouseDown[0]=true;
     beginFrame(); drawSelectionPair(ctx, ids); endFrame();
     io.MouseDown[0]=false; beginFrame(); drawSelectionPair(ctx, ids); endFrame();
     assert(!ed::IsNodeSelected(ed::NodeId(&ids.selectA)));

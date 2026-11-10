@@ -1647,10 +1647,18 @@ private:
             ImGui::SameLine();
         }
 
-        ImGui::BeginChild("NodeView",ImVec2(rightPaneWidth,0),false,ImGuiWindowFlags_NoScrollbar);
+        // Keep a dedicated right-pane host beside the left menu. The tab bar
+        // and the canvas must be siblings inside this host: if the right-pane
+        // child is opened only after preDraw(), ImGui places the tabs at the
+        // current parent cursor (after the full-height left child), and the
+        // canvas drops below the menu instead of occupying the right column.
+        ImGui::BeginChild("NodeViewRightPane", ImVec2(rightPaneWidth, 0.0f), false,
+                          ImGuiWindowFlags_NoScrollbar |
+                          ImGuiWindowFlags_NoScrollWithMouse);
 
+        // Context tabs and breadcrumbs are fixed at the top of this host. Only
+        // the canvas child below them is allowed to scroll.
         auto posTab = ImGui::GetCursorPos();
-
         m_menu.preDraw(this);
         // Navigation tabs may change the context after the first build.
         // Resolve the new graph immediately instead of drawing a stale SOFA
@@ -1660,6 +1668,8 @@ private:
             NodeEditor::setActiveFrameGraph(&m_frameGraph);
         }
 
+        ImGui::BeginChild("NodeEditorCanvas", ImVec2(-1.0f, 0.0f), false,
+                          ImGuiWindowFlags_NoScrollbar);
         const auto posNow = ImGui::GetCursorPos();
         ed::Begin("Node editor");
         applySavedContextViewOnEnter();
@@ -1670,14 +1680,22 @@ private:
         processPendingReveal();
 
         if (d_show_external.getValue()) {
-            if(!m_opened_frame && dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-                if(FrameNode* node = m_frameGraph.contextNode()) {
-                    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
-                    auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                    node->drawBoundaryAnchors(this, corner, true);
-                    corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                    node->drawBoundaryAnchors(this, corner, false);
-                }
+            // When a context is opened as the canvas root, it is no longer
+            // m_contextGraph's contextNode: build() promotes the focused frame
+            // to the logical boundary and exposes it through focusedFrame().
+            // Always draw boundary anchors for the context actually being
+            // displayed, both at the workspace root and inside nested contexts.
+            const FrameNode* boundaryNode = m_opened_frame
+                ? m_frameGraph.focusedFrame()
+                : m_frameGraph.contextNode();
+            if (boundaryNode) {
+                const auto viewRect =
+                    reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(
+                        ed::GetCurrentEditor())->GetRect();
+                ImVec2 corner = viewRect.GetTL() + ImVec2{15, 15};
+                boundaryNode->drawBoundaryAnchors(this, corner, true);
+                corner = viewRect.GetTR() + ImVec2{-30 - 24.f, 15};
+                boundaryNode->drawBoundaryAnchors(this, corner, false);
             }
         }
 
@@ -1793,14 +1811,20 @@ private:
         drawPinPopup();
 
         if (d_show_external.getValue()) {
-            if(dynamic_cast<core::BaseNodeContext*>(m_context_view)) {
-                if(FrameNode* node = m_frameGraph.contextNode()) {
-                    auto view_rect = reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(ed::GetCurrentEditor())->GetRect();
-                    auto corner = view_rect.GetTL() + ImVec2{15, 15};
-                    node->drawBoundaryIcons(this, corner, true);
-                    corner = view_rect.GetTR() + ImVec2{-30 - 24.f, 15};
-                    node->drawBoundaryIcons(this, corner, false);
-                }
+            // Match the anchor pass above. In a nested view, contextNode() is
+            // either absent or represents the parent; focusedFrame() is the
+            // frame whose proxy/multiplexer lists define this canvas boundary.
+            const FrameNode* boundaryNode = m_opened_frame
+                ? m_frameGraph.focusedFrame()
+                : m_frameGraph.contextNode();
+            if (boundaryNode) {
+                const auto viewRect =
+                    reinterpret_cast<ax::NodeEditor::Detail::EditorContext*>(
+                        ed::GetCurrentEditor())->GetRect();
+                ImVec2 corner = viewRect.GetTL() + ImVec2{15, 15};
+                boundaryNode->drawBoundaryIcons(this, corner, true);
+                corner = viewRect.GetTR() + ImVec2{-30 - 24.f, 15};
+                boundaryNode->drawBoundaryIcons(this, corner, false);
             }
         }
 
@@ -1820,8 +1844,9 @@ private:
         validateDisplayedGeometry();
         handleViewResetPosition();
 
-        ImGui::EndChild();
-        ImGui::EndChild();
+        ImGui::EndChild(); // scrollable node-editor canvas
+        ImGui::EndChild(); // fixed right-pane host (tabs + canvas)
+        ImGui::EndChild(); // complete NodeView panel
 
         if (m_tooltip) {
             const ImGuiViewport* viewport = ImGui::GetMainViewport();

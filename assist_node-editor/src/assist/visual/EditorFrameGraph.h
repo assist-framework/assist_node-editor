@@ -112,12 +112,17 @@ struct FramePin {
     static void drawSocketIcon(const BaseSocket& socket);
     static void drawExportedSocket(BaseNodeViewer* view, BaseSocket* socket, ed::PinKind kind);
     static void drawExternalIcon(BaseExternalNodePin* pin);
+    // Explicit draw-list overload for viewport overlays rendered above the
+    // node-editor child window, whose parent draw-list is composited beneath it.
+    static void drawExternalIcon(BaseExternalNodePin* pin, ImDrawList* drawList,
+                                 const ImRect& rect);
     static void drawExternalInsight(BaseExternalNodePin* pin);
     static void drawExternalMenu(BaseExternalNodePin* pin);
     static void drawExternalMenuContents(BaseExternalNodePin* pin);
     static void drawExternalTooltip(BaseNodeViewer* view, BaseExternalNodePin* pin);
     static double drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width,
-                           const std::vector<FramePin*>* signalPins = nullptr);
+                           const std::vector<FramePin*>* signalPins = nullptr,
+                           bool compactDataRows = false);
     static double drawInternalSignalList(BaseNodeViewer* view, const std::vector<FramePin*>& pins, float width);
     float drawGrouped(BaseNodeViewer* view, float width, bool input) const;
     void drawExpanded(BaseNodeViewer* view, float x, float y, float parentZ) const;
@@ -500,6 +505,26 @@ private:
     void prepareDrawLists(FrameNode& node);
     void rebuildProjections();
     void collectInternalSignalLinks();
+    void detectNodePositionChanges();
+    void finalizeContextProxyPins(FrameNode& node);
+
+    // Proxy ordering is cached per context and projection. It is recomputed
+    // only after persistent node positions or the context's proxy topology
+    // change, never because the viewport camera moved.
+    struct ContextProxyOrder {
+        std::weak_ptr<void> guiLifetime;
+        std::uint64_t geometryRevision = 0;
+        std::vector<const void*> inputs;
+        std::vector<const void*> outputs;
+    };
+    struct NodePositionSnapshot {
+        Vec2d position{0.0, 0.0};
+        std::weak_ptr<void> guiLifetime;
+    };
+    std::array<std::unordered_map<BaseNodeGui*, NodePositionSnapshot>, 3> m_previousNodePositions;
+    std::array<std::unordered_map<BaseNodeGui*, ContextProxyOrder>, 3> m_contextProxyOrders;
+    std::array<std::uint64_t, 3> m_nodePositionRevision{{1, 1, 1}};
+    std::array<std::uint64_t, 3> m_nodePositionGeometryRevision{{0, 0, 0}};
 
     std::deque<FrameNode> m_nodeStorage;
     std::deque<FramePin> m_pinStorage;
