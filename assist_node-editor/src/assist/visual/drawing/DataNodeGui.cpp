@@ -69,7 +69,7 @@ core::BaseNode::SPtr DataNodeGui::duplicate(BaseNodeViewer * ) {
     currObject.className = n->getClassName();
     currObject.templateName = n->getTemplateName();
 
-    auto res = core::ObjectFactory::create(&currObject);
+    auto res = core::ObjectFactoryBase::create(&currObject);
     if (res) {
         //copy params
         for(auto param : n->getParams()) {

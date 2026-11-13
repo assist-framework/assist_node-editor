@@ -562,13 +562,6 @@ public:
         const detail::PendingNodeCreation request = m_pendingCreation;
         m_pendingCreation = {};
         if (!request.context || request.context != m_context_view) return;
-        auto node = core::ObjectFactory::create(request.entry);
-        if (!node) {
-            std::cerr << "[NodeEditor] Cannot create component '"
-                      << request.entry->getClassName() << "'.\n";
-            return;
-        }
-
         core::ContainerContext* destination = request.context;
         Vec2d position(request.position.x, request.position.y);
         // Determine the target before mutating the vector-backed node list.
@@ -581,6 +574,18 @@ public:
             const ImVec2 local = request.position - ed::GetNodePosition(group->getId());
             position = Vec2d(local.x, local.y) - Vec2d(0, group->getHeaderSize()[1]);
             break;
+        }
+        if (!core::ObjectFactory::allows(request.entry, destination)) {
+            std::cerr << "[NodeEditor] Component '"
+                      << request.entry->getClassName()
+                      << "' is not available in the selected context.\n";
+            return;
+        }
+        auto node = core::ObjectFactory::create(request.entry);
+        if (!node) {
+            std::cerr << "[NodeEditor] Cannot create component '"
+                      << request.entry->getClassName() << "'.\n";
+            return;
         }
         if (!detail::commitCreatedNode(node, destination, position)) return;
         record({
@@ -603,8 +608,19 @@ public:
         m_buffer.clear();
         m_creationLastVisibleLeaves.clear();
         m_creationPopupContext = m_context_view;
+        m_creationFactoryContext = m_context_view;
         m_creationPopupRequested = true;
         openPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
+        // Match the destination selected by processPendingNodeCreation,
+        // including visible groups under the mouse.
+        for (auto* existing : m_context_view->getNodes()) {
+            auto* candidate = NodeEditor::toGui<ContextNodeGui>(existing);
+            if (!candidate) continue;
+            auto* group = candidate->can_group(ed::NodeId{}, openPopupPosition, this);
+            if (!group || !group->getNodeContext()) continue;
+            m_creationFactoryContext = group->getNodeContext();
+            break;
+        }
     }
 
     void drawCreatePopup() {
@@ -618,9 +634,8 @@ public:
             m_creationPopupVisible = true;
             ImGui::InputText("##edit", &m_buffer);
             auto filter = to_lower(m_buffer);
-            for (auto it = core::ObjectFactory::getFactories().cbegin();
-                 it != core::ObjectFactory::getFactories().cend(); ++it) {
-                const core::ObjectFactory* factory = it->second;
+            for (const core::ObjectFactoryBase* factory :
+                 core::ObjectFactory::getCreationFactories(m_creationFactoryContext)) {
                 auto parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
                 if (auto* entry = draw_menu_tree<core::ClassEntry>(
                         factory->getName().c_str(), parsed, filter.c_str(), &drawnLeafRects)) {
@@ -3115,6 +3130,7 @@ private:
     bool m_nodePopupAttachmentRectValid = false;
     std::vector<MenuLeafHit<core::ClassEntry>> m_creationLastVisibleLeaves;
     core::ContainerContext* m_creationPopupContext = nullptr;
+    core::ContainerContext* m_creationFactoryContext = nullptr;
     detail::PendingNodeCreation m_pendingCreation;
     DataViewReference m_pendingViewSource;
     std::vector<DataViewPresentationPtr> m_dataViews;
