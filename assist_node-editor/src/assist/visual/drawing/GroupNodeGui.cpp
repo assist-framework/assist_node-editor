@@ -171,7 +171,7 @@ Vec4f GroupNodeGui::getColor(BaseNodeViewer * fw) {
         if (it!=node_editor->getTagColors().cend()) return it->second;
     }
 
-    return fw->get_group_color();
+    return categoryColor(m_group, typeid(core::BaseNode), fw->get_group_color());
 }
 
 

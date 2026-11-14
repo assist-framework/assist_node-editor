@@ -115,7 +115,7 @@ Vec4f DataNodeGui::getColor(BaseNodeViewer *fw) {
         }
     }
 
-    return fw->get_data_color();
+    return categoryColor(m_data, typeid(core::BaseDataNode), fw->get_data_color());
 }
 
 //    auto data = m_data;

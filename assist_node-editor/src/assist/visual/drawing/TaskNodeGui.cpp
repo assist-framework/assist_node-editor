@@ -166,7 +166,7 @@ Vec4f NodeTaskGui::getColor(BaseNodeViewer * fw) {
         }
     }
 
-    return fw->get_task_color();
+    return categoryColor(m_node, typeid(core::TaskNode), fw->get_task_color());
 }
 
 }

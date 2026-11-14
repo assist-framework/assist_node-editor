@@ -84,7 +84,7 @@ Vec4f BlockNodeGui::getColor(BaseNodeViewer * fw) {
         }
     }
 
-    return fw->get_block_color();
+    return categoryColor(m_block, typeid(core::BlockNode), fw->get_block_color());
 }
 
 }

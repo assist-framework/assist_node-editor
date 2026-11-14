@@ -27,6 +27,15 @@ class NodePinGui;
 class BaseSocket;
 struct FrameNode;
 
+/**
+ * Preserve the view's structural colour for ordinary nodes and derive a
+ * subtle, deterministic tint when a node advertises a semantic category.
+ * Explicit editor tags remain higher priority in each GUI implementation.
+ */
+Vec4f categoryColor(const core::BaseNode* node,
+                    std::type_index structuralCategory,
+                    const Vec4f& structuralColor);
+
 inline double size_padding_x() {
     // NodePadding is (left, top, right, bottom).  Using .y here fed vertical
     // padding into horizontal size reconciliation and could make the saved

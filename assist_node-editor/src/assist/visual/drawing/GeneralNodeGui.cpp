@@ -10,8 +10,50 @@
 #include <assist/core/model/BaseData.h>
 #include <assist/core/model/BaseLinks.h>
 #include <algorithm>
+#include <cstdint>
+#include <string_view>
 
 namespace assist::visual {
+
+Vec4f categoryColor(const core::BaseNode* node,
+                    std::type_index structuralCategory,
+                    const Vec4f& structuralColor) {
+    if (!node || node->getCategoryType() == structuralCategory)
+        return structuralColor;
+
+    // Hash the RTTI name rather than the address/hash_code so colours remain
+    // stable between editor runs produced by the same toolchain.
+    std::uint32_t hash = 2166136261u;
+    for (const unsigned char byte : std::string_view(node->getCategoryType().name())) {
+        hash ^= byte;
+        hash *= 16777619u;
+    }
+
+    // Pick a stable, saturated hue.  The former 28% blend of three dark
+    // channels was technically different but visually indistinguishable from
+    // the structural block colour (notably for LinearSystem).
+    const unsigned sector = hash % 6u;
+    const float fraction = static_cast<float>((hash >> 8) & 0xffu) / 255.0f;
+    constexpr float low = 0.10f;
+    constexpr float high = 0.58f;
+    const float rising = low + (high - low) * fraction;
+    const float falling = high - (high - low) * fraction;
+    float accent[3] = {low, low, low};
+    switch (sector) {
+    case 0: accent[0] = high;   accent[1] = rising; break;
+    case 1: accent[0] = falling; accent[1] = high; break;
+    case 2: accent[1] = high;   accent[2] = rising; break;
+    case 3: accent[1] = falling; accent[2] = high; break;
+    case 4: accent[0] = rising; accent[2] = high; break;
+    default: accent[0] = high;  accent[2] = falling; break;
+    }
+
+    Vec4f color = structuralColor;
+    constexpr float blend = 0.72f;
+    for (int channel = 0; channel < 3; ++channel)
+        color[channel] = (1.0f - blend) * color[channel] + blend * accent[channel];
+    return color;
+}
 
 std::string BaseNodeGui::hierarchyType() const {
     return core::helper::NameDecoder::decodeClassName(
@@ -283,7 +325,7 @@ Vec4f GeneralNodeGui::getColor(BaseNodeViewer * fw) {
         if (it!=node_editor->getTagColors().cend()) return it->second;
     }
 
-    return fw->get_task_color();
+    return categoryColor(m_node, typeid(core::BaseNode), fw->get_task_color());
 }
 
 }
