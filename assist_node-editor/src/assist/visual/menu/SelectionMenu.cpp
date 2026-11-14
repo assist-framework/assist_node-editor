@@ -27,7 +27,7 @@ void drawFrameParameters(BaseNodeGui* gui) {
     std::string tag = gui->p_tag.getValue();
     if (ImGui::InputText("Tag", &tag)) gui->p_tag.setValue(tag);
 
-    static const char* layouts[] = {"No layout", "Child canvas", "Tree root", "Tree branch", "Tree leaf"};
+    static const char* layouts[] = {"No layout", "Graph view", "Tree view", "Tree branch", "Tree leaf"};
     unsigned layout = gui->p_layout.getValue();
     int layoutIndex = static_cast<int>(std::min<unsigned>(layout, 4u));
     if (ImGui::Combo("Layout", &layoutIndex, layouts, 5))

@@ -53,7 +53,11 @@ public:
             ed::DeselectNode(resize_id);
         }
 
-        ImVec2 padding(size_padding,size_padding);
+        // Widget contents consume nearly the complete visible node. Keep a
+        // comfortably exposed resize ring outside that content so controls do
+        // not win the edge gesture before the resize proxy can capture it.
+        const float hitPadding = std::max(8.0f, size_padding);
+        ImVec2 padding(hitPadding, hitPadding);
         const ImVec4 nodePadding = ed::GetStyle().NodePadding;
         const ImVec2 outerSize = s + padding * 2.0f;
         const ImVec2 contentSize(std::max(1.0f, outerSize.x - nodePadding.x - nodePadding.z),

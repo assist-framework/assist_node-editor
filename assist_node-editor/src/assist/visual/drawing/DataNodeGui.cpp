@@ -40,6 +40,8 @@ std::string withoutNamespaces(const std::string& name) {
 
 void DataNodeGui::buildFrame(FrameNode& frame) const {
     GeneralNodeGui::buildFrame(frame);
+    frame.allowTreeWidget = false;
+    frame.allowTreeResize = false;
     frame.subtitle = withoutNamespaces(
         core::helper::NameDecoder::decodeFullName(m_data->getDataTypeInfo()));
 }

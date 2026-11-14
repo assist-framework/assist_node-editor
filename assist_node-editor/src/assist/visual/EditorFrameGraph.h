@@ -196,10 +196,10 @@ struct FrameNode {
     std::vector<FramePin*> hiddenSofaInputProxies;
     std::vector<FramePin*> hiddenSofaOutputProxies;
 
-    // Expanded SofaRoot ChildCanvas still exposes public proxies, but when
-    // their SOFA source is masked by a folded child they are drawn on that
-    // child instead. Keep the original records for link discovery while
-    // filtering only the root's displayed boundary pins.
+    // An expanded SofaRoot still exposes public proxies, but each one is
+    // drawn by its deepest visible SOFA descendant when possible. Keep the
+    // original records for link discovery while filtering the root's
+    // displayed boundary in every presentation mode.
     bool filterSofaGraphBoundary = false;
     std::vector<FramePin*> sofaGraphInputProxies;
     std::vector<FramePin*> sofaGraphOutputProxies;
@@ -238,6 +238,12 @@ struct FrameNode {
     bool taskProjectionShowsChildren = true;
 
     BaseWidget* widget = nullptr;
+
+    // Data nodes remain compact rows in a tree. Their value editor is still
+    // available in graph layout and through the inspector, but a TreeView row
+    // must not grow a disclosure control or a resize surface.
+    bool allowTreeWidget = true;
+    bool allowTreeResize = true;
 
     ed::NodeId frameId;
 
@@ -376,6 +382,10 @@ private:
     /// includes every visible data/task row, so a fresh node can never start at
     /// zero height.
     double measureCompactContentHeight() const;
+    // Transient header-only size; leaves model geometry/expansion untouched.
+    Vec2d measureFoldedChildSize() const;
+    void drawCompactPinAnchors(BaseNodeViewer* view, ImVec2 origin,
+                               float width, float headerHeight) const;
 
     bool widgetOpen() const;
     void drawInlineWidget(BaseNodeViewer* view, float width, float height) const;
@@ -498,6 +508,11 @@ public:
     bool isSyntheticSignalPin(ed::PinId id) const;
     bool isSyntheticSignalLink(ed::LinkId id) const;
 
+    // The initial pin is latched before rendering; do not expand unrelated
+    // nodes during mouse-down, which would invalidate the source hit-test.
+    void setConnectionGestureSource(ed::PinId source) { m_connectionGestureSource = source; }
+    ed::PinId connectionGestureSource() const { return m_connectionGestureSource; }
+
 private:
 
     FrameNode* addNode(core::BaseNode* node, FrameNode* parent, bool forceChildren = false);
@@ -537,6 +552,7 @@ private:
     FrameNode* m_focusedFrame = nullptr;
     BaseNodeGui* m_focusedGui = nullptr; // Non-owning identity, never dereference during lookup
     bool m_focusResolved = false;
+    ed::PinId m_connectionGestureSource = ed::PinId::Invalid; // presentation only
     std::vector<FrameNode*> m_mixedNodes;
     std::vector<FrameNode*> m_dataNodes;
     std::vector<FrameNode*> m_taskNodes;

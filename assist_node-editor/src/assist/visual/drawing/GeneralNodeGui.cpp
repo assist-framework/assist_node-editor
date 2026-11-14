@@ -94,7 +94,7 @@ bool BaseNodeGui::drawLayoutMenu() {
     bool changed = false;
     if (ImGui::MenuItem("No layout", nullptr, current == FrameNodeLayout::NoLayout))
         setLayout(FrameNodeLayout::NoLayout), changed = true;
-    if (ImGui::MenuItem("Child rectangles", nullptr, current == FrameNodeLayout::ChildCanvas))
+    if (ImGui::MenuItem("Graph view", nullptr, current == FrameNodeLayout::ChildCanvas))
         setLayout(FrameNodeLayout::ChildCanvas), changed = true;
     if (ImGui::MenuItem("Tree view", nullptr, current == FrameNodeLayout::TreeRoot))
         setLayout(FrameNodeLayout::TreeRoot), changed = true;

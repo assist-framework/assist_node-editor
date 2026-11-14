@@ -23,6 +23,7 @@
 #include <assist/core/model/Context.h>
 #include <assist/visual/DataViewReference.h>
 #include <assist/core/model/links/ProxyLink.h>
+#include <assist/core/model/nodes/GroupNode.h>
 #include <assist/core/ObjectFactory.h>
 
 #include <assist/visual/drawing/BaseNodeGui.h>
@@ -72,6 +73,16 @@ struct PendingNodeCreation {
         entry = e; context = c; position = p;
     }
     bool pending() const { return entry != nullptr; }
+};
+
+struct PendingGroupCreation {
+    struct NodePosition {
+        core::BaseNode* node = nullptr;
+        Vec2d absolute{0.0, 0.0};
+    };
+    core::ContainerContext* context = nullptr;
+    std::vector<NodePosition> nodes;
+    bool pending() const { return context && nodes.size() > 1; }
 };
 } // namespace detail
 
@@ -598,6 +609,94 @@ public:
         // Explicit revealNode() navigation remains independent.
     }
 
+    void processPendingGroupCreation() {
+        if (!m_pendingGroupCreation.pending()) return;
+        const detail::PendingGroupCreation request = m_pendingGroupCreation;
+        m_pendingGroupCreation = {};
+        if (!request.context || !contextIsAlive(request.context) || m_opened_frame)
+            return;
+
+        std::vector<detail::PendingGroupCreation::NodePosition> live;
+        for (const auto& item : request.nodes)
+            if (item.node && item.node->getContainerContext() == request.context)
+                live.push_back(item);
+        if (live.size() < 2) return;
+
+        Vec2d groupPosition(std::numeric_limits<double>::infinity(),
+                            std::numeric_limits<double>::infinity());
+        for (const auto& item : live) {
+            groupPosition[0] = std::min(groupPosition[0], item.absolute[0]);
+            groupPosition[1] = std::min(groupPosition[1], item.absolute[1]);
+        }
+        groupPosition -= Vec2d(40.0, 60.0);
+
+        auto group = std::make_shared<core::GroupNode>();
+        group->setName("Group");
+        request.context->moveNode(group);
+        group->init();
+        auto* groupGui = NodeEditor::toGui<ContextNodeGui>(group.get());
+        if (groupGui) {
+            groupGui->setPosition(groupPosition);
+            groupGui->setLayout(FrameNodeLayout::TreeRoot);
+            if (!groupGui->isExpanded()) groupGui->expand();
+        }
+
+        std::vector<core::BaseNode*> nodes;
+        nodes.reserve(live.size());
+        for (const auto& item : live) nodes.push_back(item.node);
+        group->moveNodes(nodes);
+        for (const auto& item : live)
+            if (auto* gui = NodeEditor::toGui(item.node))
+                gui->setPosition(item.absolute - groupPosition - Vec2d(0.0, 45.0));
+
+        const GraphProjection historyProjection = m_projection;
+        record({
+            [group, context = request.context, live, historyProjection]() {
+                for (const auto& item : live) {
+                    context->moveNode(item.node);
+                    setStoredPosition(NodeEditor::toGui(item.node), historyProjection,
+                                      item.absolute);
+                }
+                group->setContainerContext(nullptr);
+            },
+            [group, context = request.context, live, groupPosition, historyProjection]() {
+                context->moveNode(group);
+                if (auto* gui = NodeEditor::toGui(group.get()))
+                    setStoredPosition(gui, historyProjection, groupPosition);
+                std::vector<core::BaseNode*> redoNodes;
+                for (const auto& item : live) redoNodes.push_back(item.node);
+                group->moveNodes(redoNodes);
+                for (const auto& item : live)
+                    if (auto* gui = NodeEditor::toGui(item.node))
+                        setStoredPosition(gui, historyProjection,
+                            item.absolute - groupPosition - Vec2d(0.0, 45.0));
+            }
+        });
+    }
+
+    std::vector<detail::PendingGroupCreation::NodePosition>
+    selectedNodesForGroup() const {
+        std::vector<ed::NodeId> ids(ed::GetSelectedObjectCount());
+        const int count = ed::GetSelectedNodes(ids.data(), static_cast<int>(ids.size()));
+        ids.resize(std::max(0, count));
+        std::vector<detail::PendingGroupCreation::NodePosition> result;
+        core::ContainerContext* common = nullptr;
+        std::unordered_set<core::BaseNode*> seen;
+        for (ed::NodeId id : ids) {
+            const FrameNode* frame = findFrameNodeById(id);
+            core::BaseNode* node = frame ? frame->model : nullptr;
+            if (!node || !frame->gui || !seen.insert(node).second) continue;
+            auto* context = node->getContainerContext();
+            if (!context) continue;
+            if (!common) common = context;
+            if (context != common) return {};
+            const ImVec2 position = ed::GetNodePosition(
+                frame->frameId ? frame->frameId : frame->gui->getId());
+            result.push_back({node, Vec2d(position.x, position.y)});
+        }
+        return result;
+    }
+
     // Detect the background menu inside the canvas, but draw its ImGui popup
     // after ed::End() in a stable parent window.
     void actionContextMenu() {
@@ -634,14 +733,17 @@ public:
             m_creationPopupVisible = true;
             ImGui::InputText("##edit", &m_buffer);
             auto filter = to_lower(m_buffer);
-            for (const core::ObjectFactoryBase* factory :
-                 core::ObjectFactory::getCreationFactories(m_creationFactoryContext)) {
-                auto parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
-                if (auto* entry = draw_menu_tree<core::ClassEntry>(
-                        factory->getName().c_str(), parsed, filter.c_str(), &drawnLeafRects)) {
-                    m_pendingCreation.queue(entry, m_creationPopupContext, openPopupPosition);
-                    break;
+            if (ImGui::BeginMenu("Create")) {
+                for (const core::ObjectFactoryBase* factory :
+                     core::ObjectFactory::getCreationFactories(m_creationFactoryContext)) {
+                    auto parsed = NamespaceMapEntries<core::ClassEntry>::parse(factory->entries());
+                    if (auto* entry = draw_menu_tree_contents<core::ClassEntry>(
+                            parsed, filter.c_str(), &drawnLeafRects)) {
+                        m_pendingCreation.queue(entry, m_creationPopupContext, openPopupPosition);
+                        break;
+                    }
                 }
+                ImGui::EndMenu();
             }
             if (auto* group = dynamic_cast<GroupNodeGui*>(
                     NodeEditor::toGui(dynamic_cast<core::BaseNodeContext*>(m_context_view)))) {
@@ -734,6 +836,7 @@ public:
         }
         if ((!requested && !fallback) || !requestedId) return;
         m_contextNodeId = requestedId;
+        m_groupPopupSelection = selectedNodesForGroup();
         m_dataViewPopupPosition = ed::ScreenToCanvas(ImGui::GetMousePos());
         m_nodePopupRequested = true;
         m_nodePopupAttachmentRectValid = false;
@@ -775,6 +878,13 @@ public:
                 FramePin::drawExternalMenuContents(exported->pin());
             } else {
                 bool attachPressed = false;
+                if (m_groupPopupSelection.size() > 1 &&
+                    ImGui::MenuItem("Create group")) {
+                    m_pendingGroupCreation.context =
+                        m_groupPopupSelection.front().node->getContainerContext();
+                    m_pendingGroupCreation.nodes = m_groupPopupSelection;
+                    ImGui::CloseCurrentPopup();
+                }
                 if (visualGui && visualGui->canToggleAttachment()) {
                     const char* label = visualGui->presentationDetached() ? "Attach" : "Detach";
                     // Press on mouse-down as well as on the normal Button
@@ -1589,6 +1699,7 @@ private:
         }
         NodeEditor::setActiveFrameGraph(nullptr);
         processPendingNodeCreation();
+        processPendingGroupCreation();
         processPendingDataViewCreation();
         auto projectionSnapshots = activateProjectionPositions(projection);
 
@@ -1689,6 +1800,15 @@ private:
         ed::Begin("Node editor");
         applySavedContextViewOnEnter();
         beginDrawFrame();
+        // BeginCreate()/QueryNewLink() runs after node submission. Preserve
+        // the actual source pin through the whole mouse-down gesture, rather
+        // than expanding every node on the initial click. The latter moves
+        // hidden pin hitboxes under the cursor and selects the wrong source.
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+            m_connectionDragSource = ed::PinId::Invalid;
+        else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            m_connectionDragSource = ed::GetHoveredPin();
+        m_frameGraph.setConnectionGestureSource(m_connectionDragSource);
         prepareFloatingGroupPreview();
         showNodes();
         fitUnvisitedContextAfterNodes();
@@ -3132,6 +3252,8 @@ private:
     core::ContainerContext* m_creationPopupContext = nullptr;
     core::ContainerContext* m_creationFactoryContext = nullptr;
     detail::PendingNodeCreation m_pendingCreation;
+    detail::PendingGroupCreation m_pendingGroupCreation;
+    std::vector<detail::PendingGroupCreation::NodePosition> m_groupPopupSelection;
     DataViewReference m_pendingViewSource;
     std::vector<DataViewPresentationPtr> m_dataViews;
     core::ContainerContext* m_pendingViewContext = nullptr;
@@ -3148,6 +3270,7 @@ private:
     ImVec2 openPopupPosition;
     ed::NodeId m_contextNodeId;
     ed::PinId m_contextPinId;
+    ed::PinId m_connectionDragSource = ed::PinId::Invalid;
 
     ContextNodeGui * m_grouping_group;
     // Non-owning, never dereferenced after a deletion; Z snapshots are only
