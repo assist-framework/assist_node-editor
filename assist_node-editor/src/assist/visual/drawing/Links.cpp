@@ -203,10 +203,11 @@ bool presentationInternalLinkAllowed(const FrameNode* a, const FrameNode* b,
         if (node->forceChildren) break; // opened graph context
         if (!showContainerInternalLinks(node->layout,
                 node->expanded && node->childrenVisible(NodeEditor::getActiveProjection()))) {
-            // Only a visible public proxy of a folded SOFA branch can bridge
-            // its tree-preview ancestor. Ordinary same-group links remain
-            // hidden in Preview, and ASSIST group boundaries are unchanged.
-            if (!crossesSofaProxyBoundary || !node->sofaPresentation)
+            // A visible public proxy routed to the deepest visible descendant
+            // can bridge its tree-preview ancestor. This is the same rule for
+            // ASSIST blocks and SOFA scene nodes; unrelated private links stay
+            // hidden because they have no resolved proxy-boundary route.
+            if (!crossesSofaProxyBoundary)
                 return false;
         }
     }

@@ -479,7 +479,8 @@ public:
     FrameLink* findLink(LinkGui* gui) const;
 
     void registerSofaVisualProxy(core::BaseConnectable* real,
-                                 FramePin* proxy, FrameNode* visibleNode);
+                                 FramePin* proxy, FrameNode* visibleNode,
+                                 FramePin* displayedProxy = nullptr);
     SofaVisualProxyRoute sofaVisualProxyRoute(core::BaseConnectable* real) const;
     SofaResolvedLinkRoute resolveSofaLinkRoute(const FrameLink& link) const;
 
@@ -574,7 +575,7 @@ private:
     // Exported proxy sockets have a different GUI from the SOFA data they
     // expose. A folded descendant can own their display without owning the
     // persistent model proxy.
-    std::unordered_map<NodePinGui*, const FrameNode*> m_sofaProxyVisualOwners;
+    std::unordered_map<NodePinGui*, SofaVisualProxyRoute> m_sofaProxyVisualOwners;
     // Last complete rendered pin geometry.  Exact socket positions preserve the
     // visible row slots.  Semantic remote positions deliberately exclude the
     // short internal bridge of an exported proxy (both ends represent the same

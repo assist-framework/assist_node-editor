@@ -856,9 +856,12 @@ bool childPinVisualsVisible(const FrameNode& node) {
     // hover. A detached tree branch is likewise a standalone graph node.
     // Blocks are structural entries: their exported pin names must remain
     // readable even when the block is an attached TreeView child. SOFA
-    // nodes/components follow the same rule, including leaf components.
+    // nodes/components follow the same rule, including leaf components. A
+    // plain DataNode promoted to visual proxy owner also keeps its label: the
+    // proxy would otherwise be reduced to a hover-only icon on that leaf.
     if (containerDrawingMode(node.layout) == ContainerDrawingMode::Graph ||
-        node.detached || node.expandable || node.sofaPresentation)
+        node.detached || node.expandable || node.sofaPresentation ||
+        node.hasHiddenSofaExports())
         return true;
     if (!node.parent || !node.gui) return true;
     if (node.graph && childOwnsPin(node, node.graph->connectionGestureSource()))
@@ -1426,18 +1429,28 @@ float FramePin::drawGrouped(BaseNodeViewer* view, float width, bool input) const
     const ImVec2 textSize = ImGui::CalcTextSize(externalGui->getInternalSocket()->getName());
     const ImVec2 origin = ImGui::GetCursorPos();
     const float labelY = (PIN_ICON_SIZE - textSize.y) * 0.5f;
+    const float exportedWidth = PIN_ICON_SIZE * 1.5f;
     if (!input) {
-        ImGui::SetCursorPos(origin + ImVec2(width - textSize.x - PIN_ICON_SIZE, labelY));
+        const float iconX = static_cast<float>(geometry::rightAlignedOffset(
+            width, exportedWidth));
+        ImGui::SetCursorPos(origin + ImVec2(
+            std::max(0.0f, iconX - textSize.x), labelY));
         ImGui::Text("%s", externalGui->getInternalSocket()->getName());
-        ImGui::SameLine();
+        // Text submission changes the current line baseline. Restore the row
+        // origin before drawing the 1.5-icon proxy or every output row drifts
+        // down by labelY and eventually escapes the enclosing node.
+        ImGui::SetCursorPos(origin + ImVec2(iconX, 0.0f));
     }
     draw(view, 0);
     if (input) {
-        ImGui::SameLine();
-        ImGui::SetCursorPos(origin + ImVec2(PIN_ICON_SIZE, labelY));
+        ImGui::SetCursorPos(origin + ImVec2(exportedWidth, labelY));
         ImGui::Text("%s", externalGui->getInternalSocket()->getName());
     }
-    return textSize.x + PIN_ICON_SIZE + size_padding_x();
+    // Make the cursor advance identical to the preflight and dark-row
+    // geometry, independently of which of the absolutely positioned items
+    // happened to be submitted last.
+    ImGui::SetCursorPosY(origin.y + static_cast<float>(mergedContextDataRowAdvance()));
+    return textSize.x + exportedWidth + size_padding_x();
 }
 
 void FramePin::drawExpanded(BaseNodeViewer* view, float x, float y, float parentZ) const {
@@ -2560,11 +2573,13 @@ double FrameNode::measureTreeContentWidth(double indent) const {
         for (const FramePin* pin : boundaryInputsForDraw())
             if (pin && !pin->multiplexMember && isVisiblePin(pin))
                 proxyInput = std::max(proxyInput,
-                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x + PIN_ICON_SIZE));
+                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x
+                                        + PIN_ICON_SIZE * 1.5f));
         for (const FramePin* pin : boundaryOutputsForDraw())
             if (pin && !pin->multiplexMember && isVisiblePin(pin))
                 proxyOutput = std::max(proxyOutput,
-                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x + PIN_ICON_SIZE));
+                    static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x
+                                        + PIN_ICON_SIZE * 1.5f));
         measured = std::max(measured, proxyInput + proxyOutput);
     }
 
@@ -2958,7 +2973,10 @@ Vec2d FrameNode::drawTreeItem(BaseNodeViewer* view, double x, double y,
         std::vector<ImVec2> childAnchors;
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
-            bottom += TREE_NODE_GAP;
+            // SOFA's scene tree is a contiguous stack: a SofaNode and its
+            // component rows share one visual column without inter-node air.
+            // Ordinary ASSIST trees retain their subtle separation.
+            bottom += sofaPresentation ? 0.0 : TREE_NODE_GAP;
             Vec2d childSize = child->drawTreeItem(view, x, bottom, width, indent + 15);
             resultWidth = std::max(resultWidth, childSize[0]);
             const ed::NodeId childId =
@@ -3110,7 +3128,7 @@ void FrameNode::drawTreeRoot(BaseNodeViewer* view) const {
         std::vector<ImVec2> childAnchors;
         for (FrameNode* child : children) {
             if (!child || !child->gui || !child->gui->p_visible.getValue()) continue;
-            bottom += TREE_NODE_GAP;
+            bottom += sofaPresentation ? 0.0 : TREE_NODE_GAP;
             Vec2d size = child->drawTreeItem(view, position[0], bottom,
                                              contentWidth, 15.0);
             rectangleWidth = std::max(rectangleWidth, size[0]);
@@ -3836,6 +3854,139 @@ void EditorFrameGraph::build(core::ContainerContext* context, BaseNodeGui* focus
         node.configured = true;
     }
     }
+
+    // Route every TreeView export to the deepest presentation row which is
+    // actually visible. This is deliberately a post-build pass: only now are
+    // plugin-created SOFA children, folded branches and ordinary ASSIST data
+    // leaves all represented by the same FrameNode hierarchy.
+    //
+    // The persistent model proxy remains untouched. We only move its visual
+    // endpoint and teach link routing which displayed socket represents it.
+    {
+        struct BoundaryWork {
+            FrameNode* node = nullptr;
+            std::vector<FramePin*> inputs;
+            std::vector<FramePin*> outputs;
+        };
+        std::vector<BoundaryWork> work;
+        std::unordered_set<FrameNode*> visited;
+        std::function<void(FrameNode*)> collectBoundaries = [&](FrameNode* node) {
+            if (!node || !visited.insert(node).second) return;
+            if (!node->filterSofaGraphBoundary &&
+                containerDrawingMode(node->layout) == ContainerDrawingMode::Preview &&
+                node->expanded && node->childrenVisible(NodeEditor::getActiveProjection()) &&
+                (!node->contextInputs.empty() || !node->contextOutputs.empty())) {
+                // Snapshot before ancestors inject their displayed proxy into
+                // a descendant. Injected aliases are presentation, not a new
+                // logical boundary to process recursively.
+                work.push_back({node, node->contextInputs, node->contextOutputs});
+            }
+            for (FrameNode* child : node->children) collectBoundaries(child);
+        };
+        for (FrameNode* root : m_roots) collectBoundaries(root);
+
+        auto resolveTarget = [](core::BaseConnectable* value) {
+            std::unordered_set<core::BaseConnectable*> seen;
+            while (auto* proxy = dynamic_cast<core::BaseProxy*>(value)) {
+                if (!seen.insert(value).second)
+                    return static_cast<core::BaseConnectable*>(nullptr);
+                value = proxy->getConnectable();
+            }
+            return value;
+        };
+        auto deepestVisibleHost = [&](FrameNode* boundary,
+                                      core::BaseConnectable* target) {
+            auto* owner = dynamic_cast<core::InternalDataOwner*>(target);
+            auto pinIt = owner ? m_pinRecordIndex.find(owner) : m_pinRecordIndex.end();
+            FrameNode* targetNode = pinIt != m_pinRecordIndex.end()
+                ? pinIt->second->ownerNode : nullptr;
+            if (!targetNode) return boundary;
+
+            std::vector<FrameNode*> path;
+            for (FrameNode* current = targetNode;
+                 current && current != boundary; current = current->parent)
+                path.push_back(current);
+            FrameNode* top = targetNode;
+            while (top && top != boundary) top = top->parent;
+            if (top != boundary) return boundary;
+
+            std::reverse(path.begin(), path.end());
+            FrameNode* visible = boundary;
+            for (FrameNode* candidate : path) {
+                if (!visible->childrenVisible(NodeEditor::getActiveProjection()) ||
+                    !candidate || !candidate->gui ||
+                    !candidate->gui->p_visible.getValue() ||
+                    candidate->layout == FrameNodeLayout::NoLayout)
+                    break;
+                visible = candidate;
+            }
+            return visible;
+        };
+
+        using DisplayedProxy = std::pair<FramePin*, FrameNode*>;
+        std::unordered_map<core::BaseConnectable*, DisplayedProxy> displayedInputs;
+        std::unordered_map<core::BaseConnectable*, DisplayedProxy> displayedOutputs;
+        for (BoundaryWork& boundary : work) {
+            FrameNode* node = boundary.node;
+            node->filterSofaGraphBoundary = true;
+            node->sofaGraphInputProxies.clear();
+            node->sofaGraphOutputProxies.clear();
+
+            auto place = [&](const std::vector<FramePin*>& proxies, bool input) {
+                auto& displayed = input ? displayedInputs : displayedOutputs;
+                auto& retained = input ? node->sofaGraphInputProxies
+                                       : node->sofaGraphOutputProxies;
+                for (FramePin* proxyPin : proxies) {
+                    if (!proxyPin || !proxyPin->model || !proxyPin->externalGui)
+                        continue;
+                    auto* proxy = dynamic_cast<core::BaseProxy*>(proxyPin->model);
+                    core::BaseConnectable* target = proxy
+                        ? resolveTarget(proxy->getConnectable()) : nullptr;
+                    if (!target) {
+                        retained.push_back(proxyPin);
+                        continue;
+                    }
+
+                    if (auto existing = displayed.find(target);
+                        existing != displayed.end()) {
+                        // Several nested block boundaries may export the same
+                        // data. Keep one icon at the leaf and route every
+                        // logical ancestor proxy to that displayed socket.
+                        registerSofaVisualProxy(target, proxyPin,
+                                                existing->second.second,
+                                                existing->second.first);
+                        continue;
+                    }
+
+                    FrameNode* host = deepestVisibleHost(node, target);
+                    if (!host || host == node) {
+                        retained.push_back(proxyPin);
+                        host = node;
+                    } else {
+                        auto& hostBoundary = input ? host->contextInputs
+                                                   : host->contextOutputs;
+                        if (std::find(hostBoundary.begin(), hostBoundary.end(), proxyPin)
+                            == hostBoundary.end())
+                            hostBoundary.push_back(proxyPin);
+                        auto& routed = input ? host->hiddenSofaInputProxies
+                                             : host->hiddenSofaOutputProxies;
+                        if (std::find(routed.begin(), routed.end(), proxyPin)
+                            == routed.end())
+                            routed.push_back(proxyPin);
+                        host->directPins.erase(std::remove_if(
+                            host->directPins.begin(), host->directPins.end(),
+                            [target](FramePin* raw) {
+                                return raw && raw->model == target;
+                            }), host->directPins.end());
+                    }
+                    displayed.emplace(target, DisplayedProxy{proxyPin, host});
+                    registerSofaVisualProxy(target, proxyPin, host);
+                }
+            };
+            place(boundary.inputs, true);
+            place(boundary.outputs, false);
+        }
+    }
     // Compare persistent node positions independently of the camera transform.
     // This revision gates only context-boundary proxy ordering; ordinary node and
     // TaskNode pins retain their per-frame connection-aware ordering.
@@ -4026,15 +4177,21 @@ void EditorFrameGraph::prepareDrawLists(FrameNode& node) {
 }
 
 void EditorFrameGraph::registerSofaVisualProxy(
-    core::BaseConnectable* real, FramePin* proxy, FrameNode* visibleNode) {
+    core::BaseConnectable* real, FramePin* proxy, FrameNode* visibleNode,
+    FramePin* displayedProxy) {
     if (!real || !proxy || !proxy->externalGui || !visibleNode) return;
+    FramePin* displayed = displayedProxy ? displayedProxy : proxy;
+    if (!displayed->externalGui) return;
     auto& route = m_sofaVisualProxyRoutes[real];
     route.visibleNode = visibleNode;
-    m_sofaProxyVisualOwners[proxy->gui] = visibleNode;
-    if (proxy->gui && proxy->gui->getPinType() == NodePinGui::PIN_INPUT)
-        route.inputSocket = proxy->externalGui->getExternalSocket();
-    if (proxy->gui && proxy->gui->getPinType() == NodePinGui::PIN_OUTPUT)
-        route.outputSocket = proxy->externalGui->getExternalSocket();
+    route.inputSocket = nullptr;
+    route.outputSocket = nullptr;
+    if (displayed->gui && displayed->gui->getPinType() == NodePinGui::PIN_INPUT)
+        route.inputSocket = displayed->externalGui->getExternalSocket();
+    if (displayed->gui && displayed->gui->getPinType() == NodePinGui::PIN_OUTPUT)
+        route.outputSocket = displayed->externalGui->getExternalSocket();
+    m_sofaProxyVisualOwners[proxy->gui] = route;
+    if (displayed->gui) m_sofaProxyVisualOwners[displayed->gui] = route;
 }
 
 SofaVisualProxyRoute EditorFrameGraph::sofaVisualProxyRoute(core::BaseConnectable* real) const {
@@ -4068,15 +4225,10 @@ SofaResolvedLinkRoute EditorFrameGraph::resolveSofaLinkRoute(const FrameLink& li
             // preview policy suppressed these links on folded SofaNodes.
             auto found = m_sofaProxyVisualOwners.find(external);
             if (found == m_sofaProxyVisualOwners.end()) return SofaVisualProxyRoute{};
-            SofaVisualProxyRoute result{};
-            result.visibleNode = found->second;
-            if (socket == external->getExternalSocket()) {
-                if (external->external_PinSide() == ed::PinKind::Input)
-                    result.inputSocket = socket;
-                else
-                    result.outputSocket = socket;
-            }
-            return result;
+            // The logical link may terminate on an ancestor proxy which is no
+            // longer drawn. Return the socket of the single displayed proxy,
+            // not the socket passed by the persistent logical connection.
+            return found->second;
         }
         return sofaVisualProxyRoute(socket->getConnectable());
     };
