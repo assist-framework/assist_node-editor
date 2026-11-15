@@ -360,6 +360,13 @@ struct FrameNode {
     std::vector<FramePin*> resolvedSignalPins() const;
     bool childrenVisible(GraphProjection projection) const;
 
+    // Full native visual extent of an expanded ChildCanvas. The NodeEditor
+    // backend intentionally keeps a smaller rectangle for interaction.
+    // Layout and diagnostics must use the actual painted group instead.
+    ImVec2 renderedVisualSize() const {
+        return m_hasVisualNodeSize ? m_visualNodeSize : ImVec2(0.0f, 0.0f);
+    }
+
 private:
 
     // Expanded ChildCanvas nodes deliberately have two rectangles: the full
@@ -416,6 +423,14 @@ struct FrameSignalLink {
 
     ed::PinId target;
 
+};
+
+// SOFA BaseLink endpoints are object accessors, not necessarily an input/output
+// pair. Keep their logical direction separate from the concrete socket kinds.
+struct FramePresentationLink {
+    ed::LinkId id;
+    FramePin* source = nullptr;
+    FramePin* target = nullptr;
 };
 
 // A route aliases a persistent exported SOFA connectable to a public pin
@@ -483,6 +498,12 @@ public:
                                  FramePin* displayedProxy = nullptr);
     SofaVisualProxyRoute sofaVisualProxyRoute(core::BaseConnectable* real) const;
     SofaResolvedLinkRoute resolveSofaLinkRoute(const FrameLink& link) const;
+    void registerPresentationLink(const void* identity, std::size_t index,
+                                  core::InternalDataOwner* source,
+                                  core::InternalDataOwner* target);
+    void drawPresentationLinks(BaseNodeViewer* view) const;
+    std::size_t presentationLinkCount() const { return m_presentationLinks.size(); }
+    std::size_t pendingPresentationLinkCount() const { return m_pendingPresentationLinks.size(); }
 
     static bool accepts(GraphProjection projection, GraphDomain domain);
 
@@ -546,6 +567,14 @@ private:
     std::deque<FramePin> m_pinStorage;
     std::deque<FrameLink> m_linkStorage;
     std::deque<FrameSignalLink> m_signalLinkStorage;
+    struct PendingPresentationLink {
+        const void* identity = nullptr;
+        std::size_t index = 0;
+        core::InternalDataOwner* source = nullptr;
+        core::InternalDataOwner* target = nullptr;
+    };
+    std::vector<PendingPresentationLink> m_pendingPresentationLinks;
+    std::vector<FramePresentationLink> m_presentationLinks;
     std::vector<FrameNode*> m_roots;
     FrameNode* m_contextNode = nullptr;
     // The opened SOFA node is a logical context boundary, not a rendered root.

@@ -168,6 +168,12 @@ bool isInternalProxySocket(BaseSocket* socket) {
     return external && socket == external->getInternalSocket();
 }
 
+bool isOutputProxyInternalSocket(BaseSocket* socket) {
+    if (!socket) return false;
+    auto* output = dynamic_cast<ProxyOutputPin*>(socket->get_pin());
+    return output && socket == output->getInternalSocket();
+}
+
 void drawResolvedLink(ed::LinkId id, BaseSocket* a, BaseSocket* b, bool structuralFallback = false) {
     if (!a || !b) return;
     // Only the short segment between a real pin and the *internal* side of an
@@ -203,12 +209,13 @@ bool presentationInternalLinkAllowed(const FrameNode* a, const FrameNode* b,
         if (node->forceChildren) break; // opened graph context
         if (!showContainerInternalLinks(node->layout,
                 node->expanded && node->childrenVisible(NodeEditor::getActiveProjection()))) {
-            // A visible public proxy routed to the deepest visible descendant
-            // can bridge its tree-preview ancestor. This is the same rule for
-            // ASSIST blocks and SOFA scene nodes; unrelated private links stay
-            // hidden because they have no resolved proxy-boundary route.
-            if (!crossesSofaProxyBoundary)
-                return false;
+            // Both resolved endpoints are below this common preview ancestor:
+            // this is an internal connection of one TreeView and must never be
+            // painted. A promoted public proxy may move an *external* endpoint
+            // down to its deepest visible row, but it must not turn a private
+            // sibling-to-sibling SOFA/ASSIST link into a visible cable.
+            (void)crossesSofaProxyBoundary;
+            return false;
         }
     }
     return true;
@@ -219,6 +226,15 @@ void FrameLink::draw(BaseNodeViewer * view) const {
     BaseSocket* pinIn = gui->getInputSocket();
     BaseSocket* pinOut = gui->getOutputSocket();
     if (!pinIn || !pinOut) return;
+    // OutputProxy's internal socket is intentionally an Input socket: it is a
+    // private implementation bridge from the real output to the public block
+    // boundary. Drawing that bridge in the opened graph looks like an illegal
+    // public output feeding an internal input (and invites the user to edit a
+    // connection that is not part of the model graph). The actual external
+    // connection is still routed through the proxy by findSocket() below.
+    if (isOutputProxyInternalSocket(pinIn) ||
+        isOutputProxyInternalSocket(pinOut))
+        return;
     // A navigation-only SOFA frame has no public model ContainerContext.
     // Show its own data/child links, but do not draw a ghost cable to
     // invisible siblings outside the focused subgraph.
@@ -288,6 +304,10 @@ void FrameLink::draw(BaseNodeViewer * view) const {
         };
         const auto select = [&](BaseSocket* promoted, BaseSocket* model,
                                 BaseSocket* usual) -> BaseSocket* {
+            // In an opened graph, a displayed original socket wins over
+            // any ancestor proxy. A folded subtree still uses its promoted
+            // public proxy because the original has no visible endpoint.
+            if (wasDrawn(model) && model->isVisible()) return model;
             if (wasDrawn(promoted)) return promoted;
             if (wasDrawn(usual)) return usual;
             if (wasDrawn(model)) return model;

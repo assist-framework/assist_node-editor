@@ -626,22 +626,40 @@ Vec2d estimate_size_without_draw(BaseNodeGui * gui) {
 Vec2d UpdateLayout::getNodeSize(BaseNodeGui* gui) {
     if (!gui) return Vec2d(120.f, 60.f);
 
-    Vec2d size = gui->getSize();
-    if (size.norm() == 0)
-        size = estimate_size_without_draw(gui);
+    const auto valid = [](ImVec2 size) {
+        return std::isfinite(size.x) && std::isfinite(size.y) &&
+               size.x > 0.0f && size.y > 0.0f;
+    };
 
-    // Persistent p_size is authoritative for deliberate user/block extents, but
-    // compact nodes can render larger than that stored value. Query the public
-    // rendered extent only when an editor context exists: initialize_missing_layout
-    // can run before any NodeView has created/selected its canvas editor.
     if (ed::GetCurrentEditor()) {
-        const ImVec2 rendered = ed::GetNodeSize(gui->getId());
-        if (std::isfinite(rendered.x) && rendered.x > 0.0f)
-            size[0] = std::max(size[0], static_cast<double>(rendered.x));
-        if (std::isfinite(rendered.y) && rendered.y > 0.0f)
-            size[1] = std::max(size[1], static_cast<double>(rendered.y));
+        // An expanded ChildCanvas has a full painted group and a smaller
+        // backend interaction rectangle. The painted size is authoritative.
+        if (auto* graph = NodeEditor::getActiveFrameGraph()) {
+            if (auto* frame = graph->findNode(gui)) {
+                const ImVec2 visual = frame->renderedVisualSize();
+                if (valid(visual)) return Vec2d(visual.x, visual.y);
+            }
+        }
+
+        // Use the exact node dimensions when the backend has rendered it.
+        // Never take max(p_size, native): p_size can contain an old expanded
+        // subtree extent or an obsolete width estimate.
+        ImRect bounds;
+        if (ed::GetNodeBounds(gui->getId(), &bounds)) {
+            const ImVec2 native = bounds.GetSize();
+            if (valid(native)) return Vec2d(native.x, native.y);
+        }
+
+        // Layout can run before this frame's draw. The last native size is
+        // still preferable to the persisted estimate when available.
+        const ImVec2 native = ed::GetNodeSize(gui->getId());
+        if (valid(native)) return Vec2d(native.x, native.y);
     }
 
+    // Only a node that has never been submitted may need an estimate.
+    Vec2d size = gui->getSize();
+    if (size[0] <= 0.0 || size[1] <= 0.0)
+        size = estimate_size_without_draw(gui);
     return size;
 }
 

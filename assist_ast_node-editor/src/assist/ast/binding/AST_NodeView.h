@@ -49,10 +49,36 @@ namespace AST_NodeView {
         return context;
     }
 
+    // DataViews persist the same public proxy path as model links.  The AST
+    // endpoint factory does not necessarily resolve BlockNode runtime proxies
+    // during a view-only reload, even though the proxy already exists.
+    // Resolve an explicitly named child export through the Core interface
+    // before falling back to the regular AST resolver.
+    static core::BaseConnectable* resolvePublicDataExport(
+        core::ContainerContext* context, const AstConnectionPath& path) {
+        if (!context || path.path_node.empty() || path.node_attribute.empty())
+            return nullptr;
+        core::BaseNode* child = nullptr;
+        if (auto* root = dynamic_cast<core::RootContext*>(context))
+            child = root->getNode(path.path_node);
+        else if (auto* parent = dynamic_cast<core::BaseNodeContext*>(context))
+            child = parent->getNode(path.path_node);
+        auto* boundary = dynamic_cast<core::BaseNodeContext*>(child);
+        if (!boundary) return nullptr;
+        for (auto* proxy : boundary->outputProxies())
+            if (proxy && path.node_attribute == proxy->getName())
+                return proxy->getConnectable();
+        for (auto* proxy : boundary->inputProxies())
+            if (proxy && path.node_attribute == proxy->getName())
+                return proxy->getConnectable();
+        return nullptr;
+    }
+
     static core::BaseData* resolveData(core::ContainerContext* context,
                                        const AstConnectionPath& path) {
         if (!context) return nullptr;
-        auto* endpoint = AstGetConnectableFactory::invoke(context, path);
+        auto* endpoint = resolvePublicDataExport(context, path);
+        if (!endpoint) endpoint = AstGetConnectableFactory::invoke(context, path);
         for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
             auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
             if (!proxy) break;
@@ -80,6 +106,7 @@ namespace AST_NodeView {
         }
 
         v->clearDataViews();
+        bool complete = true;
         for (const auto& child : parent->getChilds()) {
             if (!child || child->getClassName() != "__data_view__") continue;
             const auto contextAttr = child->getAttribute("context");
@@ -90,6 +117,7 @@ namespace AST_NodeView {
                           << (contextAttr && contextAttr->hasValue()
                                   ? contextAttr->getValue() : std::string{})
                           << "'." << std::endl;
+                complete = false;
                 continue;
             }
 
@@ -109,6 +137,12 @@ namespace AST_NodeView {
                 if (sourceAttr->getConnectionPaths().size() > 1)
                     std::cerr << "[AST NodeView] Data View source must contain exactly one path; "
                                  "extra paths were ignored." << std::endl;
+                if (!source) {
+                    // Do not silently turn a saved connected alias into an
+                    // apparently valid but disconnected presentation node.
+                    complete = false;
+                    continue;
+                }
             }
 
             double x = 0.0, y = 0.0;
@@ -118,12 +152,13 @@ namespace AST_NodeView {
             if (auto attr = child->getAttribute("y"); attr && attr->hasValue()) {
                 try { y = std::stod(attr->getValue()); } catch (...) {}
             }
-            v->addDataView(source, context, Vec2d(x, y),
-                           std::move(pathNode), std::move(pathAttribute));
+            if (!v->addDataView(source, context, Vec2d(x, y),
+                                std::move(pathNode), std::move(pathAttribute)))
+                complete = false;
         }
 
         parent->bind(v);
-        return true;
+        return complete;
     }
 
     bool save(visual::NodeView * v,AstElement * c) {

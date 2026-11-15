@@ -384,7 +384,29 @@ private:
     void drawDebug(core::ContainerContext* ctx) {
         if (!ctx) return;
 
-        ImDrawList* dl = ImGui::GetWindowDrawList();;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+
+        // The diagnostic must describe what the native canvas actually
+        // painted, not the sizes predicted by the automatic layout.
+        const auto renderedBounds = [](BaseNodeGui* gui, ImRect& bounds) {
+            if (!gui || !ed::GetCurrentEditor()) return false;
+            ed::NodeId id = gui->getId();
+            FrameNode* frame = nullptr;
+            if (auto* graph = NodeEditor::getActiveFrameGraph()) {
+                frame = graph->findNode(gui);
+                if (frame && frame->frameId) id = frame->frameId;
+            }
+            if (!ed::GetNodeBounds(id, &bounds)) return false;
+            if (frame) {
+                const ImVec2 visual = frame->renderedVisualSize();
+                if (std::isfinite(visual.x) && std::isfinite(visual.y) &&
+                    visual.x > 0.0f && visual.y > 0.0f) {
+                    bounds.Max = ImVec2(bounds.Min.x + visual.x,
+                                        bounds.Min.y + visual.y);
+                }
+            }
+            return true;
+        };
 
         auto subgraphs = UpdateLayout::buildPreparedSubGraphs(ctx);
 
@@ -394,11 +416,10 @@ private:
             {
                 if (!n) continue;
 
-                const auto pos = n->getPosition();
-                const auto size = UpdateLayout::getNodeSize(n);
-                const ImVec2 p0 = ed::CanvasToScreen(ImVec2(pos[0], pos[1]));
-                const ImVec2 p1 = ed::CanvasToScreen(
-                    ImVec2(pos[0] + size[0], pos[1] + size[1]));
+                ImRect bounds;
+                if (!renderedBounds(n, bounds)) continue;
+                const ImVec2 p0 = ed::CanvasToScreen(bounds.Min);
+                const ImVec2 p1 = ed::CanvasToScreen(bounds.Max);
 
                 imgui_compat::addRect(
                     dl,
@@ -414,17 +435,14 @@ private:
             {
                 if (!src || !dst) continue;
 
-                const auto pA = src->getPosition();
-                const auto pB = dst->getPosition();
-                const auto sizeA = UpdateLayout::getNodeSize(src);
-                const auto sizeB = UpdateLayout::getNodeSize(dst);
+                ImRect sourceBounds, targetBounds;
+                if (!renderedBounds(src, sourceBounds) ||
+                    !renderedBounds(dst, targetBounds)) continue;
 
-                const ImVec2 a = ed::CanvasToScreen(ImVec2(
-                    pA[0] + sizeA[0] * 0.5f,
-                    pA[1] + sizeA[1] * 0.5f));
-                const ImVec2 b = ed::CanvasToScreen(ImVec2(
-                    pB[0] + sizeB[0] * 0.5f,
-                    pB[1] + sizeB[1] * 0.5f));
+                // Diagnostic arrows connect the actual displayed node centres.
+                // These are graph-layout edges, not individual model pin links.
+                const ImVec2 a = ed::CanvasToScreen(sourceBounds.GetCenter());
+                const ImVec2 b = ed::CanvasToScreen(targetBounds.GetCenter());
 
                 dl->AddLine(
                             a,

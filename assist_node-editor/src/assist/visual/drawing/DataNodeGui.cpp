@@ -98,10 +98,22 @@ void DataNodeGui::menuAction(BaseNodeViewer * fw) {
     ImGui::Separator();
     ImGui::Checkbox("Show value editor", &m_show_widget);
 
-    auto widget = get_widget(m_data);
-    if (widget) widget->draw();
-    ImGui::SameLine();
-    ImGui::Text("Value");
+    ImGui::TextDisabled("Value");
+    if (auto* widget = get_widget(m_data)) {
+        // The node context menu is auto-sized. Drawing a vector/table widget
+        // directly in that popup creates a feedback loop: the widget uses
+        // GetContentRegionAvail(), which grows with the popup every frame.
+        // A fixed child viewport breaks that loop and keeps the value editor
+        // usable through its scrollbars.
+        constexpr ImVec2 viewportSize(420.0f, 240.0f);
+        if (ImGui::BeginChild("##data_value_popup", viewportSize,
+                              ImGuiChildFlags_Borders,
+                              ImGuiWindowFlags_HorizontalScrollbar)) {
+            const ImVec2 available = ImGui::GetContentRegionAvail();
+            widget->drawInRegion(available.x, available.y);
+        }
+        ImGui::EndChild();
+    }
 }
 
 void DataNodeGui::doubleClickAction(BaseNodeViewer * /*fw*/) {
