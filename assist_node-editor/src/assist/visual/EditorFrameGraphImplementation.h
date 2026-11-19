@@ -741,6 +741,35 @@ bool childOwnsPin(const FrameNode& node, ed::PinId id) {
     return false;
 }
 
+// Same ownership as childOwnsPin(), collected once for a node: the ids of
+// every socket childOwnsPin() would match (Lilian, 17/11/2026: avoids
+// walking the pins of the node for every link of the graph, every frame).
+std::unordered_set<std::uintptr_t> ownedPinIds(const FrameNode& node) {
+    std::unordered_set<std::uintptr_t> ids;
+    auto add = [&](const BaseSocket* socket) { if (socket && socket->getId()) ids.insert(socket->getId().Get()); };
+    auto addPin = [&](const FramePin* pin) {
+        if (!pin) return;
+        add(pin->inputSocket);
+        add(pin->outputSocket);
+        if (pin->externalGui) {
+            add(pin->externalGui->getInternalSocket());
+            add(pin->externalGui->getExternalSocket());
+        }
+    };
+    auto addMember = [&](const FramePin* pin) {
+        addPin(pin);
+        if (!pin) return;
+        for (const FramePin* input : pin->taskInputs) addPin(input);
+        for (const FramePin* output : pin->taskOutputs) addPin(output);
+    };
+    for (const FramePin* pin : node.pins) addMember(pin);
+    for (const FramePin* pin : node.headerPins) addMember(pin);
+    addMember(node.interfacePin);
+    for (const FramePin* pin : node.boundaryInputsForDraw()) addMember(pin);
+    for (const FramePin* pin : node.boundaryOutputsForDraw()) addMember(pin);
+    return ids;
+}
+
 // Keep the real child's socket visible when it is exported to its parent
 // OR when a visible link crosses the parent's boundary. The second case is
 // essential for task/signal inputs like CG.solveSignal.request: their actual
@@ -841,10 +870,13 @@ std::vector<BaseSocket*> externallyConnectedChildSockets(const FrameNode& child)
             // the pin compact. A known independent peer is external.
             return peer != nullptr;
         };
+        // Cheap ownership test first, the projection test (dynamic casts) only
+        // for the sockets of this child (Lilian, 17/11/2026).
+        const std::unordered_set<std::uintptr_t> owned = ownedPinIds(child);
         const auto addCrossing = [&](BaseSocket* socket, BaseSocket* other,
                                      const FrameNode* peer) {
-            if (socket && socketAcceptedInProjection(socket)
-                && childOwnsPin(child, socket->getId())
+            if (socket && socket->getId() && owned.count(socket->getId().Get())
+                && socketAcceptedInProjection(socket)
                 && outsideParent(peer, other) && seen.insert(socket).second)
                 result.push_back(socket);
         };
