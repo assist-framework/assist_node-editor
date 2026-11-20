@@ -8,6 +8,8 @@
 #include <assist/visual/drawing/BaseNodeGui.h>
 #include <assist/visual/Utils.h>
 #include <assist/visual/Icons.h>
+#include <cstdint>
+#include <string>
 
 namespace assist::visual {
 
@@ -20,6 +22,33 @@ inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     unsigned char B = (type & 0xff0000) >> 16;
 
     return ImColor(R*(alpha/255.0), G*(alpha/255.0), B*(alpha/255.0),alpha);
+}
+
+// Optional presentation-only type identity for metadata-backed endpoints.
+// Real Assist data continue to use RTTI; transient editors can provide the
+// declared C++ type without changing connection semantics or instantiating it.
+class SocketTypeColorHint : public core::InternalData {
+public:
+    explicit SocketTypeColorHint(std::string typeName)
+        : m_typeName(std::move(typeName)) {}
+    const std::string& typeName() const { return m_typeName; }
+private:
+    std::string m_typeName;
+};
+
+inline ImColor type_name_to_color(const std::string& typeName, int alpha) {
+    std::uint32_t hash = 2166136261u;
+    for (const unsigned char byte : typeName) {
+        hash ^= byte;
+        hash *= 16777619u;
+    }
+    const unsigned char r = static_cast<unsigned char>(hash & 0xffu);
+    const unsigned char g = static_cast<unsigned char>((hash >> 8u) & 0xffu);
+    const unsigned char b = static_cast<unsigned char>((hash >> 16u) & 0xffu);
+    return ImColor(static_cast<int>(r) * alpha / 255,
+                   static_cast<int>(g) * alpha / 255,
+                   static_cast<int>(b) * alpha / 255,
+                   alpha);
 }
 
 
@@ -116,6 +145,15 @@ protected:
     inline static std::uint64_t s_visibilityFrame = 1;
     std::uint64_t m_forcedVisibilityFrame = 0;
 };
+
+inline ImColor socket_type_to_color(const BaseSocket& socket, int alpha) {
+    auto* connectable = const_cast<BaseSocket&>(socket).getConnectable();
+    if (connectable) {
+        if (const auto* hint = connectable->internalData().get<SocketTypeColorHint>())
+            return type_name_to_color(hint->typeName(), alpha);
+    }
+    return type_to_color(socket.getSocketTypeInfo(), alpha);
+}
 
 class SocketData_InOut : public BaseSocket {
 public:

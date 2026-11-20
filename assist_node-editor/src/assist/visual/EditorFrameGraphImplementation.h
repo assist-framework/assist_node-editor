@@ -1486,7 +1486,7 @@ static void drawSocketIconGlyph(const BaseSocket& socket, ImDrawList* list,
     // retain the full type colour.
     const int alpha = valid ? VALID_ALPHA : INVALID_ALPHA;
     const ImColor color = valid
-        ? type_to_color(socket.getSocketTypeInfo(), VALID_ALPHA)
+        ? socket_type_to_color(socket, VALID_ALPHA)
         : ImColor(128, 128, 128, alpha);
     const ImColor inner(32, 32, 32, alpha);
     switch (socket.iconKind()) {
