@@ -165,6 +165,9 @@ public:
         std::size_t submittedNodes = 0;
         std::size_t submittedPins = 0;
         std::size_t submittedLinks = 0;
+        std::size_t activeModelLinks = 0;
+        std::size_t culledRootNodes = 0;
+        std::size_t selectedObjects = 0;
         std::size_t acceptedLinks = 0;
         std::size_t oneEndpointOutside = 0;
         std::size_t bothEndpointsOutside = 0;
@@ -1355,6 +1358,37 @@ public:
         }
     }
 
+    bool linkMayAffectViewport(LinkGui* link,
+                               const ImVec2& clipMin,
+                               const ImVec2& clipMax) const {
+        if (!link) return true;
+        const auto saved = m_visibleLinkBounds.find(link);
+        // The first frame, a changed endpoint, or a newly-created link is
+        // deliberately submitted once so the backend can establish exact pin
+        // geometry. Culling is only based on a complete previous frame.
+        if (saved == m_visibleLinkBounds.end() ||
+            saved->second.input != link->getInputSocket() ||
+            saved->second.output != link->getOutputSocket())
+            return true;
+
+        const ImVec2 a = ed::CanvasToScreen(saved->second.first);
+        const ImVec2 b = ed::CanvasToScreen(saved->second.second);
+        const ImVec2 lineMin(std::min(a.x, b.x), std::min(a.y, b.y));
+        const ImVec2 lineMax(std::max(a.x, b.x), std::max(a.y, b.y));
+        // Backward and cross-row links can route beyond the endpoint box. Add
+        // both a full viewport and a distance-proportional allowance so those
+        // Bezier shoulders remain conservative even for extremely long links.
+        const float viewportMargin = std::max(400.0f,
+            std::max(clipMax.x - clipMin.x, clipMax.y - clipMin.y));
+        const float routeExcursion = std::max(std::abs(a.x - b.x) * 0.5f,
+                                              std::abs(a.y - b.y) * 0.25f);
+        const float margin = viewportMargin + routeExcursion;
+        return !(lineMax.x + margin < clipMin.x ||
+                 lineMin.x - margin > clipMax.x ||
+                 lineMax.y + margin < clipMin.y ||
+                 lineMin.y - margin > clipMax.y);
+    }
+
     bool rootCanBeCulled(const FrameNode* root,
                          const ImVec2& clipMin, const ImVec2& clipMax,
                          const std::unordered_set<LinkGui*>& activeLinks,
@@ -1391,14 +1425,20 @@ public:
         const Vec2d position = root->gui->p_position.getValue();
         const Vec2d size = root->gui->p_size.getValue();
         if (!std::isfinite(position[0]) || !std::isfinite(position[1]) ||
-            !std::isfinite(size[0]) || !std::isfinite(size[1]) ||
-            size[0] <= 1.0 || size[1] <= 1.0)
+            !std::isfinite(size[0]) || !std::isfinite(size[1]))
             return false;
         const ed::NodeId id = root->frameId ? root->frameId : root->gui->getId();
         if (!id) return false;
         const ImVec2 backendSize = ed::GetNodeSize(id);
-        const float width = std::max(static_cast<float>(size[0]), backendSize.x);
-        const float height = std::max(static_cast<float>(size[1]), backendSize.y);
+        // Ordinary free nodes may intentionally keep p_size unset and let the
+        // backend measure their content. The previous complete frame is still
+        // authoritative geometry for viewport culling; requiring persistent
+        // p_size here silently disabled culling for every such node.
+        const float width = std::max(static_cast<float>(std::max(0.0, size[0])),
+                                     backendSize.x);
+        const float height = std::max(static_cast<float>(std::max(0.0, size[1])),
+                                      backendSize.y);
+        if (width <= 1.0f || height <= 1.0f) return false;
         constexpr float margin = 80.0f; // screen pixels, accommodates pins/headers
         const ImVec2 min = ed::CanvasToScreen(
             ImVec2(static_cast<float>(position[0]), static_cast<float>(position[1])));
@@ -1418,44 +1458,24 @@ public:
         for (LinkGui* link : attachedLinks)
             if (link && activeLinks.count(link)) return false;
 
-        // Preserve any incident link whose
-        // endpoint rectangle can intersect the screen, even when BOTH actual
-        // endpoints are outside. Keep a generous curvature/zoom margin for
-        // Bezier link handles; unknown geometry is conservatively retained.
-        std::unordered_set<LinkGui*> incidentLinks;
-        root->collectLinks(incidentLinks);
-        const float linkMargin = std::max(400.0f,
-            std::max(clipMax.x - clipMin.x, clipMax.y - clipMin.y));
-        for (LinkGui* link : incidentLinks) {
-            if (!link || !activeLinks.count(link)) continue;
-            auto saved = m_visibleLinkBounds.find(link);
-            if (saved == m_visibleLinkBounds.end() ||
-                saved->second.input != link->getInputSocket() ||
-                saved->second.output != link->getOutputSocket())
-                return false;
-            const ImVec2 a = ed::CanvasToScreen(saved->second.first);
-            const ImVec2 b = ed::CanvasToScreen(saved->second.second);
-            const ImVec2 lineMin(std::min(a.x,b.x), std::min(a.y,b.y));
-            const ImVec2 lineMax(std::max(a.x,b.x), std::max(a.y,b.y));
-            if (!(lineMax.x + linkMargin < clipMin.x ||
-                  lineMin.x - linkMargin > clipMax.x ||
-                  lineMax.y + linkMargin < clipMin.y ||
-                  lineMin.y - linkMargin > clipMax.y))
-                return false;
-        }
         return true;
     }
 
     inline void showNodes() {
         auto & m_links = NodeEditor::getContext()->m_links;
         m_links.clear();
+        updateLinkVisibilityCache();
+
+        const ImDrawList* drawList = ImGui::GetWindowDrawList();
+        const ImVec2 clipMin = drawList->GetClipRectMin();
+        const ImVec2 clipMax = drawList->GetClipRectMax();
         std::unordered_set<LinkGui*> activeLinks;
         for (FrameLink* link : m_frameGraph.links(m_projection)) {
             if (!link || !link->gui) continue;
+            if (!linkMayAffectViewport(link->gui, clipMin, clipMax)) continue;
             m_links.insert(link->gui);
             activeLinks.insert(link->gui);
         }
-        updateLinkVisibilityCache();
 
         // Resolve visual link owners only once, not once per offscreen root.
         // This also handles the last visible SofaNode that owns a promoted pin
@@ -1464,7 +1484,7 @@ public:
         bool unresolvedLinkEndpoint = false;
         if (m_projection != GraphProjection::TaskFlow) {
             for (FrameLink* link : m_frameGraph.links(m_projection)) {
-                if (!link || !link->gui) continue;
+                if (!link || !link->gui || !activeLinks.count(link->gui)) continue;
                 const SofaResolvedLinkRoute route = m_frameGraph.resolveSofaLinkRoute(*link);
                 const auto protectAncestors = [&connectedRoots](const FrameNode* endpoint) {
                     for (const FrameNode* node = endpoint; node; node = node->parent)
@@ -1478,14 +1498,14 @@ public:
                 protectAncestors(link->output ? link->output->ownerNode : nullptr);
                 protectAncestors(route.visibleInput);
                 protectAncestors(route.visibleOutput);
-                if (!route.visibleInput || !route.visibleOutput)
+                const FrameNode* resolvedInput = route.visibleInput
+                    ? route.visibleInput : (link->input ? link->input->ownerNode : nullptr);
+                const FrameNode* resolvedOutput = route.visibleOutput
+                    ? route.visibleOutput : (link->output ? link->output->ownerNode : nullptr);
+                if (!resolvedInput || !resolvedOutput)
                     unresolvedLinkEndpoint = true;
             }
         }
-
-        const ImDrawList* drawList = ImGui::GetWindowDrawList();
-        const ImVec2 clipMin = drawList->GetClipRectMin();
-        const ImVec2 clipMax = drawList->GetClipRectMax();
 
         // FrameGraph::build() already notified these links in this visibility
         // epoch. Repeating it per draw duplicates the socket traversal.
@@ -2121,6 +2141,9 @@ private:
             stats.submittedNodes = m_drawnNodeIds.size();
             stats.submittedPins = m_drawnPinIds.size();
             stats.submittedLinks = m_drawnLinkIds.size();
+            stats.activeModelLinks = NodeEditor::getContext()->m_links.size();
+            stats.culledRootNodes = m_culledRootCount;
+            stats.selectedObjects = static_cast<std::size_t>(ed::GetSelectedObjectCount());
             stats.acceptedLinks = 0;
             stats.acceptedLinkIds.clear();
             stats.oneEndpointOutside = 0;

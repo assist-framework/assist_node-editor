@@ -47,12 +47,15 @@ int bind_node_view = AssistPython::RegisterPyBinding()
     auto* view = AssistPython::reinterpret_self<assist::visual::NodeView>(self);
     if (!view) return AssistPython::returnError("NodeView is null");
     const auto s = view->frameRenderStats();
-    return Py_BuildValue("{s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:d,s:K,s:K,s:K,s:K}",
+    return Py_BuildValue("{s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:K,s:d,s:K,s:K,s:K,s:K}",
         "frame", static_cast<unsigned long long>(s.frame),
         "model_links", static_cast<unsigned long long>(s.modelLinks),
         "submitted_nodes", static_cast<unsigned long long>(s.submittedNodes),
         "submitted_pins", static_cast<unsigned long long>(s.submittedPins),
         "submitted_links", static_cast<unsigned long long>(s.submittedLinks),
+        "active_model_links", static_cast<unsigned long long>(s.activeModelLinks),
+        "culled_root_nodes", static_cast<unsigned long long>(s.culledRootNodes),
+        "selected_objects", static_cast<unsigned long long>(s.selectedObjects),
         "accepted_links", static_cast<unsigned long long>(s.acceptedLinks),
         "one_endpoint_outside", static_cast<unsigned long long>(s.oneEndpointOutside),
         "both_endpoints_outside", static_cast<unsigned long long>(s.bothEndpointsOutside),
