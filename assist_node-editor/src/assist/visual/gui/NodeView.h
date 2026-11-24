@@ -1172,6 +1172,13 @@ public:
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::TextDisabled("Presentation alias (original Data preserved)");
+            } else if (const FrameNode* frame = findFrameNodeById(m_contextNodeId);
+                       frame && frame->model && ImGui::MenuItem("Rename")) {
+                m_nodeRenameTarget = frame->model->getWptr();
+                m_nodeRenameName = frame->model->getName();
+                m_nodeRenameInvalid = false;
+                m_nodeRenamePopupRequested = true;
+                m_nodePopupAttachmentRectValid = false;
             } else if (!actiongui) {
                 // Never cast/reuse a stale pointer-valued NodeId.
                 ImGui::CloseCurrentPopup();
@@ -1252,6 +1259,46 @@ public:
             m_nodePopupVisible = false;
         }
         ImGui::PopStyleVar();
+    }
+
+    void drawNodeRenamePopup() {
+        if (m_nodeRenamePopupRequested) {
+            ImGui::OpenPopup("Rename component");
+            m_nodeRenamePopupRequested = false;
+        }
+
+        m_nodeRenamePopupVisible = ImGui::BeginPopupModal(
+            "Rename component", nullptr,
+            ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+        if (!m_nodeRenamePopupVisible) return;
+
+        auto node = m_nodeRenameTarget.lock();
+        if (node && node->getContainerContext()) {
+            const std::string defaultName = node->getClassName();
+            ImGui::TextUnformatted("New name");
+            if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 24.0f);
+            if (ImGui::InputTextWithHint("##new_name", defaultName.c_str(), &m_nodeRenameName,
+                                         ImGuiInputTextFlags_EnterReturnsTrue |
+                                             ImGuiInputTextFlags_AutoSelectAll)) {
+                auto& name = node->d_name;
+                const std::string& requestedName = m_nodeRenameName.empty()
+                    ? defaultName : m_nodeRenameName;
+                m_nodeRenameInvalid = !name.beginEdit().update(requestedName);
+                name.endEdit();
+                if (m_nodeRenameInvalid)
+                    ImGui::SetKeyboardFocusHere(-1);
+                else
+                    ImGui::CloseCurrentPopup();
+            }
+            if (m_nodeRenameInvalid)
+                ImGui::TextUnformatted("Enter a name without / @ ~ . #.");
+            if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+                ImGui::CloseCurrentPopup();
+        } else {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
 
     // Like node/background menus, pin menus must be drawn *after* ed::End().
@@ -2275,6 +2322,7 @@ private:
         const bool editorPopupOwnsInput =
             m_creationPopupRequested || m_creationPopupVisible ||
             m_nodePopupRequested || m_nodePopupVisible ||
+            m_nodeRenamePopupRequested || m_nodeRenamePopupVisible ||
             m_pinPopupRequested || m_pinPopupVisible;
         if (editorPopupOwnsInput) {
             // End() otherwise runs the backend interaction pass implicitly
@@ -2310,6 +2358,7 @@ private:
         // ImGui popup outside the node-editor canvas input and transform.
         drawCreatePopup();
         drawNodePopup();
+        drawNodeRenamePopup();
         drawPinPopup();
 
         if (d_show_external.getValue()) {
@@ -2338,7 +2387,8 @@ private:
         // Post-draw drag/resize handlers must also ignore a popup click,
         // including the frame when the popup is dismissed.
         if (!editorPopupOwnsInput &&
-            !m_creationPopupVisible && !m_nodePopupVisible && !m_pinPopupVisible) {
+            !m_creationPopupVisible && !m_nodePopupVisible &&
+            !m_nodeRenamePopupVisible && !m_pinPopupVisible) {
             const bool treeResizeHandled = processTreeResize();
             if (!treeResizeHandled)
                 processActions();
@@ -3634,6 +3684,11 @@ private:
     bool m_nodePopupVisible = false;
     core::BaseNode* m_contextTaskNode = nullptr;
     std::string m_contextTaskName;
+    bool m_nodeRenamePopupRequested = false;
+    bool m_nodeRenamePopupVisible = false;
+    std::weak_ptr<core::BaseNode> m_nodeRenameTarget;
+    std::string m_nodeRenameName;
+    bool m_nodeRenameInvalid = false;
     bool m_pinPopupRequested = false;
     bool m_pinPopupVisible = false;
     ed::NodeId m_nodePopupAttachmentId;
