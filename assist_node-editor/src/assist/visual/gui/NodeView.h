@@ -45,6 +45,17 @@
 
 namespace assist::visual {
 
+// Per-editor popup policy. A sketch can provide metadata-only actions without
+// changing the menus used by normal runtime NodeView instances.
+class NodeContextMenuFactory {
+public:
+    virtual ~NodeContextMenuFactory() = default;
+    virtual void drawContextMenu(core::ContainerContext* context, const ImVec2& position) = 0;
+    virtual void drawNodeMenu(core::BaseNode* node) = 0;
+    virtual bool drawPinMenu(core::BaseNode*, const FramePin&, bool) { return false; }
+    virtual void drawTaskMenu(core::BaseNode*, const std::string&) {}
+};
+
 // The destination must be resolved before mutating a context's node collection.
 namespace detail {
 inline core::BaseNode::SPtr commitCreatedNode(core::BaseNode::SPtr node,
@@ -535,8 +546,10 @@ public:
     void testKeys() override {
         BaseCustomGUI::testKeys();
         const auto& io = ImGui::GetIO();
-        if (io.KeyCtrl && !io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)) undo();
-        if (io.KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y)
+        // Presentation adapters own their document history; the usual runtime
+        // editor keeps its existing node/link undo behavior.
+        if (!presentationAdapter && io.KeyCtrl && !io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)) undo();
+        if (!presentationAdapter && io.KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y)
                            || (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z)))) redo();
         //Ctrl+D
         if(testCtrl_plus_Key(ImGuiKey_D)) {
@@ -749,6 +762,12 @@ public:
             ed::LinkId linkId = 0;
 
             while (ed::QueryDeletedLink(&linkId)) {
+                if (presentationAdapter) {
+                    if (presentationLinkDeletion && presentationLinkDeletion(linkId,false)) {
+                        if (ed::AcceptDeletedItem()) presentationLinkDeletion(linkId,true);
+                    } else ed::RejectDeletedItem();
+                    continue;
+                }
                 if (m_frameGraph.isSyntheticSignalLink(linkId)) {
                     // Internal signal dependency edges mirror installed task
                     // listeners and cannot be disconnected as ordinary links.
@@ -972,6 +991,12 @@ public:
         }
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 8));
         if (ImGui::BeginPopup("Add Component")) {
+            if (m_contextMenuFactory) {
+                m_contextMenuFactory->drawContextMenu(m_creationFactoryContext, openPopupPosition);
+                ImGui::EndPopup();
+                ImGui::PopStyleVar();
+                return;
+            }
             std::vector<MenuLeafHit<core::ClassEntry>> drawnLeafRects;
             m_creationPopupVisible = true;
             ImGui::InputText("##edit", &m_buffer);
@@ -1065,6 +1090,7 @@ public:
     // fix used by Add Component: node-editor input processing can otherwise
     // dismiss the popup before its button/MenuItem receives the click.
     void actionNodeMenu(MainWindow * /*mw*/) {
+        if (!m_contextTaskName.empty()) return;
         ed::Suspend();
         ed::NodeId requestedId;
         const bool requested = ed::ShowNodeContextMenu(&requestedId);
@@ -1122,6 +1148,21 @@ public:
             m_nodePopupVisible = true;
             BaseNodeGui* visualGui = nullptr;
             NodeActionGui* actiongui = resolveFrameActionGui(m_contextNodeId, &visualGui);
+            if (m_contextMenuFactory) {
+                if (!m_contextTaskName.empty()) {
+                    m_contextMenuFactory->drawTaskMenu(m_contextTaskNode,m_contextTaskName);
+                    ImGui::EndPopup();
+                    ImGui::PopStyleVar();
+                    return;
+                }
+                core::BaseNode* node = nullptr;
+                if (const FrameNode* frame = findFrameNodeById(m_contextNodeId))
+                    node = frame->model;
+                if (node) m_contextMenuFactory->drawNodeMenu(node);
+                ImGui::EndPopup();
+                ImGui::PopStyleVar();
+                return;
+            }
             if (auto entry = findDataViewNode(m_contextNodeId)) {
                 if (auto* source = entry->source.source())
                     if (ImGui::MenuItem("Copy Data View reference"))
@@ -1192,6 +1233,8 @@ public:
             }
             ImGui::EndPopup();
         } else {
+            m_contextTaskName.clear();
+            m_contextTaskNode = nullptr;
             // Same lost-mousedown recovery as Add Component, but for the
             // single state-changing SOFA attachment action. Validate the
             // target against *this frame's* graph before touching the GUI.
@@ -1240,6 +1283,16 @@ public:
                 // Synthetic TaskFlow signal pin IDs are not BaseSocket pointers.
                 ImGui::CloseCurrentPopup();
             } else if (auto* socket = m_contextPinId.AsPointer<BaseSocket>()) {
+                if (m_contextMenuFactory) {
+                    for (auto* node : m_frameGraph.nodes(GraphProjection::Mixed))
+                        for (auto* pin : node->pins)
+                            if (pin && pin->gui == socket->get_pin()
+                                && m_contextMenuFactory->drawPinMenu(node->model, *pin, socket->type() == INPUT)) {
+                                ImGui::EndPopup();
+                                ImGui::PopStyleVar();
+                                return;
+                            }
+                }
                 if (auto entry = findDataViewPin(m_contextPinId)) {
                     if (auto* original = socket->realSocket())
                         FramePin::drawSocketMenuContents(original);
@@ -1666,7 +1719,15 @@ public:
         overlay->PopClipRect();
     }
 
+    // Optional presentation adapter for offline graph tools. The normal editor
+    // keeps its native frame and links when no adapter is installed.
+    std::function<bool(EditorFrameGraph&)> presentationAdapter;
+    std::function<bool(ed::LinkId,bool)> presentationLinkDeletion;
+    std::function<void(BaseNodeViewer*)> presentationLinks;
+    bool presentationAdapted = false;
+
     inline void showLinks() {
+        if (presentationAdapted && presentationLinks) { presentationLinks(this); return; }
         auto & m_links = NodeEditor::getContext()->m_links;
 
         //Then we ask all nodes to render their links (including nodes that are not in context or grouped
@@ -1943,12 +2004,16 @@ private:
     // The editor holds a non-owning context pointer. A SofaRoot can be
     // deleted while its context is open; never dereference that stale pointer
     // from the following build(), even if the backend still selects its ID.
-    static bool contextIsAlive(core::ContainerContext* target) {
+    bool contextIsAlive(core::ContainerContext* target) const {
         if (!target) return false;
         auto* root = core::RootContext::getRootContext();
         if (target == root) return true;
         std::unordered_set<core::ContainerContext*> seen;
         std::vector<core::ContainerContext*> work{root};
+        if (m_ownedNavigationRoot) {
+            if (target == m_ownedNavigationRoot.get()) return true;
+            work.push_back(m_ownedNavigationRoot.get());
+        }
         while (!work.empty()) {
             auto* context = work.back();
             work.pop_back();
@@ -2022,6 +2087,7 @@ private:
         ImGui::BeginChild("NodeView");
 
         ed::SetCurrentEditor(m_Editor);
+        m_menu.update();
 
         float width = d_menu_width.getValue();
         float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
@@ -2062,7 +2128,6 @@ private:
                 }
                 ImGui::Separator();
             }
-            m_menu.update();
             m_menu.showMenu(this);
             ImGui::EndChild();
 
@@ -2089,6 +2154,8 @@ private:
             m_frameGraph.build(m_context_view, m_opened_frame);
             NodeEditor::setActiveFrameGraph(&m_frameGraph);
         }
+
+        presentationAdapted = presentationAdapter && presentationAdapter(m_frameGraph);
 
         ImGui::BeginChild("NodeEditorCanvas", ImVec2(-1.0f, 0.0f), false,
                           ImGuiWindowFlags_NoScrollbar);
@@ -3292,6 +3359,9 @@ public:
     ContextNodeGui * getGroupingGroup() override { return m_grouping_group;}
 
     MenuNodeView * getMenu() { return &m_menu; }
+    void setContextMenuFactory(std::shared_ptr<NodeContextMenuFactory> factory) {
+        m_contextMenuFactory = std::move(factory);
+    }
 
     const std::unordered_set<LinkGui * > & getLinks() { return NodeEditor::getContext()->m_links; }
 
@@ -3394,6 +3464,25 @@ public:
     }
 
     core::ContainerContext* getContext() override { return m_context_view; }
+    void requestTaskContextMenu(core::BaseNode* node, const std::string& taskName) override {
+        if (!m_contextMenuFactory || !node || taskName.empty()) return;
+        m_contextTaskNode = node;
+        m_contextTaskName = taskName;
+        m_nodePopupRequested = true;
+    }
+    core::ContainerContext* getNavigationRoot() const override {
+        return m_navigationRoot;
+    }
+    void setNavigationRoot(core::ContainerContext* context) {
+        m_navigationRoot = context;
+    }
+    // Offline editors own their document without attaching it to the running
+    // simulation. Retaining the root also makes context lifetime checks safe.
+    void setOwnedNavigationRoot(std::shared_ptr<core::BaseNodeContext> root) {
+        setNavigationRoot(root.get());
+        setContext(root.get());
+        m_ownedNavigationRoot = std::move(root);
+    }
 
     void setExpanded(ContextNodeGui* context, bool expanded) override {
         if (!context || context->isExpanded() == expanded) return;
@@ -3421,7 +3510,7 @@ private:
     }
 
     void record(HistoryEntry entry) {
-        if (m_replaying) return;
+        if (m_replaying || presentationAdapter) return;
         m_history.resize(m_history_cursor);
         m_history.push_back(std::move(entry));
         m_history_cursor = m_history.size();
@@ -3536,12 +3625,15 @@ private:
     float m_resizePadding;
 
     MenuNodeView m_menu;
+    std::shared_ptr<NodeContextMenuFactory> m_contextMenuFactory;
 
     std::string m_buffer;
     bool m_creationPopupRequested = false;
     bool m_creationPopupVisible = false;
     bool m_nodePopupRequested = false;
     bool m_nodePopupVisible = false;
+    core::BaseNode* m_contextTaskNode = nullptr;
+    std::string m_contextTaskName;
     bool m_pinPopupRequested = false;
     bool m_pinPopupVisible = false;
     ed::NodeId m_nodePopupAttachmentId;
@@ -3579,6 +3671,8 @@ private:
     ContextNodeGui* m_foregroundGroup = nullptr;
     std::vector<std::pair<ed::NodeId, float>> m_foregroundGroupZ;
     core::ContainerContext * m_context_view;
+    core::ContainerContext * m_navigationRoot = nullptr;
+    std::shared_ptr<core::BaseNodeContext> m_ownedNavigationRoot;
     BaseNodeGui* m_opened_frame = nullptr; // Non-owning: validated by every FrameGraph build
     bool m_navigationChangedThisFrame = false; // Ignore stale backend double clicks
     std::vector<BaseNodeGui*> m_frameNavigation;

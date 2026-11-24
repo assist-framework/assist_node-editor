@@ -33,7 +33,7 @@ private:
     std::vector<Tab> m_open_tab;
 
     void try_open(core::ContainerContext* context, BaseNodeGui* frame = nullptr);
-    static bool contextAlive(core::ContainerContext* context);
+    static bool contextAlive(core::ContainerContext* context, core::ContainerContext* root);
     static void navigate(BaseNodeViewer* view, const Tab& tab);
     void draw_children_menu(BaseNodeViewer * view, std::vector<core::ContainerContext*> const& children);
 };

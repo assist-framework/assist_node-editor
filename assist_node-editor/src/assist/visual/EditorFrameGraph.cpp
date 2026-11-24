@@ -11,6 +11,7 @@
 #include <assist/core/model/nodes/BaseNode.h>
 #include <assist/core/model/nodes/TaskNode.h>
 #include <assist/core/model/tasks/TaskInputs.h>
+#include <assist/core/model/links/Signals.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/NodeGeometry.h>
 #include <assist/visual/ImGuiCompat.h>

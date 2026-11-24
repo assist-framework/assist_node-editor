@@ -23,6 +23,7 @@ public:
     virtual bool hasDrawnPin(ed::PinId /*id*/) const { return false; }
 
     virtual void draw_tool_tip(core::Allocator * t, std::function<void()> d, int priority = 0) = 0;
+    virtual void requestTaskContextMenu(core::BaseNode*, const std::string&) {}
 
     // Data/connectable tooltips in the Node Editor use the same persistence
     // explanation as tree/menu/OpenGL views. Keeping this overload here avoids
@@ -57,6 +58,10 @@ public:
     virtual bool get_show_internal_signals() const { return false; }
 
     virtual core::ContainerContext* getContext() = 0;
+
+    // Editors embedded in a tool may present their own context as the
+    // navigation root without changing the global Assist model hierarchy.
+    virtual core::ContainerContext* getNavigationRoot() const { return nullptr; }
 
     // Presentation-only SOFA graphs keep their parent model context.
     virtual BaseNodeGui* getOpenedFrame() const { return nullptr; }

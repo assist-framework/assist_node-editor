@@ -18,6 +18,9 @@ public:
 
     static void update_layout(core::ContainerContext * ctx,int iterations = 8);
 
+    /// Arrange an already captured graph without creating model connections.
+    static void update_prepared_layout(const std::vector<PreparedSubGraph>& subgraphs, int iterations = 8);
+
     /// Position only nodes that have no saved position. Existing positions are
     /// used as anchors and are never overwritten.
     static void initialize_missing_layout(core::ContainerContext* ctx, int iterations = 8);

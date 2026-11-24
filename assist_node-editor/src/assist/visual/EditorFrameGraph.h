@@ -461,6 +461,9 @@ struct FrameLink {
 
     GraphDomain domain = GraphDomain::None;
 
+    // Same routing policy for rendering and presentation consumers. No serialization here.
+    void visitDrawRoute(const std::function<bool(BaseSocket*)>& wasDrawn,
+                        const std::function<void(BaseSocket*, BaseSocket*, bool)>& emit) const;
     void draw(BaseNodeViewer* view) const;
 
 };

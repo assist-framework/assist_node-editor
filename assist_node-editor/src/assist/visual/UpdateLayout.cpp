@@ -758,7 +758,7 @@ static Bounds applyPositions(LayerMap& layers, float globalY, float baseX) {
 
 // =========================================================
 
-static void applyAutoLayout(const std::vector<UpdateLayout::PreparedSubGraph>& subgraphs, int iterations)
+void UpdateLayout::update_prepared_layout(const std::vector<PreparedSubGraph>& subgraphs, int iterations)
 {
     float globalY = 0.f;
     float baseX   = 0.f;
@@ -794,7 +794,7 @@ static void applyAutoLayout(const std::vector<UpdateLayout::PreparedSubGraph>& s
 void UpdateLayout::update_layout(core::ContainerContext * ctx,int iterations) {
     if (!ctx) return;
     auto subgraphs = buildPreparedSubGraphs(ctx);
-    applyAutoLayout(subgraphs,iterations);
+    update_prepared_layout(subgraphs,iterations);
 }
 
 void UpdateLayout::initialize_missing_layout(core::ContainerContext* ctx, int iterations) {
@@ -815,7 +815,7 @@ void UpdateLayout::initialize_missing_layout(core::ContainerContext* ctx, int it
     }
 
     if (hasMissing) {
-        applyAutoLayout(subgraphs, iterations);
+        update_prepared_layout(subgraphs, iterations);
         for (const auto& subgraph : subgraphs) {
             Vec2d anchorOffset{0, 0};
             bool hasAnchor = false;

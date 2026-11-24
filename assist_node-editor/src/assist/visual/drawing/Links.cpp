@@ -221,7 +221,17 @@ bool presentationInternalLinkAllowed(const FrameNode* a, const FrameNode* b,
     return true;
 }
 
-void FrameLink::draw(BaseNodeViewer * view) const {
+void FrameLink::draw(BaseNodeViewer* view) const {
+    visitDrawRoute([view](BaseSocket* socket) {
+        return socket && view->hasDrawnPin(socket->getId());
+    }, [this, view](BaseSocket* input, BaseSocket* output, bool structural) {
+        if (view->registerLinkId(gui->getId()))
+            drawResolvedLink(gui->getId(), input, output, structural);
+    });
+}
+
+void FrameLink::visitDrawRoute(const std::function<bool(BaseSocket*)>& wasDrawn,
+    const std::function<void(BaseSocket*, BaseSocket*, bool)>& emit) const {
     if (!gui) return;
     BaseSocket* pinIn = gui->getInputSocket();
     BaseSocket* pinOut = gui->getOutputSocket();
@@ -299,9 +309,6 @@ void FrameLink::draw(BaseNodeViewer * view) const {
     BaseSocket* routedIn = lca ? findSocket(pinIn, lca, INPUT) : nullptr;
     BaseSocket* routedOut = lca ? findSocket(pinOut, lca, OUTPUT) : nullptr;
     if (hasSofaProxy && route.crossesSofaProxyBoundary) {
-        const auto wasDrawn = [view](BaseSocket* socket) {
-            return socket && view->hasDrawnPin(socket->getId());
-        };
         const auto select = [&](BaseSocket* promoted, BaseSocket* model,
                                 BaseSocket* usual) -> BaseSocket* {
             // In an opened graph, a displayed original socket wins over
@@ -317,8 +324,7 @@ void FrameLink::draw(BaseNodeViewer * view) const {
         BaseSocket* visibleOut = select(route.output.outputSocket, pinOut, routedOut);
         // Do not draw ghost links to pruned descendants or hidden pins.
         if (!visibleIn || !visibleOut || visibleIn == visibleOut) return;
-        if (!view->registerLinkId(gui->getId())) return;
-        drawResolvedLink(gui->getId(), visibleIn, visibleOut);
+        emit(visibleIn, visibleOut, false);
         return;
     }
 
@@ -326,19 +332,16 @@ void FrameLink::draw(BaseNodeViewer * view) const {
     // SofaNode. In particular, existing SofaRoot and ASSIST group links do
     // not change their context or proxy routing.
     if (sameContext) {
-        if (!view->registerLinkId(gui->getId())) return;
-        drawResolvedLink(gui->getId(), pinIn, pinOut);
+        emit(pinIn, pinOut, false);
         return;
     }
     if (lca) {
         if (routedIn && routedOut) {
-            if (!view->registerLinkId(gui->getId())) return;
-            drawResolvedLink(gui->getId(), routedIn, routedOut);
+            emit(routedIn, routedOut, false);
         }
         return;
     }
-    if (!view->registerLinkId(gui->getId())) return;
-    drawResolvedLink(gui->getId(), pinIn, pinOut, true);
+    emit(pinIn, pinOut, true);
 }
 
 

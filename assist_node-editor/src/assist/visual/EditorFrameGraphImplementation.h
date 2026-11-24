@@ -235,29 +235,6 @@ struct WidgetOpenState {
 };
 thread_local std::unordered_map<const BaseNodeGui*, WidgetOpenState> widgetOpenStates;
 
-// Inline title editing is presentation state: the model's BaseNode::setName()
-// remains the single mutation path (including parent-unique name validation).
-struct NodeRenameState {
-    std::weak_ptr<void> guiLifetime;
-    bool editing = false;
-    std::string value;
-};
-thread_local std::unordered_map<const BaseNodeGui*, NodeRenameState> nodeRenameStates;
-
-// Match Dear ImGui's std::string adapter without requiring an additional
-// imgui_stdlib translation unit. CallbackAlways keeps std::string::size()
-// synchronized when text is shortened within the existing capacity.
-int resizeNodeNameInput(ImGuiInputTextCallbackData* data) {
-    auto* value = static_cast<std::string*>(data->UserData);
-    if (!value) return 0;
-    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize ||
-        data->EventFlag == ImGuiInputTextFlags_CallbackAlways) {
-        value->resize(static_cast<std::size_t>(data->BufTextLen));
-        data->Buf = value->data();
-    }
-    return 0;
-}
-
 // Never dereference an address from a previous frame to test whether it is
 // still alive. Erase dead GUI state by checking only the weak lifetime token.
 void pruneDeadPresentationState() {
@@ -270,11 +247,6 @@ void pruneDeadPresentationState() {
     for (auto it = widgetOpenStates.begin(); it != widgetOpenStates.end();) {
         if (it->second.guiLifetime.expired())
             it = widgetOpenStates.erase(it);
-        else ++it;
-    }
-    for (auto it = nodeRenameStates.begin(); it != nodeRenameStates.end();) {
-        if (it->second.guiLifetime.expired())
-            it = nodeRenameStates.erase(it);
         else ++it;
     }
 }
@@ -454,7 +426,7 @@ std::size_t visibleBoundaryPinCount(const std::vector<FramePin*>& pins) {
 }
 
 double taskRowAdvance(const FramePin* pin) {
-    if (!pin || !pin->task || !isVisiblePin(pin))
+    if (!pin || !isVisiblePin(pin))
         return 0.0;
 
     const double spacing = ImGui::GetStyle().ItemSpacing.y;
@@ -463,7 +435,7 @@ double taskRowAdvance(const FramePin* pin) {
 
     std::size_t inputs = visiblePinCount(pin->taskInputs);
     const std::size_t outputs = visiblePinCount(pin->taskOutputs);
-    if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+    if (pin->task && NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
         for (auto* input : pin->task->get_inputs())
             if (input && !dynamic_cast<core::TaskInput_BaseConnectable*>(input))
                 ++inputs;
@@ -1004,6 +976,11 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
         ImGui::SetCursorPos(pinOrigin);
 
         if (interfacePin && isVisiblePin(interfacePin)) {
+            // Header placement already right-aligns this socket. Pin GUI
+            // configuration runs after the node GUI and can otherwise restore
+            // OutputLabel, which right-aligns it a second time outside the box.
+            interfacePin->layout = FramePinLayout::Interface;
+            interfacePin->label.clear();
             ImGui::SetCursorPosX(pinOrigin.x + static_cast<float>(geometry::rightAlignedOffset(width, PIN_ICON_SIZE)));
             interfacePin->draw(view, width);
         }
@@ -1087,51 +1064,8 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
     const float x = ImGui::GetCursorPosX();
     const float titleX = x + (width - extra - nameWidth) * 0.5f;
 
-    // SOFA scene names are structural identifiers coming from the SOFA graph.
-    // A double-click is also the navigation gesture for these rows, so inline
-    // renaming here produced an accidental black text field (notably on root).
-    // Keep inline rename for ordinary ASSIST nodes only.
-    if (gui && model && !sofaPresentation) {
-        auto& rename = nodeRenameStates[gui];
-        if (rename.guiLifetime.expired())
-            rename = NodeRenameState{gui->popupLifetime(), false, {}};
-
-        if (!rename.editing) {
-            ImGui::SetCursorPosX(titleX);
-            ImGui::TextUnformatted(name ? name : "");
-            if (ImGui::IsItemHovered() &&
-                ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                rename.value = model->getName();
-                rename.editing = true;
-                ed::BlockInteractionsForCurrentFrame();
-            }
-        }
-
-        if (rename.editing) {
-            ed::BlockInteractionsForCurrentFrame();
-            const float inputWidth = std::max(120.0f, nameWidth + 36.0f);
-            ImGui::SetCursorPosX(x + (width - extra - inputWidth) * 0.5f);
-            ImGui::SetNextItemWidth(inputWidth);
-            rename.value.reserve(std::max<std::size_t>(64, rename.value.size()));
-            const bool submitted = ImGui::InputText(
-                "##node_name_inline", rename.value.data(), rename.value.capacity() + 1,
-                ImGuiInputTextFlags_EnterReturnsTrue |
-                    ImGuiInputTextFlags_AutoSelectAll |
-                    ImGuiInputTextFlags_CallbackResize |
-                    ImGuiInputTextFlags_CallbackAlways,
-                resizeNodeNameInput, &rename.value);
-            const bool cancel = ImGui::IsKeyPressed(ImGuiKey_Escape);
-            if (submitted) {
-                if (!rename.value.empty()) model->setName(rename.value);
-                rename.editing = false;
-            } else if (cancel) {
-                rename.editing = false;
-            }
-        }
-    } else {
-        ImGui::SetCursorPosX(titleX);
-        ImGui::TextUnformatted(name ? name : "");
-    }
+    ImGui::SetCursorPosX(titleX);
+    ImGui::TextUnformatted(name ? name : "");
     if (subname && *subname) {
         ImGui::SetCursorPosX(x + (width - extra - subtitleWidth) * 0.5f);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -1279,16 +1213,17 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         return exportedWidth;
     }
     case FramePinLayout::Task: {
-        if (!task) return 0.f;
         const ImVec2 taskTextSize = ImGui::CalcTextSize(label.c_str());
         const float nameWidth = taskTextSize.x;
         const float hitWidth = nameWidth + 12.0f;
         const float hitHeight = std::max(ImGui::GetFrameHeight(), taskTextSize.y + 6.0f);
-        ImGui::PushID(task);
+        ImGui::PushID(task ? static_cast<const void*>(task) : static_cast<const void*>(this));
         ImGui::SetCursorPosX(x + std::max(0.0f, (width - hitWidth) * 0.5f));
         ImGui::InvisibleButton("##task_hover", ImVec2(hitWidth, hitHeight));
         const ImRect taskRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
         const bool taskHovered = ImGui::IsItemHovered() || taskRect.Contains(ImGui::GetMousePos());
+        if (taskHovered && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ownerNode)
+            view->requestTaskContextMenu(ownerNode->model, label);
         if (taskHovered) {
             ImVec4 hover = ed::GetStyle().Colors[ed::StyleColor_SelNodeBorder];
             hover.w = 0.30f;
@@ -1298,7 +1233,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
             // it must not block node selection/dragging (SimpleTaskNode is often
             // nothing more than this row). Tooltip priority alone owns hover.
             taskTooltipClaimed = true;
-            view->draw_tool_tip(task, [task = task]() {
+            if (task) view->draw_tool_tip(task, [task = task]() {
                 ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.f);
                 ImGui::Text("%s", core::helper::NameDecoder::decodeFullName(typeid(*task)).c_str());
                 ImGui::Text("Executions: %ld", task->getNbExec());
@@ -1311,7 +1246,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
                 ImGui::PopTextWrapPos();
             }, 100);
         }
-        const ImU32 taskColor = ImGui::GetColorU32(task->isTaskValid()
+        const ImU32 taskColor = ImGui::GetColorU32(!task || task->isTaskValid()
             ? ImVec4(0.25f, 0.90f, 0.35f, 1.0f)
             : ImVec4(0.95f, 0.28f, 0.28f, 1.0f));
         ImGui::GetWindowDrawList()->AddText(
@@ -1330,7 +1265,7 @@ float FramePin::draw(BaseNodeViewer* view, unsigned width) const {
         // BaseConnectable objects and historically had no node-editor pin. In
         // the signal projection they receive a transient Flow input so the
         // exact internal data signal -> task relation can be drawn.
-        if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
+        if (task && NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
             for (auto* input : task->get_inputs()) {
                 if (!input || dynamic_cast<core::TaskInput_BaseConnectable*>(input)) continue;
                 inputWidth = std::max(inputWidth,
@@ -1450,11 +1385,7 @@ void FramePin::socketDoubleClick(BaseSocket* socket) {
     }, owner->getName());
 }
 
-static void drawSocketIconGlyph(const BaseSocket& socket, ImDrawList* list,
-                                 const ImRect& rect) {
-    // Icon color encodes activity/validity while shape and direction encode
-    // the socket contract. This helper paints only; the caller owns layout and
-    // pin submission, so it is safe for screen-space context boundary overlays.
+std::pair<bool, bool> socket_visual_state(const BaseSocket& socket) {
     bool fill = true;
     bool valid = true;
 
@@ -1480,6 +1411,18 @@ static void drawSocketIconGlyph(const BaseSocket& socket, ImDrawList* list,
         fill = value->getOwner()->isConnected();
         valid = fill && value->getOwner()->getLinked()->isValid();
     }
+
+    socket.presentationState(valid, fill);
+
+    return {valid, fill};
+}
+
+static void drawSocketIconGlyph(const BaseSocket& socket, ImDrawList* list,
+                                 const ImRect& rect) {
+    // Icon color encodes activity/validity while shape and direction encode
+    // the socket contract. This helper paints only; the caller owns layout and
+    // pin submission, so it is safe for screen-space context boundary overlays.
+    const auto [valid, fill] = socket_visual_state(socket);
 
     // Invalid data are deliberately grey rather than merely hollow: validity is
     // then readable at a glance independently of type colour. Valid endpoints
@@ -1642,13 +1585,13 @@ void FramePin::drawExternalIcon(BaseExternalNodePin* pin, ImDrawList* drawList,
         } else {
             // A proxy may be visible before its target GUI socket has been
             // materialized in this projection. Keep its boundary glyph visible.
-            const ImColor color = type_to_color(pin->getOwnerType(), VALID_ALPHA);
+            const ImColor color = pin->typeColor(VALID_ALPHA);
             PinIcon::drawDiamond(drawList, rect, false, color,
                                  pin->external_type(), ImColor(32, 32, 32, VALID_ALPHA));
         }
         return;
     }
-    const ImColor color = type_to_color(pin->getOwnerType(), VALID_ALPHA);
+    const ImColor color = pin->typeColor(VALID_ALPHA);
     if (pin->iconKind() == BaseExternalNodePin::IconKind::MultiplexLink)
         PinIcon::drawMuxLink(drawList, rect, color, pin->external_type());
     else

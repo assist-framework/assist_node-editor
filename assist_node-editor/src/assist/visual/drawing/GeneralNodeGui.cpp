@@ -104,6 +104,7 @@ bool BaseNodeGui::drawLayoutMenu() {
 
 void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     auto* self = const_cast<GeneralNodeGui*>(this);
+    auto* relay = dynamic_cast<core::BaseSignalRelayNode*>(m_node);
     frame.resolveColor = [self](BaseNodeViewer* view) { return self->getColor(view); };
     frame.drawResize = [self](BaseNodeViewer* view) {
         self->m_resize.draw_resize(view->get_resizePadding());
@@ -111,7 +112,7 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
     frame.translatePersistent = [self](Vec2d offset) { self->translate(offset); };
     frame.layout = getLayout();
     frame.title = m_node->getName();
-    frame.subtitle = m_node->getClassName();
+    frame.subtitle = relay ? "" : m_node->getClassName();
     for (auto* parameter : m_node->getParams()) frame.addPin(parameter->toConnectable());
     if (auto* data = dynamic_cast<core::BaseDataNode*>(m_node))
         frame.addPin(data, true);
@@ -128,7 +129,18 @@ void GeneralNodeGui::buildFrame(FrameNode& frame) const {
                 hasTaskRow = std::find(tasks.begin(), tasks.end(), signal->getOwner()) != tasks.end();
             }
             // Keep signals that have no registered task row connectable.
-            if (!hasTaskRow) frame.addPin(signal);
+            // A relay is just a named signal endpoint: put its sole socket in
+            // the header, without repeating the generic "out" label below.
+            if (!hasTaskRow) {
+                if (relay && signal == relay->relayOutput()) {
+                    if (auto* pin = frame.addPin(signal, false, true)) {
+                        pin->layout = FramePinLayout::Interface;
+                        pin->label.clear();
+                    }
+                } else {
+                    frame.addPin(signal);
+                }
+            }
         }
     }
     // All Assist BaseNodes now own links; a second interface cast is unnecessary.
@@ -319,6 +331,8 @@ void GeneralNodeGui::get_links(std::unordered_set<LinkGui *> & links) {
 }
 
 Vec4f GeneralNodeGui::getColor(BaseNodeViewer * fw) {
+    if (dynamic_cast<core::BaseSignalRelayNode*>(m_node))
+        return Vec4f(0.16f, 0.37f, 0.45f, 1.0f);
     if (!getTag().empty()) {
         auto node_editor = core::RootContext::getRootContext()->internalData().get_or_create<NodeEditor>();
         auto it = node_editor->getTagColors().find(getTag());

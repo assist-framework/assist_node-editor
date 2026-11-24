@@ -741,6 +741,8 @@ public:
 
         const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
 
+        bool presentationTypeColor(ImColor& color, int alpha) const override { color = m_pin->typeColor(alpha); return true; }
+
         SocketType type() const override { return m_pin->external_type(); }
 
         unsigned getNbEvent() override { return 0; }
@@ -774,6 +776,8 @@ public:
         SocketIconKind iconKind() const override { return SocketIconKind::Circle; }
 
         const std::type_info& getSocketTypeInfo() const override { return m_pin->getOwnerType(); }
+
+        bool presentationTypeColor(ImColor& color, int alpha) const override { color = m_pin->typeColor(alpha); return true; }
 
         SocketType type() const override { return m_pin->internal_type(); }
 
@@ -840,6 +844,7 @@ public:
     ed::NodeId getAnchorNodeId() const { return m_node.getId(); }
 
     virtual IconKind iconKind() const = 0;
+    virtual ImColor typeColor(int alpha) { return type_to_color(getOwnerType(), alpha); }
 
 protected:
     virtual void deletePin() = 0; // only call by node

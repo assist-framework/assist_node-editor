@@ -14,6 +14,9 @@
 namespace assist::visual {
 
 class LinkGui;
+class BaseSocket;
+// State used by the native icon renderer and presentation snapshots.
+std::pair<bool, bool> socket_visual_state(const BaseSocket& socket);
 
 inline ImColor type_to_color(const std::type_info & type_info,int alpha) {
     int type = type_info.hash_code();
@@ -32,6 +35,7 @@ public:
     explicit SocketTypeColorHint(std::string typeName)
         : m_typeName(std::move(typeName)) {}
     const std::string& typeName() const { return m_typeName; }
+    void setTypeName(std::string typeName) { m_typeName = std::move(typeName); }
 private:
     std::string m_typeName;
 };
@@ -71,6 +75,8 @@ public:
     const char * getName();
 
     virtual SocketIconKind iconKind() const = 0;
+    virtual bool presentationTypeColor(ImColor&, int) const { return false; }
+    virtual bool presentationState(bool&, bool&) const { return false; }
 
     virtual const std::type_info& getSocketTypeInfo() const = 0;
 
@@ -147,6 +153,8 @@ protected:
 };
 
 inline ImColor socket_type_to_color(const BaseSocket& socket, int alpha) {
+    ImColor captured;
+    if (socket.presentationTypeColor(captured, alpha)) return captured;
     auto* connectable = const_cast<BaseSocket&>(socket).getConnectable();
     if (connectable) {
         if (const auto* hint = connectable->internalData().get<SocketTypeColorHint>())

@@ -17,9 +17,8 @@ ContextTab::ContextTab() {
     try_open(core::RootContext::getRootContext());
 }
 
-bool ContextTab::contextAlive(core::ContainerContext* candidate) {
-    if (!candidate) return false;
-    auto* root = core::RootContext::getRootContext();
+bool ContextTab::contextAlive(core::ContainerContext* candidate, core::ContainerContext* root) {
+    if (!candidate || !root) return false;
     if (candidate == root) return true;
     std::vector<core::ContainerContext*> work{root};
     std::unordered_set<core::ContainerContext*> visited;
@@ -52,7 +51,10 @@ void ContextTab::try_open(core::ContainerContext* context, BaseNodeGui* frame) {
 }
 
 void ContextTab::navigate(BaseNodeViewer* view, const Tab& tab) {
-    if (!view || !contextAlive(tab.context)) return;
+    if (!view) return;
+    auto* root = view->getNavigationRoot();
+    if (!root) root = core::RootContext::getRootContext();
+    if (!contextAlive(tab.context, root)) return;
     if (tab.frame) {
         if (!tab.lifetime.expired()) view->enterFrame(tab.frame);
     } else {
@@ -62,12 +64,15 @@ void ContextTab::navigate(BaseNodeViewer* view, const Tab& tab) {
 
 void ContextTab::preDraw(BaseNodeViewer* view) {
     if (!view) return;
-    auto* root = core::RootContext::getRootContext();
+    auto* root = view->getNavigationRoot();
+    if (!root) root = core::RootContext::getRootContext();
     // Tabs are non-owning. Evict destroyed ASSIST contexts and SOFA frames.
     m_open_tab.erase(std::remove_if(m_open_tab.begin(), m_open_tab.end(),
         [root](const Tab& tab) {
             if (tab.context == root && !tab.frame) return false;
-            return !contextAlive(tab.context)
+            if (root != core::RootContext::getRootContext()
+                && tab.context == core::RootContext::getRootContext()) return true;
+            return !contextAlive(tab.context, root)
                 || (tab.frame && tab.lifetime.expired());
         }), m_open_tab.end());
     if (m_open_tab.empty()) try_open(root);
@@ -75,7 +80,7 @@ void ContextTab::preDraw(BaseNodeViewer* view) {
     // Read navigation state, not the previous frame's double-click flag.
     auto* context = view->getContext();
     auto* frame = view->getOpenedFrame();
-    if (context && contextAlive(context)) {
+    if (context && contextAlive(context, root)) {
         try_open(context);
         if (frame) try_open(context, frame);
     }
@@ -111,12 +116,13 @@ void ContextTab::preDraw(BaseNodeViewer* view) {
     }
 
     ImGui::Separator();
-    if (!context || !contextAlive(context)) return;
+    if (!context || !contextAlive(context, root)) return;
     // Breadcrumb ancestry stays model-based; append a focused SOFA subframe.
     std::vector<core::ContainerContext*> chain;
     std::unordered_set<core::ContainerContext*> seen;
     for (auto* cursor = context; cursor && seen.insert(cursor).second;) {
         chain.push_back(cursor);
+        if (cursor == root) break;
         auto* group = dynamic_cast<core::BaseNodeContext*>(cursor);
         cursor = group ? group->getContainerContext() : nullptr;
     }

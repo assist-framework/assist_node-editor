@@ -42,8 +42,10 @@ void DataNodeGui::buildFrame(FrameNode& frame) const {
     GeneralNodeGui::buildFrame(frame);
     frame.allowTreeWidget = false;
     frame.allowTreeResize = false;
-    frame.subtitle = withoutNamespaces(
-        core::helper::NameDecoder::decodeFullName(m_data->getDataTypeInfo()));
+    const auto* hint = m_data->internalData().get<SocketTypeColorHint>();
+    frame.subtitle = withoutNamespaces(hint && !hint->typeName().empty()
+        ? hint->typeName()
+        : core::helper::NameDecoder::decodeFullName(m_data->getDataTypeInfo()));
 }
 
 void DataNodeGui::drawTreeMenu(BaseNodeViewer * /*fw*/) {
