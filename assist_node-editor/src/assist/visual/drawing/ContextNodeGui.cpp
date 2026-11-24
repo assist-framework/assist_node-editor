@@ -5,6 +5,7 @@
 #include <assist/core/model/links/Interface.h>
 #include <assist/core/model/nodes/GroupNode.h>
 #include <limits>
+#include <string_view>
 
 namespace assist::visual {
 
@@ -26,7 +27,19 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_was_double_clicked(false)
 , m_node(node)
 , m_resize(this)
-{ setLayout(FrameNodeLayout::TreeRoot); }
+{
+    // Constraint resolution is a closed pipeline.  Present that pipeline as
+    // a visible canvas by default; otherwise a collapsed tree makes Schur,
+    // Gauss-Seidel and correction look like root-level nodes even though they
+    // belong to ConstraintProblem.
+    const std::string_view categoryName(node->getCategoryType().name());
+    if (categoryName.find("ConstraintProblem") != std::string_view::npos) {
+        setLayout(FrameNodeLayout::ChildCanvas);
+        is_expanded.setValue(true);
+    } else {
+        setLayout(FrameNodeLayout::TreeRoot);
+    }
+}
 
 void ContextNodeGui::buildFrame(FrameNode& frame) const {
     auto* self = const_cast<ContextNodeGui*>(this);

@@ -21,6 +21,18 @@ Vec4f categoryColor(const core::BaseNode* node,
     if (!node || node->getCategoryType() == structuralCategory)
         return structuralColor;
 
+    // Context categories are part of the graph's vocabulary.  Keep their
+    // colours explicit instead of making users learn a hash-derived tint:
+    // LinearSystem is the blue numerical-system context, while
+    // ConstraintProblem is the amber constraint-resolution context.
+    // Compare RTTI names here so the generic editor stays independent from
+    // the solver and constraint-geometry plugins.
+    const std::string_view categoryName(node->getCategoryType().name());
+    if (categoryName.find("LinearSystem") != std::string_view::npos)
+        return Vec4f{0.10, 0.34, 0.72, structuralColor[3]};
+    if (categoryName.find("ConstraintProblem") != std::string_view::npos)
+        return Vec4f{0.00, 0.62, 0.58, structuralColor[3]};
+
     // Hash the RTTI name rather than the address/hash_code so colours remain
     // stable between editor runs produced by the same toolchain.
     std::uint32_t hash = 2166136261u;

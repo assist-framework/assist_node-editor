@@ -1791,8 +1791,11 @@ double FramePin::drawList(BaseNodeViewer* view, const std::vector<FramePin*>& pi
     // Reserve the directional column separation only when at least one
     // directional pin is actually visible. Previously an unconditional
     // 100-pixel contribution widened task-only and in/out-only nodes.
+    // Keep a real gutter between the left input column and the right output
+    // column.  One icon was enough mathematically, but makes opposite labels
+    // visually run into one another on compact constraint nodes.
     const float directionalWidth = (!inputs.empty() || !outputs.empty())
-        ? inWidth + outWidth + 24.f
+        ? inWidth + outWidth + 48.f
         : 0.0f;
     return std::max({directionalWidth, inoutWidth, taskWidth, signalInsightWidth});
 }
@@ -1931,11 +1934,11 @@ double FrameNode::drawDataAndExportedPins(BaseNodeViewer* view, float width) con
     // Dummy(0,0) would append ItemSpacing.y outside the painted row.
     ImGui::SetCursorPosY(std::max(inputBottom, ImGui::GetCursorPosY()));
     // Match FramePin::drawList() and measureTreeContentWidth():
-    // directional pins reserve 24 pixels, not the historical 100-pixel gap.
-    // Using different values enlarges the diagnostic/native node rectangle
-    // beyond the visible Assist/SOFA component, especially on the X axis.
+    // Directional pins reserve a 48-pixel gutter. Keep this in sync with
+    // drawList() and measureTreeContentWidth() so compact nodes do not grow
+    // on every rendered frame.
     const double directionalWidth = (inWidth > 0.0f || outWidth > 0.0f)
-        ? static_cast<double>(inWidth + outWidth + 24.0f)
+        ? static_cast<double>(inWidth + outWidth + 48.0f)
         : 0.0;
     double required = std::max<double>(inoutWidth, directionalWidth);
     if (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow) {
@@ -2598,11 +2601,10 @@ double FrameNode::measureTreeContentWidth(double indent) const {
         }
         }
     }
-    // Match FramePin::drawList(): an empty directional section must not
-    // reserve an arbitrary 100-pixel gap. Otherwise the tree preflight
-    // width exceeds the actual pin layout and widens ancestor rectangles.
+    // Match FramePin::drawList(): an empty directional section reserves no
+    // space, while opposite pin columns keep the explicit 48-pixel gutter.
     const double directionalWidth = (inputWidth > 0.0 || outputWidth > 0.0)
-        ? inputWidth + outputWidth + 24.0
+        ? inputWidth + outputWidth + 48.0
         : 0.0;
     measured = std::max({measured, directionalWidth, otherWidth});
 
@@ -2621,7 +2623,14 @@ double FrameNode::measureTreeContentWidth(double indent) const {
                 proxyOutput = std::max(proxyOutput,
                     static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x
                                         + PIN_ICON_SIZE * 1.5f));
-        measured = std::max(measured, proxyInput + proxyOutput);
+        // A local pin and a proxy pin can share the same rendered row (for
+        // example ConstraintProblem.constraint_containers -> constraints).
+        // Measuring proxies in isolation ignored that mixed pair, so their
+        // labels could overlap even though direct/direct and proxy/proxy rows
+        // had sufficient width.
+        measured = std::max(measured,
+                            std::max(inputWidth, proxyInput)
+                            + std::max(outputWidth, proxyOutput) + 48.0);
     }
 
     // A leaf keeps the user-requested width as a minimum. p_size includes
