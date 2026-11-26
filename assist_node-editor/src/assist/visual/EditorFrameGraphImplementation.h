@@ -190,8 +190,8 @@ void sortPinsByConnections(std::vector<FramePin*>& pins, const EditorFrameGraph*
     for (FramePin* pin : pins)
         ranked.push_back({pin, key(pin)});
 
-    constexpr double kReorderHysteresis = 3.0; // canvas pixels
     std::stable_sort(ranked.begin(), ranked.end(), [](const RankedPin& a, const RankedPin& b) {
+        constexpr double kReorderHysteresis = 3.0; // canvas pixels
         const OrderKey& ka = a.order;
         const OrderKey& kb = b.order;
         if (ka.positioned && kb.positioned && std::abs(ka.y - kb.y) > kReorderHysteresis)

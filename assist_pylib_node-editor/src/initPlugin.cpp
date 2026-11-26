@@ -99,9 +99,9 @@ PyMODINIT_FUNC PyInit_libassist_pylib_node_editor(void) {
     return m_assistObject;
 }
 
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
+static const bool initPluginAtLoad = []() {
     AssistPythonModule::make_module_available(PyInit_libassist_pylib_node_editor());
-}
+    return true;
+}();
 
 }
