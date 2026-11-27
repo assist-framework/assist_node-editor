@@ -122,12 +122,8 @@ namespace AST_NodeEditor {
     }
 
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
-        AstLoadFactory::add<visual::NodeEditor>(&load);
-        AstSaveFactory::add<visual::NodeEditor>(&save);
-
-    }
+    static const bool pluginRegistered = [] {         AstLoadFactory::add<visual::NodeEditor>(&load);
+        AstSaveFactory::add<visual::NodeEditor>(&save);         return true;     }();
 
 }
 }

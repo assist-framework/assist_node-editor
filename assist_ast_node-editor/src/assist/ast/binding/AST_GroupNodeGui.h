@@ -67,11 +67,8 @@ namespace AST_GroupNodeGui {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
-        AstLoadFactory::add<visual::ContextNodeGui>(&load);
-        AstSaveFactory::add<visual::ContextNodeGui>(&save);
-    }
+    static const bool pluginRegistered = [] {         AstLoadFactory::add<visual::ContextNodeGui>(&load);
+        AstSaveFactory::add<visual::ContextNodeGui>(&save);         return true;     }();
 
 }
 

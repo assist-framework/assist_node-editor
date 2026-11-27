@@ -210,11 +210,8 @@ namespace AST_NodeView {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
-        AstLoadFactory::add<visual::NodeView>(&load);
-        AstSaveFactory::add<visual::NodeView>(&save);
-    }
+    static const bool pluginRegistered = [] {         AstLoadFactory::add<visual::NodeView>(&load);
+        AstSaveFactory::add<visual::NodeView>(&save);         return true;     }();
 
 }
 

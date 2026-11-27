@@ -66,11 +66,8 @@ namespace AST_BaseNodeGui {
         return true;
     }
 
-    static void initPlugin(void) __attribute__((constructor));
-    static void initPlugin(void) {
-        AstLoadFactory::add<visual::BaseNodeGui>(&load);
-        AstSaveFactory::add<visual::BaseNodeGui>(&save);
-    }
+    static const bool pluginRegistered = [] {         AstLoadFactory::add<visual::BaseNodeGui>(&load);
+        AstSaveFactory::add<visual::BaseNodeGui>(&save);         return true;     }();
 
 }
 
