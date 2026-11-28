@@ -5,7 +5,7 @@
 #include <assist/core/model/links/Interface.h>
 #include <assist/core/model/nodes/GroupNode.h>
 #include <limits>
-#include <string_view>
+#include <assist/core/helper/NameDecoder.h>
 
 namespace assist::visual {
 
@@ -32,9 +32,10 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
     // Constraint resolution is a closed pipeline.  Present that pipeline as
     // a visible canvas by default; otherwise a collapsed tree makes Schur,
     // Gauss-Seidel and correction look like root-level nodes even though they
-    // belong to ConstraintProblem.
-    const std::string_view categoryName(node->getCategoryType().name());
-    if (categoryName.find("ConstraintProblem") != std::string_view::npos) {
+    // belong to the Constraint context.
+    const std::string categoryName =
+        core::helper::NameDecoder::decodeClassName(node->getCategoryType());
+    if (categoryName == "Constraint") {
         setLayout(FrameNodeLayout::ChildCanvas);
         is_expanded.setValue(true);
     } else {
@@ -194,19 +195,23 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
         const auto pos = gui->getPosition();
         auto sz = gui->getSize();
 
-        // p_size may retain the expanded extent of a folded child (including
-        // an ordinary node with a closed widget). Fit to its visible native
-        // rectangle instead. Expanded child canvases are the exception: their
-        // native hit rectangle is deliberately only header-sized.
+        // p_size may retain the expanded extent of a folded child. Fit to its
+        // native rectangle in that case. An open child canvas or preview tree
+        // paints beyond its native header, so include its saved full extent.
+        const bool expandedTree = child &&
+            (child->layout == FrameNodeLayout::TreeRoot ||
+             child->layout == FrameNodeLayout::TreeBranch) &&
+            child->expanded && child->childrenVisible(NodeEditor::getActiveProjection());
         const bool expandedCanvas = child && child->contextCanvas &&
             child->expanded && child->childrenVisible(NodeEditor::getActiveProjection());
+        const bool useFullExtent = expandedCanvas || expandedTree;
         const ImVec2 rendered = ed::GetNodeSize(gui->getId());
         if (std::isfinite(rendered.x) && rendered.x > 0.0f)
-            sz[0] = expandedCanvas ? std::max(sz[0], static_cast<double>(rendered.x))
-                                   : static_cast<double>(rendered.x);
+            sz[0] = useFullExtent ? std::max(sz[0], static_cast<double>(rendered.x))
+                                  : static_cast<double>(rendered.x);
         if (std::isfinite(rendered.y) && rendered.y > 0.0f)
-            sz[1] = expandedCanvas ? std::max(sz[1], static_cast<double>(rendered.y))
-                                   : static_cast<double>(rendered.y);
+            sz[1] = useFullExtent ? std::max(sz[1], static_cast<double>(rendered.y))
+                                  : static_cast<double>(rendered.y);
 
         min[0] = std::min(min[0], pos[0]);
         min[1] = std::min(min[1], pos[1]);

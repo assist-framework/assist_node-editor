@@ -502,15 +502,15 @@ public:
         return {};
     }
 
-    // Routes are presentation hints, not model links. Prefer the DataView
-    // chosen during a drag; otherwise use a visible alias only when the real
-    // original endpoint is not present in this canvas.
+    // Routes are presentation hints, not model links. An existing model link
+    // must not jump to a newly created Data View just because its original
+    // socket is hidden. Only a cable explicitly drawn from the Data View may
+    // use its alias pin.
     DataViewSocket* preferredDataViewSocket(BaseSocket* model, BaseSocket* peer,
                                             bool input) const {
         if (!model) return nullptr;
         auto* real = model->realSocket();
         auto* peerOwner = peer ? peer->getConnectable() : nullptr;
-        DataViewSocket* fallback = nullptr;
         for (const auto& entry : m_dataViews) {
             if (!entry || entry->context != m_context_view ||
                 !entry->source.connected()) continue;
@@ -522,9 +522,8 @@ public:
             const auto& selected = input ? entry->preferredInputPeers
                                          : entry->preferredOutputPeers;
             if (peerOwner && selected.count(peerOwner)) return candidate;
-            if (!hasDrawnPin(model->getId()) && !fallback) fallback = candidate;
         }
-        return fallback;
+        return nullptr;
     }
 
     void rememberDataViewConnection(ed::PinId aliasId, BaseSocket* remote) {
@@ -1796,9 +1795,9 @@ public:
             frame->actionGui = entry->gui.get();
             frame->layout = FrameNodeLayout::NoLayout;
             frame->domain = GraphDomain::Data;
-            frame->title = source ? source->getName() :
+            frame->title = "@" + std::string(source ? source->getName() :
                 (entry->sourcePathNode.empty() ? "Disconnected" :
-                 entry->sourcePathNode + "." + entry->sourcePathAttribute);
+                 entry->sourcePathNode + "." + entry->sourcePathAttribute));
             frame->widget = source ? visual::get_widget(source) : nullptr;
             frame->resolveColor = [](BaseNodeViewer*) {
                 return Vec4f(0.10, 0.38, 0.35, 0.97);
@@ -1860,13 +1859,11 @@ public:
         }
     }
 
-    // The association to the real Data is diagnostic only: draw it on hover
-    // or selection, never as an editable permanent model cable.
-    void drawDataViewSources() {
+    // Data Views are identified by their @ title. Keep their presentation
+    // position in sync with native dragging, without drawing a misleading
+    // source-to-view cable that looks like a model connection.
+    void syncDataViewPositions() {
         if (m_projection == GraphProjection::TaskFlow) return;
-        auto* overlay = ImGui::GetForegroundDrawList();
-        const ImRect& clip = getClipRect();
-        overlay->PushClipRect(clip.Min, clip.Max, true);
         for (const auto& entry : m_dataViews) {
             if (!entry || entry->context != m_context_view) continue;
             const ed::NodeId id = entry->gui ? entry->gui->getId()
@@ -1877,59 +1874,7 @@ public:
             if (entry->gui && entry->gui->getPosition() != entry->position)
                 entry->gui->setPosition(entry->position);
             entry->selected = ed::IsNodeSelected(id);
-            const bool hovered = ed::GetHoveredNode() == id;
-            if (!entry->source.connected() || (!hovered && !entry->selected))
-                continue;
-            auto* endpoint = dataViewEndpoint(entry->source.source());
-            if (!endpoint) continue;
-            FrameNode* sourceFrame = nullptr;
-            if (auto* owner = dynamic_cast<core::BaseNode*>(
-                    endpoint->getConnectableOwner()))
-                sourceFrame = m_frameGraph.findNode(owner);
-            const auto rendered = [this](const FrameNode* frame) {
-                return frame && frame->gui && frame->gui->getId() &&
-                    m_drawnNodeIds.count(frame->gui->getId().Get()) != 0;
-            };
-            if (!rendered(sourceFrame)) {
-                for (FrameNode* frame : m_frameGraph.nodes(m_projection)) {
-                    if (!rendered(frame)) continue;
-                    for (FramePin* pin : frame->pins) {
-                        if (!pin) continue;
-                        const auto matches = [endpoint, this](BaseSocket* socket) {
-                            if (!socket || !hasDrawnPin(socket->getId())) return false;
-                            auto* candidate = socket->getConnectable();
-                            for (unsigned depth = 0; depth < 32; ++depth) {
-                                auto* proxy = dynamic_cast<core::BaseProxy*>(candidate);
-                                if (!proxy) break;
-                                auto* next = proxy->getConnectable();
-                                if (!next || next == candidate) break;
-                                candidate = next;
-                            }
-                            return candidate == endpoint;
-                        };
-                        if (matches(pin->inputSocket) || matches(pin->outputSocket) ||
-                            (pin->externalGui && matches(pin->externalGui->getExternalSocket()))) {
-                            sourceFrame = frame;
-                            break;
-                        }
-                    }
-                    if (rendered(sourceFrame)) break;
-                }
-            }
-            if (!rendered(sourceFrame)) continue;
-            const ImVec2 p = ed::GetNodePosition(sourceFrame->gui->getId());
-            const ImVec2 sz = ed::GetNodeSize(sourceFrame->gui->getId());
-            const ImVec2 from = ed::CanvasToScreen(
-                ImVec2(actual.x + 98.0f, actual.y + 35.0f));
-            const ImVec2 to = ed::CanvasToScreen(
-                ImVec2(p.x + sz.x * 0.5f, p.y + sz.y * 0.5f));
-            const float bend = std::max(36.0f, std::abs(from.x - to.x) * 0.28f);
-            const float sign = to.x >= from.x ? 1.0f : -1.0f;
-            overlay->AddBezierCubic(from, ImVec2(from.x + sign * bend, from.y),
-                ImVec2(to.x - sign * bend, to.y), to,
-                IM_COL32(69, 215, 182, 205), 1.8f);
         }
-        overlay->PopClipRect();
     }
 
     // Optional presentation adapter for offline graph tools. The normal editor
@@ -2512,7 +2457,7 @@ private:
         }
 
         // Resolve against the current frame's hover/selection.
-        drawDataViewSources();
+        syncDataViewPositions();
         m_menu.drawInNodeED(this);
 
         // AutoLayout::drawDebug(m_context_view);
@@ -3181,7 +3126,12 @@ public:
                     cur_pos.y - prev_pos[1]
                 };
 
-                if (moveVisualGui)
+                if (findDataViewNode(node->m_ID)) {
+                    // A Data View has no model-parent transform. Store the
+                    // editor's absolute canvas position, not a delta derived
+                    // from the source node or the previous mouse frame.
+                    visualGui->setPosition(Vec2d(cur_pos.x, cur_pos.y));
+                } else if (moveVisualGui)
                     visualGui->dragAction(this, displacement);
                 else
                     actionGui->dragAction(this, displacement);
@@ -3310,6 +3260,9 @@ public:
                 m_ctrl_group_lift.nodeStart.x + mouse.x - m_ctrl_group_lift.mouseStart.x,
                 m_ctrl_group_lift.nodeStart.y + mouse.y - m_ctrl_group_lift.mouseStart.y
             };
+            m_ctrl_group_lift.dropPosition = ImVec2(
+                static_cast<float>(frame->floatingGroupPosition[0]),
+                static_cast<float>(frame->floatingGroupPosition[1]));
         }
     }
 
@@ -3321,6 +3274,8 @@ public:
             // release, so a link underneath cannot capture the same click.
             ed::BlockInteractionsForCurrentFrame();
             if (!io.MouseDown[ImGuiMouseButton_Left]) {
+                if (m_ctrl_group_lift.moved)
+                    try_group_or_ungroup(m_ctrl_group_lift.id);
                 m_ctrl_group_lift.finished = true;
                 m_ctrl_group_lift.commit = io.KeyCtrl && io.MouseReleased[ImGuiMouseButton_Left];
                 return;
@@ -3445,11 +3400,26 @@ public:
             return;
         }
 
+        const ImVec2 pos = ed::ScreenToCanvas(ImGui::GetMousePos());
+        // A nested group's rectangle may not be a top-level entry in the
+        // current view. Test the lifted component's own parent first so a
+        // drop back inside that rectangle cannot silently target the root.
+        if (m_ctrl_group_lift.gui) {
+            if (const FrameNode* lifted = m_frameGraph.findNode(m_ctrl_group_lift.gui)) {
+                if (lifted->parent) {
+                    if (auto* parent = dynamic_cast<ContextNodeGui*>(lifted->parent->gui)) {
+                        if (auto* target = parent->can_group(id, pos, this)) {
+                            setGroupingTarget(target);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
         for (auto n : m_context_view->getNodes()) {
             if (auto* g = dynamic_cast<core::GroupNode*>(n)) {
                 auto* groupGui = NodeEditor::toGui<ContextNodeGui>(g);
                 if (!groupGui) continue;
-                auto pos = ed::ScreenToCanvas(ImGui::GetMousePos());
                 if (auto* target = groupGui->can_group(id, pos, this)) {
                     setGroupingTarget(target);
                     return;
@@ -3508,6 +3478,34 @@ public:
             return;
         }
 
+        if (explicitNode && m_ctrl_group_lift.gui) {
+            auto* lifted = dynamic_cast<GeneralNodeGui*>(m_ctrl_group_lift.gui);
+            if (lifted && lifted->getNode()->getContainerContext() == new_context) {
+                // Releasing inside the original group is a move within that
+                // group, not a reparenting operation. A tree preview owns its
+                // row positions, so keep that row instead of storing a free
+                // coordinate that the next layout pass would ignore.
+                if (!isTreeFrame(m_frameGraph.findNode(lifted))) {
+                    const Vec2d before = lifted->getPosition();
+                    const Vec2d after{
+                        m_ctrl_group_lift.dropPosition.x - new_context_pos.x,
+                        m_ctrl_group_lift.dropPosition.y - new_context_pos.y};
+                    lifted->setPosition(after);
+                    if (before != after) {
+                        const GraphProjection projection = m_projection;
+                        record({
+                            [lifted, before, projection]() { setStoredPosition(lifted, projection, before); },
+                            [lifted, after, projection]() { setStoredPosition(lifted, projection, after); }
+                        });
+                    }
+                }
+                m_drag_before.clear();
+                m_drag_active = false;
+                m_grouping_group = nullptr;
+                return;
+            }
+        }
+
         std::unordered_set<core::BaseNode*> selectedNodes;
         for (unsigned i=0;i<selectedNodesId.size();i++) {
             NodeActionGui * act = findNodeActionGui(selectedNodesId[i]);
@@ -3538,7 +3536,12 @@ public:
 
         for (auto n : selectedNodes) {
             if(auto gui = NodeEditor::toGui(n)) {
-                auto abs_pos = ed::GetNodePosition(gui->getId());
+                // A lifted tree child is painted at a temporary free canvas
+                // position. The backend ID can still report its old tree slot
+                // when reparenting runs after ed::End().
+                const auto abs_pos = explicitNode && gui == m_ctrl_group_lift.gui
+                    ? m_ctrl_group_lift.dropPosition
+                    : ed::GetNodePosition(gui->getId());
 
                 auto offset = abs_pos - new_context_pos;
 
@@ -3746,7 +3749,10 @@ private:
 
     static void setStoredPosition(BaseNodeGui* gui, GraphProjection projection, const Vec2d& position) {
         if (!gui) return;
-        if (projection == GraphProjection::Mixed) gui->setPosition(position);
+        // Data Views are presentation-only and have no projection-specific
+        // model position. Undo/redo must update the position actually drawn.
+        if (dynamic_cast<DataViewNodeGui*>(gui) || projection == GraphProjection::Mixed)
+            gui->setPosition(position);
         else gui->setProjectedPosition(projection == GraphProjection::TaskFlow, position);
     }
 
@@ -3940,6 +3946,7 @@ private:
         ed::NodeId id;
         ImVec2 mouseStart{0.0f, 0.0f};
         ImVec2 nodeStart{0.0f, 0.0f};
+        ImVec2 dropPosition{0.0f, 0.0f};
         bool moved = false;
         bool wasSelected = false;
         bool finished = false;

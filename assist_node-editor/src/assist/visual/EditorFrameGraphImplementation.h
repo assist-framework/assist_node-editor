@@ -2625,7 +2625,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
                     static_cast<double>(ImGui::CalcTextSize(pin->gui->getName()).x
                                         + PIN_ICON_SIZE * 1.5f));
         // A local pin and a proxy pin can share the same rendered row (for
-        // example ConstraintProblem.constraint_containers -> constraints).
+        // example ConstraintJacobianAssembler.constraint_containers -> constraints).
         // Measuring proxies in isolation ignored that mixed pair, so their
         // labels could overlap even though direct/direct and proxy/proxy rows
         // had sufficient width.
@@ -3451,15 +3451,21 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         if (renderExpanded) {
             size[0] = std::max(size[0], measureTreeContentWidth() + size_padding_x());
             size[1] = std::max(size[1], measureCompactContentHeight());
-            const double headerEstimate = measureCompactContentHeight();
-            for (FrameNode* child : children) {
-                if (!child || !child->gui || child->detached) continue;
-                const Vec2d childPos = child->gui->p_position.getValue();
-                // Ordinary children use their actual native visual extent;
-                // expanded ChildCanvas children use their full requested size.
-                const Vec2d childSize = childVisualExtent(child);
-                size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 12.0);
-                size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
+            // A model context has already fitted its children above. Repeating
+            // the fit here with the entire compact-node height as a "header"
+            // adds its pin rows a second time below graph-layout children.
+            // Only presentation-only contexts need this fallback estimate.
+            if (!fitChildren) {
+                const double headerEstimate = measureCompactContentHeight();
+                for (FrameNode* child : children) {
+                    if (!child || !child->gui || child->detached) continue;
+                    const Vec2d childPos = child->gui->p_position.getValue();
+                    // Ordinary children use their actual native visual extent;
+                    // expanded ChildCanvas children use their full requested size.
+                    const Vec2d childSize = childVisualExtent(child);
+                    size[0] = std::max(size[0], childPos[0] + childSize[0] + size_padding_x() + 12.0);
+                    size[1] = std::max(size[1], childPos[1] + childSize[1] + headerEstimate + 15.0);
+                }
             }
         }
         size[0] = std::max(1.0, size[0]);
