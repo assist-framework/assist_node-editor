@@ -51,7 +51,8 @@ bool forceSignalProjectionVisibility(const FramePin* pin) {
 
 bool hasVisiblePins(const std::vector<FramePin*>& pins) {
     for (FramePin* pin : pins) {
-        if (!pin || !pin->gui || !NodeEditor::accepts(pin->gui)) continue;
+        if (!pin || !pin->gui ||
+            (!pin->presentationOnly && !NodeEditor::accepts(pin->gui))) continue;
         if ((pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
             && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain))
             return true;
@@ -62,7 +63,7 @@ bool hasVisiblePins(const std::vector<FramePin*>& pins) {
 bool isVisiblePin(const FramePin* pin) {
     return pin && pin->gui
            && (pin->gui->isVisible() || forceSignalProjectionVisibility(pin))
-           && NodeEditor::accepts(pin->gui)
+           && (pin->presentationOnly || NodeEditor::accepts(pin->gui))
            && EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), pin->domain);
 }
 
@@ -3682,7 +3683,7 @@ void FrameNode::draw(BaseNodeViewer* view) const {
         renderSize[0], intrinsicSize[0], 0.0);
     if (compactWidget) renderSize[1] = std::max(renderSize[1], intrinsicSize[1]);
     if (openWidget) renderSize[1] = std::max(renderSize[1], 180.0);
-    if (ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
+    if (model && ed::GetHoveredNode() == state->getId() && !ed::GetHoveredPin()) {
         auto* tooltipModel = model;
         view->draw_tool_tip(tooltipModel, [tooltipModel]() {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 15.0f);
@@ -3948,12 +3949,21 @@ void EditorFrameGraph::build(core::ContainerContext* context, BaseNodeGui* focus
         if (!pin.task) continue;
         for (auto* owner : pin.taskInputModels)
             if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-                if (std::find(pin.taskInputs.begin(), pin.taskInputs.end(), found->second) == pin.taskInputs.end())
+                if (std::find(pin.taskInputs.begin(), pin.taskInputs.end(), found->second) == pin.taskInputs.end()) {
                     pin.taskInputs.push_back(found->second);
+                    // Task child pins are rendered inside the task's node, not
+                    // as ownerless global endpoints. Keep their visual owner
+                    // aligned with the task which actually owns the model.
+                    if (found->second && !found->second->ownerNode)
+                        found->second->ownerNode = pin.ownerNode;
+                }
         for (auto* owner : pin.taskOutputModels)
             if (auto found = m_pinRecordIndex.find(owner); found != m_pinRecordIndex.end())
-                if (std::find(pin.taskOutputs.begin(), pin.taskOutputs.end(), found->second) == pin.taskOutputs.end())
+                if (std::find(pin.taskOutputs.begin(), pin.taskOutputs.end(), found->second) == pin.taskOutputs.end()) {
                     pin.taskOutputs.push_back(found->second);
+                    if (found->second && !found->second->ownerNode)
+                        found->second->ownerNode = pin.ownerNode;
+                }
     }
     }
     // Node-specific configuration runs after pin configuration. SOFA and other

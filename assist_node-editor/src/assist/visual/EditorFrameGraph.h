@@ -90,6 +90,9 @@ struct FramePin {
     BaseExternalNodePin* externalGui = nullptr;
     FrameNode* ownerNode = nullptr; // Actual presentation owner, not a proxy aggregate
     GraphDomain domain = GraphDomain::None;
+    // View-only pins (for example Data View aliases) are not indexed in the
+    // model-backed EditorFrameGraph, but still participate in Data/Mixed draw.
+    bool presentationOnly = false;
     bool multiplexMember = false;
     bool multiplexEndpoint = false;
     FramePinLayout layout = FramePinLayout::None;

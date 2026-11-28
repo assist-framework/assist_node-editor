@@ -145,15 +145,22 @@ namespace AST_NodeView {
                 }
             }
 
-            double x = 0.0, y = 0.0;
+            double x = 0.0, y = 0.0, width = 0.0, height = 0.0;
             if (auto attr = child->getAttribute("x"); attr && attr->hasValue()) {
                 try { x = std::stod(attr->getValue()); } catch (...) {}
             }
             if (auto attr = child->getAttribute("y"); attr && attr->hasValue()) {
                 try { y = std::stod(attr->getValue()); } catch (...) {}
             }
+            if (auto attr = child->getAttribute("width"); attr && attr->hasValue()) {
+                try { width = std::stod(attr->getValue()); } catch (...) {}
+            }
+            if (auto attr = child->getAttribute("height"); attr && attr->hasValue()) {
+                try { height = std::stod(attr->getValue()); } catch (...) {}
+            }
             if (!v->addDataView(source, context, Vec2d(x, y),
-                                std::move(pathNode), std::move(pathAttribute)))
+                                std::move(pathNode), std::move(pathAttribute),
+                                Vec2d(width, height)))
                 complete = false;
         }
 
@@ -197,12 +204,22 @@ namespace AST_NodeView {
                           << (source ? source->getName() : "disconnected source")
                           << "'." << std::endl;
 
+            const Vec2d position = view->gui ? view->gui->getPosition()
+                                             : view->position;
+            const Vec2d size = view->gui ? view->gui->getSize()
+                                         : Vec2d{0.0, 0.0};
             auto x = AstAttribute::create("x");
-            x->setValue(std::to_string(view->position[0]));
+            x->setValue(std::to_string(position[0]));
             item->addAttribute(x);
             auto y = AstAttribute::create("y");
-            y->setValue(std::to_string(view->position[1]));
+            y->setValue(std::to_string(position[1]));
             item->addAttribute(y);
+            auto width = AstAttribute::create("width");
+            width->setValue(std::to_string(size[0]));
+            item->addAttribute(width);
+            auto height = AstAttribute::create("height");
+            height->setValue(std::to_string(size[1]));
+            item->addAttribute(height);
             parent->addChild(item);
         }
 

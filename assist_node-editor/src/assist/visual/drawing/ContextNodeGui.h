@@ -131,6 +131,9 @@ private:
     bool m_was_double_clicked;
     core::BaseNodeContext * m_node;
     ResizeAreaGui m_resize;
+    // Unlike p_size, this is changed only by an explicit resize. Keeping the
+    // two separate lets automatic child fitting shrink after a move or fold.
+    Params<Vec2d> p_minimum_size;
 };
 
 } // namespace assist::visual

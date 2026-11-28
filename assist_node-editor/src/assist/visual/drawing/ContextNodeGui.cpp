@@ -27,6 +27,7 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_was_double_clicked(false)
 , m_node(node)
 , m_resize(this)
+, p_minimum_size(_init(Vec2d{0, 0}, "minimum_size", "Minimum canvas size chosen by resizing this group."))
 {
     // Constraint resolution is a closed pipeline.  Present that pipeline as
     // a visible canvas by default; otherwise a collapsed tree makes Schur,
@@ -132,18 +133,18 @@ void ContextNodeGui::fit_size_to_childs(BaseNodeViewer * /*fw*/) {
         15 + m_header_size[1]
     };
 
-    // disallow the context to shrink below a deliberate user size
+    // The fitted size is recalculated from visible children on every frame.
+    // p_size itself is the previous fit, not a user minimum: retaining it here
+    // leaves a tall empty area after moving or collapsing a child.
     if(min_child[0] > 0)
         min_child[0] = 0;
     if(min_child[1] > 0)
         min_child[1] = 0;
     
-    if(max_child[0] < size[0])
-        max_child[0] = size[0];
-    if(max_child[1] < size[1])
-        max_child[1] = size[1];
-
-    size = max_child - min_child;
+    const Vec2d fitted = max_child - min_child;
+    const Vec2d minimum = p_minimum_size.getValue();
+    size = {std::max(fitted[0], minimum[0]),
+            std::max(fitted[1], minimum[1])};
     position += min_child;
     // apply origin displacement to all children, so they stay at the same absolute position
     for(auto* gui : resolvedChildren()) {
@@ -172,22 +173,40 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
        -std::numeric_limits<double>::infinity()
     };
 
+    const FrameNode* parentFrame = NodeEditor::findResolvedNode(m_node);
+    bool hasVisibleChild = false;
     for (auto* gui : resolvedChildren()) {
         if (!gui) continue;
+
+        if (!gui->p_visible.getValue()) continue;
+        const FrameNode* child = nullptr;
+        if (parentFrame)
+            for (const FrameNode* candidate : parentFrame->children)
+                if (candidate && candidate->gui == gui) {
+                    child = candidate;
+                    break;
+                }
+        if (child && child->detached) continue;
+        if (child && !EditorFrameGraph::accepts(NodeEditor::getActiveProjection(), child->domain))
+            continue;
+        hasVisibleChild = true;
 
         const auto pos = gui->getPosition();
         auto sz = gui->getSize();
 
-        // p_size is the persistent/user extent.  Compact nodes are free to
-        // render larger than it to contain task rows, labels and pins.  Use the
-        // current canvas extent as an additional *read-only* minimum when a
-        // parent context computes its child bounding box; never write that
-        // measurement back into the child p_size here.
+        // p_size may retain the expanded extent of a folded child (including
+        // an ordinary node with a closed widget). Fit to its visible native
+        // rectangle instead. Expanded child canvases are the exception: their
+        // native hit rectangle is deliberately only header-sized.
+        const bool expandedCanvas = child && child->contextCanvas &&
+            child->expanded && child->childrenVisible(NodeEditor::getActiveProjection());
         const ImVec2 rendered = ed::GetNodeSize(gui->getId());
         if (std::isfinite(rendered.x) && rendered.x > 0.0f)
-            sz[0] = std::max(sz[0], static_cast<double>(rendered.x));
+            sz[0] = expandedCanvas ? std::max(sz[0], static_cast<double>(rendered.x))
+                                   : static_cast<double>(rendered.x);
         if (std::isfinite(rendered.y) && rendered.y > 0.0f)
-            sz[1] = std::max(sz[1], static_cast<double>(rendered.y));
+            sz[1] = expandedCanvas ? std::max(sz[1], static_cast<double>(rendered.y))
+                                   : static_cast<double>(rendered.y);
 
         min[0] = std::min(min[0], pos[0]);
         min[1] = std::min(min[1], pos[1]);
@@ -195,6 +214,8 @@ std::pair<Vec2d, Vec2d> ContextNodeGui::compute_child_bounding_box()
         max[1] = std::max(max[1], pos[1] + sz[1]);
     }
 
+    if (!hasVisibleChild)
+        return {Vec2d(0, 0), Vec2d(m_header_size.x(), m_header_size.y())};
     return {min, max};
 }
 
@@ -277,6 +298,9 @@ void ContextNodeGui::doResizeAction(BaseNodeViewer * /*fw*/, Vec2d min_box, Vec2
 
     p_position.endEdit();
     p_size.endEdit();
+    if (m_resize.m_resizing[0] || m_resize.m_resizing[1] ||
+        m_resize.m_resizing[2] || m_resize.m_resizing[3])
+        p_minimum_size.setValue(p_size.getValue());
 }
 
 Iterable<BaseSocket> ContextNodeGui::input_sockets() {
