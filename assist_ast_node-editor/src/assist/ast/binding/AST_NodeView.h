@@ -128,7 +128,12 @@ namespace AST_NodeView {
                 const auto& path = sourceAttr->getConnectionPaths().front();
                 pathNode = path.path_node;
                 pathAttribute = path.node_attribute;
-                source = resolveData(context, path);
+                // A relative path is resolved at the source/destination LCA,
+                // not necessarily in the context containing the presentation.
+                auto* resolutionContext = context;
+                if (auto attr = child->getAttribute("source_context"); attr && attr->hasValue())
+                    resolutionContext = resolveContextPath(attr->getValue());
+                source = resolveData(resolutionContext, path);
                 if (!source) {
                     std::cerr << "[AST NodeView] Cannot resolve Data View source '"
                               << pathNode << "." << pathAttribute << "'."
@@ -178,6 +183,7 @@ namespace AST_NodeView {
 
         auto* parent = c->as<AstInternalDataElement>();
         if (!parent) return false;
+        bool complete = true;
         for (const auto& view : v->getDataViews()) {
             if (!view || !v->isDataViewContextAlive(view->context)) continue;
             auto item = AstInternalDataElement::create("__data_view__");
@@ -188,21 +194,38 @@ namespace AST_NodeView {
 
             auto sourceAttr = AstAttribute::create("source");
             auto* source = view->source.source();
-            core::BaseConnectable* endpoint =
-                dynamic_cast<core::BaseConnectable*>(source);
-            if (!endpoint)
-                if (auto* parameter = dynamic_cast<core::BaseParams*>(source))
-                    endpoint = parameter->toConnectable();
-            bool savedSource = endpoint && save_link(sourceAttr, view->context, endpoint);
-            if (!savedSource && !view->sourcePathNode.empty())
-                sourceAttr->addConnectionPath(
-                    {view->sourcePathNode, view->sourcePathAttribute});
-            if (!sourceAttr->getConnectionPaths().empty())
-                item->addAttribute(sourceAttr);
-            else
+            auto* endpoint = visual::NodeView::dataViewEndpoint(source);
+            auto* original = visual::NodeView::dataViewSourceContext(source);
+            auto* common = original
+                ? core::ContainerContext::findLCA(original, view->context) : nullptr;
+            bool savedSource = false;
+            if (common && endpoint) {
+                if (original == common) {
+                    // Same-context canonical path, including plugin-native paths.
+                    savedSource = save_link(sourceAttr, common, endpoint);
+                } else if (auto* boundary =
+                               visual::NodeView::dataViewReferenceBoundary(original, view->context)) {
+                    // Read existing exports only; never synthesize a private
+                    // path or rely on a cached name after a move.
+                    if (auto* proxy = boundary->findExportedAsOutput(endpoint)) {
+                        sourceAttr->addConnectionPath({boundary->getName(), proxy->getName()});
+                        savedSource = true;
+                    }
+                }
+            }
+            const auto& routes = sourceAttr->getConnectionPaths();
+            if (!savedSource || routes.size() != 1 ||
+                resolveData(common, routes.front()) != source) {
                 std::cerr << "[AST NodeView] Cannot serialize Data View source for '"
                           << (source ? source->getName() : "disconnected source")
                           << "'." << std::endl;
+                complete = false;
+                continue;
+            }
+            auto resolution = AstAttribute::create("source_context");
+            resolution->setValue(contextPath(common));
+            item->addAttribute(resolution);
+            item->addAttribute(sourceAttr);
 
             const Vec2d position = view->gui ? view->gui->getPosition()
                                              : view->position;
@@ -224,7 +247,7 @@ namespace AST_NodeView {
         }
 
         c->bind(v);
-        return true;
+        return complete;
     }
 
     static const bool pluginRegistered = [] {         AstLoadFactory::add<visual::NodeView>(&load);

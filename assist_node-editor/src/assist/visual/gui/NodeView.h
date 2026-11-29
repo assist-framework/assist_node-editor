@@ -232,26 +232,34 @@ private:
     ResizeAreaGui m_resize;
 };
 
-// A Data View is a read/publish alias. It intentionally has no input socket:
-// editing happens through its value widget, never by wiring a value into it.
-class DataViewOutputPin final : public NodePinGui, public OutputPin {
+// Presentation aliases reuse the real input/output sockets when available.
+class DataViewOutputPin final : public NodePinGui, public InputPin, public OutputPin {
 public:
-    void rebind(DataViewSocket* socket) { m_socket = socket; }
-    PinType getPinType() override { return PIN_OUTPUT; }
-    bool isVisible() const override { return m_socket && m_socket->isVisible(); }
+    void rebind(DataViewSocket* input, DataViewSocket* output) {
+        m_input = input;
+        m_socket = output;
+    }
+    PinType getPinType() override {
+        return m_input ? (m_socket ? PIN_INOUT : PIN_INPUT) : PIN_OUTPUT;
+    }
+    bool isVisible() const override {
+        return (m_socket && m_socket->isVisible()) || (m_input && m_input->isVisible());
+    }
     void setVisible(bool visible) override {
+        if (m_input) m_input->setVisibility(visible);
         if (m_socket) m_socket->setVisibility(visible);
     }
     void buildFrame(FramePin& frame) override {
-        // Reuse DataNode's centred "value" row while omitting its left socket.
         frame.layout = FramePinLayout::InOutLabel;
         frame.label = "value";
-        frame.inputSocket = nullptr;
+        frame.inputSocket = m_input;
         frame.outputSocket = m_socket;
     }
     void get_links(std::unordered_set<LinkGui*>&) override {}
+    BaseSocket* getInSocket() override { return m_input; }
     BaseSocket* getOutSocket() override { return m_socket; }
     Iterable<BaseSocket> input_sockets() override {
+        if (m_input) return core::makeSingleIterable<BaseSocket>(m_input);
         return core::makeEmptyIterable<BaseSocket>();
     }
     Iterable<BaseSocket> output_sockets() override {
@@ -261,6 +269,7 @@ public:
     const char* getName() const override { return "value"; }
 
 private:
+    DataViewSocket* m_input = nullptr;
     DataViewSocket* m_socket = nullptr;
 };
 
@@ -362,8 +371,27 @@ public:
     // The model stores one chain of public exports per context boundary. A
     // DataView may live in a different branch; expose its original endpoint
     // up to the lowest common model context, using Core's existing export API.
-    // A Data View is a read/publish alias, so it only creates output exports;
-    // it must never add an input route back into the original Data.
+    // The reference itself only requires output exports. An actual input
+    // cable is validated independently using the original model socket.
+    static core::ContainerContext* dataViewSourceContext(core::BaseData* source) {
+        auto* endpoint = dataViewEndpoint(source);
+        auto* owner = endpoint ? endpoint->getConnectableOwner() : nullptr;
+        return owner ? owner->getContainerContext() : nullptr;
+    }
+
+    // Last source boundary before the common ancestor. Never traverse
+    // past the ancestor itself when the source already belongs to it.
+    static core::BaseNodeContext* dataViewReferenceBoundary(
+        core::ContainerContext* original, core::ContainerContext* destination) {
+        if (!original || !destination) return nullptr;
+        auto* common = core::ContainerContext::findLCA(original, destination);
+        if (!common || original == common) return nullptr;
+        auto* cursor = original;
+        while (cursor && cursor->getParent() != common)
+            cursor = cursor->getParent();
+        return dynamic_cast<core::BaseNodeContext*>(cursor);
+    }
+
     static bool ensureDataViewExports(core::BaseConnectable* endpoint,
                                       core::ContainerContext* destination) {
         if (!endpoint || !destination) return false;
@@ -374,10 +402,7 @@ public:
         auto* common = core::ContainerContext::findLCA(original, destination);
         if (!common) return false;
         if (original == common) return true;
-        auto* cursor = original;
-        while (cursor && cursor->getParent() != common)
-            cursor = cursor->getParent();
-        auto* boundary = dynamic_cast<core::BaseNodeContext*>(cursor);
+        auto* boundary = dataViewReferenceBoundary(original, destination);
         if (!boundary) return false;
         const bool output = endpoint->isOutputConnectable();
         if (!output || !endpoint->canExportOutputToContext(boundary)) return false;
@@ -388,8 +413,11 @@ public:
         auto* endpoint = dataViewEndpoint(entry.source.source());
         auto* gui = endpoint ? NodeEditor::toPinGui(
             dynamic_cast<core::InternalDataOwner*>(endpoint)) : nullptr;
+        BaseSocket* input = nullptr;
         BaseSocket* output = nullptr;
         if (gui) {
+            for (auto* socket : gui->input_sockets())
+                if (!input && socket) input = socket;
             for (auto* socket : gui->output_sockets())
                 if (!output && socket) output = socket;
         }
@@ -400,11 +428,10 @@ public:
             else alias->rebind(original, entry.context);
             alias->setVisibility(true);
         };
-        // A Data View is never a write target. Keep the model's input socket
-        // untouched, but do not create or expose an alias for it.
-        entry.inputSocket.reset();
+        // Only alias real capabilities; actual wires use original sockets.
+        update(entry.inputSocket, input);
         update(entry.outputSocket, output);
-        entry.outputPin.rebind(entry.outputSocket.get());
+        entry.outputPin.rebind(entry.inputSocket.get(), entry.outputSocket.get());
         // Widget-only Data Views remain useful for non-connectable/read-only
         // Data. A connectable output is added whenever the source provides one.
         return entry.source.connected();
@@ -416,7 +443,7 @@ public:
                                         std::string pathNode = {},
                                         std::string pathAttribute = {},
                                         const Vec2d& size = Vec2d{0.0, 0.0}) {
-        if (!context) context = m_context_view;
+        if (!context) context = dataViewSourceContext(source);
         if (!context || !contextIsAlive(context)) return nullptr;
         auto entry = std::make_shared<DataViewPresentation>();
         entry->context = context;
@@ -467,6 +494,27 @@ public:
         }
         m_dataViews.push_back(entry);
         return entry;
+    }
+
+    // Reparent only the presentation. The original Data and its links retain
+    // their owning context. Validate the entire source export path first.
+    bool moveDataView(const DataViewPresentationPtr& entry,
+                      core::ContainerContext* destination, const Vec2d& position) {
+        if (!entry || !contextIsAlive(entry->context) || !contextIsAlive(destination))
+            return false;
+        auto* source = entry->source.source();
+        if (!source || !ensureDataViewExports(dataViewEndpoint(source), destination))
+            return false;
+        entry->context = destination;
+        entry->position = position;
+        entry->sourcePathNode.clear();
+        entry->sourcePathAttribute.clear();
+        if (entry->gui) {
+            entry->gui->rebind(source, destination);
+            entry->gui->setPosition(position);
+        }
+        refreshDataViewSockets(*entry);
+        return true;
     }
 
     void removeDataView(const DataViewPresentationPtr& entry) {
@@ -562,7 +610,7 @@ public:
         if (auto* proxy = dynamic_cast<core::BaseConnectableParam*>(source))
             source = proxy->owningData();
         if (!m_pendingViewSource.bind(source)) return;
-        m_pendingViewContext = m_context_view;
+        m_pendingViewContext = dataViewSourceContext(source);
         m_pendingViewPosition = m_dataViewPopupPosition + ImVec2(60.0f, 32.0f);
     }
 
@@ -930,13 +978,13 @@ public:
         core::ContainerContext* destination = m_pendingViewContext;
         const ImVec2 position = m_pendingViewPosition;
         m_pendingViewContext = nullptr;
-        if (!source || !destination || !contextIsAlive(destination) ||
-            destination != m_context_view) {
+        if (!source || !destination || !contextIsAlive(destination)) {
             m_pendingViewSource.reset();
             return;
         }
 
-        const Vec2d canvasPosition(position.x, position.y);
+        const Vec2d canvasPosition = destination == m_context_view
+            ? Vec2d(position.x, position.y) : Vec2d(60.0, 32.0);
         auto entry = addDataView(source, destination, canvasPosition);
         m_pendingViewSource.reset();
         if (!entry) {
@@ -1840,7 +1888,7 @@ public:
                         endpoint->getConnectableOwner());
             }
 
-            if (entry->outputSocket) {
+            if (entry->inputSocket || entry->outputSocket) {
                 auto pin = std::make_unique<FramePin>();
                 pin->model = source;
                 pin->gui = &entry->outputPin;
@@ -1859,9 +1907,63 @@ public:
         }
     }
 
-    // Data Views are identified by their @ title. Keep their presentation
-    // position in sync with native dragging, without drawing a misleading
-    // source-to-view cable that looks like a model connection.
+    // Reference guide is purely an overlay, not a native link or model edge.
+    // Only use a source pin / public proxy actually rendered in this context.
+    void drawDataViewReferences() {
+        if (m_projection == GraphProjection::TaskFlow) return;
+        for (const auto& entry : m_dataViews) {
+            if (!entry || !entry->gui || entry->context != m_context_view) continue;
+            const auto id = entry->gui->getId();
+            if (!m_drawnNodeIds.count(id.Get()) ||
+                (!ed::IsNodeSelected(id) && ed::GetHoveredNode() != id)) continue;
+            auto* source = entry->source.source();
+            auto* endpoint = dataViewEndpoint(source);
+            auto* original = dataViewSourceContext(source);
+            if (!endpoint || !original) continue;
+            BaseSocket* target = nullptr;
+            if (auto* boundary = dataViewReferenceBoundary(original, entry->context)) {
+                auto* proxy = boundary->findExportedAsOutput(endpoint);
+                core::InternalDataOwner* pinOwner = proxy;
+                if (proxy && proxy->getMultiplex()) pinOwner = proxy->getMultiplex();
+                auto* gui = NodeEditor::toPinGui<BaseExternalNodePin>(pinOwner);
+                if (gui) {
+                    if (hasDrawnPin(gui->getExternalSocket()->getId()))
+                        target = gui->getExternalSocket();
+                    else if (hasDrawnPin(gui->getInternalSocket()->getId()))
+                        target = gui->getInternalSocket();
+                }
+            } else if (original == entry->context) {
+                auto* gui = NodeEditor::toPinGui(endpoint);
+                if (gui)
+                    for (auto* socket : gui->output_sockets())
+                        if (socket && hasDrawnPin(socket->getId())) {
+                            target = socket;
+                            break;
+                        }
+            }
+            ImVec2 pivot{};
+            if (!target || !ed::GetPinPivot(target->getId(), &pivot)) continue;
+            const ImVec2 position = ed::GetNodePosition(id);
+            const ImVec2 size = ed::GetNodeSize(id);
+            const ImVec2 topCenter(position.x + size.x * 0.5f, position.y);
+            const ImVec2 start = ed::CanvasToScreen(topCenter);
+            const ImVec2 end = ed::CanvasToScreen(pivot);
+            const ImVec2 delta = end - start;
+            const float length = std::sqrt(delta.x * delta.x + delta.y * delta.y);
+            if (length < 1.0f) continue;
+            auto* draw = ImGui::GetWindowDrawList();
+            const ImU32 color = IM_COL32(110, 210, 200, 210);
+            // Dashed guide distinguishes a reference from an actual data cable.
+            for (float x = 0.0f; x < length; x += 10.0f) {
+                const float stop = std::min(length, x + 6.0f);
+                draw->AddLine(start + delta * (x / length),
+                              start + delta * (stop / length), color, 1.5f);
+            }
+            draw->AddCircleFilled(end, 3.0f, color);
+        }
+    }
+
+    // Keep the independent presentation position in sync with native dragging.
     void syncDataViewPositions() {
         if (m_projection == GraphProjection::TaskFlow) return;
         for (const auto& entry : m_dataViews) {
@@ -2458,6 +2560,7 @@ private:
 
         // Resolve against the current frame's hover/selection.
         syncDataViewPositions();
+        drawDataViewReferences();
         m_menu.drawInNodeED(this);
 
         // AutoLayout::drawDebug(m_context_view);
@@ -3504,6 +3607,31 @@ public:
                 m_grouping_group = nullptr;
                 return;
             }
+        }
+
+        // DataViews are not BaseNodes: use the same Ctrl-drop target but
+        // never pass their source to ContainerContext::moveNodes().
+        std::unordered_set<DataViewPresentation*> movedViews;
+        for (const auto id : selectedNodesId) {
+            auto entry = findDataViewNode(id);
+            if (!entry || entry->context == new_context ||
+                !movedViews.insert(entry.get()).second) continue;
+            auto* beforeContext = entry->context;
+            const Vec2d beforePosition = m_drag_before.count(entry->gui.get())
+                ? m_drag_before[entry->gui.get()] : entry->position;
+            const ImVec2 offset = ed::GetNodePosition(id) - new_context_pos;
+            const Vec2d afterPosition(offset.x, offset.y);
+            if (!moveDataView(entry, new_context, afterPosition)) {
+                entry->position = beforePosition;
+                entry->gui->setPosition(beforePosition);
+                continue;
+            }
+            record({[this, entry, beforeContext, beforePosition]() {
+                        moveDataView(entry, beforeContext, beforePosition);
+                    },
+                    [this, entry, new_context, afterPosition]() {
+                        moveDataView(entry, new_context, afterPosition);
+                    }});
         }
 
         std::unordered_set<core::BaseNode*> selectedNodes;
