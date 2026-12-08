@@ -334,8 +334,8 @@ public:
         std::unique_ptr<DataViewSocket> inputSocket;
         std::unique_ptr<DataViewSocket> outputSocket;
         // A view can choose a local cable route without changing the model.
-        std::unordered_set<core::BaseConnectable*> preferredInputPeers;
-        std::unordered_set<core::BaseConnectable*> preferredOutputPeers;
+        std::unordered_map<core::BaseConnectable*, std::unique_ptr<DataViewPeerReference>> preferredInputPeers;
+        std::unordered_map<core::BaseConnectable*, std::unique_ptr<DataViewPeerReference>> preferredOutputPeers;
     };
     using DataViewPresentationPtr = std::shared_ptr<DataViewPresentation>;
 
@@ -358,6 +358,17 @@ public:
         if (!endpoint)
             if (auto* param = dynamic_cast<core::BaseParams*>(source))
                 endpoint = param->toConnectable();
+        for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
+            auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
+            if (!proxy) break;
+            auto* next = proxy->getConnectable();
+            if (!next || next == endpoint) return nullptr;
+            endpoint = next;
+        }
+        return endpoint;
+    }
+
+    static core::BaseConnectable* dataViewRealEndpoint(core::BaseConnectable* endpoint) {
         for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
             auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
             if (!proxy) break;
@@ -558,10 +569,9 @@ public:
                                             bool input) const {
         if (!model) return nullptr;
         auto* real = model->realSocket();
-        auto* peerOwner = peer ? peer->getConnectable() : nullptr;
+        auto* peerOwner = dataViewRealEndpoint(peer ? peer->getConnectable() : nullptr);
         for (const auto& entry : m_dataViews) {
-            if (!entry || entry->context != m_context_view ||
-                !entry->source.connected()) continue;
+            if (!entry || !entry->source.connected()) continue;
             auto* candidate = input ? entry->inputSocket.get()
                                     : entry->outputSocket.get();
             if (!candidate || candidate->realSocket() != real ||
@@ -569,7 +579,11 @@ public:
                 continue;
             const auto& selected = input ? entry->preferredInputPeers
                                          : entry->preferredOutputPeers;
-            if (peerOwner && selected.count(peerOwner)) return candidate;
+            if (peerOwner) {
+                auto it = selected.find(peerOwner);
+                if (it != selected.end() && it->second->peer() == peerOwner)
+                    return candidate;
+            }
         }
         return nullptr;
     }
@@ -577,7 +591,7 @@ public:
     void rememberDataViewConnection(ed::PinId aliasId, BaseSocket* remote) {
         auto entry = findDataViewPin(aliasId);
         if (!entry || !remote) return;
-        auto* peer = remote->getConnectable();
+        auto* peer = dataViewRealEndpoint(remote->getConnectable());
         if (!peer) return;
         const bool input = entry->inputSocket &&
                            entry->inputSocket->getId() == aliasId;
@@ -595,8 +609,9 @@ public:
                 else other->preferredOutputPeers.erase(peer);
             }
         }
-        if (input) entry->preferredInputPeers.insert(peer);
-        else entry->preferredOutputPeers.insert(peer);
+        auto& routes = input ? entry->preferredInputPeers
+                             : entry->preferredOutputPeers;
+        routes.emplace(peer, std::make_unique<DataViewPeerReference>(peer));
     }
 
     void copyDataViewSource(core::BaseData* source) {
@@ -1819,16 +1834,25 @@ public:
     }
 
 
-    // These are actual native editor nodes and pins, not suspended ImGui
-    // cards. The Core graph is unaffected and each alias has a unique PinId.
-    void drawDataViewNodes() {
+    // Data Views are view-only native editor nodes. A view in the opened
+    // context is a free graph node; a view in a previewed tree context must
+    // join that FrameNode's children so tree measurement and drawing include
+    // its row. Neither path adds a node to the Core model.
+    void prepareDataViewFrames() {
         m_dataViewFrames.clear();
         if (m_projection == GraphProjection::TaskFlow) return;
         for (const auto& entry : m_dataViews) {
-            // drawCanvas() validated m_context_view once before the frame.
-            // Do not traverse the whole scene again for every alias card.
-            if (!entry || entry->context != m_context_view)
-                continue;
+            // A saved view may outlive its context after a scene reload.
+            // Validate the pointer before casting or rebinding it.
+            if (!entry || !contextIsAlive(entry->context)) continue;
+            FrameNode* treeParent = nullptr;
+            if (entry->context != m_context_view) {
+                auto* contextNode = dynamic_cast<core::BaseNode*>(entry->context);
+                treeParent = contextNode ? m_frameGraph.findNode(contextNode) : nullptr;
+                if (!treeParent || (treeParent->layout != FrameNodeLayout::TreeRoot &&
+                                    treeParent->layout != FrameNodeLayout::TreeBranch))
+                    continue;
+            }
             auto* source = entry->source.source();
             if (!entry->gui) {
                 entry->gui = std::make_unique<DataViewNodeGui>(source, entry->context);
@@ -1839,9 +1863,12 @@ public:
             refreshDataViewSockets(*entry);
 
             auto frame = std::make_unique<FrameNode>();
+            frame->graph = &m_frameGraph;
             frame->gui = entry->gui.get();
             frame->actionGui = entry->gui.get();
-            frame->layout = FrameNodeLayout::NoLayout;
+            frame->layout = treeParent ? FrameNodeLayout::TreeLeaf : FrameNodeLayout::NoLayout;
+            frame->parent = treeParent;
+            frame->allowTreeResize = !treeParent;
             frame->domain = GraphDomain::Data;
             frame->title = "@" + std::string(source ? source->getName() :
                 (entry->sourcePathNode.empty() ? "Disconnected" :
@@ -1902,9 +1929,16 @@ public:
                 frame->finalizePins();
             }
 
-            frame->draw(this);
+            if (treeParent)
+                treeParent->children.push_back(frame.get());
             m_dataViewFrames.push_back(std::move(frame));
         }
+    }
+
+    void drawDataViewNodes() {
+        for (const auto& frame : m_dataViewFrames)
+            if (frame && !frame->parent)
+                frame->draw(this);
     }
 
     // Reference guide is purely an overlay, not a native link or model edge.
@@ -2416,6 +2450,7 @@ private:
         }
 
         presentationAdapted = presentationAdapter && presentationAdapter(m_frameGraph);
+        prepareDataViewFrames();
 
         ImGui::BeginChild("NodeEditorCanvas", ImVec2(-1.0f, 0.0f), false,
                           ImGuiWindowFlags_NoScrollbar);

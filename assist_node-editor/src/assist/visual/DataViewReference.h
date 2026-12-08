@@ -49,4 +49,23 @@ private:
     core::Allocator* m_guard = nullptr;
 };
 
+// A visual cable route is also non-owning. Keep its remote endpoint guarded:
+// the corresponding model node may be deleted before the next .view save.
+class DataViewPeerReference : public core::Base {
+public:
+    explicit DataViewPeerReference(core::BaseConnectable* peer) : m_peer(peer) {
+        if (m_peer)
+            m_peer->add_delete_callback(this, [this]() { m_peer = nullptr; });
+    }
+    DataViewPeerReference(const DataViewPeerReference&) = delete;
+    DataViewPeerReference& operator=(const DataViewPeerReference&) = delete;
+    ~DataViewPeerReference() {
+        if (m_peer) m_peer->del_delete_callback(this);
+    }
+    core::BaseConnectable* peer() const { return m_peer; }
+
+private:
+    core::BaseConnectable* m_peer = nullptr;
+};
+
 } // namespace assist::visual

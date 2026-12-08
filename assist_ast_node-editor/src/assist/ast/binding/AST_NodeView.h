@@ -91,11 +91,20 @@ namespace AST_NodeView {
         return dynamic_cast<core::BaseData*>(endpoint);
     }
 
+    static core::BaseConnectable* resolveRoutePeer(
+        core::ContainerContext* context, const AstConnectionPath& path) {
+        if (!context) return nullptr;
+        auto* endpoint = resolvePublicDataExport(context, path);
+        if (!endpoint) endpoint = AstGetConnectableFactory::invoke(context, path);
+        return visual::NodeView::dataViewRealEndpoint(endpoint);
+    }
+
     bool load(visual::NodeView * v, AstElement * elmt) {
         auto parent = elmt->as<AstInternalDataElement>();
         if (! parent) return false;
 
         for (auto attr : parent->getAttributes()) {
+            if (attr.first == "current_context") continue;
             if (auto p = v->getParam(attr.first)) {
                 AstLoadFactory::invoke(p,parent);
             } else {
@@ -163,9 +172,45 @@ namespace AST_NodeView {
             if (auto attr = child->getAttribute("height"); attr && attr->hasValue()) {
                 try { height = std::stod(attr->getValue()); } catch (...) {}
             }
-            if (!v->addDataView(source, context, Vec2d(x, y),
-                                std::move(pathNode), std::move(pathAttribute),
-                                Vec2d(width, height)))
+            auto view = v->addDataView(source, context, Vec2d(x, y),
+                                       std::move(pathNode), std::move(pathAttribute),
+                                       Vec2d(width, height));
+            if (!view) {
+                complete = false;
+                continue;
+            }
+            for (const auto& route : child->getChilds()) {
+                if (!route || route->getClassName() != "__route__") continue;
+                auto direction = route->getAttribute("direction");
+                auto peerContext = route->getAttribute("peer_context");
+                auto peerPath = route->getAttribute("peer");
+                if (!direction || !direction->hasValue() ||
+                    !peerContext || !peerContext->hasValue() ||
+                    !peerPath || peerPath->getConnectionPaths().size() != 1) {
+                    complete = false;
+                    continue;
+                }
+                auto* peer = resolveRoutePeer(resolveContextPath(peerContext->getValue()),
+                                              peerPath->getConnectionPaths().front());
+                if (!peer) {
+                    complete = false;
+                    continue;
+                }
+                if (direction->getValue() == "in")
+                    view->preferredInputPeers.emplace(
+                        peer, std::make_unique<visual::DataViewPeerReference>(peer));
+                else if (direction->getValue() == "out")
+                    view->preferredOutputPeers.emplace(
+                        peer, std::make_unique<visual::DataViewPeerReference>(peer));
+                else
+                    complete = false;
+            }
+        }
+
+        if (auto attr = parent->getAttribute("current_context"); attr && attr->hasValue()) {
+            if (auto* context = resolveContextPath(attr->getValue()))
+                v->setContext(context);
+            else
                 complete = false;
         }
 
@@ -183,6 +228,11 @@ namespace AST_NodeView {
 
         auto* parent = c->as<AstInternalDataElement>();
         if (!parent) return false;
+        if (auto* context = v->getContext()) {
+            auto current = AstAttribute::create("current_context");
+            current->setValue(contextPath(context));
+            parent->addAttribute(current);
+        }
         bool complete = true;
         for (const auto& view : v->getDataViews()) {
             if (!view || !v->isDataViewContextAlive(view->context)) continue;
@@ -198,24 +248,32 @@ namespace AST_NodeView {
             auto* original = visual::NodeView::dataViewSourceContext(source);
             auto* common = original
                 ? core::ContainerContext::findLCA(original, view->context) : nullptr;
-            bool savedSource = false;
-            if (common && endpoint) {
-                if (original == common) {
-                    // Same-context canonical path, including plugin-native paths.
-                    savedSource = save_link(sourceAttr, common, endpoint);
-                } else if (auto* boundary =
-                               visual::NodeView::dataViewReferenceBoundary(original, view->context)) {
-                    // Read existing exports only; never synthesize a private
-                    // path or rely on a cached name after a move.
+            // Save the identity in the source's own context first. The view
+            // file can then restore a moved alias against a fresh scene and
+            // addDataView() recreates its required public exports. A path via
+            // an already exported boundary remains a compatibility fallback
+            // for endpoint types without a resolvable local AST path.
+            auto* resolutionContext = original;
+            bool savedSource = original && endpoint &&
+                save_link(sourceAttr, original, endpoint);
+            auto validSourcePath = [&]() {
+                const auto& routes = sourceAttr->getConnectionPaths();
+                return savedSource && routes.size() == 1 &&
+                    resolveData(resolutionContext, routes.front()) == source;
+            };
+            if (!validSourcePath() && common && endpoint) {
+                sourceAttr = AstAttribute::create("source");
+                resolutionContext = common;
+                savedSource = false;
+                if (auto* boundary =
+                        visual::NodeView::dataViewReferenceBoundary(original, view->context)) {
                     if (auto* proxy = boundary->findExportedAsOutput(endpoint)) {
                         sourceAttr->addConnectionPath({boundary->getName(), proxy->getName()});
                         savedSource = true;
                     }
                 }
             }
-            const auto& routes = sourceAttr->getConnectionPaths();
-            if (!savedSource || routes.size() != 1 ||
-                resolveData(common, routes.front()) != source) {
+            if (!validSourcePath()) {
                 std::cerr << "[AST NodeView] Cannot serialize Data View source for '"
                           << (source ? source->getName() : "disconnected source")
                           << "'." << std::endl;
@@ -223,7 +281,7 @@ namespace AST_NodeView {
                 continue;
             }
             auto resolution = AstAttribute::create("source_context");
-            resolution->setValue(contextPath(common));
+            resolution->setValue(contextPath(resolutionContext));
             item->addAttribute(resolution);
             item->addAttribute(sourceAttr);
 
@@ -243,6 +301,37 @@ namespace AST_NodeView {
             auto height = AstAttribute::create("height");
             height->setValue(std::to_string(size[1]));
             item->addAttribute(height);
+
+            // The Core connection remains in the scene .ts. Only the choice
+            // of visual endpoint for each existing cable belongs to .view.
+            auto saveRoute = [&](core::BaseConnectable* peer, const char* direction) {
+                peer = visual::NodeView::dataViewRealEndpoint(peer);
+                auto* owner = peer ? peer->getConnectableOwner() : nullptr;
+                auto* peerContext = owner ? owner->getContainerContext() : nullptr;
+                if (!peerContext) { complete = false; return; }
+                auto peerAttr = AstAttribute::create("peer");
+                const bool saved = save_link(peerAttr, peerContext, peer,
+                                             std::string(direction) == "out");
+                const auto& paths = peerAttr->getConnectionPaths();
+                if (!saved || paths.size() != 1 ||
+                    resolveRoutePeer(peerContext, paths.front()) != peer) {
+                    complete = false;
+                    return;
+                }
+                auto route = AstInternalDataElement::create("__route__");
+                auto dir = AstAttribute::create("direction");
+                dir->setValue(direction);
+                route->addAttribute(dir);
+                auto ctx = AstAttribute::create("peer_context");
+                ctx->setValue(contextPath(peerContext));
+                route->addAttribute(ctx);
+                route->addAttribute(peerAttr);
+                item->addChild(route);
+            };
+            for (const auto& route : view->preferredInputPeers)
+                if (auto* peer = route.second->peer()) saveRoute(peer, "in");
+            for (const auto& route : view->preferredOutputPeers)
+                if (auto* peer = route.second->peer()) saveRoute(peer, "out");
             parent->addChild(item);
         }
 
