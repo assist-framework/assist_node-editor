@@ -379,11 +379,19 @@ public:
         return endpoint;
     }
 
-    // The model stores one chain of public exports per context boundary. A
-    // DataView may live in a different branch; expose its original endpoint
-    // up to the lowest common model context, using Core's existing export API.
-    // The reference itself only requires output exports. An actual input
-    // cable is validated independently using the original model socket.
+    static bool dataViewSocketsShareEndpoint(BaseSocket* first, BaseSocket* second) {
+        auto* left = first ? first->realSocket() : nullptr;
+        auto* right = second ? second->realSocket() : nullptr;
+        if (!left || !right) return false;
+        if (left == right) return true;
+        auto* leftEndpoint = dataViewRealEndpoint(left->getConnectable());
+        auto* rightEndpoint = dataViewRealEndpoint(right->getConnectable());
+        return leftEndpoint && leftEndpoint == rightEndpoint;
+    }
+
+    // Locate the source-side boundary below the common ancestor. This is used
+    // only to find an export that already belongs to a real model connection
+    // (or to read an older .view); presenting a DataView never creates it.
     static core::ContainerContext* dataViewSourceContext(core::BaseData* source) {
         auto* endpoint = dataViewEndpoint(source);
         auto* owner = endpoint ? endpoint->getConnectableOwner() : nullptr;
@@ -401,23 +409,6 @@ public:
         while (cursor && cursor->getParent() != common)
             cursor = cursor->getParent();
         return dynamic_cast<core::BaseNodeContext*>(cursor);
-    }
-
-    static bool ensureDataViewExports(core::BaseConnectable* endpoint,
-                                      core::ContainerContext* destination) {
-        if (!endpoint || !destination) return false;
-        auto* owner = endpoint->getConnectableOwner();
-        auto* original = owner ? owner->getContainerContext() : nullptr;
-        if (!original) return false;
-        if (original == destination) return true;
-        auto* common = core::ContainerContext::findLCA(original, destination);
-        if (!common) return false;
-        if (original == common) return true;
-        auto* boundary = dataViewReferenceBoundary(original, destination);
-        if (!boundary) return false;
-        const bool output = endpoint->isOutputConnectable();
-        if (!output || !endpoint->canExportOutputToContext(boundary)) return false;
-        return endpoint->exportOutputToContext(boundary);
     }
 
     static bool refreshDataViewSockets(DataViewPresentation& entry) {
@@ -468,8 +459,12 @@ public:
             entry->gui->resize(size[0], size[1]);
         if (source) {
             auto* endpoint = dataViewEndpoint(source);
-            if (!endpoint || !ensureDataViewExports(endpoint, context) ||
-                !refreshDataViewSockets(*entry))
+            // A DataView is presentation-only. Merely showing it in another
+            // context must not alter the model interface. When the user draws
+            // a cable, DataViewSocket forwards to the real sockets and Core's
+            // normal connection validation creates the correctly directed
+            // proxies up to the LCA of the two real endpoints.
+            if (!endpoint || !refreshDataViewSockets(*entry))
                 return nullptr;
         }
 
@@ -514,12 +509,12 @@ public:
         if (!entry || !contextIsAlive(entry->context) || !contextIsAlive(destination))
             return false;
         auto* source = entry->source.source();
-        if (!source || !ensureDataViewExports(dataViewEndpoint(source), destination))
-            return false;
+        if (!source) return false;
         entry->context = destination;
         entry->position = position;
-        entry->sourcePathNode.clear();
-        entry->sourcePathAttribute.clear();
+        // Moving the presentation does not move its source in the model. Keep
+        // the source-local identity so .view can resolve it without creating
+        // a proxy solely for presentation metadata.
         if (entry->gui) {
             entry->gui->rebind(source, destination);
             entry->gui->setPosition(position);
@@ -534,10 +529,8 @@ public:
     }
     void restoreDataView(const DataViewPresentationPtr& entry) {
         if (!entry || !contextIsAlive(entry->context)) return;
-        if (auto* source = entry->source.source()) {
-            auto* endpoint = dataViewEndpoint(source);
-            if (!ensureDataViewExports(endpoint, entry->context) ||
-                !refreshDataViewSockets(*entry)) return;
+        if (entry->source.source()) {
+            if (!refreshDataViewSockets(*entry)) return;
         }
         if (std::find(m_dataViews.begin(), m_dataViews.end(), entry) == m_dataViews.end())
             m_dataViews.push_back(entry);
@@ -574,7 +567,11 @@ public:
             if (!entry || !entry->source.connected()) continue;
             auto* candidate = input ? entry->inputSocket.get()
                                     : entry->outputSocket.get();
-            if (!candidate || candidate->realSocket() != real ||
+            // After an AST reload, a cross-context model cable is rendered
+            // through its public proxy socket. The DataView still aliases the
+            // original socket; compare their unwrapped model endpoints rather
+            // than requiring the two GUI socket objects to be identical.
+            if (!candidate || !dataViewSocketsShareEndpoint(candidate, real) ||
                 !hasDrawnPin(candidate->getId()))
                 continue;
             const auto& selected = input ? entry->preferredInputPeers

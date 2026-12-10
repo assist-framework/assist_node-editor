@@ -74,10 +74,31 @@ namespace AST_NodeView {
         return nullptr;
     }
 
+    static core::BaseConnectable* resolveLocalDataEndpoint(
+        core::ContainerContext* context, const AstConnectionPath& path) {
+        if (!context || path.path_node.empty()) return nullptr;
+        core::BaseNode* child = nullptr;
+        if (auto* root = dynamic_cast<core::RootContext*>(context))
+            child = root->getNode(path.path_node);
+        else if (auto* parent = dynamic_cast<core::BaseNodeContext*>(context))
+            child = parent->getNode(path.path_node);
+        if (!child || child->getContainerContext() != context) return nullptr;
+        if (path.node_attribute.empty())
+            return dynamic_cast<core::BaseConnectable*>(child);
+        for (auto* candidate : child->getConnectable())
+            if (candidate && path.node_attribute == candidate->getName())
+                return candidate;
+        return nullptr;
+    }
+
     static core::BaseData* resolveData(core::ContainerContext* context,
                                        const AstConnectionPath& path) {
         if (!context) return nullptr;
         auto* endpoint = resolvePublicDataExport(context, path);
+        // DataView metadata must also resolve a private endpoint without
+        // requiring a public model proxy. This is intentionally local to the
+        // source context recorded in .view.
+        if (!endpoint) endpoint = resolveLocalDataEndpoint(context, path);
         if (!endpoint) endpoint = AstGetConnectableFactory::invoke(context, path);
         for (unsigned depth = 0; endpoint && depth < 32; ++depth) {
             auto* proxy = dynamic_cast<core::BaseProxy*>(endpoint);
@@ -95,8 +116,22 @@ namespace AST_NodeView {
         core::ContainerContext* context, const AstConnectionPath& path) {
         if (!context) return nullptr;
         auto* endpoint = resolvePublicDataExport(context, path);
+        if (!endpoint) endpoint = resolveLocalDataEndpoint(context, path);
         if (!endpoint) endpoint = AstGetConnectableFactory::invoke(context, path);
         return visual::NodeView::dataViewRealEndpoint(endpoint);
+    }
+
+    static bool localConnectablePath(core::ContainerContext* context,
+                                     core::BaseConnectable* endpoint,
+                                     AstConnectionPath& path) {
+        endpoint = visual::NodeView::dataViewRealEndpoint(endpoint);
+        auto* owner = endpoint ? endpoint->getConnectableOwner() : nullptr;
+        auto* node = dynamic_cast<core::BaseNode*>(owner);
+        if (!node || node->getContainerContext() != context) return false;
+        path.path_node = node->getName();
+        path.node_attribute = dynamic_cast<core::BaseDataNode*>(endpoint)
+            ? std::string{} : endpoint->getName();
+        return resolveRoutePeer(context, path) == endpoint;
     }
 
     bool load(visual::NodeView * v, AstElement * elmt) {
@@ -248,19 +283,26 @@ namespace AST_NodeView {
             auto* original = visual::NodeView::dataViewSourceContext(source);
             auto* common = original
                 ? core::ContainerContext::findLCA(original, view->context) : nullptr;
-            // Save the identity in the source's own context first. The view
-            // file can then restore a moved alias against a fresh scene and
-            // addDataView() recreates its required public exports. A path via
-            // an already exported boundary remains a compatibility fallback
-            // for endpoint types without a resolvable local AST path.
+            // Save the identity in the source's own context first. A DataView
+            // is presentation metadata, so this must not create an export in
+            // the model. Public paths remain a compatibility fallback for old
+            // views and endpoint types without a resolvable local AST path.
             auto* resolutionContext = original;
-            bool savedSource = original && endpoint &&
-                save_link(sourceAttr, original, endpoint);
+            bool savedSource = false;
+            if (original && endpoint && !view->sourcePathNode.empty()) {
+                sourceAttr->addConnectionPath(
+                    {view->sourcePathNode, view->sourcePathAttribute});
+                savedSource = true;
+            }
             auto validSourcePath = [&]() {
                 const auto& routes = sourceAttr->getConnectionPaths();
                 return savedSource && routes.size() == 1 &&
                     resolveData(resolutionContext, routes.front()) == source;
             };
+            if (!validSourcePath() && original && endpoint) {
+                sourceAttr = AstAttribute::create("source");
+                savedSource = save_link(sourceAttr, original, endpoint);
+            }
             if (!validSourcePath() && common && endpoint) {
                 sourceAttr = AstAttribute::create("source");
                 resolutionContext = common;
@@ -310,8 +352,13 @@ namespace AST_NodeView {
                 auto* peerContext = owner ? owner->getContainerContext() : nullptr;
                 if (!peerContext) { complete = false; return; }
                 auto peerAttr = AstAttribute::create("peer");
-                const bool saved = save_link(peerAttr, peerContext, peer,
-                                             std::string(direction) == "out");
+                AstConnectionPath localPath;
+                bool saved = localConnectablePath(peerContext, peer, localPath);
+                if (saved)
+                    peerAttr->addConnectionPath(localPath);
+                else
+                    saved = save_link(peerAttr, peerContext, peer,
+                                      std::string(direction) == "out");
                 const auto& paths = peerAttr->getConnectionPaths();
                 if (!saved || paths.size() != 1 ||
                     resolveRoutePeer(peerContext, paths.front()) != peer) {
