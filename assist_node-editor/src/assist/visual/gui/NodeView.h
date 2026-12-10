@@ -639,6 +639,7 @@ public:
 
     Params<ImRect> d_viewLocation;
     Params<double> d_menu_width;
+    Params<bool> d_menu_visible;
     Params<bool> d_show_external;
     Params<bool> d_data_view;
     Params<bool> d_signal_view;
@@ -651,6 +652,7 @@ private:
     explicit NodeView(bool splitPane)
         : d_viewLocation(_init("viewLocation", "Saved position and zoom of the node editor viewport."))
         , d_menu_width(_init(200.0, "menu_width", "Width of the node editor side panel, in pixels."))
+        , d_menu_visible(_init(true, "menu_visible", "Show the node editor side menu."))
         , d_show_external(_init(true, "show_external", "Show pins connected to components outside the current context."))
         , d_data_view(_init(false, "data_view", "Use the dedicated Data projection."))
         , d_signal_view(_init(false, "signal_view", "Use the dedicated Signals projection."))
@@ -702,6 +704,7 @@ private:
             m_signalSplitView->m_parentView = this;
             m_signalSplitView->setProjection(GraphProjection::TaskFlow);
             m_signalSplitView->d_menu_width.setValue(0.0);
+            m_signalSplitView->d_menu_visible.setValue(false);
         }
     }
 
@@ -2381,14 +2384,23 @@ private:
         m_menu.update();
 
         float width = d_menu_width.getValue();
-        float rightPaneWidth = ImGui::GetContentRegionAvail().x-width;
+        const float availableWidth = ImGui::GetContentRegionAvail().x;
+        float rightPaneWidth = availableWidth-width;
 
-        if (width>=MINIMUM_SPLITTER_WIDTH) {
+        if (d_menu_visible.getValue() && width>=MINIMUM_SPLITTER_WIDTH) {
             if (Splitter("##Splitter", true, 4.0f, &width, &rightPaneWidth, MINIMUM_SPLITTER_WIDTH, MINIMUM_SPLITTER_WIDTH)) {
                 d_menu_width.setValue(width);
             }
 
             ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
+            ImGui::SetCursorPosX(std::max(
+                ImGui::GetCursorPosX(),
+                ImGui::GetWindowContentRegionMax().x - ImGui::GetFrameHeight()));
+            if (ImGui::ArrowButton("##HideNodeEditorMenu", ImGuiDir_Left))
+                d_menu_visible.setValue(false);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+                ImGui::SetTooltip("Hide node editor controls");
+            ImGui::Separator();
             if (!m_splitPane) {
                 bool dataProjection = d_data_view.getValue();
                 bool signalProjection = d_signal_view.getValue();
@@ -2423,6 +2435,22 @@ private:
             ImGui::EndChild();
 
             ImGui::SameLine();
+        } else if (!d_menu_visible.getValue() && !m_splitPane) {
+            const float collapsedWidth = ImGui::GetFrameHeight();
+            ImGui::BeginChild("MenuNodeViewSelectionCollapsed",
+                              ImVec2(collapsedWidth, 0), false,
+                              ImGuiWindowFlags_NoScrollbar |
+                              ImGuiWindowFlags_NoScrollWithMouse);
+            if (ImGui::ArrowButton("##ShowNodeEditorMenu", ImGuiDir_Right))
+                d_menu_visible.setValue(true);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+                ImGui::SetTooltip("Show node editor controls");
+            ImGui::EndChild();
+            ImGui::SameLine();
+            rightPaneWidth = std::max(
+                1.0f, availableWidth - collapsedWidth - ImGui::GetStyle().ItemSpacing.x);
+        } else {
+            rightPaneWidth = availableWidth;
         }
 
         // Keep a dedicated right-pane host beside the left menu. The tab bar
