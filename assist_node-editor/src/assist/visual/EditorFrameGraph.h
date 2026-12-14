@@ -504,6 +504,9 @@ public:
                                  FramePin* displayedProxy = nullptr);
     SofaVisualProxyRoute sofaVisualProxyRoute(core::BaseConnectable* real) const;
     SofaResolvedLinkRoute resolveSofaLinkRoute(const FrameLink& link) const;
+    bool hasVisibleConnections(const FrameNode* node) const {
+        return m_connectedPresentationNodes.count(node) != 0;
+    }
     void registerPresentationLink(const void* identity, std::size_t index,
                                   core::InternalDataOwner* source,
                                   core::InternalDataOwner* target);
@@ -605,6 +608,8 @@ private:
     std::unordered_map<core::InternalDataOwner*, FramePin*> m_pinRecordIndex;
     std::unordered_map<NodePinGui*, FramePin*> m_pinGuiIndex;
     std::unordered_set<LinkGui*> m_links;
+    // Resolved endpoints of visible cables, collected once before drawing.
+    std::unordered_set<const FrameNode*> m_connectedPresentationNodes;
     std::unordered_map<LinkGui*, FrameLink*> m_linkIndex;
     std::unordered_map<core::BaseConnectable*, SofaVisualProxyRoute> m_sofaVisualProxyRoutes;
     // Exported proxy sockets have a different GUI from the SOFA data they

@@ -1,5 +1,6 @@
 #include <assist/visual/custom_gui/CustomGUIFactory.h>
 #include <assist/visual/MenuNodeView.h>
+#include <assist/visual/PanelTabBar.h>
 #include <assist/visual/NodeEditor.h>
 #include <assist/visual/EditorFrameGraph.h>
 #include <assist/visual/drawing/NodePinGui.h>
@@ -328,8 +329,10 @@ void MenuNodeView::update() {
     }
 }
 
-void MenuNodeView::showMenu(BaseNodeViewer * v) {
-    ImGui::BeginTabBar("NodeviewMenuBar",ImGuiTabBarFlags_Reorderable);
+bool MenuNodeView::showMenu(BaseNodeViewer * v) {
+    bool collapse = false;
+    if (!beginPanelTabBar("NodeviewMenuBar", ImGuiTabBarFlags_Reorderable,
+                         collapse, "Hide node editor controls")) return collapse;
 
     for (auto it=m_menu.cbegin();it!=m_menu.cend();it++) {
         if (ImGui::BeginTabItem(it->second->name())) {
@@ -339,6 +342,7 @@ void MenuNodeView::showMenu(BaseNodeViewer * v) {
     }
 
     ImGui::EndTabBar();
+    return collapse;
 }
 
 

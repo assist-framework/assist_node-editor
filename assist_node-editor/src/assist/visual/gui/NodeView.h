@@ -23,6 +23,7 @@
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/model/Context.h>
 #include <assist/visual/DataViewReference.h>
+#include <assist/visual/HoverDelay.h>
 #include <assist/core/model/links/ProxyLink.h>
 #include <assist/core/model/nodes/GroupNode.h>
 #include <assist/core/ObjectFactory.h>
@@ -2393,14 +2394,6 @@ private:
             }
 
             ImGui::BeginChild("MenuNodeViewSelection", ImVec2(width, 0), false);
-            ImGui::SetCursorPosX(std::max(
-                ImGui::GetCursorPosX(),
-                ImGui::GetWindowContentRegionMax().x - ImGui::GetFrameHeight()));
-            if (ImGui::ArrowButton("##HideNodeEditorMenu", ImGuiDir_Left))
-                d_menu_visible.setValue(false);
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-                ImGui::SetTooltip("Hide node editor controls");
-            ImGui::Separator();
             if (!m_splitPane) {
                 bool dataProjection = d_data_view.getValue();
                 bool signalProjection = d_signal_view.getValue();
@@ -2431,7 +2424,8 @@ private:
                 }
                 ImGui::Separator();
             }
-            m_menu.showMenu(this);
+            if (m_menu.showMenu(this))
+                d_menu_visible.setValue(false);
             ImGui::EndChild();
 
             ImGui::SameLine();
@@ -2674,7 +2668,15 @@ private:
         ImGui::EndChild(); // fixed right-pane host (tabs + canvas)
         ImGui::EndChild(); // complete NodeView panel
 
-        if (m_tooltip) {
+        // All canvas tooltip paths (native pins, task rows, proxies, bodies)
+        // share one final dwell gate. A different pin of the same owner must
+        // start a fresh delay; do not inherit ImGui's previous hover timer.
+        const bool tooltipReady = m_tooltipHover.ready(
+            reinterpret_cast<std::uintptr_t>(m_tooltip),
+            ed::GetHoveredPin() ? ed::GetHoveredPin().Get() : ed::GetHoveredNode().Get(),
+            ImGui::GetFrameCount(), ImGui::GetTime());
+        if (m_tooltip && tooltipReady && !ImGui::IsMouseDown(ImGuiMouseButton_Left)
+            && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
             const ImGuiViewport* viewport = ImGui::GetMainViewport();
             const ImVec2 mouse = ImGui::GetMousePos();
             ImVec2 drawPos = mouse + ImVec2(16.0f, 16.0f);
@@ -4158,6 +4160,7 @@ private:
     core::Allocator * m_tooltip;
     std::function<void()> m_draw_tool_tip;
     int m_tooltip_priority = -1;
+    HoverDelay m_tooltipHover;
     EditorFrameGraph m_frameGraph;
     bool m_frameDiagnosticsEnabled = false;
     FrameRenderStats m_frameRenderStats;

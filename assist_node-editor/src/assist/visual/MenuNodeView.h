@@ -45,7 +45,8 @@ public:
 
     void preDraw(BaseNodeViewer * v);
 
-    void showMenu(BaseNodeViewer *v);
+    // Returns true when the controls' collapse button is pressed.
+    bool showMenu(BaseNodeViewer *v);
 
     void drawInNodeED(BaseNodeViewer * v);
 

@@ -311,10 +311,19 @@ void FrameLink::visitDrawRoute(const std::function<bool(BaseSocket*)>& wasDrawn,
     if (hasSofaProxy && route.crossesSofaProxyBoundary) {
         const auto select = [&](BaseSocket* promoted, BaseSocket* model,
                                 BaseSocket* usual) -> BaseSocket* {
+            const auto hasGlyph = [&](BaseSocket* socket) {
+                ImRect bounds;
+                return wasDrawn(socket) && ed::GetPinBounds(socket->getId(), &bounds)
+                    && bounds.GetWidth() > 1.5f && bounds.GetHeight() > 1.5f;
+            };
             // In an opened graph, a displayed original socket wins over
             // any ancestor proxy. A folded subtree still uses its promoted
             // public proxy because the original has no visible endpoint.
-            if (wasDrawn(model) && model->isVisible()) return model;
+            // A registered 1px fallback anchor is NOT a displayed glyph: it
+            // must never steal the cable from the real pin shown in the row.
+            if (hasGlyph(model)) return model;
+            if (hasGlyph(promoted)) return promoted;
+            if (hasGlyph(usual)) return usual;
             if (wasDrawn(promoted)) return promoted;
             if (wasDrawn(usual)) return usual;
             if (wasDrawn(model)) return model;
