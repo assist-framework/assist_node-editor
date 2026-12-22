@@ -12,7 +12,12 @@ public:
     ContextNodeGui(core::BaseNodeContext * node);
 
     void buildFrame(FrameNode& frame) const override;
-    bool frameChildrenVisible() const override { return getLayout() != FrameNodeLayout::NoLayout; }
+    // A folded preview needs only its public proxy pins. Avoid rebuilding the
+    // complete hidden subtree every ImGui frame; an opened editor context still
+    // materializes its children through EditorFrameGraph::forceChildren.
+    bool frameChildrenVisible() const override {
+        return getLayout() != FrameNodeLayout::NoLayout && isExpanded();
+    }
     std::vector<core::BaseNode*> frameChildren() const override {
         std::vector<core::BaseNode*> children;
         for (auto* child : m_node->getNodes())

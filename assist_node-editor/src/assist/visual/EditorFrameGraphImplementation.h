@@ -899,6 +899,10 @@ bool compactTreeHeader(const FrameNode& node) {
     return containerDrawingMode(node.parent->layout) == ContainerDrawingMode::Preview;
 }
 
+bool headerShowsSubtitle(const FrameNode& node) {
+    return !compactTreeHeader(node) || node.showCompactSubtitle;
+}
+
 struct ScopedCompactNodePadding {
     explicit ScopedCompactNodePadding(bool compact) : active(compact) {
         if (!active) return;
@@ -1117,7 +1121,8 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
     }
 
     const char* name = titleOverride ? titleOverride : title.c_str();
-    const char* subname = subtitleOverride ? subtitleOverride : (compactTreeHeader(*this) ? "" : subtitle.c_str());
+    const char* subname = subtitleOverride ? subtitleOverride :
+        (headerShowsSubtitle(*this) ? subtitle.c_str() : "");
     const float nameWidth = ImGui::CalcTextSize(name ? name : "").x;
     const float subtitleWidth = (subname && *subname) ? ImGui::CalcTextSize(subname).x : 0.0f;
     const float x = ImGui::GetCursorPosX();
@@ -1141,7 +1146,7 @@ float FrameNode::drawHeader(BaseNodeViewer* view, float width,
         // visible spacing.
         ImGui::Dummy(ImVec2(0, 0));
     }
-    if (!compactHeader || !compactTreeHeader(*this))
+    if (!compactHeader || headerShowsSubtitle(*this))
         ImGui::Dummy(ImVec2(0.0f, HEADER_VERTICAL_BREATHING_ROOM));
 
     return std::max(nameWidth, subtitleWidth) + extra + HEADER_HORIZONTAL_BREATHING_ROOM;
@@ -2593,7 +2598,7 @@ double FrameNode::measureTreeContentWidth(double indent) const {
     // submitting nodes, then includes hierarchy indentation in one shared
     // column width. This prevents size feedback from Node Editor padding.
     double measured = std::max(ImGui::CalcTextSize(title.c_str()).x,
-                               compactTreeHeader(*this) ? 0.0f : ImGui::CalcTextSize(subtitle.c_str()).x)
+                               headerShowsSubtitle(*this) ? ImGui::CalcTextSize(subtitle.c_str()).x : 0.0f)
                       + HEADER_HORIZONTAL_BREATHING_ROOM;
     const double disclosureWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
     if (widget && widgetGraphPresentation(*this))
@@ -2734,7 +2739,7 @@ double FrameNode::measureCompactContentHeight() const {
     // several pixels of task-only nodes once EndNode stopped auto-growing them.
     double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight())
                     + spacing;
-    if (!compactTreeHeader(*this) && !subtitle.empty())
+    if (headerShowsSubtitle(*this) && !subtitle.empty())
         header += ImGui::CalcTextSize(subtitle.c_str()).y + spacing;
 
     bool visibleHeaderPin = false;
@@ -2793,20 +2798,20 @@ Vec2d FrameNode::measureFoldedChildSize() const {
     const float spacing = ImGui::GetStyle().ItemSpacing.y;
     const float controlWidth = ImGui::GetFrameHeight() + spacing;
     const double textWidth = std::max(ImGui::CalcTextSize(title.c_str()).x,
-                                      compactTreeHeader(*this) ? 0.0f : ImGui::CalcTextSize(subtitle.c_str()).x);
+                                      headerShowsSubtitle(*this) ? ImGui::CalcTextSize(subtitle.c_str()).x : 0.0f);
     const double controls = (widget && widgetGraphPresentation(*this) ? controlWidth : 0.0)
                             + (expandable ? controlWidth : 0.0);
     const double width = std::max(80.0,
         textWidth + controls + HEADER_HORIZONTAL_BREATHING_ROOM + size_padding_x());
-    if (compactTreeHeader(*this)) {
+    if (compactTreeHeader(*this) && !showCompactSubtitle) {
         const double titleHeight = expandable ? ImGui::GetFrameHeight()
                                               : ImGui::GetTextLineHeight();
         return {stablePixel(width), stablePixel(titleHeight + spacing + 6.0)};
     }
     double header = std::max<double>(ImGui::GetFrameHeight(), ImGui::GetTextLineHeight())
                     + spacing;
-    if (!compactTreeHeader(*this) && !subtitle.empty()) header += ImGui::CalcTextSize(subtitle.c_str()).y + spacing;
-    if (!compactTreeHeader(*this) && (interfacePin || !headerPins.empty()))
+    if (headerShowsSubtitle(*this) && !subtitle.empty()) header += ImGui::CalcTextSize(subtitle.c_str()).y + spacing;
+    if (headerShowsSubtitle(*this) && (interfacePin || !headerPins.empty()))
         header = std::max(header,
             static_cast<double>((widget || expandable ? 16.0f : 0.0f)
                                 + PIN_ICON_SIZE + spacing));
@@ -3823,6 +3828,11 @@ void FrameNode::collectLinks(std::unordered_set<LinkGui*>& links) const {
     // Traverse the resolved presentation hierarchy, not factories/model APIs.
     for (FramePin* pin : pins)
         pin->collectLinks(links);
+    // A folded context deliberately has no transient FrameNode records for its
+    // descendants. Its model links still have to be discovered so cross-boundary
+    // connections can be routed to the context's visible proxy sockets.
+    if (childrenPruned && gui)
+        gui->get_links(links);
     for (FrameNode* child : children)
         child->collectLinks(links);
 }
@@ -4376,10 +4386,13 @@ FrameNode* EditorFrameGraph::addNode(core::BaseNode* node, FrameNode* parent, bo
 
     // Collapsed contexts normally omit their children. forceChildren is used
     // for the context currently opened by NodeView, whose children are roots.
-    if (forceChildren || gui->frameChildrenVisible()
+    const bool materializeChildren = forceChildren || gui->frameChildrenVisible()
         || (NodeEditor::getActiveProjection() == GraphProjection::TaskFlow
-            && frameNode.taskProjectionShowsChildren))
-        for (auto* child : gui->frameChildren())
+            && frameNode.taskProjectionShowsChildren);
+    const auto frameChildren = gui->frameChildren();
+    frameNode.childrenPruned = !materializeChildren && !frameChildren.empty();
+    if (materializeChildren)
+        for (auto* child : frameChildren)
             if (auto* childRecord = addNode(child, &frameNode))
                 frameNode.children.push_back(childRecord);
 

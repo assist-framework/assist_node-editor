@@ -5,7 +5,6 @@
 #include <assist/core/model/links/Interface.h>
 #include <assist/core/model/nodes/GroupNode.h>
 #include <limits>
-#include <assist/core/helper/NameDecoder.h>
 
 namespace assist::visual {
 
@@ -29,18 +28,11 @@ ContextNodeGui::ContextNodeGui(core::BaseNodeContext * node)
 , m_resize(this)
 , p_minimum_size(_init(Vec2d{0, 0}, "minimum_size", "Minimum canvas size chosen by resizing this group."))
 {
-    // Constraint resolution is a closed pipeline.  Present that pipeline as
-    // a visible canvas by default; otherwise a collapsed tree makes Schur,
-    // Gauss-Seidel and correction look like root-level nodes even though they
-    // belong to the Constraint context.
-    const std::string categoryName =
-        core::helper::NameDecoder::decodeClassName(node->getCategoryType());
-    if (categoryName == "Constraint") {
-        setLayout(FrameNodeLayout::ChildCanvas);
-        is_expanded.setValue(true);
-    } else {
-        setLayout(FrameNodeLayout::TreeRoot);
-    }
+    // Contexts are previews by default and start folded. In particular a
+    // Constraint block can contain a complete Schur/solver pipeline; opening
+    // it eagerly made large mechanics scenes expensive before the user asked
+    // to inspect that implementation detail.
+    setLayout(FrameNodeLayout::TreeRoot);
 }
 
 void ContextNodeGui::buildFrame(FrameNode& frame) const {
@@ -63,6 +55,7 @@ void ContextNodeGui::buildFrame(FrameNode& frame) const {
     frame.tooltipOwner = m_node;
     frame.title = m_node->getName();
     frame.subtitle = m_node->getClassName();
+    frame.showCompactSubtitle = true;
 
     const bool boundaryOnlyTaskFlow = dynamic_cast<core::GroupNode*>(m_node) != nullptr;
     if (boundaryOnlyTaskFlow) {
@@ -393,6 +386,13 @@ void ContextNodeGui::get_links(std::unordered_set<LinkGui *> &links) {
             pin->gui->get_links(links);
         for (FrameNode* child : frameNode->children)
             child->gui->get_links(links);
+        // Descendant FrameNodes are intentionally absent for a folded context.
+        // Walk only their persistent link registries: this retains the cheap
+        // folded presentation while allowing external cables to terminate on
+        // the public proxies of this context.
+        if (frameNode->childrenPruned)
+            for (auto* child : m_node->getNodes())
+                if (auto* gui = NodeEditor::toGui(child)) gui->get_links(links);
         for (FramePin* pin : frameNode->contextInputs)
             pin->gui->get_links(links);
         for (FramePin* pin : frameNode->contextOutputs)

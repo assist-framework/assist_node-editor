@@ -261,6 +261,10 @@ struct FrameNode {
 
     std::string subtitle;
 
+    // Context/group rows keep their class name visible even in the compact
+    // tree presentation. Ordinary compact children retain the one-line form.
+    bool showCompactSubtitle = false;
+
     bool detached = false;
 
     bool configured = false;

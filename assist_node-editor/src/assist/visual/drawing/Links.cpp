@@ -168,12 +168,6 @@ bool isInternalProxySocket(BaseSocket* socket) {
     return external && socket == external->getInternalSocket();
 }
 
-bool isOutputProxyInternalSocket(BaseSocket* socket) {
-    if (!socket) return false;
-    auto* output = dynamic_cast<ProxyOutputPin*>(socket->get_pin());
-    return output && socket == output->getInternalSocket();
-}
-
 void drawResolvedLink(ed::LinkId id, BaseSocket* a, BaseSocket* b, bool structuralFallback = false) {
     if (!a || !b) return;
     // Only the short segment between a real pin and the *internal* side of an
@@ -236,15 +230,22 @@ void FrameLink::visitDrawRoute(const std::function<bool(BaseSocket*)>& wasDrawn,
     BaseSocket* pinIn = gui->getInputSocket();
     BaseSocket* pinOut = gui->getOutputSocket();
     if (!pinIn || !pinOut) return;
-    // OutputProxy's internal socket is intentionally an Input socket: it is a
-    // private implementation bridge from the real output to the public block
-    // boundary. Drawing that bridge in the opened graph looks like an illegal
-    // public output feeding an internal input (and invites the user to edit a
-    // connection that is not part of the model graph). The actual external
-    // connection is still routed through the proxy by findSocket() below.
-    if (isOutputProxyInternalSocket(pinIn) ||
-        isOutputProxyInternalSocket(pinOut))
+    // Output exports reverse the socket direction for their short internal
+    // bridge (proxy input <- real output).  That bridge has no cross-context
+    // route to resolve: when both endpoint glyphs are present in the opened
+    // context, draw it directly.  Passing it through the ordinary LCA policy
+    // incorrectly classified it as a hidden child-to-child cable.
+    if (auto* proxy = dynamic_cast<ProxyOutputPin*>(pinIn->get_pin());
+        proxy && pinIn == proxy->getInternalSocket()) {
+        if (wasDrawn(pinIn) && wasDrawn(pinOut))
+            emit(pinIn, pinOut, true);
         return;
+    }
+    // Keep the short real-output -> exported-output bridge visible while the
+    // context itself is open. Its reversed internal socket direction is an
+    // implementation detail of ProxyOutputPin; drawResolvedLink() already
+    // renders this bridge as a thin structural edge, matching input proxies.
+    // Hiding it made output proxies appear disconnected inside GroupNode.
     // A navigation-only SOFA frame has no public model ContainerContext.
     // Show its own data/child links, but do not draw a ghost cable to
     // invisible siblings outside the focused subgraph.
