@@ -20,8 +20,6 @@
 #include <unordered_set>
 
 #include <assist/core/ObjectFactory.h>
-#include <assist/core/helper/Scheduler.h>
-#include <assist/core/helper/AdvancedTimer.h>
 #include <assist/core/model/Context.h>
 #include <assist/visual/DataViewReference.h>
 #include <assist/visual/HoverDelay.h>
@@ -632,7 +630,21 @@ public:
         return "Explore and edit the live Assist graph as an interactive node canvas.";
     }
 
+    enum class ExternalViewMode { Mixed, Data, Signals, Split };
+
     void fitAll() { m_fit_all_requested = true; }
+    ExternalViewMode externalViewMode() const {
+        const bool data = d_data_view.getValue();
+        const bool signals = d_signal_view.getValue();
+        if (data && signals) return ExternalViewMode::Split;
+        if (data) return ExternalViewMode::Data;
+        if (signals) return ExternalViewMode::Signals;
+        return ExternalViewMode::Mixed;
+    }
+    void setExternalViewMode(ExternalViewMode mode) {
+        d_data_view.setValue(mode == ExternalViewMode::Data || mode == ExternalViewMode::Split);
+        d_signal_view.setValue(mode == ExternalViewMode::Signals || mode == ExternalViewMode::Split);
+    }
     void selectNode(BaseNodeGui* node) {
         if (!node) return;
         ed::SetCurrentEditor(m_Editor);
@@ -647,9 +659,6 @@ public:
     Params<bool> d_signal_view;
     Params<bool> d_show_internal_signals;
     Params<double> d_split_ratio;
-    Params<bool> d_execution_panel_visible;
-    Params<double> d_execution_panel_width;
-
     NodeView() : NodeView(false) {}
 
 private:
@@ -662,8 +671,6 @@ private:
         , d_signal_view(_init(false, "signal_view", "Use the dedicated Signals projection."))
         , d_show_internal_signals(_init(false, "show_internal_signals", "Show inactive/unconnected internal signals in the Signals projection."))
         , d_split_ratio(_init(0.5, "split_ratio", "Relative width of the data pane when both dedicated projections are enabled."))
-        , d_execution_panel_visible(_init(false, "execution_panel_visible", "Show task execution order from AdvancedTimer."))
-        , d_execution_panel_width(_init(320.0, "execution_panel_width", "Width of the task timeline, in pixels."))
         , m_reset_view_later(0)
         , m_save_view(true)
         , m_show_data_links(true)
@@ -717,7 +724,6 @@ private:
 public:
     ~NodeView() override
     {
-        if (m_taskTimelineActive) setTaskTimelineActive(false);
         if (m_tooltip) m_tooltip->del_delete_callback(this);
         if (m_Editor)
         {
@@ -2063,51 +2069,20 @@ public:
 
         if (m_projection == GraphProjection::TaskFlow)
             m_frameGraph.drawInternalSignalLinks(this);
+
+        // The focused context owns its boundary proxy bridges even when those
+        // links are not present in the opened model context's legacy link set.
+        // Submit every remaining frame-graph link once so output proxies get
+        // the same subtle structural cable as input proxies. registerLinkId()
+        // makes this a no-op for links already emitted above.
+        for (FrameLink* link : m_frameGraph.links(m_projection)) {
+            if (!link || !link->gui || m_user_delete_link.count(link->gui)) continue;
+            link->draw(this);
+        }
     }
 
     void draw(MainWindow * mw) override {
-        if (m_splitPane) {
-            drawGraphViews(mw);
-            return;
-        }
-
-        const bool panelVisible = d_execution_panel_visible.getValue();
-        updateTaskTimelineActivation();
-
-        const float available = ImGui::GetContentRegionAvail().x;
-        const float strip = panelVisible ? 0.0f : 30.0f;
-        const float minGraph = std::min(300.0f, available * 0.5f);
-        float panelWidth = panelVisible
-            ? std::clamp(static_cast<float>(d_execution_panel_width.getValue()),
-                         std::min(190.0f, available * 0.35f),
-                         std::max(190.0f, available - minGraph - 8.0f))
-            : strip;
-        float graphWidth = std::max(0.0f, available - panelWidth - (panelVisible ? 12.0f : 4.0f));
-
-        ImGui::BeginChild("TaskTimelineGraph", ImVec2(graphWidth, 0), false,
-                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         drawGraphViews(mw);
-        ImGui::EndChild();
-
-        ImGui::SameLine(0.0f, 4.0f);
-        if (panelVisible) {
-            float left = graphWidth;
-            float right = panelWidth;
-            if (Splitter("##TaskTimelineSplitter", true, 4.0f, &left, &right,
-                         minGraph, std::min(190.0f, available * 0.35f)))
-                d_execution_panel_width.setValue(right);
-            ImGui::SameLine(0.0f, 4.0f);
-        }
-        ImGui::BeginChild("TaskTimelinePane", ImVec2(panelWidth, 0), true);
-        if (ImGui::ArrowButton("##ToggleTaskTimeline", panelVisible ? ImGuiDir_Right : ImGuiDir_Left))
-            d_execution_panel_visible.setValue(!panelVisible);
-        updateTaskTimelineActivation();
-        if (panelVisible) {
-            ImGui::SameLine();
-            ImGui::TextUnformatted("Task timeline");
-            drawTaskTimeline();
-        }
-        ImGui::EndChild();
     }
 
     void drawGraphViews(MainWindow * mw) {
@@ -2174,163 +2149,6 @@ public:
         m_signalSplitView->drawCanvas(mw, GraphProjection::TaskFlow);
         ImGui::PopID();
         ImGui::EndChild();
-    }
-
-    struct TaskTimelineEntry {
-        core::helper::AdvancedTimer::WallClock::time_point time;
-        const core::BaseLocalTask* task = nullptr;
-        std::string label;
-        std::string thread;
-        double value = 0.0;
-        bool isValue = false;
-    };
-
-    std::vector<TaskTimelineEntry> readTaskTimeline() const {
-        using Timer = core::helper::AdvancedTimer;
-        std::vector<TaskTimelineEntry> entries;
-        for (const auto& thread : Timer::getThreadInfos()) {
-            const auto snapshots = Timer::getSnapshotHistory(thread.id);
-            const std::size_t first = snapshots.size() > 4 ? snapshots.size() - 4 : 0;
-            for (std::size_t s = first; s < snapshots.size(); ++s) {
-                const auto& snapshot = snapshots[s];
-                if (!snapshot) continue;
-                const auto base = snapshot->capture.started_at != Timer::WallClock::time_point{}
-                    ? snapshot->capture.started_at
-                    : snapshot->capture.created_at -
-                        std::chrono::duration_cast<Timer::WallClock::duration>(
-                            std::chrono::duration<double, std::milli>(snapshot->capture.wall_ms));
-                std::unordered_map<std::uint64_t, const Timer::TimelineRecord*> byId;
-                for (const auto& event : snapshot->timeline) byId[event.event_id] = &event;
-                for (const auto& event : snapshot->timeline) {
-                    if (event.kind != Timer::TimelineRecord::Kind::Value && !event.task) continue;
-                    const auto time = base + std::chrono::duration_cast<Timer::WallClock::duration>(
-                        std::chrono::duration<double, std::milli>(event.start_ms));
-                    if (time < m_taskTimelineOpenedAt) continue;
-                    const core::BaseLocalTask* task = event.task;
-                    if (!task && event.kind == Timer::TimelineRecord::Kind::Value) {
-                        auto parent = event.parent_event_id;
-                        while (parent) {
-                            auto it = byId.find(parent);
-                            if (it == byId.end()) break;
-                            task = it->second->task;
-                            if (task) break;
-                            parent = it->second->parent_event_id;
-                        }
-                    }
-                    entries.push_back({time, task, event.label, thread.name,
-                                       event.value, event.kind == Timer::TimelineRecord::Kind::Value});
-                }
-            }
-        }
-        std::stable_sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
-            return a.time < b.time;
-        });
-        if (entries.size() > 512) entries.erase(entries.begin(), entries.end() - 512);
-        return entries;
-    }
-
-    void drawTaskTimeline() {
-        if (ImGui::Checkbox("Capture tasks", &m_taskTimelineCaptureEnabled))
-            updateTaskTimelineActivation();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-            ImGui::SetTooltip("Activate AdvancedTimer while this panel is visible. The frame clock below is independent.");
-
-        const auto* current = core::helper::Scheduler::getSchedulingData(
-            core::helper::Scheduler::getCurrentProcess());
-        if (!current) {
-            // Outside a scheduler callback, use the most recently reset clock.
-            for (const auto& [key, data] : core::helper::Scheduler::getData()) {
-                (void)key;
-                if (!current || data.m_update_timer > current->m_update_timer) current = &data;
-            }
-        }
-        if (current) {
-            const double frameMs = std::chrono::duration<double, std::milli>(
-                std::chrono::high_resolution_clock::now() - current->m_update_timer).count();
-            ImGui::Text("Frame: %.3f ms", std::max(0.0, frameMs));
-            if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("Time since the latest scheduler reset: %s", current->m_name.c_str());
-        } else {
-            ImGui::TextDisabled("Frame: scheduler not started");
-        }
-
-        if (ImGui::Checkbox("Pause", &m_taskTimelinePaused)) {
-            if (m_taskTimelinePaused) m_taskTimelineFrozen = readTaskTimeline();
-            else m_taskTimelineFrozen.clear();
-            updateTaskTimelineActivation();
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Clear")) {
-            m_taskTimelineOpenedAt = core::helper::AdvancedTimer::WallClock::now();
-            m_taskTimelineFrozen.clear();
-        }
-        const auto entries = m_taskTimelinePaused ? m_taskTimelineFrozen : readTaskTimeline();
-        ImGui::SameLine();
-        ImGui::TextDisabled("%zu events", entries.size());
-
-        // Timer records hold identity only. Resolve it against live task
-        // registrations before dereferencing or offering graph navigation.
-        std::unordered_map<const core::BaseLocalTask*, core::BaseNode*> owners;
-        std::function<void(core::ContainerContext*)> visit = [&](core::ContainerContext* context) {
-            if (!context) return;
-            for (auto* node : context->getNodes()) {
-                if (auto* tasks = dynamic_cast<core::TaskContainer*>(node))
-                    for (auto* task : tasks->getTasks()) owners[task] = node;
-                if (auto* nested = dynamic_cast<core::ContainerContext*>(node)) visit(nested);
-            }
-        };
-        visit(core::RootContext::getRootContext());
-
-        ImGui::BeginChild("TaskTimelineEntries", ImVec2(0, 0), false);
-        if (ImGui::TreeNodeEx("Execution order", ImGuiTreeNodeFlags_DefaultOpen)) {
-            for (std::size_t i = 0; i < entries.size(); ++i) {
-                const auto& entry = entries[i];
-                auto owner = owners.find(entry.task);
-                core::BaseNode* node = owner == owners.end() ? nullptr : owner->second;
-                const double seconds = std::chrono::duration<double>(entry.time - m_taskTimelineOpenedAt).count();
-                std::string label = std::to_string(i + 1) + "  +" + std::to_string(seconds) + "s  ";
-                if (node) label += std::string(node->getName()) + " / ";
-                label += entry.isValue ? ("valSet " + entry.label + " = " + std::to_string(entry.value)) : entry.label;
-                if (ImGui::Selectable((label + "##taskTimeline" + std::to_string(i)).c_str()) && node) {
-                    revealNode(node);
-                    if (m_signalSplitView && d_data_view.getValue() && d_signal_view.getValue())
-                        m_signalSplitView->revealNode(node);
-                }
-                if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("Thread: %s", entry.thread.c_str());
-            }
-            ImGui::TreePop();
-        }
-        ImGui::EndChild();
-    }
-
-    void setTaskTimelineActive(bool active) {
-        using Timer = core::helper::AdvancedTimer;
-        // Shared by all NodeView windows; the last visible viewer restores
-        // the timer state that preceded the first viewer.
-        static int viewers = 0;
-        static bool wasActivated = false;
-        if (active == m_taskTimelineActive) return;
-        if (active) {
-            if (viewers++ == 0) {
-                wasActivated = Timer::isActivatedTimer();
-                if (!wasActivated) Timer::activateTimer();
-            }
-            m_taskTimelineOpenedAt = Timer::WallClock::now();
-        } else if (--viewers == 0 && !wasActivated) {
-            Timer::desactivateTimer();
-        }
-        m_taskTimelineActive = active;
-    }
-
-    void updateTaskTimelineActivation() {
-        setTaskTimelineActive(m_windowDisplayed && d_execution_panel_visible.getValue() &&
-                              m_taskTimelineCaptureEnabled && !m_taskTimelinePaused && !m_splitPane);
-    }
-
-    void onDisplayChanged(bool displayed) override {
-        m_windowDisplayed = displayed;
-        updateTaskTimelineActivation();
     }
 
 private:
@@ -4330,12 +4148,6 @@ private:
     NodeView* m_parentView = nullptr;
     GraphProjection m_projection;
     bool m_splitPane = false;
-    bool m_windowDisplayed = false;
-    bool m_taskTimelineActive = false;
-    bool m_taskTimelineCaptureEnabled = true;
-    bool m_taskTimelinePaused = false;
-    core::helper::AdvancedTimer::WallClock::time_point m_taskTimelineOpenedAt{};
-    std::vector<TaskTimelineEntry> m_taskTimelineFrozen;
     std::unique_ptr<NodeView> m_signalSplitView;
     ImVec2 m_last_drag_pos = {0, 0};
     struct LocalNodeDragState {

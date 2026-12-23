@@ -27,7 +27,10 @@ target_link_libraries(${PROJECT_NAME}
 assist_create_plugin(${PROJECT_NAME}
     description [[Interactive graph editor for Assist nodes, data and signals]]
     persistence [[view]]
-    gui [[NodeView|Node View]]
+    gui [[
+NodeView|Node View
+SchedulerTaskView|Scheduler Frame
+]]
     icon [[
 line 208 256 304 144 10 lightblue
 line 208 256 304 368 10 lightblue
